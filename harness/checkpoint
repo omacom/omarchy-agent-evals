@@ -30,6 +30,7 @@ for d in glob.glob(f"{root}/runs/*"):
         for st in ("build", "feedback"):
             if st in t:
                 R[f"{st}_min"].append(t[st]["seconds"] / 60)
+                R[f"{st}_solo"].append((t[st].get("solo") or t[st]["seconds"]) / 60)
                 if t[st]["model"] is not None:
                     R[f"{st}_model"].append(t[st]["model"] / 60)
                     R[f"{st}_tools"].append(t[st]["tools"] / 60)
@@ -37,9 +38,9 @@ for d in glob.glob(f"{root}/runs/*"):
         R["config"].append(json.load(open(f"{d}/check.json"))["score"])
         if "do" in t:
             R["config_s"].append(t["do"]["seconds"])
-print(f"{'agent':10} {'theme':>6} {'plugin':>6} {'app':>6} {'game':>6} {'config':>6}   {'build min (model+tools)':>24} {'feedback min (model+tools)':>27} {'config s':>8}  runs")
+print(f"{'agent':10} {'theme':>6} {'plugin':>6} {'app':>6} {'game':>6} {'config':>6}   {'build min (model+tools) solo':>32} {'feedback min (model+tools) solo':>34} {'config s':>8}  runs")
 for base, R in sorted(rows.items()):
     cell = lambda k: f(100 * statistics.mean(R[k]), 0) + "%" if R[k] else "    –"
-    st = lambda s: f"{f(med(R[s + '_min']))} ({f(med(R[s + '_model']))}+{f(med(R[s + '_tools']))})" if R[s + "_min"] else "–"
+    st = lambda s: f"{f(med(R[s + '_min']))} ({f(med(R[s + '_model']))}+{f(med(R[s + '_tools']))}) solo {f(med(R[s + '_solo']))}" if R[s + "_min"] else "–"
     n = sum(len(v) for k, v in R.items() if k in ("theme", "plugin", "app", "game", "config"))
-    print(f"{base:10} {cell('theme'):>6} {cell('plugin'):>6} {cell('app'):>6} {cell('game'):>6} {cell('config'):>6}   {st('build'):>24} {st('feedback'):>27} {f(med(R['config_s']), 0):>8}  {n}")
+    print(f"{base:10} {cell('theme'):>6} {cell('plugin'):>6} {cell('app'):>6} {cell('game'):>6} {cell('config'):>6}   {st('build'):>32} {st('feedback'):>34} {f(med(R['config_s']), 0):>8}  {n}")

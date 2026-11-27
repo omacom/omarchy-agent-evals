@@ -13,9 +13,14 @@ want=("$@")
 
 one() {
   local judge=$1 kind=$2 task=$3 order=$4 here=$5
-  local dir="$here/../judging/$kind/$task" out="$judge-$order.json"
+  local dir="${JUDGING_DIR:-$here/../judging}/$kind/$task" out="$judge-$order.json"
   [[ -s $dir/$out ]] && jq -e . "$dir/$out" >/dev/null 2>&1 && return
-  local labels; labels=$(cd "$dir" && ls -d "$task"-* | { [[ $order == b ]] && sort -r || sort; } | tr '\n' ' ')
+  local labels
+  if [[ $kind == make ]]; then
+    labels=$(jq -r --arg g "$order" '.[$g] | join(" ")' "$dir/groups.json")
+  else
+    labels=$(cd "$dir" && ls -d "$task"-* | tr '\n' ' ')
+  fi
   local prompt
   prompt="You are a judge in a benchmark of coding agents doing tasks on an Omarchy Linux desktop. You don't know which agent made which run, and must not guess. Read nothing outside the current directory, and change nothing except the one file you write.
 
@@ -33,9 +38,9 @@ Write your answer to ./$out as one JSON object, nothing else in the file."
 }
 export -f one
 for kind in $kinds; do
-  for t in "$here/../judging/$kind"/*/; do
+  for t in "${JUDGING_DIR:-$here/../judging}/$kind"/*/; do
     t=$(basename "$t")
     (( ${#want[@]} )) && [[ " ${want[*]} " != *" $t "* ]] && continue
-    if [[ $kind == make ]]; then echo "$kind $t a"; echo "$kind $t b"; else echo "$kind $t a"; fi
+    if [[ $kind == make ]]; then jq -r --arg t "$t" 'keys[] | "make \($t) \(.)"' "${JUDGING_DIR:-$here/../judging}/make/$t/groups.json"; else echo "$kind $t a"; fi
   done
 done | J=$judge HERE=$here xargs -P "${PARALLEL:-4}" -L1 bash -c 'one "$J" "$0" "$1" "$2" "$HERE"' || true

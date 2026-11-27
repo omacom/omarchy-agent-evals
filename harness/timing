@@ -106,8 +106,37 @@ def turn_windows():
     return w
 
 
+def pi_responses():
+    """For local models: (time, uncached input, output tokens) of every response, from pi's session."""
+    import datetime, glob
+    out = []
+    for f in sorted(glob.glob(f"{run}/session/*.jsonl")):
+        for line in open(f, errors="replace"):
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            m = e.get("message") or {}
+            if e.get("type") == "message" and m.get("role") == "assistant" and e.get("timestamp"):
+                u = m.get("usage") or {}
+                t = datetime.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp()
+                out.append((t, u.get("input", 0), u.get("output", 0)))
+    return out
+
+
+# A local model's runs share it four at a time, so their wall time is longer
+# than one user would wait. The solo estimate keeps the measured tool time
+# and prices each response at the model's own solo speed: uncached prompt at
+# its prefill rate, output at its decode rate on agent work (speed/<model>.json:
+# decode_agent_tps once calibrated against solo runs, else its probe decode).
+solo = None
+if agent == "pi":
+    model = read(f"{run}/agent").strip().split(":", 1)[1]
+    sp = json.loads(read(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "speed", f"{model}.json")) or "{}")
+    if sp.get("prefill_tps") and (sp.get("decode_agent_tps") or sp.get("decode_tps")):
+        solo = (pi_responses(), sp["prefill_tps"], sp.get("decode_agent_tps") or sp["decode_tps"], sp.get("ttft_short") or 0)
 spans = claude_session_tools()
-windows = turn_windows() if spans is not None else {}
+windows = turn_windows() if spans is not None or solo else {}
 out = {}
 for n, wall in sorted(walls.items()):
     st = out.setdefault(stage(n), {"seconds": 0, "tools": 0.0, "model": 0.0, "measured": True})
@@ -116,6 +145,11 @@ for n, wall in sorted(walls.items()):
     if tools is None and spans is not None and n in windows:
         a, b = windows[n]
         tools = sum(max(0, min(e, b) - max(s_, a)) for s_, e in spans)
+    if solo and n in windows and tools is not None:
+        a, b = windows[n]
+        resp, pre, dec, ttft = solo
+        est = sum(ttft + i / pre + o / dec for t, i, o in resp if a - 2 <= t <= b + 2)
+        st["solo"] = st.get("solo", 0) + min(tools, wall) + est
     if tools is None:
         st["measured"] = False
     else:
@@ -123,6 +157,8 @@ for n, wall in sorted(walls.items()):
         st["model"] += max(wall - tools, 0)
 for st in out.values():
     st["tools"], st["model"] = round(st["tools"]), round(st["model"])
+    if "solo" in st:
+        st["solo"] = round(min(st["solo"], st["seconds"]))
     if not st["measured"]:
         st["tools"] = st["model"] = None
 print(json.dumps(out))

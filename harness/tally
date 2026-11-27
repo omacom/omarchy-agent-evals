@@ -21,8 +21,8 @@ mean = lambda xs: sum(xs) / len(xs) if xs else None
 def judgments(kind):
     """{(task, judge, order): parsed JSON} for every judge output."""
     out = {}
-    for f in glob.glob(f"{root}/judging/{kind}/*/*-[ab].json"):
-        m = re.search(r"/([^/]+)/(claude|agy)-([ab])\.json$", f)
+    for f in glob.glob(f"{root}/judging/{kind}/*/*.json"):
+        m = re.search(r"/([^/]+)/(claude|agy)-([a-z0-9]+)\.json$", f)
         if not m:
             continue
         try:
@@ -174,10 +174,13 @@ J = {}
 taus_order, taus_judge = [], []
 for task in {k[0] for k in MJ}:
     rk = {(j, o): MJ[(task, j, o)].get("ranking", []) for (tk, j, o) in MJ if tk == task}
+    # The same judge on the runs two sessions share (other companions, other positions).
     for j in ("claude", "agy"):
-        if (j, "a") in rk and (j, "b") in rk:
-            taus_order.append(kendall(rk[(j, "a")], rk[(j, "b")]))
-    for o in ("a", "b"):
+        mine = [o for (jj, o) in rk if jj == j]
+        for o1, o2 in itertools.combinations(mine, 2):
+            if o1[:2] != o2[:2] and len(set(rk[(j, o1)]) & set(rk[(j, o2)])) >= 2:
+                taus_order.append(kendall(rk[(j, o1)], rk[(j, o2)]))
+    for o in {o for (_, o) in rk}:
         if ("claude", o) in rk and ("agy", o) in rk:
             taus_judge.append(kendall(rk[("claude", o)], rk[("agy", o)]))
 J["ranking_tau_same_judge_other_order"] = round(mean([t for t in taus_order if t is not None]) or 0, 3)

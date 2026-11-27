@@ -12,7 +12,12 @@ import glob, json, os, random, re, shutil, subprocess, tempfile
 
 root = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
 H_ = f"{root}/harness"
-out, res = f"{root}/judging", f"{root}/results"
+# JUDGING_DIR and RUN_FILTER lay out a separate, smaller judging (a checkpoint):
+# only runs whose name matches the regex, under their own key file.
+out = os.environ.get("JUDGING_DIR", f"{root}/judging")
+res = f"{root}/results"
+run_filter = re.compile(os.environ.get("RUN_FILTER", "."))
+keyfile = f"{out}/key.json" if "JUDGING_DIR" in os.environ else f"{res}/key.json"
 os.makedirs(res, exist_ok=True)
 names = r"claude[- ]?(code|opus|sonnet)?|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llamacpp|Co-Authored-By:.*"
 scrub = lambda s: re.sub(names, "<agent>", s, flags=re.I)
@@ -21,7 +26,7 @@ tasks = json.load(open(f"{H_}/tasks.json"))
 # A task already laid out with the same runs keeps its labels and its judgments;
 # one whose runs changed is laid out again, and its judgments dropped, since a
 # ranking must cover every run. Each task shuffles with a seed of its own.
-key = json.loads(read(f"{res}/key.json") or "{}")
+key = json.loads(read(keyfile) or "{}")
 
 
 def last_text(run, upto=None):
@@ -46,7 +51,7 @@ def scrub_tree(d):
 
 ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_modules", "*.jpg", "*.jpeg", "*.webp")
 for t in tasks:
-    runs = sorted(d for d in glob.glob(f"{root}/runs/*-{t['id']}") if "done" in read(f"{d}/log"))
+    runs = sorted(d for d in glob.glob(f"{root}/runs/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
     tdir = f"{out}/{t['kind']}/{t['id']}"
     had = {v for k, v in key.items() if k.rsplit("-", 1)[0] == t["id"]}
     if os.path.isdir(tdir) and had == {os.path.basename(d) for d in runs}:
@@ -112,5 +117,23 @@ for t in tasks:
                     diff += subprocess.run(["diff", "-u", "--label", f"before/{p}", "--label", f"after/{p}", a if os.path.exists(a) else "/dev/null",
                                             b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True).stdout
                 open(f"{j}/changes.diff", "w").write(scrub(diff)[:60000] or "(no files changed)\n")
-json.dump(key, open(f"{res}/key.json", "w"), indent=1)
+# Make tasks are ranked in groups of at most six runs, under two different
+# random groupings, so every run meets different companions in different
+# positions; the ratings fit handles the incomplete comparisons.
+import math
+for t in tasks:
+    tdir = f"{out}/make/{t['id']}"
+    if t["kind"] != "make" or not os.path.isdir(tdir):
+        continue
+    labels = sorted(l for l in os.listdir(tdir) if l.startswith(t["id"] + "-") and os.path.isdir(f"{tdir}/{l}"))
+    groups = {}
+    for p_ in (1, 2):
+        order = labels[:]
+        random.Random(f"{t['id']}-p{p_}").shuffle(order)
+        n = max(1, math.ceil(len(order) / 6))
+        for g in range(n):
+            groups[f"p{p_}g{g + 1}"] = order[g::n]
+    json.dump(groups, open(f"{tdir}/groups.json", "w"), indent=1)
+os.makedirs(out, exist_ok=True)
+json.dump(key, open(keyfile, "w"), indent=1)
 print(f"{len(key)} runs laid out")
