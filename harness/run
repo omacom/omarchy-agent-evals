@@ -7,7 +7,7 @@
 # /usr/share/omarchy, and every command that would change the live desktop
 # recorded instead of run (stubs/).
 #
-# <agent> is pi:<local-model-recipe>, claude:<model-id>, or agy:<model-id>.
+# <agent> is pi:<local-model-recipe>, claude:<model-id>, codex:<model-id> or agy:<model-id>.
 # Make tasks start with `omarchy agent make`'s own prompt, then give the
 # user's brief to the question it asks; config tasks are the request itself.
 # Env: OMARCHY_CLONE, TURN_TIMEOUT (seconds, default 3600).
@@ -32,7 +32,7 @@ cp /home/dhh/.config/omarchy/language "$H/.config/omarchy/" 2>/dev/null
 rm -rf "$H/.config/git"; cp -r /home/dhh/.config/git "$H/.config/git" 2>/dev/null
 mkdir -p "$H/.config/omarchy/plugins" "$H/.config/omarchy/themes" "$H/.config/uwsm/env.d"
 # Omarchy links its skills into every harness, to the tree it runs from.
-for dir in .agents/skills .claude/skills .pi/agent/skills .gemini/config/skills; do
+for dir in .agents/skills .claude/skills .codex/skills .pi/agent/skills .gemini/config/skills; do
   mkdir -p "$H/$dir"
   for s in "$CLONE"/default/agents/skills/*/; do ln -s "/usr/share/omarchy/default/agents/skills/$(basename "$s")" "$H/$dir/"; done
 done
@@ -58,6 +58,10 @@ agy:*)
   mkdir -p "$H/.gemini/antigravity-cli"
   cp -r /home/dhh/.config/antigravity "$H/.config/"
   echo '{"trustedWorkspaces": ["/home/dhh"]}' > "$H/.gemini/antigravity-cli/settings.json"
+  ;;
+codex:*)
+  model=${agent#codex:}
+  cp /home/dhh/.codex/auth.json "$H/.codex/"
   ;;
 *) echo "unknown agent $agent" >&2; exit 2 ;;
 esac
@@ -91,13 +95,17 @@ turn() {
   claude:*)
     (( n > 1 )) && cont=(--continue)
     cmd=(claude -p --verbose --output-format stream-json --model "$model" --permission-mode bypassPermissions "${cont[@]}" -- "$text") ;;
+  codex:*)
+    if (( n > 1 )); then cont=(resume --last); fi
+    cmd=(codex exec "${cont[@]}" --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check -m "$model" "$text") ;;
   agy:*)
     (( n > 1 )) && cont=(--continue)
     cmd=(agy --dangerously-skip-permissions --model "$model" --output-format stream-json "${cont[@]}" -p "$text") ;;
   esac
   local start=$SECONDS
-  "$here/sandbox" "$run" timeout "$TURN_TIMEOUT" "${cmd[@]}" > "$run/turn$n.jsonl" 2> "$run/turn$n.err" </dev/null
-  echo "$(date +%T) turn $n exit $? in $((SECONDS - start))s" >> "$run/log"
+  "$here/sandbox" "$run" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
+  local status=${PIPESTATUS[0]}
+  echo "$(date +%T) turn $n exit $status in $((SECONDS - start))s" >> "$run/log"
 }
 
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }

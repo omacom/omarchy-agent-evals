@@ -1,0 +1,45 @@
+#!/usr/bin/python3
+# Usage: checkpoint [agent-prefix...]
+# An early look while runs are still going, before any judging: per agent,
+# the automatic checklist share per make discipline, the config checks, and
+# the median minutes per stage (build and feedback, split into model and
+# tools). Reads runs/ directly.
+import collections, glob, json, os, statistics, subprocess, sys
+
+root = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+H_ = f"{root}/harness"
+prefixes = {v: k for k, v in json.load(open(f"{H_}/prefixes.json")).items()}
+want = sys.argv[1:]
+med = lambda xs: statistics.median(xs) if xs else None
+f = lambda x, d=1: "  –" if x is None else f"{x:.{d}f}"
+rows = collections.defaultdict(lambda: collections.defaultdict(list))
+for d in glob.glob(f"{root}/runs/*"):
+    if "done" not in open(f"{d}/log").read() if os.path.exists(f"{d}/log") else True:
+        continue
+    task = open(f"{d}/task").read().strip()
+    base = os.path.basename(d)[: -len(task) - 1].rstrip("23")
+    if base not in prefixes or (want and base not in want):
+        continue
+    R = rows[base]
+    t = json.loads(subprocess.run([f"{H_}/timing", d], capture_output=True, text=True).stdout or "{}")
+    if os.path.exists(f"{d}/auto.json"):
+        a = json.load(open(f"{d}/auto.json"))
+        vals = [v["score"] for part in ("spec", "feedback") for v in a.get(part, {}).values()]
+        if vals:
+            R[task.split("-")[0]].append(sum(vals) / len(vals))
+        for st in ("build", "feedback"):
+            if st in t:
+                R[f"{st}_min"].append(t[st]["seconds"] / 60)
+                if t[st]["model"] is not None:
+                    R[f"{st}_model"].append(t[st]["model"] / 60)
+                    R[f"{st}_tools"].append(t[st]["tools"] / 60)
+    elif os.path.exists(f"{d}/check.json"):
+        R["config"].append(json.load(open(f"{d}/check.json"))["score"])
+        if "do" in t:
+            R["config_s"].append(t["do"]["seconds"])
+print(f"{'agent':10} {'theme':>6} {'plugin':>6} {'app':>6} {'game':>6} {'config':>6}   {'build min (model+tools)':>24} {'feedback min (model+tools)':>27} {'config s':>8}  runs")
+for base, R in sorted(rows.items()):
+    cell = lambda k: f(100 * statistics.mean(R[k]), 0) + "%" if R[k] else "    –"
+    st = lambda s: f"{f(med(R[s + '_min']))} ({f(med(R[s + '_model']))}+{f(med(R[s + '_tools']))})" if R[s + "_min"] else "–"
+    n = sum(len(v) for k, v in R.items() if k in ("theme", "plugin", "app", "game", "config"))
+    print(f"{base:10} {cell('theme'):>6} {cell('plugin'):>6} {cell('app'):>6} {cell('game'):>6} {cell('config'):>6}   {st('build'):>24} {st('feedback'):>27} {f(med(R['config_s']), 0):>8}  {n}")

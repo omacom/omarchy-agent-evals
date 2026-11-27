@@ -58,7 +58,8 @@ for d in sorted(glob.glob(f"{root}/runs/*")):
     agent = prefixes.get(base, base)
     secs = [int(s) for s in re.findall(r"exit \d+ in (\d+)s", read(f"{d}/log"))]
     tot = json.loads(subprocess.run([f"{H_}/transcript", d, "--totals"], capture_output=True, text=True).stdout or "{}")
-    r = {"run": run, "label": unkey.get(run), "agent": agent, "task": task, "kind": t["kind"], "discipline": task.split("-")[0] if t["kind"] == "make" else "config",
+    timing = json.loads(subprocess.run([f"{H_}/timing", d], capture_output=True, text=True).stdout or "{}")
+    r = {"run": run, "label": unkey.get(run), "timing": timing, "agent": agent, "task": task, "kind": t["kind"], "discipline": task.split("-")[0] if t["kind"] == "make" else "config",
          "rep": rep, "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= 3590 for s in secs), **tot}
     if t["kind"] == "make":
         auto = json.loads(read(f"{d}/auto.json") or "{}")

@@ -1,0 +1,128 @@
+#!/usr/bin/python3
+# Usage: timing <run-dir>
+# Where a run's time went, as the user waits for it. Stages: for a make task
+# "ask" (the opening question), "build" (from the brief to the first delivery)
+# and "feedback" (the feedback round); for a config task "do". Within each
+# stage, "tools" is the time the agent's tools ran (builds, look tools,
+# downloads, commands) and "model" the rest: the model thinking and writing,
+# and the harness between them. Needs turn<n>.times (per-event timestamps,
+# from stamp); runs without them get stage totals only. Prints JSON.
+import json, os, re, sys
+
+run = sys.argv[1]
+read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
+agent = read(f"{run}/agent").strip().split(":")[0]
+kind = read(f"{run}/kind").strip()
+log = read(f"{run}/log")
+walls = {int(n): int(s) for n, s in re.findall(r"turn (\d+) exit \S+ in (\d+)s", log)}
+fb = int(read(f"{run}/feedback-turn") or 0)
+
+
+def stage(n):
+    if kind != "make":
+        return "do"
+    if n == 1:
+        return "ask"
+    if fb and n > fb:
+        return "feedback"
+    return "build"
+
+
+def tool_seconds(n):
+    """Seconds this turn's tools ran, from the stamped event stream, or None."""
+    times = read(f"{run}/turn{n}.times").split()
+    lines = read(f"{run}/turn{n}.jsonl").splitlines()
+    if not times or len(times) != len(lines):
+        return None
+    open_, total = {}, 0.0
+    for t, line in zip(map(float, times), lines):
+        try:
+            e = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if agent == "pi":
+            if e.get("type") == "tool_execution_start":
+                open_[e.get("toolCallId")] = t
+            elif e.get("type") == "tool_execution_end" and e.get("toolCallId") in open_:
+                total += t - open_.pop(e["toolCallId"])
+        elif agent == "claude":
+            for c in (e.get("message") or {}).get("content") or [] if isinstance((e.get("message") or {}).get("content"), list) else []:
+                if e.get("type") == "assistant" and c.get("type") == "tool_use":
+                    open_[c.get("id")] = t
+                elif e.get("type") == "user" and c.get("type") == "tool_result" and c.get("tool_use_id") in open_:
+                    total += t - open_.pop(c["tool_use_id"])
+        elif agent == "codex":
+            it = e.get("item") or {}
+            if e.get("type") == "item.started" and it.get("type") not in ("agent_message", "reasoning"):
+                open_[it.get("id")] = t
+            elif e.get("type") == "item.completed" and it.get("id") in open_:
+                total += t - open_.pop(it["id"])
+        elif agent == "agy":
+            s = e.get("step_update") or {}
+            if s.get("step_type") == "tool":
+                k = (s.get("conversation_id"), s.get("step_index"))
+                if s.get("state") == "ACTIVE" and k not in open_:
+                    open_[k] = t
+                elif s.get("state") in ("DONE", "ERROR", "FAILED", "CANCELED") and k in open_:
+                    total += t - open_.pop(k)
+    return total
+
+
+def claude_session_tools():
+    """For Claude runs before stamping: tool intervals from Claude Code's own session log."""
+    import datetime, glob
+    files = glob.glob(f"{run}/home/.claude/projects/*/*.jsonl")
+    if agent != "claude" or not files:
+        return None
+    open_, spans = {}, []
+    for f in files:
+        for line in open(f, errors="replace"):
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            ts = e.get("timestamp")
+            content = (e.get("message") or {}).get("content")
+            if not ts or not isinstance(content, list):
+                continue
+            t = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+            for c in content:
+                if e.get("type") == "assistant" and c.get("type") == "tool_use":
+                    open_[c.get("id")] = t
+                elif e.get("type") == "user" and c.get("type") == "tool_result" and c.get("tool_use_id") in open_:
+                    spans.append((open_.pop(c["tool_use_id"]), t))
+    return spans
+
+
+def turn_windows():
+    """Each turn's start and end as epoch seconds, from the run's log (local time) and the run's date."""
+    import datetime, time
+    day = datetime.date.fromtimestamp(os.path.getmtime(f"{run}/log"))
+    starts = dict((int(n), hms) for hms, n in re.findall(r"^(\d\d:\d\d:\d\d) turn (\d+)$", log, re.M))
+    w = {}
+    for n, hms in starts.items():
+        t0 = time.mktime(datetime.datetime.combine(day, datetime.time.fromisoformat(hms)).timetuple())
+        w[n] = (t0, t0 + walls.get(n, 0))
+    return w
+
+
+spans = claude_session_tools()
+windows = turn_windows() if spans is not None else {}
+out = {}
+for n, wall in sorted(walls.items()):
+    st = out.setdefault(stage(n), {"seconds": 0, "tools": 0.0, "model": 0.0, "measured": True})
+    st["seconds"] += wall
+    tools = tool_seconds(n)
+    if tools is None and spans is not None and n in windows:
+        a, b = windows[n]
+        tools = sum(max(0, min(e, b) - max(s_, a)) for s_, e in spans)
+    if tools is None:
+        st["measured"] = False
+    else:
+        st["tools"] += min(tools, wall)
+        st["model"] += max(wall - tools, 0)
+for st in out.values():
+    st["tools"], st["model"] = round(st["tools"]), round(st["model"])
+    if not st["measured"]:
+        st["tools"] = st["model"] = None
+print(json.dumps(out))

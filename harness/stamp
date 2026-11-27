@@ -1,0 +1,11 @@
+#!/usr/bin/python3 -u
+# Usage: <agent output> | stamp <times-file> > <jsonl>
+# Passes the agent's event stream through unchanged and writes, for each line,
+# the moment it arrived (seconds since the epoch) to the times file, line for
+# line, so the time a model spends on each stage and step can be read back.
+import sys, time
+with open(sys.argv[1], "w", buffering=1) as times:
+    for line in sys.stdin.buffer:
+        times.write(f"{time.time():.3f}\n")
+        sys.stdout.buffer.write(line)
+        sys.stdout.buffer.flush()

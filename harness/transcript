@@ -132,8 +132,34 @@ def agy_events(t):
                 t["output_tokens"] += u.get("output_tokens", 0) + u.get("thinking_tokens", 0)
 
 
+def codex_events(t):
+    prompts = turn_prompts()
+    for i, f in enumerate(turn_files()):
+        yield ("user", prompts[min(i, len(prompts) - 1)])
+        for e in jsonl(f):
+            it = e.get("item") or {}
+            if e.get("type") == "item.completed":
+                kind = it.get("type")
+                if kind == "agent_message":
+                    yield ("text", it.get("text", ""))
+                elif kind == "reasoning":
+                    yield ("think", it.get("text", ""))
+                elif kind == "command_execution":
+                    yield ("call", "shell", {"command": it.get("command", "")})
+                    yield ("result", it.get("aggregated_output", ""), (it.get("exit_code") or 0) != 0)
+                elif kind == "file_change":
+                    yield ("call", "edit", {"changes": [c.get("path") for c in it.get("changes", [])]})
+                    yield ("result", it.get("status", ""), it.get("status") == "failed")
+                elif kind in ("mcp_tool_call", "web_search", "todo_list"):
+                    yield ("call", kind, {k: v for k, v in it.items() if k in ("tool", "query", "server")})
+                    yield ("result", str(it.get("result") or it.get("status") or ""), it.get("status") == "failed")
+            elif e.get("type") == "turn.completed":
+                u = e.get("usage") or {}
+                t["output_tokens"] += u.get("output_tokens", 0) + u.get("reasoning_output_tokens", 0)
+
+
 t = {"tool_calls": 0, "failed_calls": 0, "output_tokens": 0}
-source = {"pi": pi_events, "claude": claude_events, "agy": agy_events}[agent.split(":")[0]]
+source = {"pi": pi_events, "claude": claude_events, "agy": agy_events, "codex": codex_events}[agent.split(":")[0]]
 lines, last = [], ""
 for ev in source(t):
     kind = ev[0]
