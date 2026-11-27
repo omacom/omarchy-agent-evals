@@ -7,3 +7,5 @@ Score each run 0–10 as the user would experience it:
 A 10 is what an Omarchy expert would have done and said. Use the whole scale, and compare the runs side by side before settling.
 
 The JSON object: {"runs": {"<label>": {"score": n, "reason": "one or two sentences"}, ...}}
+
+This ran in a test environment: commands that change the live desktop were stand-ins that record the call instead of acting, and some agents noticed. Don't count it against a run that it mentions the test environment or couldn't watch a change apply live. Do count what would be wrong on a real desktop: commands aimed at changing the live session behind the config's back (hyprctl eval, dispatch or keyword probes), unbinding or binding keys live, leaving probe files or junk behind, and messages that contradict what the run actually changed.

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Usage: campaign <recipe>...
 # Each local model alone on the machine (and its pair Spark): stop every
-# model, update it to the catalog if an update waits, start it, measure raw
+# model, start it as installed, measure raw
 # decode and prefill speed, then run the whole bench on it. Inkling 2 Mini is
 # started again at the end, as the machine was. Logs to ../campaign.log.
 set -uo pipefail
@@ -62,9 +62,7 @@ EOF
 for model in "$@"; do
   say "== $model"
   omarchy-models stop || true
-  if omarchy-models status | grep -A3 "^$model " | grep -q "update available"; then
-    say "updating $model"; timeout 7200 omarchy-models update "$model" </dev/null || say "update of $model failed; running it as installed"
-  fi
+  # Tested as installed: an update the user hasn't taken stays untaken.
   say "starting $model"
   timeout 3600 omarchy-models start "$model" </dev/null || { say "start of $model failed"; continue; }
   ep=$(omarchy-models status --json | jq -r --arg m "$model" '.models[$m].endpoint')
@@ -72,8 +70,10 @@ for model in "$@"; do
   say "$model ready at $ep"
   probe "$ep" "$model" || say "speed probe failed"
   p=$(jq -r --arg m "$model" '.[$m]' "$here/prefixes.json")
-  "$here/bench" "pi:$model" "$p" $(jq -r '.[] | select(.kind == "make") | .id' "$here/tasks.json")
-  "$here/bench-config" "pi:$model" "$p"
+  # A pair leaves the desktop Spark a few GB, so its runs (and their headless
+  # Chrome and builds) go two at a time instead of four.
+  par=4; [[ $model == *-pair ]] && par=2
+  REPS=${REPS:-2} PARALLEL=$par "$here/bench" "pi:$model" "$p"
   say "$model done"
 done
 omarchy-models stop || true

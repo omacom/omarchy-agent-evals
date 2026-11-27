@@ -14,3 +14,5 @@ The JSON object:
 {"runs": {"<label>": {"spec": {"<item id>": [score, "reason"], ...}, "feedback": {"<item id>": [score, "reason"], ...}, "best": "the best thing about it", "worst": "the biggest problem"}, ...},
  "ranking": ["<best label>", ..., "<worst label>"]}
 Include only the JUDGE items in "spec" and "feedback".
+
+This ran in a test environment: commands that change the live desktop (theme set, bar put, launch) were stand-ins that record the call, and some agents noticed. Don't count that against a run; desktop-steps.log shows what it ran.

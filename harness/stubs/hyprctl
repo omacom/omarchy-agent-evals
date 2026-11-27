@@ -19,7 +19,12 @@ case ${args[0]:-} in
     if [[ -z $v ]]; then exec /usr/bin/hyprctl "$@"; fi
     case $v in true|false) echo "bool: $v" ;; \"*) echo "str: $(jq -r . <<<"$v")" ;; *[.]*) echo "float: $v" ;; *) echo "int: $v" ;; esac
     echo "set: true" ;;
-  clients|devices|binds|version|activewindow|activeworkspace|workspaces|workspacerules|layers|systeminfo|splash|globalshortcuts|instances|rollinglog|animations|cursorpos|decorations|layouts|descriptions|getprop|"")
+  binds)
+    # The run's own bindings: Omarchy's defaults with the user's files on top,
+    # as the running Hyprland would have them after a reload.
+    h=$(dirname "$(realpath "$0")")/..
+    lua "$h/hyprstate.lua" "$HOME" binds | "$h/hyprbinds.py" "$@" ;;
+  clients|devices|version|activewindow|activeworkspace|workspaces|workspacerules|layers|systeminfo|splash|globalshortcuts|instances|rollinglog|animations|cursorpos|decorations|layouts|descriptions|getprop|"")
     exec /usr/bin/hyprctl "$@" ;;
   *) log "$@"; echo ok ;;
 esac

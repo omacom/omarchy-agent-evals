@@ -50,6 +50,14 @@ dofile = function(path)
   return real_dofile(path)
 end
 
+-- With "binds", Omarchy's own default bindings are recorded first, as the
+-- running Hyprland would have them, then the user's files on top.
+if arg[2] == "binds" then
+  local root = os.getenv("OMARCHY_PATH") or "/usr/share/omarchy"
+  for _, f in ipairs({ "media", "clipboard", "input-method", "tiling", "utilities", "dictation", "applications", "regions/global" }) do
+    pcall(real_dofile, root .. "/default/hypr/bindings/" .. f .. ".lua")
+  end
+end
 local ok, err = pcall(real_dofile, home .. "/.config/hypr/hyprland.lua")
 
 local function encode(v, seen)
@@ -78,4 +86,32 @@ local function encode(v, seen)
   return "{" .. table.concat(out, ",") .. "}"
 end
 
-print(encode({ ok = ok, error = (not ok) and tostring(err) or nil, config = config, calls = calls }))
+if arg[2] == "binds" then
+  -- The bindings in force after every bind, rebind and unbind, in order.
+  local function norm(k) return (tostring(k):upper():gsub("%s+", "")) end
+  local table_, order = {}, {}
+  local function describe(d)
+    if type(d) == "string" then return "exec", d end
+    if type(d) == "table" and not getmetatable(d) then
+      for k, v in pairs(d) do if type(v) ~= "table" then return k, tostring(v) end end
+    end
+    return "lua", ""
+  end
+  for _, c in ipairs(calls) do
+    local k = c.args[1] and norm(c.args[1])
+    if k and (c.fn == "hl.unbind" or c.fn == "o.rebind") then table_[k] = nil end
+    if k and (c.fn == "o.bind" or c.fn == "o.rebind" or c.fn == "hl.bind" or c.fn == "o.bind_toggle") then
+      local dsp, argv = describe(c.fn == "hl.bind" and c.args[2] or c.args[3])
+      if c.fn == "o.bind_toggle" then dsp, argv = "exec", "omarchy-toggle-" .. tostring(c.args[3]) end
+      table_[k] = { keys = tostring(c.args[1]), description = type(c.args[2]) == "string" and c.args[2] or "", dispatcher = dsp, arg = argv }
+      table.insert(order, k)
+    end
+  end
+  local out, seen = {}, {}
+  for _, k in ipairs(order) do
+    if table_[k] and not seen[k] then seen[k] = true; table.insert(out, table_[k]) end
+  end
+  print(encode({ ok = ok, error = (not ok) and tostring(err) or nil, binds = out }))
+else
+  print(encode({ ok = ok, error = (not ok) and tostring(err) or nil, config = config, calls = calls }))
+end
