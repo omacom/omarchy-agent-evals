@@ -11,7 +11,8 @@ J = sys.argv[1] if len(sys.argv) > 1 else f"{root}/judging-cp1"
 out = sys.argv[2] if len(sys.argv) > 2 else f"{root}/results/checkpoint.html"
 esc = html.escape
 tasks = {t["id"]: t for t in json.load(open(f"{root}/harness/tasks.json"))}
-key = json.load(open(f"{J}/key.json"))
+key = json.load(open(f"{J}/key.json" if os.path.exists(f"{J}/key.json") else f"{root}/results/key.json"))
+key = {l: r for l, r in key.items() if not r.split("-")[1].startswith(("cfg", "fix"))}
 NAMES = {"opus": "Claude Opus 5.5", "sonnet": "Claude Sonnet 5.5", "gem": "Gemini 4 Neon", "sol": "GPT-6.2 Sol", "luna": "GPT-6 Luna",
          "ink": "Inkling 2 Mini", "q27": "Qwen3.8 27B", "qfn": "Qwen3.8 Flash Next", "glm": "GLM-5.3 Flash", "dsv": "DeepSeek V4.1 Flash"}
 LOCAL = {"ink", "q27", "qfn", "glm", "dsv"}
@@ -156,7 +157,7 @@ th{{font-weight:600;color:var(--mut);font-size:12.5px}} td.num{{font-variant-num
 figcaption{{font-size:11.5px;color:var(--mut);margin-top:2px}} .noshot{{width:200px;height:90px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;border:1px dashed var(--line);border-radius:6px}}
 </style></head><body><main>
 <h1>Omarchy agent benchmark — checkpoint</h1>
-<p class="muted">Each brief's runs (one per agent, first repetition) ranked blind by the Claude Opus 5.5 judge, twice in different orders. Rating is Bradley-Terry on an Elo scale from those rankings; places are the mean position out of {max(len([l for l in key if l.rsplit('-', 1)[0] == t]) for t in tasks if tasks[t]['kind'] == 'make')} per discipline (1 = best). Checklist is the share of automatic checks met. Times are wall-clock medians; local models shared the machine four runs at a time, so their solo estimate is shown too. Directional: one judge, one run per agent. Generated {esc(subprocess.run(["date", "+%F %H:%M"], capture_output=True, text=True).stdout.strip())}.</p>
+<p class="muted">Each brief's runs ranked blind in groups by the judges (see the report for which). Rating is Bradley-Terry on an Elo scale from those rankings; places are the mean position out of {max(len([l for l in key if l.rsplit('-', 1)[0] == t]) for t in tasks if tasks[t]['kind'] == 'make')} per discipline (1 = best). Checklist is the share of automatic checks met. Times are wall-clock medians; local models shared the machine four runs at a time, so their solo estimate is shown too. Directional: one judge, one run per agent. Generated {esc(subprocess.run(["date", "+%F %H:%M"], capture_output=True, text=True).stdout.strip())}.</p>
 <table><tr><th>#</th><th>Agent</th><th>Rating</th><th>Themes</th><th>Plugins</th><th>Apps</th><th>Games</th><th>Checklist</th><th>Build min</th><th>Feedback min</th></tr>{board}</table>
 {sections}
 </main></body></html>"""

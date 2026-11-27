@@ -42,7 +42,7 @@ def md5s(name):
 
 before, after = md5s("home-before.md5"), md5s("home-after.md5")
 changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
-noise = re.compile(r"^(\.claude|\.claude\.json|\.gemini|\.pi|\.config/antigravity|\.local/share/(pi|claude)|\.npm|\.cache)")
+noise = re.compile(r"^(\.claude|\.claude\.json|\.gemini|\.codex|\.pi|\.config/antigravity|\.local/share/(pi|claude)|\.npm|\.cache)")
 changed = [p for p in changed if not noise.match(p)]
 shell = None
 try:
