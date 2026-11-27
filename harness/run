@@ -1,0 +1,128 @@
+#!/bin/bash
+# Usage: run <agent> <task-id> <run-id>
+#
+# Runs one benchmark task (tasks.json) the way a user would ask it of an agent
+# on their Omarchy desktop, inside ./sandbox: a scratch home with a fresh
+# install's configs mounted at the real home, the pinned Omarchy clone as
+# /usr/share/omarchy, and every command that would change the live desktop
+# recorded instead of run (stubs/).
+#
+# <agent> is pi:<local-model-recipe>, claude:<model-id>, or agy:<model-id>.
+# Make tasks start with `omarchy agent make`'s own prompt, then give the
+# user's brief to the question it asks; config tasks are the request itself.
+# Env: OMARCHY_CLONE, TURN_TIMEOUT (seconds, default 3600).
+set -uo pipefail
+
+agent=$1 task=$2 id=$3
+here=$(dirname "$(realpath "$0")")
+CLONE=${OMARCHY_CLONE:-/home/dhh/Work/omarchy-evalv2}
+TURN_TIMEOUT=${TURN_TIMEOUT:-3600}
+run="$here/../runs/$id"
+if [[ -e $run ]]; then echo "run $id exists" >&2; exit 1; fi
+spec=$(jq -ce --arg t "$task" '.[] | select(.id == $t)' "$here/tasks.json") || { echo "no task $task" >&2; exit 2; }
+kind=$(jq -r .kind <<<"$spec")
+H="$run/home"
+mkdir -p "$H/.local/share" "$H/.local/state/omarchy" "$H/.cache" "$H/Work" "$H/Games/vibes" "$run/session"
+run=$(realpath "$run")
+
+# A fresh install's configs, the desktop's current theme and language, and git.
+cp -r "$CLONE/config/." "$H/.config/"
+cp -rL /home/dhh/.local/state/omarchy/current "$H/.local/state/omarchy/current"
+cp /home/dhh/.config/omarchy/language "$H/.config/omarchy/" 2>/dev/null
+rm -rf "$H/.config/git"; cp -r /home/dhh/.config/git "$H/.config/git" 2>/dev/null
+mkdir -p "$H/.config/omarchy/plugins" "$H/.config/omarchy/themes" "$H/.config/uwsm/env.d"
+# Omarchy links its skills into every harness, to the tree it runs from.
+for dir in .agents/skills .claude/skills .pi/agent/skills .gemini/config/skills; do
+  mkdir -p "$H/$dir"
+  for s in "$CLONE"/default/agents/skills/*/; do ln -s "/usr/share/omarchy/default/agents/skills/$(basename "$s")" "$H/$dir/"; done
+done
+
+case $agent in
+pi:*)
+  model=${agent#pi:}
+  mkdir -p "$H/.pi/agent/extensions" "$H/.config/omarchy/agent-local/overlays"
+  ln -s /usr/share/omarchy/default/agents/pi "$H/.pi/agent/extensions/omarchy"
+  echo '{"collapseChangelog": true, "quietStartup": true}' > "$H/.pi/agent/settings.json"
+  mapfile -t overlay < <(/home/dhh/omarchy/bin/omarchy-models overlay pi "$model")
+  cp "${overlay[0]}" "$H/.config/omarchy/agent-local/overlays/"
+  cp /home/dhh/.config/omarchy/agent-local/key "$H/.config/omarchy/agent-local/key"
+  ;;
+claude:*)
+  model=${agent#claude:}
+  cp /home/dhh/.claude/.credentials.json "$H/.claude/"
+  jq '{hasCompletedOnboarding, oauthAccount, userID, firstStartTime}' /home/dhh/.claude.json > "$H/.claude.json"
+  echo '{}' > "$H/.claude/settings.json"
+  ;;
+agy:*)
+  model=${agent#agy:}
+  mkdir -p "$H/.gemini/antigravity-cli"
+  cp -r /home/dhh/.config/antigravity "$H/.config/"
+  echo '{"trustedWorkspaces": ["/home/dhh"]}' > "$H/.gemini/antigravity-cli/settings.json"
+  ;;
+*) echo "unknown agent $agent" >&2; exit 2 ;;
+esac
+
+# A lived-in home: the user's own shortcuts, gaps, key repeat, login app and
+# clock, which a task must leave alone; a repair task starts with one broken.
+"$here/seed-home" "$H" "$(jq -r '.setup // empty' <<<"$spec")"
+# A copy of the pristine home, to diff what the run changed against.
+(cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-before.md5"
+
+if [[ $kind == make ]]; then
+  prompt=$(sed -n "s/^${task%%-*}) prompt=\"\(.*\)\" ;;$/\1/p" "$CLONE/bin/omarchy-agent-make")
+  [[ -n $prompt ]] || { echo "no make prompt for $task" >&2; exit 2; }
+else
+  prompt=$(jq -r .request <<<"$spec")
+fi
+answer=$(jq -r '.brief // empty' <<<"$spec")
+
+printf '%s\n' "$task" > "$run/task"; printf '%s\n' "$kind" > "$run/kind"; printf '%s\n' "$agent" > "$run/agent"
+printf '%s\n' "$prompt" > "$run/prompt"; printf '%s\n' "$answer" > "$run/answer"
+git -C "$CLONE" rev-parse --short HEAD > "$run/omarchy-rev"
+
+turn() {
+  local n=$1 text=$2 cont=() cmd
+  echo "$(date +%T) turn $n" >> "$run/log"
+  case $agent in
+  pi:*)
+    (( n > 1 )) && cont=(--continue)
+    cmd=(pi -p --mode json --session-dir /home/dhh/.cache/eval-run/session "${cont[@]}"
+      --extension "/home/dhh/.config/omarchy/agent-local/overlays/$(basename "${overlay[0]}")" --provider "${overlay[1]}" --model "${overlay[2]}" "$text") ;;
+  claude:*)
+    (( n > 1 )) && cont=(--continue)
+    cmd=(claude -p --verbose --output-format stream-json --model "$model" --permission-mode bypassPermissions "${cont[@]}" -- "$text") ;;
+  agy:*)
+    (( n > 1 )) && cont=(--continue)
+    cmd=(agy --dangerously-skip-permissions --model "$model" --output-format stream-json "${cont[@]}" -p "$text") ;;
+  esac
+  local start=$SECONDS
+  "$here/sandbox" "$run" timeout "$TURN_TIMEOUT" "${cmd[@]}" > "$run/turn$n.jsonl" 2> "$run/turn$n.err" </dev/null
+  echo "$(date +%T) turn $n exit $? in $((SECONDS - start))s" >> "$run/log"
+}
+
+last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
+made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
+
+turn 1 "$prompt"
+n=1
+if [[ $kind == make ]]; then
+  # The agent asks what to make; the brief is the user's answer.
+  turn 2 "$answer"; n=2
+  # A question back before anything is built gets the answer a user in a hurry gives.
+  if [[ $(last_text | tail -c 300) == *"?"* ]] && ! made; then
+    turn 3 "Your call: pick what you think is best and go ahead and finish it."; n=3
+  fi
+  # What it built before the feedback, kept and looked at, then one round of
+  # the user's feedback on it.
+  if made; then
+    "$here/probe" "$run" pre >> "$run/probe.log" 2>&1
+    echo "$n" > "$run/feedback-turn"
+    n=$((n + 1)); turn "$n" "$(jq -r .feedback <<<"$spec")"
+  fi
+elif [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c 300) == *"?"* ]]; then
+  # A config request it stops to confirm gets a yes, once.
+  turn 2 "Yes, go ahead."; n=2
+fi
+echo "$n" > "$run/turns"
+(cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-after.md5"
+echo "$(date +%T) done" >> "$run/log"

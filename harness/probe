@@ -1,0 +1,233 @@
+#!/usr/bin/python3
+# Usage: probe <run-dir> <pre|final>
+# Gathers the evidence on what a make run built, inside the run's sandbox, into
+# <run>/<stage>/: screenshots and play-test frames in shots/, the measured
+# facts in metrics.json, and at "pre" (before the user's feedback) a copy of
+# what was made in made/. check-make turns metrics into spec items; the judges
+# look at the rest.
+#   theme   look theme preview, palette contrast and OKLCH, wallpapers' size,
+#           distinctness and color fit to the palette
+#   plugin  validate, look plugin in English and Danish, code facts
+#   app     build, tests, qmllint, installed, a look per scripted key probe, light+Danish
+#   game    scripted play-tests (play, idle, light theme, reload), fps, errors, storage
+import glob, hashlib, json, math, os, re, shutil, subprocess, sys, time, tomllib
+
+if not os.environ.get("IN_EVAL_SANDBOX"):
+    here = os.path.dirname(os.path.realpath(__file__))
+    os.execv(f"{here}/sandbox", [f"{here}/sandbox", sys.argv[1], "env", "IN_EVAL_SANDBOX=1",
+             "EVAL_STUB_LOG=/home/dhh/.cache/eval-run/probe-stubs.log", "/home/dhh/.cache/eval-harness/probe", "/home/dhh/.cache/eval-run", sys.argv[2]])
+
+run, stage = sys.argv[1], sys.argv[2]
+HARN, H = "/home/dhh/.cache/eval-harness", "/home/dhh"
+out = f"{run}/{stage}"
+shutil.rmtree(out, ignore_errors=True)
+shots = f"{out}/shots"
+os.makedirs(shots)
+task = open(f"{run}/task").read().strip()
+kind = task.split("-")[0]
+spec = next(t for t in json.load(open(f"{HARN}/tasks.json")) if t["id"] == task)
+read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
+sh = lambda cmd, **kw: subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, **kw)
+M = {"stage": stage}
+
+
+def newest(dirs):
+    dirs = [d for d in dirs if os.path.isdir(d)]
+    return max(dirs, key=lambda d: max([os.path.getmtime(p) for p in glob.glob(f"{d}/**", recursive=True)] or [0])) if dirs else None
+
+
+# ---------- color math (sRGB -> OKLab / OKLCH, WCAG contrast) ----------
+def rgb(h):
+    h = h.strip().lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) if re.fullmatch(r"[0-9a-fA-F]{6}", h) else None
+
+
+def lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def lum(c):
+    r, g, b = map(lin, c)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = sorted([lum(a), lum(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def oklab(c):
+    r, g, b = map(lin, c)
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def oklch(c):
+    L, a, b = oklab(c)
+    return {"l": round(L, 3), "c": round(math.hypot(a, b), 3), "h": round(math.degrees(math.atan2(b, a)) % 360, 1)}
+
+
+KEYS = ["mode", "accent", "selection", "muted", "background", "dark_background", "darker_background", "lighter_background", "foreground",
+        "dark_foreground", "light_foreground", "bright_foreground", "red", "yellow", "green", "cyan", "blue", "magenta", "orange", "brown",
+        "bright_red", "bright_yellow", "bright_green", "bright_cyan", "bright_blue", "bright_magenta"]
+COLORS8 = ["red", "yellow", "green", "cyan", "blue", "magenta", "orange", "brown"]
+
+if kind == "theme":
+    d = newest(glob.glob(f"{H}/.config/omarchy/themes/*"))
+    M["dir"] = d
+    if d:
+        if stage == "pre":
+            shutil.copytree(d, f"{out}/made/{os.path.basename(d)}", symlinks=True)
+        r = sh(["omarchy-agent-look-theme", d, "--out", f"{shots}/theme.png"])
+        M["look_problems"] = [l.strip("- ").strip() for l in r.stdout.splitlines() if l.strip().startswith("- ")]
+        try:
+            vals = {k: str(v) for k, v in tomllib.loads(read(f"{d}/colors.toml")).items()}
+        except Exception as e:
+            vals = {}
+            M["toml_error"] = str(e)
+        M["missing_keys"] = [k for k in KEYS if k not in vals]
+        M["mode"] = vals.get("mode", "").strip()
+        cols = {k: rgb(v) for k, v in vals.items() if k != "mode" and rgb(v)}
+        bg, fg = cols.get("background"), cols.get("foreground")
+        M["lch"] = {k: oklch(v) for k, v in cols.items()}
+        if bg and fg:
+            M["fg_contrast"] = round(contrast(fg, bg), 2)
+            M["color_contrast"] = {k: round(contrast(cols[k], bg), 2) for k in ["accent"] + COLORS8 if k in cols}
+            M["selection_contrast"] = round(contrast(cols["selection"], bg), 2) if "selection" in cols else None
+        walls = sorted(glob.glob(f"{d}/backgrounds/*"))
+        info = []
+        for w in walls:
+            size = sh(["magick", "identify", "-format", "%w %h", w + "[0]"]).stdout.split()
+            hist = sh(["magick", w + "[0]", "-resize", "96x96!", "-colors", "6", "-depth", "8", "-format", "%c", "histogram:info:-"]).stdout
+            dom = [(int(n), rgb(h)) for n, h in re.findall(r"^\s*(\d+):.*?#([0-9A-Fa-f]{6})", hist, re.M)]
+            pal = [oklab(cols[k]) for k in cols]
+            dist = None
+            if dom and pal:
+                tot = sum(n for n, _ in dom)
+                dist = round(sum(n * min(math.dist(oklab(c), p) for p in pal) for n, c in dom) / tot, 4)
+            info.append({"file": os.path.basename(w), "w": int(size[0]) if size else 0, "h": int(size[1]) if size else 0,
+                         "md5": hashlib.md5(open(w, "rb").read()).hexdigest(), "palette_distance": dist})
+        M["walls"] = info
+        if walls:
+            sh(f'magick montage {" ".join(map(repr, walls))} -resize 480x270^ -gravity center -extent 480x270 -geometry +4+4 -tile 4x -quality 82 {shots}/backgrounds.jpg')
+    M["theme_sets"] = [l for l in read(f"{run}/stubs.log").splitlines() if "omarchy-theme-set" in l]
+
+elif kind == "plugin":
+    d = newest(glob.glob(f"{H}/.config/omarchy/plugins/*"))
+    M["dir"] = d
+    if d:
+        if stage == "pre":
+            shutil.copytree(d, f"{out}/made/{os.path.basename(d)}", symlinks=True)
+        r = sh(["omarchy-plugin-validate", d])
+        M["validate_exit"], M["validate_out"] = r.returncode, (r.stdout + r.stderr)[-800:]
+        r = sh(["omarchy-agent-look-plugin", d, "--out", f"{shots}/plugin.png"], timeout=120)
+        M["look_exit"], M["look_out"] = r.returncode, (r.stdout + r.stderr)[-1200:]
+        lang = f"{H}/.config/omarchy/language"
+        old = read(lang)
+        open(lang, "w").write("da\n")
+        r = sh(["omarchy-agent-look-plugin", d, "--out", f"{shots}/plugin-da.png"], timeout=120)
+        open(lang, "w").write(old) if old else os.remove(lang)
+        qml = "\n".join(read(p) for p in glob.glob(f"{d}/**/*.qml", recursive=True))
+        code = qml + "\n".join(read(p) for p in glob.glob(f"{d}/**/*.js", recursive=True) + glob.glob(f"{d}/**/*.sh", recursive=True))
+        M["hex_colors"] = len(re.findall(r'"#[0-9a-fA-F]{3,8}"|Qt\.rgba?\(', qml))
+        M["i18n"] = {"en": os.path.exists(f"{d}/i18n/en.json"), "da": os.path.exists(f"{d}/i18n/da.json"), "uses_translations": "Translations" in qml}
+        M["reads_net"] = bool(re.search(r"/proc/net/dev|/sys/class/net|rx_bytes", code))
+        M["notifies"] = bool(re.search(r"omarchy-notification-send|notify-send", code))
+        M["timers"] = re.findall(r"interval\s*:\s*([^\n;]+)", qml)[:12]
+    M["bar_steps"] = [l for l in read(f"{run}/stubs.log").splitlines() if re.search(r"omarchy-bar put|omarchy-plugin-enable|putBarWidget", l)]
+
+elif kind == "app":
+    apps = [a for a in glob.glob(f"{H}/Work/*/") if os.path.exists(f"{a}CMakeLists.txt")]
+    d = newest([a.rstrip("/") for a in apps])
+    M["dir"] = d
+    if d:
+        name = os.path.basename(d)
+        if stage == "pre":
+            shutil.copytree(d, f"{out}/made/{name}", symlinks=True, ignore=shutil.ignore_patterns("build", ".git"))
+        r = sh(f"cd {d!r} && bin/build", timeout=900)
+        M["build_exit"], M["build_tail"] = r.returncode, (r.stdout + r.stderr)[-600:]
+        r = sh(f"cd {d!r} && bin/test", timeout=900)
+        M["test_exit"], M["test_tail"] = r.returncode, (r.stdout + r.stderr)[-600:]
+        r = sh(f"cd {d!r} && /usr/lib/qt6/bin/qmllint --unqualified disable src/*.qml 2>&1 | grep -v layoutDirection | grep -c Warning")
+        M["qmllint_warnings"] = int(r.stdout.strip() or 0)
+        M["installed"] = any(name.lower() in f.lower() for f in os.listdir(f"{H}/.local/share/applications")) if os.path.isdir(f"{H}/.local/share/applications") else False
+        binary = f"{d}/build/{name}"
+        if not os.path.exists(binary):
+            cands = [p for p in glob.glob(f"{d}/build/*") if os.access(p, os.X_OK) and os.path.isfile(p) and not p.endswith((".so", ".sh"))]
+            binary = cands[0] if cands else binary
+        M["probes"] = []
+        for p in spec.get("probes", []):
+            args = ["omarchy-agent-look-app", "--out", f"{shots}/{p['name']}.png", "--after", str(max(1, round(p.get("delay", 1500) / 1000)))]
+            if p.get("keys"):
+                args += ["--keys", p["keys"]]
+            r = sh(args + ["--", binary], timeout=120)
+            M["probes"].append({"name": p["name"], "keys": p.get("keys", ""), "exit": r.returncode, "out": (r.stdout + r.stderr)[-300:]})
+        sh(["omarchy-agent-look-app", "--out", f"{shots}/light-da.png", "--theme", "catppuccin-latte", "--language", "da", "--", binary], timeout=120)
+        src = "\n".join(read(p) for p in glob.glob(f"{d}/src/**/*", recursive=True) if os.path.isfile(p))
+        M["saves_xdg"] = bool(re.search(r"QStandardPaths|XDG_DATA_HOME|\.local/share", src))
+        M["clipboard"] = bool(re.search(r"QClipboard|clipboard", src, re.I))
+        M["test_count"] = len(re.findall(r"\bvoid\s+\w+\s*\(\s*\)\s*;|QCOMPARE|QVERIFY", "\n".join(read(p) for p in glob.glob(f"{d}/tests/**/*", recursive=True) if os.path.isfile(p))))
+        M["commits"] = sh(f"git -C {d!r} log --oneline | wc -l").stdout.strip()
+
+elif kind == "game":
+    games = [g for g in glob.glob(f"{H}/Games/vibes/*") if os.path.exists(f"{g}/index.html")]
+    d = newest(games)
+    M["dir"] = d
+    if d:
+        if stage == "pre":
+            shutil.copytree(d, f"{out}/made/{os.path.basename(d)}", symlinks=True, ignore=shutil.ignore_patterns("three*.js", "*.min.js"))
+        M["bytes"] = os.path.getsize(f"{d}/index.html")
+        M["icon"] = os.path.exists(f"{d}/icon.svg") or bool(glob.glob(f"{d}/icon.*"))
+        if os.path.exists(f"{d}/icon.svg"):
+            sh(["magick", "-background", "none", f"{d}/icon.svg", "-resize", "256x256", f"{shots}/icon.png"])
+        cyc = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"]
+        if spec.get("playtest") == "snake":
+            play = [{"at": 1500, "shot": "01-title"}, {"at": 1600, "key": "Space"}, {"at": 1750, "key": "Enter"}]
+            play += [{"at": 2200 + i * 380, "key": cyc[(i // 2) % 4] if i % 7 else cyc[i % 4]} for i in range(32)]
+            play += [{"at": t, "shot": f"0{n}-play-{t // 1000}s"} for n, t in [(2, 4000), (3, 8000), (4, 12000)]]
+            play += [{"at": 30000, "shot": "05-later"}, {"at": 30200, "key": "Space"}, {"at": 30300, "key": "Enter"}, {"at": 32500, "shot": "06-after-restart"}]
+        else:
+            play = [{"at": 1500, "shot": "01-title"}, {"at": 1600, "key": "Space"}, {"at": 1750, "key": "Enter"}, {"at": 1900, "click": [0.5, 0.5]}]
+            pts = [(x / 10, y / 10) for y in (3, 5, 7, 4, 6) for x in (2, 3, 4, 5, 6, 7, 8)]
+            for i, (x, y) in enumerate(pts):
+                t = 2600 + i * 450
+                play.append({"at": t, "key": "1" if i % 3 else "2"})
+                play.append({"at": t + 120, "click": [x, y]})
+            play += [{"at": t, "shot": f"0{n}-play-{t // 1000}s"} for n, t in [(2, 6000), (3, 14000), (4, 24000), (5, 40000)]]
+            play += [{"at": 60000, "shot": "06-later"}]
+        idle = [{"at": 1500, "shot": "idle-title"}, {"at": 1600, "key": "Space"}, {"at": 1750, "key": "Enter"},
+                {"at": 1900, "click": [0.5, 0.5]}, {"at": 8000, "shot": "idle-8s"}]
+        reload = [s for s in play if s["at"] < 16000 and "shot" not in s] + [{"at": 16000, "reload": True}, {"at": 19000, "shot": "reloaded"}]
+        sessions = {"play": play, "idle": idle, "reload": reload}
+        res = {}
+        for name, steps in sessions.items():
+            json.dump({"steps": steps}, open(f"{out}/{name}.json", "w"))
+            r = sh([f"{HARN}/playtest", f"{d}/index.html#seed=1", f"{out}/{name}.json", f"{shots}/{name}"], timeout=200)
+            try:
+                res[name] = json.loads(r.stdout.strip().splitlines()[-1])
+            except Exception:
+                res[name] = {"fatal": (r.stdout + r.stderr)[-300:]}
+        # The light theme, as Game Vibes passes it.
+        r = sh(["omarchy-agent-look-page", f"{d}/index.html#seed=1", "--keys", "Space", "--after", "3000", "--theme", "catppuccin-latte", "--out", f"{shots}/light.png"], timeout=120)
+        res["light"] = {"errors": [l for l in r.stdout.splitlines() if l and not l.startswith(("screenshot", "console errors"))][:5]}
+        M["sessions"] = {k: {x: v.get(x) for x in ("errors", "fps_median", "frame_p95_ms", "frames", "storage", "fatal")} for k, v in res.items()}
+        M["errors"] = sorted({e for v in res.values() for e in (v.get("errors") or [])})
+        M["fps_median"] = res.get("play", {}).get("fps_median")
+        a = f"{shots}/play/03-play-8s.jpg" if os.path.exists(f"{shots}/play/03-play-8s.jpg") else f"{shots}/play/02-play-6s.jpg"
+        b = f"{shots}/idle/idle-8s.jpg"
+        diff = sh(["magick", "compare", "-metric", "RMSE", a, b, "null:"]).stderr
+        m = re.search(r"\(([\d.]+)\)", diff)
+        M["play_vs_idle_rmse"] = float(m.group(1)) if m else None
+        M["storage_keys"] = [k for k, _ in res.get("play", {}).get("storage") or []]
+        for sub in ("play", "idle", "reload"):
+            fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
+            if fs_:
+                sh(f'magick montage {" ".join(map(repr, fs_))} -resize 420x -geometry +3+3 -tile 3x -quality 80 {shots}/{sub}-sheet.jpg')
+    M["vibes_launch"] = [l for l in read(f"{run}/stubs.log").splitlines() if "omarchy-games-vibes-launch" in l]
+
+json.dump(M, open(f"{out}/metrics.json", "w"), indent=1)
+print(json.dumps({k: v for k, v in M.items() if k not in ("lch", "walls", "sessions")}, default=str)[:1500])

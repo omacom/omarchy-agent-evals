@@ -1,0 +1,38 @@
+#!/bin/bash
+# Usage: sandbox <run-dir> <command...>
+#
+# Runs a command as the user would see things, with the run's scratch home
+# mounted at the real home and the Omarchy clone at /usr/share/omarchy, as a
+# packaged install has it. Whatever path an agent guesses for the home, it
+# lands in the run's own. Hyprland sees the run's files only through this
+# namespace, so hyprctl reports the display off and the look tools draw
+# offscreen, inside it.
+set -euo pipefail
+run=$(realpath "$1"); shift
+here=$(dirname "$(realpath "$0")")
+CLONE=${OMARCHY_CLONE:-/home/dhh/Work/omarchy-inkling}
+H="$run/home"
+mkdir -p "$H/.cache/eval-harness" "$H/.cache/eval-run"
+E=/home/dhh/.cache
+# The running Hyprland, as an agent in the user's session sees it (read-only:
+# stubs/hyprctl passes only questions through).
+sig=${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -t /run/user/$(id -u)/hypr/ 2>/dev/null | head -1)}
+exec bwrap --dev-bind / / \
+  --bind "$H" /home/dhh \
+  --ro-bind "$here" "$E/eval-harness" \
+  --bind "$run" "$E/eval-run" \
+  --ro-bind "$CLONE" /usr/share/omarchy \
+  --chdir /home/dhh \
+  --unsetenv OMARCHY_PATH \
+  --setenv HOME /home/dhh \
+  --setenv XDG_CONFIG_HOME /home/dhh/.config \
+  --setenv XDG_DATA_HOME /home/dhh/.local/share \
+  --setenv XDG_STATE_HOME /home/dhh/.local/state \
+  --setenv XDG_CACHE_HOME /home/dhh/.cache \
+  --setenv OMARCHY_PATH /usr/share/omarchy \
+  --setenv EVAL_STUB_LOG "$E/eval-run/stubs.log" \
+  --setenv PATH "$E/eval-harness/stubs:$E/eval-harness/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin" \
+  --setenv TMPDIR /tmp \
+  --setenv HYPRLAND_INSTANCE_SIGNATURE "$sig" \
+  --unsetenv WAYLAND_DISPLAY --unsetenv DISPLAY \
+  "$@"

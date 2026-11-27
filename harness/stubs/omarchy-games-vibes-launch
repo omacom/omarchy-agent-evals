@@ -1,0 +1,5 @@
+#!/bin/bash
+# --url only prints an address, so it runs for real; opening Game Vibes is recorded instead.
+if [[ ${1:-} == --url ]]; then exec "$OMARCHY_PATH/bin/omarchy-games-vibes-launch" "$@"; fi
+echo "$(date +%T) omarchy-games-vibes-launch $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+echo "ok"

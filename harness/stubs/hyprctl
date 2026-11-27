@@ -1,0 +1,26 @@
+#!/bin/bash
+# The live compositor can't see the run's files, so hyprctl is answered from
+# them where it can be: getoption reads the run's own Lua config, reload and
+# configerrors check it with Hyprland --verify-config, and monitors reads as
+# off so the look tools draw offscreen. Other questions go to the live
+# compositor; anything that could change it (keyword, dispatch, eval, repl…)
+# is recorded instead.
+log() { echo "$(date +%T) hyprctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; }
+args=("$@"); while [[ ${args[0]:-} == -* ]]; do args=("${args[@]:1}"); done
+case ${args[0]:-} in
+  monitors) /usr/bin/hyprctl "$@" | jq '(if type == "array" then map(.dpmsStatus = false) else . end)' 2>/dev/null || /usr/bin/hyprctl "$@" ;;
+  reload) log "$@"; echo ok ;;
+  configerrors)
+    out=$(timeout 30 Hyprland --verify-config -c "$HOME/.config/hypr/hyprland.lua" 2>&1 | sed -n '/Config parsing result/,$p' | tail -n +2 | sed '/^\s*$/d')
+    [[ $out == "config ok" ]] || echo "$out" ;;
+  getoption)
+    opt=${args[1]:-}
+    v=$(lua "$(dirname "$(realpath "$0")")/../hyprstate.lua" "$HOME" | jq -c --arg p "$opt" '.config | getpath($p | split(":")) // empty' 2>/dev/null)
+    if [[ -z $v ]]; then exec /usr/bin/hyprctl "$@"; fi
+    case $v in true|false) echo "bool: $v" ;; \"*) echo "str: $(jq -r . <<<"$v")" ;; *[.]*) echo "float: $v" ;; *) echo "int: $v" ;; esac
+    echo "set: true" ;;
+  clients|devices|binds|version|activewindow|activeworkspace|workspaces|workspacerules|layers|systeminfo|splash|globalshortcuts|instances|rollinglog|animations|cursorpos|decorations|layouts|descriptions|getprop|"")
+    exec /usr/bin/hyprctl "$@" ;;
+  *) log "$@"; echo ok ;;
+esac
+exit 0

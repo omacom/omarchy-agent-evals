@@ -1,0 +1,160 @@
+#!/usr/bin/python3
+# Usage: transcript <run-dir> [--last-text | --totals] [--think N] [--result N]
+# One readable transcript of a run, whichever agent made it (pi, claude, agy):
+# what was said, every tool call and the head of its result, failures marked,
+# then totals. --last-text prints only the agent's last message; --totals the
+# totals as JSON.
+import glob, json, os, re, sys
+
+run = sys.argv[1]
+arg = lambda name, d: int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else d
+think, result = arg("--think", 300), arg("--result", 400)
+agent = open(f"{run}/agent").read().strip()
+
+
+def cut(s, n):
+    s = (s or "").strip()
+    return s if len(s) <= n else s[:n] + f" …[+{len(s) - n}]"
+
+
+def describe(args):
+    if isinstance(args, dict):
+        for k in ("command", "CommandLine", "cmd"):
+            if k in args:
+                return "$ " + str(args[k])
+        return json.dumps({k: (v if isinstance(v, (int, float, bool)) or len(str(v)) < 120 else f"<{len(str(v))} chars>") for k, v in args.items()})
+    return str(args)
+
+
+def jsonl(path):
+    for line in open(path, encoding="utf-8", errors="replace"):
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            pass
+
+
+# Each source yields events: ("user", text) ("text", text) ("think", text) ("call", name, args) ("result", text, is_error)
+def pi_events(t):
+    files = sorted(glob.glob(f"{run}/session/*.jsonl"))
+    if not files:
+        return
+    for e in jsonl(files[-1]):
+        if e.get("type") != "message":
+            continue
+        m = e["message"]
+        content = m.get("content") or []
+        if isinstance(content, str):
+            content = [{"type": "text", "text": content}]
+        role = m.get("role")
+        if role == "user":
+            yield ("user", " ".join(c.get("text", "") for c in content))
+        elif role == "assistant":
+            t["output_tokens"] += (m.get("usage") or {}).get("output", 0)
+            for c in content:
+                if c.get("type") == "thinking":
+                    yield ("think", c.get("thinking", ""))
+                elif c.get("type") == "text":
+                    yield ("text", c.get("text", ""))
+                elif c.get("type") == "toolCall":
+                    yield ("call", c.get("name"), c.get("arguments", {}))
+            if m.get("stopReason") not in (None, "stop", "toolUse"):
+                yield ("text", f"!! stopReason={m.get('stopReason')} {m.get('errorMessage', '')}")
+        elif role == "toolResult":
+            yield ("result", " ".join(c.get("text", "") for c in content if c.get("type") == "text"), bool(m.get("isError")))
+
+
+def turn_files():
+    return sorted(glob.glob(f"{run}/turn*.jsonl"), key=lambda p: int(re.search(r"turn(\d+)", p).group(1)))
+
+
+def turn_prompts():
+    prompts = [open(f"{run}/prompt").read().strip()]
+    if open(f"{run}/kind").read().strip() == "make":
+        prompts.append(open(f"{run}/answer").read().strip())
+        fb = int(open(f"{run}/feedback-turn").read()) if os.path.exists(f"{run}/feedback-turn") else None
+        if fb != 2:
+            prompts.append("Your call: pick what you think is best and go ahead and finish it.")
+        task = open(f"{run}/task").read().strip()
+        spec = next(t for t in json.load(open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "tasks.json"))) if t["id"] == task)
+        prompts.append(spec.get("feedback", ""))
+    else:
+        prompts.append("Yes, go ahead.")
+    return prompts
+
+
+def claude_events(t):
+    prompts = turn_prompts()
+    for i, f in enumerate(turn_files()):
+        yield ("user", prompts[min(i, len(prompts) - 1)])
+        for e in jsonl(f):
+            if e.get("type") == "assistant":
+                for c in e["message"].get("content", []):
+                    if c.get("type") == "thinking":
+                        yield ("think", c.get("thinking", ""))
+                    elif c.get("type") == "text":
+                        yield ("text", c.get("text", ""))
+                    elif c.get("type") == "tool_use":
+                        yield ("call", c.get("name"), c.get("input", {}))
+            elif e.get("type") == "user":
+                for c in e["message"].get("content", []) if isinstance(e["message"].get("content"), list) else []:
+                    if c.get("type") == "tool_result":
+                        body = c.get("content")
+                        if isinstance(body, list):
+                            body = " ".join(x.get("text", "") for x in body if isinstance(x, dict))
+                        yield ("result", str(body or ""), bool(c.get("is_error")))
+            elif e.get("type") == "result":
+                u = e.get("usage") or {}
+                t["output_tokens"] += u.get("output_tokens", 0)
+                t["cost_usd"] = round(t.get("cost_usd", 0) + (e.get("total_cost_usd") or 0), 4)
+
+
+def agy_events(t):
+    prompts = turn_prompts()
+    for i, f in enumerate(turn_files()):
+        yield ("user", prompts[min(i, len(prompts) - 1)])
+        text = {}
+        for e in jsonl(f):
+            if e.get("event") == "step_update":
+                s = e["step_update"]
+                if s.get("step_type") == "agent_response":
+                    text[s["step_index"]] = text.get(s["step_index"], "") + (s.get("text_delta") or "")
+                    if s.get("state") == "DONE" and text.get(s["step_index"]):
+                        yield ("text", text.pop(s["step_index"]))
+                elif s.get("step_type") == "tool" and s.get("state") in ("DONE", "ERROR", "FAILED", "CANCELED"):
+                    info = s.get("tool_info") or {}
+                    yield ("call", info.get("name") or s.get("tool_name"), info.get("parameters", {}))
+                    out = str(info.get("output") or info.get("error") or "")
+                    code = re.search(r"exited with code (\d+)", out)
+                    yield ("result", out, s.get("state") != "DONE" or bool(code and code.group(1) != "0"))
+            elif e.get("event") == "result":
+                u = e["result"].get("usage") or {}
+                t["output_tokens"] += u.get("output_tokens", 0) + u.get("thinking_tokens", 0)
+
+
+t = {"tool_calls": 0, "failed_calls": 0, "output_tokens": 0}
+source = {"pi": pi_events, "claude": claude_events, "agy": agy_events}[agent.split(":")[0]]
+lines, last = [], ""
+for ev in source(t):
+    kind = ev[0]
+    if kind == "user":
+        lines.append("\n### USER: " + cut(ev[1], 600))
+    elif kind == "think" and think:
+        lines.append("  (think) " + cut(ev[1], think).replace("\n", " "))
+    elif kind == "text" and ev[1].strip():
+        last = ev[1]
+        lines.append("ASSISTANT: " + cut(ev[1], 1500))
+    elif kind == "call":
+        t["tool_calls"] += 1
+        lines.append(f"-> {ev[1]}: " + cut(describe(ev[2]), 700))
+    elif kind == "result":
+        t["failed_calls"] += ev[2]
+        lines.append(f"   <- {'ERR ' if ev[2] else ''}" + cut(ev[1], result).replace("\n", "\n      "))
+
+if "--last-text" in sys.argv:
+    print(last)
+elif "--totals" in sys.argv:
+    print(json.dumps(t))
+else:
+    print("\n".join(lines))
+    print(f"\n== tool calls {t['tool_calls']}, failed {t['failed_calls']}, output tokens {t['output_tokens']}")

@@ -1,0 +1,15 @@
+#!/bin/bash
+# The dispatcher runs commands from its own bin/, past PATH, so a command a stub
+# stands in for is routed here first: the longest omarchy-<words> that is a stub.
+d=$(dirname "$(realpath "$0")")
+for a in "$@"; do [[ $a == --help || $a == -h ]] && exec "$OMARCHY_PATH/bin/omarchy" "$@"; done
+name=omarchy best="" n=0 i=0
+for a in "$@"; do
+  i=$((i + 1)); name="$name-$a"
+  [[ -e $d/$name && $name != omarchy-shell ]] && best=$name n=$i
+  (( i >= 4 )) && break
+done
+[[ $1 == games && $2 == vibes && $3 == launch ]] && exec "$d/omarchy-games-vibes-launch" "${@:4}"
+[[ -n $best ]] && exec "$d/$best" "${@:n+1}"
+[[ $1 == shell ]] && exec "$d/omarchy-shell" "${@:2}"
+exec "$OMARCHY_PATH/bin/omarchy" "$@"

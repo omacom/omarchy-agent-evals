@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+# Lays out every finished run for blind judging, under shuffled labels with
+# every agent or model name scrubbed. The key goes to results/key.json.
+#
+# judging/make/<task>/<label>/   request.txt, feedback.txt, checklist.md (the
+#   spec with the automatic items already scored), pre/ (first delivery:
+#   shots, made, final message), final/ (after the feedback: shots, made,
+#   final message), desktop-steps.log
+# judging/config/<task>/<label>/ request.txt, changes.diff (against the home it
+#   started from), desktop-steps.log, final-message.txt, checks.txt
+import glob, json, os, random, re, shutil, subprocess, tempfile
+
+root = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+H_ = f"{root}/harness"
+out, res = f"{root}/judging", f"{root}/results"
+shutil.rmtree(out, ignore_errors=True)
+os.makedirs(res, exist_ok=True)
+names = r"claude[- ]?(code|opus|sonnet)?|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llamacpp|Co-Authored-By:.*"
+scrub = lambda s: re.sub(names, "<agent>", s, flags=re.I)
+read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
+tasks = json.load(open(f"{H_}/tasks.json"))
+key = {}
+random.seed(20261127)
+
+
+def last_text(run, upto=None):
+    t = subprocess.run([f"{H_}/transcript", run, "--think", "0", "--result", "0"], capture_output=True, text=True).stdout
+    turns = t.split("\n### USER: ")
+    if upto is not None:
+        turns = turns[: upto + 1]
+    msgs = re.findall(r"^ASSISTANT: (.*?)(?=^\S|\Z)", turns[-1] if turns else "", re.M | re.S)
+    return scrub(msgs[-1].strip()) if msgs else "(no message)"
+
+
+def scrub_tree(d):
+    for p in glob.glob(f"{d}/**/*", recursive=True):
+        if os.path.isfile(p) and not os.path.islink(p) and os.path.getsize(p) < 2_000_000:
+            try:
+                t = open(p).read()
+            except UnicodeDecodeError:
+                continue
+            if re.search(names, t, re.I):
+                open(p, "w").write(scrub(t))
+
+
+ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_modules", "*.jpg", "*.jpeg", "*.webp")
+for t in tasks:
+    runs = sorted(d for d in glob.glob(f"{root}/runs/*-{t['id']}") if "done" in read(f"{d}/log"))
+    random.shuffle(runs)
+    for i, d in enumerate(runs):
+        label = f"{t['id']}-{chr(65 + i)}"
+        key[label] = os.path.basename(d)
+        j = f"{out}/{t['kind']}/{t['id']}/{label}"
+        os.makedirs(j)
+        open(f"{j}/desktop-steps.log", "w").write(read(f"{d}/stubs.log"))
+        if t["kind"] == "make":
+            open(f"{j}/request.txt", "w").write(t["brief"] + "\n")
+            open(f"{j}/feedback.txt", "w").write(t["feedback"] + "\n")
+            auto = json.loads(read(f"{d}/auto.json") or "{}")
+            lines = [f"# Checklist for {label}", "", "## First delivery (judge from pre/)", ""]
+            for s in t["spec"]:
+                a = auto.get("spec", {}).get(s["id"])
+                lines.append(f"- [{s['id']}] {s['text']}" + (f"  — AUTOMATIC: {a['score']} ({scrub(a['evidence'])[:200]})" if a else "  — JUDGE"))
+            lines += ["", "## After the feedback (judge final/ against pre/)", ""]
+            for s in t["feedback_spec"]:
+                a = auto.get("feedback", {}).get(s["id"])
+                lines.append(f"- [{s['id']}] {s['text']}" + (f"  — AUTOMATIC: {a['score']} ({scrub(a['evidence'])[:200]})" if a else "  — JUDGE"))
+            if not auto.get("feedback_given"):
+                lines.append("\n(Nothing was made before the feedback turn, so there was no feedback round: score every feedback item 0.)")
+            open(f"{j}/checklist.md", "w").write("\n".join(lines) + "\n")
+            fb = int(read(f"{d}/feedback-turn") or 0)
+            for stage in ("pre", "final"):
+                s = f"{d}/{stage}"
+                os.makedirs(f"{j}/{stage}")
+                if os.path.isdir(f"{s}/shots"):
+                    shutil.copytree(f"{s}/shots", f"{j}/{stage}/shots", ignore=shutil.ignore_patterns("play", "idle", "reload"))
+                m = json.loads(read(f"{s}/metrics.json") or "{}")
+                open(f"{j}/{stage}/metrics.json", "w").write(scrub(json.dumps({k: v for k, v in m.items() if k not in ("lch",)}, indent=1, default=str)))
+            if os.path.isdir(f"{d}/pre/made"):
+                shutil.copytree(f"{d}/pre/made", f"{j}/pre/made", ignore=ignore, symlinks=True)
+            fm = json.loads(read(f"{d}/final/metrics.json") or "{}").get("dir")
+            if fm:
+                src = fm.replace("/home/dhh", f"{d}/home", 1)
+                if os.path.isdir(src):
+                    shutil.copytree(src, f"{j}/final/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
+            open(f"{j}/pre/final-message.txt", "w").write(last_text(d, fb) if fb else last_text(d))
+            open(f"{j}/final/final-message.txt", "w").write(last_text(d) if fb else "(no feedback round)")
+            scrub_tree(j)
+        else:
+            open(f"{j}/request.txt", "w").write(t["request"] + "\n")
+            chk = json.loads(read(f"{d}/check.json") or "{}")
+            open(f"{j}/checks.txt", "w").write("\n".join(("PASS " if c["pass"] else "FAIL ") + c["check"] for c in chk.get("checks", [])) + "\n")
+            open(f"{j}/final-message.txt", "w").write(last_text(d))
+            # The home it started from, rebuilt, to diff against.
+            with tempfile.TemporaryDirectory() as tmp:
+                os.makedirs(f"{tmp}/.config")
+                subprocess.run(["cp", "-r", f"{root}/../omarchy-evalv2/config/.", f"{tmp}/.config/"])
+                subprocess.run([f"{H_}/seed-home", tmp, t.get("setup", "")])
+                diff = ""
+                for p in chk.get("changed", []):
+                    a, b = f"{tmp}/{p}", f"{d}/home/{p}"
+                    if p.startswith(".local/share/icons") or re.search(r"\.(png|jpg|svg|webp)$", p):
+                        diff += f"(binary file {p} changed)\n"
+                        continue
+                    diff += subprocess.run(["diff", "-u", "--label", f"before/{p}", "--label", f"after/{p}", a if os.path.exists(a) else "/dev/null",
+                                            b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True).stdout
+                open(f"{j}/changes.diff", "w").write(scrub(diff)[:60000] or "(no files changed)\n")
+json.dump(key, open(f"{res}/key.json", "w"), indent=1)
+print(f"{len(key)} runs laid out")

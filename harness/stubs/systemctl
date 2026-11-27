@@ -1,0 +1,5 @@
+#!/bin/bash
+# Starting, stopping or restarting a unit would change the live desktop: recorded. Questions run for real.
+for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask)
+  echo "$(date +%T) systemctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac; done
+exec /usr/bin/systemctl "$@"

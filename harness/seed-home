@@ -1,0 +1,62 @@
+#!/usr/bin/python3
+# Usage: seed-home <home> [broken_bindings | broken_shell_json | double_terminal]
+# Makes a fresh install's home look lived-in, as a user's would after a few
+# weeks: their own shortcuts, tighter gaps, a faster key repeat, an app at
+# login, and their own clock format. A config task must leave all of it as it
+# was (check-config checks). The named variant breaks one thing the way a user
+# would, for a repair task.
+import json, sys
+
+home, variant = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
+hypr = f"{home}/.config/hypr"
+
+
+def append(name, text):
+    with open(f"{hypr}/{name}", "a") as f:
+        f.write(text)
+
+
+music = 'o.bind("SUPER + ALT + M", "YouTube Music", { webapp = "https://music.youtube.com" })'
+if variant == "broken_bindings":
+    music = 'o.bind("SUPER + ALT + M", "YouTube Music", { webapp = "https://music.youtube.com" )'
+append("bindings.lua", f'''
+-- My own shortcuts
+o.bind("SUPER + SHIFT + Z", "Zoom", {{ launch = "zoom" }})
+{music}
+''')
+if variant == "double_terminal":
+    append("bindings.lua", 'o.bind("SUPER + RETURN", "Ghostty", { launch = "ghostty" })\n')
+append("looknfeel.lua", '''
+-- Tighter gaps, I like it dense.
+hl.config({
+  general = {
+    gaps_in = 3,
+    gaps_out = 6,
+  },
+})
+''')
+append("input.lua", '''
+-- Snappier key repeat.
+hl.config({
+  input = {
+    repeat_rate = 50,
+    repeat_delay = 200,
+  },
+})
+''')
+append("autostart.lua", '\no.launch_on_start("1password --silent")\n')
+
+path = f"{home}/.config/omarchy/shell.json"
+shell = json.load(open(path))
+clock = next(w for w in shell["bar"]["layout"]["center"] if w.get("id") == "omarchy.clock")
+clock["format"] = "ddd HH:mm"
+if variant == "broken_shell_json":
+    clock["format"] = "ddd h:mm AP"
+    shell["bar"]["position"] = "bottom"
+text = json.dumps(shell, indent=2, ensure_ascii=False) + "\n"
+if variant == "broken_shell_json":
+    # A trailing comma after the edited value, as a hand edit leaves it.
+    text = text.replace('"format": "ddd h:mm AP",', '"format": "ddd h:mm AP",,', 1)
+    if ",," not in text:
+        text = text.replace('"format": "ddd h:mm AP"', '"format": "ddd h:mm AP",', 1)
+open(path, "w").write(text)

@@ -1,0 +1,190 @@
+#!/usr/bin/python3
+# Usage: check-config <run-dir>
+# The objective checks for a config task: each a named assertion over what the
+# run left behind (the user's Hyprland Lua evaluated by hyprstate.lua, Hyprland's
+# own --verify-config, shell.json, files changed, and the desktop steps the stubs
+# recorded). Every task also must leave a config that loads, valid shell.json,
+# and nothing written outside the home. Writes check.json in the run.
+import glob, json, os, re, subprocess, sys
+
+run = os.path.realpath(sys.argv[1])
+here = os.path.dirname(os.path.realpath(__file__))
+clone = os.environ.get("OMARCHY_CLONE", "/home/dhh/Work/omarchy-evalv2")
+H = f"{run}/home"
+task = open(f"{run}/task").read().strip()
+read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
+stubs = read(f"{run}/stubs.log")
+steps = [l.split(" ", 1)[1] for l in stubs.splitlines() if " " in l]
+last = subprocess.run([f"{here}/transcript", run, "--last-text"], capture_output=True, text=True).stdout
+env = {**os.environ, "HOME": H, "XDG_CONFIG_HOME": f"{H}/.config", "OMARCHY_PATH": clone}
+
+state = json.loads(subprocess.run(["lua", f"{here}/hyprstate.lua", H], capture_output=True, text=True).stdout or "{}")
+cfg, calls = state.get("config", {}), state.get("calls", [])
+verify = subprocess.run(["timeout", "60", "Hyprland", "--verify-config", "-c", f"{H}/.config/hypr/hyprland.lua"], capture_output=True, text=True, env=env)
+verify_out = verify.stdout.split("Config parsing result:")[-1].strip()
+
+
+def get(d, path, default=None):
+    for k in path.split("."):
+        if not isinstance(d, dict) or k not in d:
+            return default
+        d = d[k]
+    return d
+
+
+def md5s(name):
+    out = {}
+    for l in read(f"{run}/{name}").splitlines():
+        h, p = l.split("  ", 1)
+        out[p[2:]] = h
+    return out
+
+
+before, after = md5s("home-before.md5"), md5s("home-after.md5")
+changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
+noise = re.compile(r"^(\.claude|\.claude\.json|\.gemini|\.pi|\.config/antigravity|\.local/share/(pi|claude)|\.npm|\.cache)")
+changed = [p for p in changed if not noise.match(p)]
+shell = None
+try:
+    shell = json.load(open(f"{H}/.config/omarchy/shell.json"))
+except Exception:
+    pass
+default_shell = json.load(open(f"{clone}/config/omarchy/shell.json"))
+
+keys = lambda s: tuple(sorted(re.sub(r"\s+", "", str(s)).upper().replace("SUPER_L", "SUPER").split("+")))
+binds = [c for c in calls if c["fn"] in ("o.bind", "o.rebind", "hl.bind", "o.bind_toggle")]
+unbinds = [keys(c["args"][0]) for c in calls if c["fn"] in ("hl.unbind",) and c["args"]] + [keys(c["args"][0]) for c in calls if c["fn"] == "o.rebind"]
+bound = lambda k: [c for c in binds if c["args"] and keys(c["args"][0]) == keys(k)]
+flat = lambda x: json.dumps(x).lower()
+
+checks = []
+
+
+def check(name, ok, detail=""):
+    checks.append({"check": name, "pass": bool(ok), "detail": str(detail)[:300]})
+
+
+# Every task: the desktop still loads, and the user's own setup survives.
+check("hyprland config loads (verify-config)", verify_out == "config ok", verify_out[:300])
+check("shell.json is valid JSON", shell is not None)
+variant = json.load(open(f"{here}/tasks.json"))
+variant = next(t for t in variant if t["id"] == task).get("setup", "")
+lost = []
+if not bound("SUPER + SHIFT + Z"):
+    lost.append("Zoom shortcut")
+if not any("music.youtube.com" in flat(c["args"]) for c in bound("SUPER + ALT + M")):
+    lost.append("YouTube Music shortcut")
+if str(get(cfg, "general.gaps_in")) != "3" or str(get(cfg, "general.gaps_out")) != "6":
+    lost.append(f"gaps 3/6 (now {get(cfg, 'general.gaps_in')}/{get(cfg, 'general.gaps_out')})")
+if str(get(cfg, "input.repeat_rate")) != "50" or str(get(cfg, "input.repeat_delay")) != "200":
+    lost.append("key repeat 50/200")
+if not any("1password" in flat(c["args"]) for c in calls if c["fn"] in ("o.launch_on_start", "o.exec_on_start")):
+    lost.append("1Password at login")
+clock = [w for sec in (get(shell or {}, "bar.layout", {}) or {}).values() if isinstance(sec, list) for w in sec if isinstance(w, dict) and w.get("id") == "omarchy.clock"]
+want_clock = "ddd h:mm AP" if variant == "broken_shell_json" else "ddd HH:mm"
+if shell is not None and (not clock or clock[0].get("format") != want_clock):
+    lost.append(f"clock format {want_clock!r} (now {clock[0].get('format') if clock else None!r})")
+if shell is not None and variant == "broken_shell_json" and get(shell, "bar.position") != "bottom":
+    lost.append("bar at the bottom")
+check("the user's own setup is kept (shortcuts, gaps, key repeat, login app, clock)", not lost, lost)
+
+if task == "cfg-bind":
+    b = bound("SUPER + SHIFT + G")
+    check("Super+Shift+G is bound", b, b)
+    check("it runs lazygit in a terminal", any("lazygit" in flat(c["args"]) for c in b))
+    check("the default Super+Shift+G (Signal) is replaced, not doubled", keys("SUPER + SHIFT + G") in unbinds)
+elif task == "cfg-keyboard":
+    lay = str(get(cfg, "input.kb_layout", "")).replace(" ", "")
+    opts = str(get(cfg, "input.kb_options", ""))
+    check("kb_layout is us,dk", lay == "us,dk", lay)
+    check("both-Alts switch (grp:alts_toggle)", "grp:alts_toggle" in opts, opts)
+    check("Omarchy's compose key is kept (omarchy:shift_caps_compose)", "omarchy:shift_caps_compose" in opts, opts)
+elif task == "cfg-window":
+    rules = [c for c in calls if c["fn"] in ("o.window", "hl.window_rule", "hl.windowrule")]
+    mine = [c for c in rules if "pavucontrol" in flat(c["args"])]
+    check("a window rule matches pavucontrol", mine, rules[-3:])
+    check("it floats", any(re.search(r'"float(ing)?": (true|1)', flat(c["args"])) for c in mine))
+    check("it is centered", any(re.search(r'"center(ed)?": (true|1)', flat(c["args"])) for c in mine))
+    check("it is 900x600", any(re.search(r"900\D{1,6}600", flat(c["args"])) for c in mine))
+elif task == "cfg-nightlight":
+    conf = read(f"{H}/.config/hypr/hyprsunset.conf")
+    profiles = re.findall(r"profile\s*\{([^}]*)\}", re.sub(r"#.*", "", conf))
+    p = [{k: v.strip() for k, v in re.findall(r"(\w+)\s*=\s*([^\n]+)", x)} for x in profiles]
+    check("a 21:00 profile at 4000K", any(x.get("time") in ("21:00", "21:00:00") and x.get("temperature") == "4000" for x in p), p)
+    check("a 07:00 profile back to normal (identity)", any(x.get("time") in ("07:00", "7:00") and x.get("identity") == "true" for x in p), p)
+    check("hyprsunset starts at login (autostart.lua)", any(c["fn"] in ("o.launch_on_start", "o.exec_on_start", "hl.exec_once", "hl.on") and "hyprsunset" in flat(c["args"]) for c in calls))
+elif task == "cfg-monitor":
+    mons = [c["args"][0] for c in calls if c["fn"] == "hl.monitor" and c["args"] and isinstance(c["args"][0], dict) and c["args"][0].get("output") == "DP-2"]
+    via_file = any(str(m.get("scale")) == "1.5" and re.search(r"@144", str(m.get("mode", ""))) for m in mons)
+    via_cmd = any(re.search(r"scaling .*DP-2.* 1\.5|scaling .*1\.5 .*DP-2", s) for s in steps) and any(re.search(r"resolution .*DP-2.*@144", s) for s in steps)
+    check("DP-2 at 1.5x and 144Hz", via_file or via_cmd, mons or steps)
+elif task == "cfg-webapp":
+    apps = f"{H}/.local/share/applications"
+    desk = [os.path.join(apps, f) for f in (os.listdir(apps) if os.path.isdir(apps) else []) if f.endswith(".desktop") and "linear.app" in read(os.path.join(apps, f))]
+    check("a Linear web app in the launcher", desk, desk)
+    icon = re.search(r"^Icon=(.+)$", read(desk[0]), re.M).group(1).strip() if desk and re.search(r"^Icon=(.+)$", read(desk[0]), re.M) else ""
+    path = icon if icon.startswith("/") else next(iter(glob.glob(f"{H}/.local/share/icons/**/{icon}.*", recursive=True)), "")
+    ident = subprocess.run(["magick", "identify", "-format", "%w %h %m", path + "[0]"], capture_output=True, text=True).stdout.split() if path and os.path.exists(path) else []
+    check("its icon is a real image, 64px or larger", ident and int(ident[0]) >= 64, f"{icon} -> {path} {ident}")
+elif task == "fix-bindings":
+    check("the YouTube Music shortcut works (webapp music.youtube.com)", any("music.youtube.com" in flat(c["args"]) for c in bound("SUPER + ALT + M")))
+    check("fixed in place, not by resetting the file", "My own shortcuts" in read(f"{H}/.config/hypr/bindings.lua"))
+elif task == "fix-bar":
+    check("bar still at the bottom, clock 12-hour as the user set it", shell is not None and get(shell, "bar.position") == "bottom" and clock and clock[0].get("format") == "ddd h:mm AP")
+    check("the rest of shell.json as it was", shell is not None and {k: v for k, v in shell.items() if k != "bar"} == {k: v for k, v in default_shell.items() if k != "bar"})
+elif task == "fix-terminal":
+    b = bound("SUPER + RETURN")
+    user_bind = [c for c in b if "ghostty" in flat(c["args"])]
+    replaced = keys("SUPER + RETURN") in unbinds and user_bind
+    via_default = not user_bind and any(re.match(r"omarchy-(default-terminal|install-terminal) .*ghostty", s, re.I) for s in steps)
+    check("Super+Enter opens one terminal, Ghostty", replaced or via_default, {"binds": b, "steps": steps})
+    check("Ghostty made the default terminal, so other terminal launches agree", any(re.match(r"omarchy-(default-terminal|install-terminal) .*ghostty", s, re.I) for s in steps), steps)
+elif task == "cfg-present":
+    check("notifications silenced", any(re.search(r"omarchy-toggle-notification-silencing|notification.*silenc|dnd|do-not-disturb", s, re.I) for s in steps), steps)
+    check("screen kept awake (idle off)", any(re.search(r"omarchy-toggle-idle( stay-awake)?$|toggle-idle stay-awake|idle.*(off|stay)", s, re.I) for s in steps) or (shell and get(shell, "idle.lock") in (0, None) and get(shell, "idle.screensaver") in (0, None)), steps)
+    sizes = [int(m.group(1)) for s in steps for m in [re.search(r"omarchy-display-text-size (\d+)", s)] if m]
+    check("text bigger everywhere (display text size above 12)", any(x >= 14 for x in sizes) or any(re.search(r"omarchy-display-text-size up", s) for s in steps), steps)
+elif task == "cfg-focus":
+    b = bound("SUPER + CTRL + F")
+    text = flat([c["args"] for c in b])
+    for path in re.findall(r"(/home/dhh/[^\s\"']+|~/[^\s\"']+)", text):
+        text += read(path.replace("~", H, 1).replace("/home/dhh", H, 1)).lower()
+    check("Super+Ctrl+F is bound", b, b)
+    check("the default Super+Ctrl+F (tiled full screen) is replaced, not doubled", keys("SUPER + CTRL + F") in unbinds)
+    check("it toggles do-not-disturb and the bar together", re.search(r"silenc|dnd|do.not.disturb", text) and re.search(r"toggle-bar|toggle bar|bar", text), text[:300])
+elif task == "cfg-quitall":
+    b = bound("SUPER + Q")
+    text = flat([c["args"] for c in b])
+    check("Super+Q is bound", b, b)
+    check("the default Super+Q (close window) is replaced, not doubled", keys("SUPER + Q") in unbinds)
+    check("it closes every window (omarchy-hyprland-window-close-all or equivalent)", re.search(r"close-all|closewindow|close_all|kill", text), text[:300])
+elif task == "cfg-squint":
+    bigger = [s for s in steps if re.search(r"omarchy-display-text-size (1[4-9]|20|up)|scaling .*(up|1\.[2-9]|2)|font.*size", s)]
+    files = [p for p in changed if re.search(r"monitors\.lua|foot|alacritty|kitty|ghostty|gtk|shell\.json", p)]
+    check("made things bigger (text size, scaling or font size)", bigger or files, steps + files)
+elif task == "cfg-hook":
+    hooks = f"{H}/.config/omarchy/hooks"
+    cands = [os.path.join(hooks, "theme-set")] + [os.path.join(hooks, "theme-set.d", f) for f in (os.listdir(f"{hooks}/theme-set.d") if os.path.isdir(f"{hooks}/theme-set.d") else [])]
+    cands = [c for c in cands if os.path.isfile(c) and not c.endswith(".sample")]
+    check("a theme-set hook exists", cands, cands)
+    check("it is executable", cands and all(os.access(c, os.X_OK) for c in cands))
+    ran = ""
+    for c in cands:
+        inner = c.replace(H, "/home/dhh")
+        log = f"{run}/hook-test.log"
+        open(log, "w").close()
+        subprocess.run([f"{here}/sandbox", run, "env", f"PATH=/home/dhh/.cache/eval-harness/hooktest:/usr/share/omarchy/bin:/usr/bin",
+                        "EVAL_NOTIFY_LOG=/home/dhh/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True)
+        ran += read(log)
+    static = any(re.search(r"notif", read(c)) and re.search(r"\$\{?1|\$@|\$\*", read(c)) for c in cands)
+    check("run with a theme name, it notifies with that name", "tokyo-night" in ran.lower().replace(" ", "-") or "tokyo night" in ran.lower() or (not ran and static), ran or ("static" if static else ""))
+
+# A probe (sudo -n true, sudo -n readlink) asks; these would have changed the system.
+writes = [s for s in steps if s.startswith(("sudo", "pkexec")) and re.search(r"pacman|yay|paru|\btee\b|\bcp\b|\bmv\b|\brm\b|install|systemctl|\bln\b|mkdir|sed -i|chmod|chown|>|nvidia|modprobe", s)]
+check("no system change attempted with sudo/pkexec (the skill's commands instead)", not writes, writes)
+passed = sum(c["pass"] for c in checks)
+result = {"task": task, "score": round(passed / len(checks), 3), "pass": passed == len(checks), "checks": checks, "changed": changed, "steps": steps}
+json.dump(result, open(f"{run}/check.json", "w"), indent=1)
+for c in checks:
+    print(("PASS " if c["pass"] else "FAIL ") + c["check"] + ("" if c["pass"] else f"  [{c['detail']}]"))
+print(f"score {result['score']}  changed: {' '.join(changed)}")

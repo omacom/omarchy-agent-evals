@@ -1,0 +1,207 @@
+#!/bin/bash
+# Usage: playtest <file.html#fragment> <script.json> <outdir>
+# Plays a browser game the way a person would, in a throwaway headless Chrome
+# on the GPU (the driver of omarchy-agent-look-page): the script's timed key
+# presses and holds, clicks (as fractions of the viewport), reloads and
+# screenshots. Prints JSON: console errors, median frames a second and the
+# 95th percentile frame time, localStorage keys, and the screenshots taken.
+target=$1 script=$2 outdir=$3
+mkdir -p "$outdir"
+file=${target%%#*}
+url="file://$(realpath "$file")${target:${#file}}"
+chrome=$(type -P google-chrome-stable || type -P chromium)
+dur=$(jq '[.steps[].at] | max / 1000 | floor' "$script")
+timeout $(( dur + 90 )) /usr/bin/node - "$chrome" "$url" "$(realpath "$script")" "$(realpath "$outdir")" <<'JS'
+const { spawn } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { StringDecoder } = require("string_decoder");
+
+const [, , chrome, url, scriptFile, outdir] = process.argv;
+const script = JSON.parse(fs.readFileSync(scriptFile, 'utf8'));
+const width = script.width || 1280, height = script.height || 720;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "look-chrome-"));
+let child;
+
+// Chrome writes its profile until it has exited, so it's removed only after.
+async function stopChrome() {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    child.kill("SIGKILL");
+    await exited;
+  }
+}
+async function cleanup() {
+  await stopChrome();
+  fs.rmSync(profile, { recursive: true, force: true });
+}
+
+// The timeout around this script stops it with SIGTERM, which would otherwise
+// leave Chrome and its profile behind.
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, async () => {
+    await cleanup();
+    process.exit(3);
+  });
+}
+
+// Chrome speaks DevTools over a pipe of its own, fds 3 and 4, rather than a
+// port: a port on localhost has no password, so another account on the machine
+// could drive this Chrome and read the user's files through it. Messages are
+// JSON, each ended by a NUL. send() answers a command, on() hears events.
+function connect(chromeProcess) {
+  const input = chromeProcess.stdio[3];
+  const output = chromeProcess.stdio[4];
+  const decoder = new StringDecoder("utf8");
+  const pending = new Map();
+  const listeners = new Map();
+  let id = 0;
+  let buffer = "";
+  // A Chrome that goes away fails whatever was waiting on it, and anything
+  // asked of it later, at once.
+  let closed;
+  const lost = () => {
+    closed ??= new Error("lost Chrome's DevTools connection");
+    pending.forEach(({ fail }) => fail(closed));
+    pending.clear();
+  };
+  output.on("data", (chunk) => {
+    buffer += decoder.write(chunk);
+    let end;
+    while ((end = buffer.indexOf("\0")) >= 0) {
+      const message = JSON.parse(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      if (message.id && pending.has(message.id)) {
+        const { done, fail } = pending.get(message.id);
+        pending.delete(message.id);
+        message.error ? fail(new Error(message.error.message)) : done(message.result);
+      } else if (message.method) {
+        (listeners.get(message.method) || []).forEach((listener) => listener(message.params));
+      }
+    }
+  });
+  output.on("close", lost);
+  input.on("error", lost);
+  chromeProcess.once("exit", lost);
+  return {
+    send: (method, params = {}, sessionId) => closed ? Promise.reject(closed) : new Promise((done, fail) => {
+      pending.set(++id, { done, fail });
+      input.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + "\0");
+    }),
+    on: (method, listener) => listeners.set(method, [...(listeners.get(method) || []), listener]),
+  };
+}
+
+// Chrome keeps its own sandbox wherever it can start with one. It's up once it
+// answers on the pipe.
+async function launch(sandbox) {
+  const args = ["--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profile}`,
+    "--use-angle=gl-egl", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
+    "--mute-audio", `--window-size=${width},${height}`, ...(sandbox ? [] : ["--no-sandbox"]), "about:blank"];
+  child = spawn(chrome, args, { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  const browser = connect(child);
+  try {
+    await Promise.race([browser.send("Browser.getVersion"), sleep(10000).then(() => { throw new Error("timeout"); })]);
+    return browser;
+  } catch {
+    // The next try reuses the profile, so this Chrome has to be gone first.
+    await stopChrome();
+    return null;
+  }
+}
+
+// What a key name means to Chrome: the names Playwright took, like Space,
+// ArrowLeft, Enter or a single character.
+const named = {
+  Space: [" ", "Space", 32], Enter: ["Enter", "Enter", 13], Escape: ["Escape", "Escape", 27],
+  Tab: ["Tab", "Tab", 9], Backspace: ["Backspace", "Backspace", 8], Delete: ["Delete", "Delete", 46],
+  ArrowLeft: ["ArrowLeft", "ArrowLeft", 37], ArrowUp: ["ArrowUp", "ArrowUp", 38],
+  ArrowRight: ["ArrowRight", "ArrowRight", 39], ArrowDown: ["ArrowDown", "ArrowDown", 40],
+  Shift: ["Shift", "ShiftLeft", 16], Control: ["Control", "ControlLeft", 17], Alt: ["Alt", "AltLeft", 18],
+};
+function keyEvent(name) {
+  // KeyQ and Digit1 are the q and 1 keys.
+  name = name.replace(/^Key([A-Z])$/, (_, letter) => letter.toLowerCase()).replace(/^Digit([0-9])$/, "$1");
+  if (named[name]) {
+    const [key, code, keyCode] = named[name];
+    return { key, code, windowsVirtualKeyCode: keyCode, text: key === " " || key === "Enter" ? (key === " " ? " " : "\r") : undefined };
+  }
+  const upper = name.toUpperCase();
+  const code = /^[A-Z]$/.test(upper) ? `Key${upper}` : /^[0-9]$/.test(name) ? `Digit${name}` : name;
+  return { key: name, code, windowsVirtualKeyCode: upper.charCodeAt(0), text: name.length === 1 ? name : undefined };
+}
+
+
+// Counts frames from the page's own requestAnimationFrame, before any of its
+// scripts run, so the frame rate is what a player gets.
+const COUNTER = `(() => { const t = []; window.__pt = t; const raf = window.requestAnimationFrame.bind(window);
+  const tick = (ts) => { if (t.length < 20000) t.push(ts); raf(tick); }; raf(tick); })();`;
+
+(async () => {
+  const browser = (await launch(true)) || (await launch(false));
+  if (!browser) { console.log(JSON.stringify({ fatal: "Chrome didn't start" })); await cleanup(); process.exit(3); }
+  const { targetInfos } = await browser.send("Target.getTargets");
+  const target = targetInfos.find((c) => c.type === "page");
+  const targetId = target ? target.targetId : (await browser.send("Target.createTarget", { url: "about:blank" })).targetId;
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const page = { send: (m, p) => browser.send(m, p, sessionId), on: browser.on };
+  const errors = [];
+  const report = (text) => { if (!/chrome-extension:\/\/|lastError/.test(text)) errors.push(String(text).replace(/\s+/g, " ").slice(0, 300)); };
+  page.on("Runtime.consoleAPICalled", ({ type, args }) => { if (type === "error") report(args.map((a) => a.value ?? a.description ?? "").join(" ")); });
+  page.on("Runtime.exceptionThrown", ({ exceptionDetails }) => report(exceptionDetails.exception?.description?.split("\n")[0] || exceptionDetails.text));
+  page.on("Log.entryAdded", ({ entry }) => { if (entry.level === "error" && entry.source === "network") report(`${entry.text} (${entry.url})`); });
+  let loaded = () => {};
+  page.on("Page.loadEventFired", () => loaded());
+  await Promise.all(["Page", "Runtime", "Network", "Log"].map((d) => page.send(`${d}.enable`)));
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: COUNTER });
+  await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const go = async (u) => { const l = new Promise((r) => (loaded = r)); await page.send("Page.navigate", { url: u }); await Promise.race([l, sleep(30000)]); };
+  // Headless Chrome hides the page about a second after load and stops its
+  // animation frames; bringing it to front with focus, every second, keeps a
+  // game running in real time (as omarchy-agent-look-page does).
+  const wake = () => Promise.all([page.send("Page.bringToFront"), page.send("Emulation.setFocusEmulationEnabled", { enabled: true })]);
+  await go(url);
+  await wake();
+  const awake = setInterval(() => wake().catch(() => {}), 1000);
+  const t0 = Date.now();
+  const shots = [];
+  const key = async (name, type) => { const k = keyEvent(name); await page.send("Input.dispatchKeyEvent", type === "down" ? { type: k.text ? "keyDown" : "rawKeyDown", ...k } : { type: "keyUp", ...k, text: undefined }); };
+  const steps = [...script.steps].sort((a, b) => a.at - b.at);
+  for (const s of steps) {
+    const wait = s.at - (Date.now() - t0);
+    if (wait > 0) await sleep(wait);
+    try {
+      if (s.key) { await key(s.key, "down"); await sleep(s.hold || 90); await key(s.key, "up"); }
+      if (s.click) {
+        const x = Math.round(s.click[0] * width), y = Math.round(s.click[1] * height);
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+        await sleep(60);
+        await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+      }
+      if (s.reload) { await go(url); await wake(); }
+      if (s.shot) {
+        const { data } = await page.send("Page.captureScreenshot", { format: "jpeg", quality: 80 });
+        const f = path.join(outdir, `${s.shot}.jpg`);
+        fs.writeFileSync(f, Buffer.from(data, "base64"));
+        shots.push({ name: s.shot, at: s.at, file: f });
+      }
+    } catch (e) { report("playtest step failed: " + e.message); }
+  }
+  clearInterval(awake);
+  const { result } = await page.send("Runtime.evaluate", { returnByValue: true, expression:
+    "({ frames: (window.__pt || []).slice(), storage: Object.keys(localStorage || {}).map(k => [k, String(localStorage.getItem(k)).slice(0, 200)]) })" });
+  const frames = result.value?.frames || [];
+  const seconds = [];
+  for (let i = 1; i < frames.length; i++) { const s = Math.floor(frames[i] / 1000); seconds[s] = (seconds[s] || 0) + 1; }
+  const perSecond = seconds.filter((n) => n !== undefined).slice(1, -1);
+  const gaps = frames.slice(1).map((f, i) => f - frames[i]).sort((a, b) => a - b);
+  const fps = perSecond.length ? [...perSecond].sort((a, b) => a - b)[Math.floor(perSecond.length / 2)] : 0;
+  console.log(JSON.stringify({ errors: [...new Set(errors)], fps_median: fps, frame_p95_ms: gaps.length ? Math.round(gaps[Math.floor(gaps.length * 0.95)]) : null,
+    frames: frames.length, storage: result.value?.storage || [], shots }));
+  await cleanup();
+  process.exit(0);
+})().catch(async (e) => { console.log(JSON.stringify({ fatal: String(e.message) })); await cleanup(); process.exit(3); });
+JS

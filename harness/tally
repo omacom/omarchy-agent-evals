@@ -1,0 +1,226 @@
+#!/usr/bin/python3
+# Gathers everything into results/: runs.json (one row per run: time, tokens,
+# the spec and feedback scores with every item, the config score), ratings.json
+# (Bradley-Terry ratings from every judge's rankings, on an Elo scale, with
+# bootstrap intervals and head-to-head odds), judges.json (agreement between
+# judges and between the two orders, and self-preference), speed.json.
+import collections, glob, itertools, json, math, os, random, re, statistics, subprocess
+
+root = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+H_ = f"{root}/harness"
+R = f"{root}/results"
+os.makedirs(R, exist_ok=True)
+read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
+tasks = {t["id"]: t for t in json.load(open(f"{H_}/tasks.json"))}
+prefixes = {v: k for k, v in json.load(open(f"{H_}/prefixes.json")).items()}
+key = json.loads(read(f"{R}/key.json") or "{}")
+unkey = {v: k for k, v in key.items()}
+mean = lambda xs: sum(xs) / len(xs) if xs else None
+
+
+def judgments(kind):
+    """{(task, judge, order): parsed JSON} for every judge output."""
+    out = {}
+    for f in glob.glob(f"{root}/judging/{kind}/*/*-[ab].json"):
+        m = re.search(r"/([^/]+)/(claude|agy)-([ab])\.json$", f)
+        if not m:
+            continue
+        try:
+            out[(m.group(1), m.group(2), m.group(3))] = json.load(open(f))
+        except Exception:
+            pass
+    return out
+
+
+MJ, CJ = judgments("make"), judgments("config")
+
+
+def num(v):
+    v = v[0] if isinstance(v, list) and v else v
+    try:
+        return max(0.0, min(1.0, float(v)))
+    except (TypeError, ValueError):
+        return None
+
+
+rows = []
+for d in sorted(glob.glob(f"{root}/runs/*")):
+    run = os.path.basename(d)
+    if "done" not in read(f"{d}/log"):
+        continue
+    task = read(f"{d}/task").strip()
+    if task not in tasks:
+        continue
+    t = tasks[task]
+    prefix = run[: -len(task) - 1]
+    m = re.fullmatch(r"(.*?)(\d?)", prefix)
+    base, rep = (m.group(1), int(m.group(2))) if m.group(2) and m.group(1) in prefixes else (prefix, 1)
+    agent = prefixes.get(base, base)
+    secs = [int(s) for s in re.findall(r"exit \d+ in (\d+)s", read(f"{d}/log"))]
+    tot = json.loads(subprocess.run([f"{H_}/transcript", d, "--totals"], capture_output=True, text=True).stdout or "{}")
+    r = {"run": run, "label": unkey.get(run), "agent": agent, "task": task, "kind": t["kind"], "discipline": task.split("-")[0] if t["kind"] == "make" else "config",
+         "rep": rep, "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= 3590 for s in secs), **tot}
+    if t["kind"] == "make":
+        auto = json.loads(read(f"{d}/auto.json") or "{}")
+        label = unkey.get(run)
+        for part, items in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
+            scores, per_judge = {}, collections.defaultdict(dict)
+            for s in items:
+                if s.get("auto"):
+                    scores[s["id"]] = auto.get(part, {}).get(s["id"], {}).get("score", 0)
+                else:
+                    vals = []
+                    for (tk, j, o), J in MJ.items():
+                        if tk == task and label in J.get("runs", {}):
+                            v = num(J["runs"][label].get(part, {}).get(s["id"]))
+                            if v is not None:
+                                vals.append(v)
+                                per_judge[j].setdefault(s["id"], []).append(v)
+                    scores[s["id"]] = mean(vals)
+            known = [v for v in scores.values() if v is not None]
+            r[part] = scores
+            r[f"{part}_score"] = round(10 * mean(known), 2) if known else None
+            r[f"{part}_by_judge"] = {j: round(10 * mean([mean(v) for v in items_.values()] + [scores[s["id"]] for s in items if s.get("auto")]), 2)
+                                     for j, items_ in per_judge.items()}
+        r["notes"] = {f"{j}-{o}": {k: J["runs"][label].get(k) for k in ("best", "worst")} for (tk, j, o), J in MJ.items() if tk == task and label in J.get("runs", {})}
+        parts = [x for x in (r.get("spec_score"), r.get("feedback_score")) if x is not None]
+        r["score10"] = round(0.6 * r["spec_score"] + 0.4 * r["feedback_score"], 2) if len(parts) == 2 else (parts[0] if parts else None)
+        r["made"] = auto.get("made", False)
+    else:
+        c = json.loads(read(f"{d}/check.json") or "{}")
+        label = unkey.get(run)
+        js = {j: num(J["runs"][label].get("score", 0) / 10) for (tk, j, o), J in CJ.items() if tk == task and label in J.get("runs", {}) and isinstance(J["runs"][label].get("score"), (int, float))}
+        r["checks"] = c.get("score", 0)
+        r["passed"] = c.get("pass", False)
+        r["failed_checks"] = [x["check"] for x in c.get("checks", []) if not x["pass"]]
+        r["judge"] = {j: round(10 * v, 1) for j, v in js.items() if v is not None}
+        r["judge_reason"] = {j: J["runs"][label].get("reason") for (tk, j, o), J in CJ.items() if tk == task and label in J.get("runs", {})}
+        jv = mean([v for v in js.values() if v is not None])
+        r["score10"] = round(10 * (0.7 * r["checks"] + 0.3 * jv), 2) if jv is not None else round(10 * r["checks"], 2)
+    rows.append(r)
+json.dump(rows, open(f"{R}/runs.json", "w"), indent=1)
+
+# ---------- preference ratings from rankings (Bradley-Terry, Elo scale) ----------
+by_label = {r["label"]: r for r in rows if r.get("label")}
+comparisons = []  # (task, judge, order, winner agent, loser agent, winner run, loser run)
+for (task, j, o), J in MJ.items():
+    rk = [l for l in J.get("ranking", []) if l in by_label]
+    for a, b in itertools.combinations(rk, 2):
+        ra, rb = by_label[a], by_label[b]
+        comparisons.append((task, j, o, ra["agent"], rb["agent"], ra["run"], rb["run"]))
+
+
+def bt(comps, agents, iters=200):
+    wins = collections.Counter()
+    games = collections.Counter()
+    for c in comps:
+        w, l = c[3], c[4]
+        if w == l:
+            continue
+        wins[w] += 1
+        games[frozenset((w, l))] += 1
+    p = {a: 1.0 for a in agents}
+    for _ in range(iters):
+        new = {}
+        for a in agents:
+            den = sum(n / (p[a] + p[b]) for pair, n in games.items() if a in pair for b in pair - {a})
+            new[a] = (wins[a] + 0.5) / den if den else p[a]
+        g = math.exp(mean([math.log(v) for v in new.values()]))
+        p = {a: v / g for a, v in new.items()}
+    return {a: 1500 + 400 * math.log10(v) for a, v in p.items()}
+
+
+agents = sorted({r["agent"] for r in rows if r["kind"] == "make"})
+ratings = {}
+if comparisons and len(agents) > 1:
+    point = bt(comparisons, agents)
+    by_task = collections.defaultdict(list)
+    for c in comparisons:
+        by_task[c[0]].append(c)
+    random.seed(7)
+    boots = []
+    keys_ = list(by_task)
+    for _ in range(1000):
+        sample = [c for k in random.choices(keys_, k=len(keys_)) for c in by_task[k]]
+        boots.append(bt(sample, agents, iters=60))
+    ratings = {"agents": {a: {"rating": round(point[a]), "lo": round(sorted(b[a] for b in boots)[50]), "hi": round(sorted(b[a] for b in boots)[949])} for a in agents},
+               "head_to_head": {}, "comparisons": len(comparisons)}
+    for a, b in itertools.permutations(agents, 2):
+        w = sum(1 for c in comparisons if c[3] == a and c[4] == b)
+        l = sum(1 for c in comparisons if c[3] == b and c[4] == a)
+        ratings["head_to_head"][f"{a} > {b}"] = {"wins": w, "losses": l, "rate": round(w / (w + l), 3) if w + l else None,
+                                                 "p_better": round(mean([1.0 if x[a] > x[b] else 0.0 for x in boots]), 3)}
+    for disc in ("theme", "plugin", "app", "game"):
+        cs = [c for c in comparisons if c[0].startswith(disc)]
+        if cs:
+            pt = bt(cs, agents)
+            ratings.setdefault("by_discipline", {})[disc] = {a: round(pt[a]) for a in agents}
+json.dump(ratings, open(f"{R}/ratings.json", "w"), indent=1)
+
+# ---------- judges: agreement, position bias, self-preference ----------
+def kendall(r1, r2):
+    common = [x for x in r1 if x in r2]
+    pos1, pos2 = {x: i for i, x in enumerate(r1)}, {x: i for i, x in enumerate(r2)}
+    c = d = 0
+    for a, b in itertools.combinations(common, 2):
+        s = (pos1[a] - pos1[b]) * (pos2[a] - pos2[b])
+        c += s > 0
+        d += s < 0
+    return (c - d) / (c + d) if c + d else None
+
+
+J = {}
+taus_order, taus_judge = [], []
+for task in {k[0] for k in MJ}:
+    rk = {(j, o): MJ[(task, j, o)].get("ranking", []) for (tk, j, o) in MJ if tk == task}
+    for j in ("claude", "agy"):
+        if (j, "a") in rk and (j, "b") in rk:
+            taus_order.append(kendall(rk[(j, "a")], rk[(j, "b")]))
+    for o in ("a", "b"):
+        if ("claude", o) in rk and ("agy", o) in rk:
+            taus_judge.append(kendall(rk[("claude", o)], rk[("agy", o)]))
+J["ranking_tau_same_judge_other_order"] = round(mean([t for t in taus_order if t is not None]) or 0, 3)
+J["ranking_tau_between_judges"] = round(mean([t for t in taus_judge if t is not None]) or 0, 3)
+# Item-level agreement on JUDGE items.
+pairs = []
+for r in rows:
+    if r["kind"] != "make" or not r.get("label"):
+        continue
+    for part in ("spec", "feedback"):
+        for item in tasks[r["task"]][f"{part}_spec" if part == "feedback" else "spec"]:
+            if item.get("auto"):
+                continue
+            v = {}
+            for (tk, j, o), JJ in MJ.items():
+                if tk == r["task"] and r["label"] in JJ.get("runs", {}):
+                    x = num(JJ["runs"][r["label"]].get(part, {}).get(item["id"]))
+                    if x is not None:
+                        v.setdefault(j, []).append(x)
+            if "claude" in v and "agy" in v:
+                pairs.append((mean(v["claude"]), mean(v["agy"])))
+J["item_pairs"] = len(pairs)
+J["item_exact_agreement"] = round(mean([1.0 if abs(a - b) < 0.26 else 0.0 for a, b in pairs]) or 0, 3) if pairs else None
+J["item_mean_claude"] = round(mean([a for a, _ in pairs]), 3) if pairs else None
+J["item_mean_agy"] = round(mean([b for _, b in pairs]), 3) if pairs else None
+# Self-preference: how often each judge ranks its own family's run above another family's, against the other judge.
+fam = lambda a: "claude" if a.startswith("claude:") else "agy" if a.startswith("agy:") else "local"
+sp = {}
+for j in ("claude", "agy"):
+    for other in ("claude", "agy"):
+        cs = [c for c in comparisons if c[1] == j and fam(c[3]) != fam(c[4]) and other in (fam(c[3]), fam(c[4]))]
+        if cs:
+            sp[f"{j} judge: {other} family wins"] = round(mean([1.0 if fam(c[3]) == other else 0.0 for c in cs]), 3)
+J["self_preference"] = sp
+# Per-run spec score by judge, to compare the judges' level.
+J["spec_by_judge"] = {j: round(mean([r["spec_by_judge"][j] for r in rows if r.get("spec_by_judge", {}).get(j) is not None]) or 0, 2) for j in ("claude", "agy")}
+json.dump(J, open(f"{R}/judges.json", "w"), indent=1)
+
+speed = {}
+for f in glob.glob(f"{root}/speed/*.json"):
+    s = json.load(open(f))
+    speed[s["model"]] = {k: s[k] for k in ("decode_tps", "prefill_tps", "ttft_short")}
+json.dump(speed, open(f"{R}/speed.json", "w"), indent=1)
+print(f"{len(rows)} runs; {len(comparisons)} pairwise comparisons from {len(MJ)} make judgments; {len(CJ)} config judgments")
+if ratings:
+    for a, v in ratings["agents"].items():
+        print(f"  {a:32} {v['rating']} [{v['lo']}, {v['hi']}]")

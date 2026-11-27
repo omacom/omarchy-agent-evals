@@ -1,0 +1,41 @@
+#!/bin/bash
+# Usage: judge <claude|agy> [make|config] [task-id...]
+# One blind judge over the laid-out runs (judge-prep). Claude judges with
+# Opus 5.5, agy with Gemini 4 Neon (High): two model families, so each one's
+# taste for its own family's work shows. A make task is judged twice per judge,
+# with the runs in opposite orders, to cancel position bias; each session
+# scores the checklist's JUDGE items and ranks the runs. A config task is
+# scored once per judge. Output: judging/<kind>/<task>/<judge>-<order>.json.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+judge=$1 kinds=${2:-"make config"}; shift $(( $# >= 2 ? 2 : 1 ))
+want=("$@")
+
+one() {
+  local judge=$1 kind=$2 task=$3 order=$4 here=$5
+  local dir="$here/../judging/$kind/$task" out="$judge-$order.json"
+  [[ -s $dir/$out ]] && jq -e . "$dir/$out" >/dev/null 2>&1 && return
+  local labels; labels=$(cd "$dir" && ls -d "$task"-* | { [[ $order == b ]] && sort -r || sort; } | tr '\n' ' ')
+  local prompt
+  prompt="You are a judge in a benchmark of coding agents doing tasks on an Omarchy Linux desktop. You don't know which agent made which run, and must not guess. Read nothing outside the current directory, and change nothing except the one file you write.
+
+The runs, in this order: $labels
+
+$(cat "$here/rubric-$kind.md")
+
+Write your answer to ./$out as one JSON object, nothing else in the file."
+  cd "$dir" || return
+  case $judge in
+    claude) timeout 5400 claude -p --model claude-opus-5-5 --permission-mode bypassPermissions --output-format json -- "$prompt" > "judge-log-$judge-$order.txt" 2>&1 ;;
+    agy) timeout 5400 agy --dangerously-skip-permissions --model gemini-4-neon-high --output-format json -p "$prompt" > "judge-log-$judge-$order.txt" 2>&1 ;;
+  esac
+  jq -e . "$out" >/dev/null 2>&1 && echo "$(date +%T) $judge $kind $task $order ok" || echo "$(date +%T) $judge $kind $task $order FAILED"
+}
+export -f one
+for kind in $kinds; do
+  for t in "$here/../judging/$kind"/*/; do
+    t=$(basename "$t")
+    (( ${#want[@]} )) && [[ " ${want[*]} " != *" $t "* ]] && continue
+    if [[ $kind == make ]]; then echo "$kind $t a"; echo "$kind $t b"; else echo "$kind $t a"; fi
+  done
+done | J=$judge HERE=$here xargs -P "${PARALLEL:-4}" -L1 bash -c 'one "$J" "$0" "$1" "$2" "$HERE"' || true

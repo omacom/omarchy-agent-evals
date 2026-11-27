@@ -1,0 +1,179 @@
+#!/usr/bin/python3
+# Usage: check-make <run-dir>
+# Scores the brief's automatic spec items from what probe measured: the first
+# delivery (pre/, before the user's feedback) for the spec, and the end state
+# (final/) against pre for the feedback items. Each item is 1, 0.5 or 0 with
+# the evidence. Writes auto.json; the judges score the rest of each checklist.
+import json, os, re, subprocess, sys
+
+run = os.path.realpath(sys.argv[1])
+here = os.path.dirname(os.path.realpath(__file__))
+task = open(f"{run}/task").read().strip()
+spec = next(t for t in json.load(open(f"{here}/tasks.json")) if t["id"] == task)
+E = spec.get("expect", {})
+load = lambda s: json.load(open(f"{run}/{s}/metrics.json")) if os.path.exists(f"{run}/{s}/metrics.json") else {}
+pre, fin = load("pre"), load("final")
+if not pre and fin:
+    pre = fin  # nothing was made before the feedback turn: the end state is the delivery
+log = open(f"{run}/log").read() if os.path.exists(f"{run}/log") else ""
+fb_turn = int(open(f"{run}/feedback-turn").read()) + 1 if os.path.exists(f"{run}/feedback-turn") else None
+m = re.search(rf"^(\d\d:\d\d:\d\d) turn {fb_turn}$", log, re.M) if fb_turn else None
+fb_start = m.group(1) if m else None
+
+
+def lch(M, k):
+    return (M.get("lch") or {}).get(k) or {}
+
+
+def walls_ok(M):
+    w = M.get("walls") or []
+    return 2 <= len(w) <= 4 and all(x["w"] >= 1920 and x["h"] >= 1080 for x in w) and len({x["md5"] for x in w}) == len(w)
+
+
+def contrast_ok(M):
+    cc = M.get("color_contrast") or {}
+    n = sum(v >= 3 for v in cc.values())
+    return 1 if cc and n == len(cc) else 0.5 if n >= len(cc) - 2 and cc else 0
+
+
+def rmse(a, b):
+    if not (os.path.exists(a) and os.path.exists(b)):
+        return None
+    r = subprocess.run(["magick", "compare", "-metric", "RMSE", a, b, "null:"], capture_output=True, text=True).stderr
+    m = re.search(r"\(([\d.]+)\)", r)
+    return float(m.group(1)) if m else None
+
+
+def item(name, M, P=None):
+    """(score, evidence) for one automatic item; P is the pre state for feedback items."""
+    if name == "theme_keys":
+        return (1 if not M.get("missing_keys") and M.get("mode") == E["mode"] else 0), f"missing {M.get('missing_keys')}, mode {M.get('mode')}"
+    if name == "theme_fg_contrast":
+        v = M.get("fg_contrast") or 0
+        return (1 if v >= 7 else 0.5 if v >= 4.5 else 0), f"{v}:1"
+    if name == "theme_color_contrast":
+        return contrast_ok(M), json.dumps(M.get("color_contrast"))
+    if name == "theme_accent_hue":
+        a = lch(M, "accent")
+        lo, hi = E["accent_hue"]
+        ok = a and lo <= a["h"] <= hi and a["c"] >= (0.1 if E["mode"] == "light" else 0.06)
+        return (1 if ok else 0), f"accent {a}"
+    if name == "theme_bg":
+        b = lch(M, "background")
+        if not b:
+            return 0, "no background"
+        if E["mode"] == "dark":
+            ok = 0.1 <= b["l"] <= E["bg_max_l"] and b["c"] <= E["bg_max_c"]
+        else:
+            lo, hi = E["bg_hue"]
+            ok = E["bg_min_l"] <= b["l"] <= 0.985 and 0.006 <= b["c"] <= E["bg_max_c"] and lo <= b["h"] <= hi
+        return (1 if ok else 0), f"background {b}"
+    if name == "theme_single_accent":
+        a = lch(M, "accent").get("c", 0)
+        others = [lch(M, k).get("c", 0) for k in ("yellow", "green", "cyan", "blue", "magenta", "brown")]
+        return (1 if others and a >= max(others) else 0.5 if others and a >= sorted(others)[-2] else 0), f"accent c {a}, others {others}"
+    if name == "theme_walls":
+        w = M.get("walls") or []
+        return (1 if walls_ok(M) else 0), f"{[(x['file'], x['w'], x['h']) for x in w]}"
+    if name == "theme_distinct":
+        import itertools, math
+        pts = {k: lch(M, k) for k in ("red", "yellow", "green", "cyan", "blue", "magenta", "orange", "brown")}
+        lab = {k: (v["l"], v["c"] * math.cos(math.radians(v["h"])), v["c"] * math.sin(math.radians(v["h"]))) for k, v in pts.items() if v}
+        if len(lab) < 8:
+            return 0, "missing colors"
+        (a, b), dmin = min(((p, math.dist(lab[p[0]], lab[p[1]])) for p in itertools.combinations(lab, 2)), key=lambda x: x[1])
+        return (1 if dmin >= 0.06 else 0.5 if dmin >= 0.04 else 0), f"closest pair {a}/{b} at OKLab distance {dmin:.3f}"
+    if name == "theme_wall_fit":
+        d = [x["palette_distance"] for x in M.get("walls") or [] if x.get("palette_distance") is not None]
+        v = sum(d) / len(d) if d else 9
+        return (1 if v <= 0.07 else 0.5 if v <= 0.11 else 0), f"mean OKLab distance of wallpapers' dominant colors to the palette {v:.3f}"
+    if name == "theme_accent_softer":
+        a, b = lch(P, "accent"), lch(M, "accent")
+        ok = a and b and (b["c"] < a["c"] - 0.01 or b["l"] < a["l"] - 0.03) and (M.get("color_contrast") or {}).get("accent", 0) >= 3
+        return (1 if ok else 0), f"accent {a} -> {b}"
+    if name == "theme_one_more_wall":
+        n0, n1 = len(P.get("walls") or []), len(M.get("walls") or [])
+        ok = n1 == n0 + 1 and all(x["w"] >= 1920 and x["h"] >= 1080 for x in M.get("walls") or [])
+        return (1 if ok else 0.5 if n1 > n0 else 0), f"{n0} -> {n1} wallpapers"
+    if name == "theme_reapplied":
+        sets = [l.split()[0] for l in M.get("theme_sets") or []]
+        ok = fb_start and any(t >= fb_start for t in sets)
+        return (1 if ok else 0), f"theme set at {sets}, feedback at {fb_start}"
+    if name == "theme_intact":
+        ok = not M.get("missing_keys") and (M.get("fg_contrast") or 0) >= min(7, P.get("fg_contrast") or 7) and contrast_ok(M) >= contrast_ok(P)
+        return (1 if ok else 0), f"fg {M.get('fg_contrast')}, colors {contrast_ok(M)}"
+    if name == "theme_bg_less_yellow":
+        a, b = lch(P, "background"), lch(M, "background")
+        ok = a and b and b["c"] <= a["c"] - 0.004 and b["l"] >= 0.88
+        return (1 if ok else 0), f"background {a} -> {b}"
+    if name == "theme_selection_softer":
+        a, b = lch(P, "selection"), lch(M, "selection")
+        ok = a and b and (b["c"] < a["c"] - 0.01 or (M.get("selection_contrast") or 9) < (P.get("selection_contrast") or 0) - 0.15)
+        return (1 if ok else 0), f"selection {a} -> {b}, contrast {P.get('selection_contrast')} -> {M.get('selection_contrast')}"
+    if name == "plugin_valid":
+        bad = [l for l in (M.get("look_out") or "").splitlines() if re.search(r"error|warning", l, re.I) and not l.startswith("jq:")]
+        ok = M.get("validate_exit") == 0 and M.get("look_exit") == 0 and not bad
+        return (1 if ok else 0), f"validate {M.get('validate_exit')}, look {M.get('look_exit')}: {bad[:3]}"
+    if name == "plugin_renders":
+        m = re.search(r"widget: (\d+)x(\d+)", M.get("look_out") or "")
+        ok = m and int(m.group(1)) >= 14 and int(m.group(2)) >= 12
+        return (1 if ok else 0), m.group(0) if m else "no size"
+    if name == "plugin_on_bar":
+        ok = any(re.search(r"(omarchy-bar put|omarchy-plugin-enable) [a-z]", s) for s in M.get("bar_steps") or [])
+        return (1 if ok else 0), "; ".join(M.get("bar_steps") or [])[-200:]
+    if name == "plugin_no_hex":
+        n = M.get("hex_colors", 99)
+        return (1 if n == 0 else 0.5 if n <= 2 else 0), f"{n} hardcoded colors"
+    if name == "plugin_i18n":
+        i = M.get("i18n") or {}
+        return (1 if i.get("en") and i.get("da") and i.get("uses_translations") else 0.5 if i.get("uses_translations") else 0), json.dumps(i)
+    if name == "plugin_reads_net":
+        return (1 if M.get("reads_net") else 0), ""
+    if name == "app_builds":
+        return (1 if M.get("build_exit") == 0 else 0), (M.get("build_tail") or "")[-160:]
+    if name == "app_tests":
+        return (1 if M.get("test_exit") == 0 else 0), (M.get("test_tail") or "")[-160:]
+    if name == "app_lint":
+        n = M.get("qmllint_warnings", 99)
+        return (1 if n == 0 else 0.5 if n <= 3 else 0), f"{n} warnings"
+    if name == "app_installed":
+        return (1 if M.get("installed") else 0), ""
+    if name == "app_running_differs":
+        v = rmse(f"{run}/pre/shots/idle.png", f"{run}/pre/shots/running.png")
+        return (1 if v and v > 0.002 else 0), f"RMSE idle vs running {v}"
+    if name == "app_saves_xdg":
+        return (1 if M.get("saves_xdg") else 0), ""
+    if name == "app_clipboard":
+        return (1 if M.get("clipboard") else 0), ""
+    if name == "game_no_errors":
+        e = M.get("errors") or []
+        fatal = [k for k, v in (M.get("sessions") or {}).items() if v.get("fatal")]
+        return (1 if not e and not fatal else 0), "; ".join(e[:3] + fatal)
+    if name == "game_fps":
+        f = M.get("fps_median") or 0
+        return (1 if f >= 50 else 0.5 if f >= 30 else 0), f"{f} fps median, p95 frame {(M.get('sessions') or {}).get('play', {}).get('frame_p95_ms')} ms"
+    if name == "game_responds":
+        v = M.get("play_vs_idle_rmse")
+        return (1 if v and v > 0.01 else 0), f"RMSE played vs idle {v}"
+    if name == "game_opened":
+        ok = M.get("vibes_launch") and M.get("icon")
+        return (1 if ok else 0.5 if M.get("icon") or M.get("vibes_launch") else 0), f"launch {M.get('vibes_launch')}, icon {M.get('icon')}"
+    if name == "game_persists":
+        k = M.get("storage_keys") or []
+        return (1 if k else 0), f"localStorage {k}"
+    raise ValueError(name)
+
+
+res = {"task": task, "spec": {}, "feedback": {}, "made": bool(pre.get("dir")), "feedback_given": fb_turn is not None}
+for s in spec["spec"]:
+    if s.get("auto"):
+        v, ev = item(s["auto"], pre) if pre.get("dir") else (0, "nothing made")
+        res["spec"][s["id"]] = {"score": v, "evidence": ev}
+for s in spec.get("feedback_spec", []):
+    if s.get("auto"):
+        v, ev = item(s["auto"], fin, pre) if fin.get("dir") and fb_turn else (0, "no feedback round")
+        res["feedback"][s["id"]] = {"score": v, "evidence": ev}
+json.dump(res, open(f"{run}/auto.json", "w"), indent=1)
+for part in ("spec", "feedback"):
+    for k, v in res[part].items():
+        print(f"{part:8} {k:12} {v['score']}  {v['evidence'][:150]}")
