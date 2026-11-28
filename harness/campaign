@@ -72,7 +72,7 @@ for model in "$@"; do
   p=$(jq -r --arg m "$model" '.[$m]' "$here/prefixes.json")
   # A pair leaves the desktop Spark a few GB, so its runs (and their headless
   # Chrome and builds) go two at a time instead of four.
-  par=4; [[ $model == *-pair ]] && par=2
+  par=4; [[ $model == *-pair ]] && par=${PAIR_PARALLEL:-2}
   REPS=${REPS:-2} PARALLEL=$par "$here/bench" "pi:$model" "$p"
   say "$model done"
 done

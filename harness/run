@@ -43,7 +43,8 @@ pi:*)
   mkdir -p "$H/.pi/agent/extensions" "$H/.config/omarchy/agent-local/overlays"
   ln -s /usr/share/omarchy/default/agents/pi "$H/.pi/agent/extensions/omarchy"
   echo '{"collapseChangelog": true, "quietStartup": true}' > "$H/.pi/agent/settings.json"
-  mapfile -t overlay < <(/home/dhh/omarchy/bin/omarchy-models overlay pi "$model")
+  # A model paired from another machine is host/recipe.
+  mapfile -t overlay < <(omarchy-models overlay pi "$model")
   cp "${overlay[0]}" "$H/.config/omarchy/agent-local/overlays/"
   cp /home/dhh/.config/omarchy/agent-local/key "$H/.config/omarchy/agent-local/key"
   ;;

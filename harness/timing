@@ -131,7 +131,7 @@ def pi_responses():
 # decode_agent_tps once calibrated against solo runs, else its probe decode).
 solo = None
 if agent == "pi":
-    model = read(f"{run}/agent").strip().split(":", 1)[1]
+    model = read(f"{run}/agent").strip().split(":", 1)[1].split("/")[-1]
     sp = json.loads(read(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "speed", f"{model}.json")) or "{}")
     if sp.get("prefill_tps") and (sp.get("decode_agent_tps") or sp.get("decode_tps")):
         solo = (pi_responses(), sp["prefill_tps"], sp.get("decode_agent_tps") or sp["decode_tps"], sp.get("ttft_short") or 0)
