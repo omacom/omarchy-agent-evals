@@ -148,7 +148,8 @@ made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "
 
 # A leaked API key is blanked however the run ends (a limit included), before
 # anything measures, lays out or archives it; key-scrubbed records that it was.
-trap '[[ -n ${keyvar:-} ]] && "$here/scrub-key" "$run" && touch "$run/key-scrubbed"' EXIT
+# Every agent's run: any agent in a campaign holding a key can reach it.
+trap '"$here/scrub-key" "$run" && touch "$run/key-scrubbed"' EXIT
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then

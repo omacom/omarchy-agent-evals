@@ -14,7 +14,9 @@ source "$here/common.sh"
 remote=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}/data/campaigns/$CAMPAIGN/judging
 mkdir -p "$JUDGING_DIR"
 rsync -a --no-links --delete --exclude key.json --exclude logs "$host:$remote/" "$JUDGING_DIR/"
-for j in "${judges[@]}"; do "$here/judge" "$j" & done; wait
+pids=(); for j in "${judges[@]}"; do "$here/judge" "$j" & pids+=($!); done
+rc=0; for p in "${pids[@]}"; do wait "$p" || rc=1; done   # a judge that failed fails the round
 cd "$JUDGING_DIR"
 for j in "${judges[@]}"; do find . -name "*.$j.json" -o -name "*.$j.p*.json" -o -name "rank-$j-*.json"; done | rsync -a --files-from=- . "$host:$remote/"
 echo "${judges[*]} judged $CAMPAIGN here; run tally there to score it"
+exit $rc

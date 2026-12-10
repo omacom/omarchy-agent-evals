@@ -14,11 +14,14 @@ mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
 # run blanks a leaked API key as each run ends; this catches anything since.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
-# Without the key here (judge-loop archives over ssh), only runs scrubbed as they ended pass.
-for d in "$RUNS_DIR"/*/; do
-  case $(cat "$d/agent" 2>/dev/null) in openrouter:*) v=EVAL_OPENROUTER_KEY ;; fireworks:*) v=EVAL_FIREWORKS_KEY ;; *) continue ;; esac
-  [[ -e $d/key-scrubbed || -n ${!v:-} ]] || { echo "$(basename "$d") wasn't checked for a leaked key and $v isn't set: not archiving" >&2; exit 1; }
-done
+# Without the keys here (judge-loop archives over ssh), only runs checked as they
+# ended pass, whatever their agent: any agent in a campaign holding a key can reach it.
+if [[ -z ${EVAL_OPENROUTER_KEY:-}${EVAL_FIREWORKS_KEY:-} ]]; then
+  for d in "$RUNS_DIR"/*/; do
+    [[ -d $d && ! -e $d/key-scrubbed ]] || continue
+    echo "$(basename "$d") wasn't checked for a leaked key, and no key is set here to check it: not archiving" >&2; exit 1
+  done
+fi
 # The local model key and the account record each run home holds stay out too.
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
   --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"

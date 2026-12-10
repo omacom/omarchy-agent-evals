@@ -52,9 +52,21 @@ def judgments(kind, task, label):
 
 
 rows = []
+# What API runs that never finished cost (their last attempt, and any made
+# again): spend all the same, so it is counted per agent beside the rows.
+discarded = collections.defaultdict(float)
+for l in read(f"{DATA}/spend-discarded.log").splitlines():
+    f = l.split()
+    if len(f) == 3 and f[0] == CAMPAIGN:
+        discarded[f[1]] += float(f[2])
+unfinished = collections.defaultdict(float)
 for d in sorted(glob.glob(f"{RUNS}/*")):
     run = os.path.basename(d)
     if "done" not in read(f"{d}/log"):
+        agent = read(f"{d}/agent").strip()
+        if agent.startswith(("openrouter:", "fireworks:")):
+            tot = json.loads(subprocess.run([f"{HARNESS}/transcript", d, "--totals"], capture_output=True, text=True).stdout or "{}")
+            unfinished[agent] += (tot.get("cost_usd") or 0) + discarded.pop(run, 0)
         continue
     task = read(f"{d}/task").strip()
     if task not in tasks:
@@ -73,8 +85,7 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     if not r["agent"].startswith(("openrouter:", "fireworks:")):
         r.pop("cost_usd", None)  # a subscription's notional cost isn't spend
     else:
-        r["discarded_usd"] = round(sum(float(l.split()[2]) for l in read(f"{DATA}/spend-discarded.log").splitlines()
-                                       if l.split()[:2] == [CAMPAIGN, run]), 4)
+        r["discarded_usd"] = round(discarded.pop(run, 0), 4)
     J = judgments(t["kind"], task, label) if label else {}
     r["judges"] = sorted(J)
     if t["kind"] == "make":
@@ -163,7 +174,8 @@ os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
 out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
-       "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking, "rows": rows}
+       "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking,
+       "unfinished_api_usd": {a: round(v, 4) for a, v in unfinished.items()}, "rows": rows}
 # Held-out runs keep only their scores here; what they did, item by item, goes
 # to results/heldout/, which whoever improves the skills never reads.
 DETAIL = ("items", "notes", "failed_checks", "failed_detail", "judge_passes", "label", "timing")
