@@ -15,7 +15,7 @@ The judges also rank all runs of a brief. Rankings become pairwise comparisons, 
 
 Every task runs three times per agent, so the spread of a single run is measured.
 
-**Voice track** (`voice/`): Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 106 typed utterances: opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
+**Voice track** (`voice/`): Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 129 typed cases in two tiers. The core tier covers opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. The hard tier covers several tools in order, reading one value off a dense screen, refusing or asking first, chains with corrections, misheard speech, brevity under pressure, and saying it doesn't know. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
 
 ## Agents
 
