@@ -13,7 +13,7 @@ A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
 mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
 # run blanks a leaked API key as each run ends; this catches anything since.
-"$here/scrub-key" "$CAMPAIGN_DIR"
+"$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
 # The local model key and the account record each run home holds stay out too.
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
   --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"

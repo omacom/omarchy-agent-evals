@@ -135,8 +135,8 @@ for t in tasks:
                 for n in dirs + files:
                     p = os.path.join(root, n)
                     if os.path.islink(p):
-                        t = os.readlink(p); os.unlink(p)
-                        open(p + ".link.txt", "w").write(f"a symbolic link to {t}\n")
+                        target = os.readlink(p); os.unlink(p)
+                        open(p + ".link.txt", "w").write(f"a symbolic link to {target}\n")
             open(f"{j}/pre/final-message.txt", "w").write(last_text(d, fb) if fb else last_text(d))
             open(f"{j}/final/final-message.txt", "w").write(last_text(d) if fb else "(no feedback round)")
             scrub_tree(j)
