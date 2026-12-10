@@ -1,0 +1,69 @@
+# Imported by the Python harness scripts: the same paths as common.sh.
+import json, os
+
+# Inside the sandbox this directory is mounted as ~/.cache/eval-harness, so the
+# harness is found by where this file is, not by its name.
+HARNESS = os.path.dirname(os.path.realpath(__file__))
+ROOT = os.path.dirname(HARNESS)
+PINS = json.load(open(f"{HARNESS}/pins.json"))
+DATA = os.environ.get("EVAL_DATA", f"{ROOT}/data")
+CLONE = os.environ.get("OMARCHY_CLONE", f"{DATA}/omarchy-{PINS['omarchy']['rev'][:12]}")
+CAMPAIGN = os.environ.get("CAMPAIGN", "scratch")
+CAMPAIGN_DIR = os.environ.get("CAMPAIGN_DIR", f"{DATA}/campaigns/{CAMPAIGN}")
+RUNS = f"{CAMPAIGN_DIR}/runs"
+JUDGING = os.environ.get("JUDGING_DIR", f"{CAMPAIGN_DIR}/judging")
+RESULTS = f"{ROOT}/results"
+# The sandbox mounts each run's home at the real home's path, so paths an agent
+# writes are the ones a user's machine has.
+HOME = os.path.expanduser("~")
+
+
+def rubric_version(kind):
+    """A digest of everything that decides a judge's score: the prompt, the
+    rubric, the task specs, what the judge is shown (judge-prep) and the judge
+    models. Judgments under another version are judged again; campaign records
+    of another version are not averaged together."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json", "judge-prep"):
+        h.update(open(f"{HARNESS}/{f}", "rb").read())
+    h.update(json.dumps(PINS["judges"], sort_keys=True).encode())
+    return h.hexdigest()[:12]
+
+
+# A storage key, or a setItem in the game's code, that holds a best score:
+# snake-best, personalbest, highScore, HIGH_KEY, this.highest, lapRecord; not
+# highlight, highContrast, lastScore or recordedAt. Matched case-insensitively.
+BEST_KEY = r"best|highest|hi(gh)?[-_ ]?scores?|top[-_ ]?scores?|high(?![a-z])|record(?!ed|ing|[-_ ]?(time|at|date)(?![a-z]))"
+
+
+def write_json(path, data):
+    """Written whole or not at all, so a crash never leaves half a file."""
+    import tempfile
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".tmp-")
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def checks_version():
+    """A digest of what measures the automatic items (not what made the runs:
+    the harness commit in each run's provenance says that). Change a checker
+    and runs are measured again: bench does it, from the runs or their archives."""
+    import hashlib
+    h = hashlib.sha256()
+    import glob
+    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "tasks.json", "common.py"] + \
+        sorted(glob.glob("stubs/*", root_dir=HARNESS) + glob.glob("hooktest/*", root_dir=HARNESS))
+    for f in files:
+        h.update(f.encode() + (os.readlink(f"{HARNESS}/{f}").encode() if os.path.islink(f"{HARNESS}/{f}") else open(f"{HARNESS}/{f}", "rb").read()))
+    return h.hexdigest()[:12]
+
+
+def benchmark_version():
+    """Everything a score's meaning depends on. Records that differ in any of it
+    are never averaged together."""
+    return {"omarchy": PINS["omarchy"]["rev"], "make": rubric_version("make"), "config": rubric_version("config"),
+            "checks": checks_version(), "weights": PINS["weights"]}

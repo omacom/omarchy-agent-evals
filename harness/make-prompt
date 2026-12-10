@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+# Usage: make-prompt <theme|plugin|app|game> <brief>
+# The first prompt a make run sends, read from the pinned Omarchy itself so it
+# tracks what users get: `omarchy agent make`'s prompt for a theme, plugin or
+# app, and for a game the prompt Game Vibes Studio's New Game deck sends (where
+# `omarchy agent make game` now goes), with the brief as the user's request.
+# Fails loudly when Omarchy's source no longer has the shape this parses.
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import CLONE
+
+kind, brief = sys.argv[1], sys.argv[2]
+if kind != "game":
+    src = open(f"{CLONE}/bin/omarchy-agent-make").read()
+    m = re.search(rf'^{kind}\) prompt="(.*)" ;;$', src, re.M)
+    if not m:
+        sys.exit(f"no {kind} prompt in omarchy-agent-make")
+    print(m.group(1))
+    sys.exit()
+src = open(f"{CLONE}/default/games/vibes-server.mjs").read()
+m = re.search(r"function buildGamePrompt\(.*?if \(isNewGame\) \{.*?return \[(.*?)\]\.join\('\\n'\);", src, re.S)
+if not m:
+    sys.exit("no new-game prompt in vibes-server.mjs")
+lines = re.findall(r"`((?:[^`\\]|\\.)*)`", m.group(1))
+skill = "/usr/share/omarchy/default/agents/skills/omarchy-make-game/SKILL.md"
+text = "\n".join(lines).replace("${skillPath}", skill).replace("${userPrompt}", brief)
+if "${" in text:
+    sys.exit("unresolved placeholder in the Studio prompt: " + text)
+print(text)

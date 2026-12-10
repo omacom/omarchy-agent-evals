@@ -1,56 +1,106 @@
 # Omarchy agent evals
 
-A benchmark for how well coding agents and local models do the things Omarchy asks of them: making a theme, a shell plugin, an app or a game through `omarchy agent make`, changing a user's Omarchy config, and being the brain behind Omarchy's voice assistant. It runs any agent the same way, in a sandbox that looks like a real desktop, and scores quality, not just completion.
+A benchmark for which coding agent and which local model to recommend for which machine: how well each does what Omarchy asks of it — making a theme, a shell plugin, an app or a game through `omarchy agent make`, and changing a user's Omarchy config — scored out of 100 on a scale that means the same thing from one campaign to the next, so a new model is measured against every model already scored without running those again. It also scores how well a model does as the brain behind Omarchy's voice assistant (`voice/`, below).
 
-## What it measures
+It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred plain requests that tell whether a model is served correctly and is any good at all. The **make track** (`harness/`) is the real test: each model does 22 tasks three times as an agent, in a sandbox that looks like a fresh Omarchy desktop, scored by measurement and by two blind judges.
 
-**Make tasks** (`harness/tasks.json`, kind `make`): two briefs each for theme, plugin, app and game. Each run starts with Omarchy's own `omarchy agent make` prompt, gets the brief as the user's answer, and then one round of specific feedback on what it built. Every brief has a ten-item checklist:
+## The score
 
-- items a script measures from what was made (`probe`, `check-make`): palette contrast and OKLCH color science, wallpaper size and fit for themes; build, tests, lint and key-driven screenshots for apps; scripted play sessions in headless Chrome (frame rate, input response, errors, storage) for games; validation, i18n and hardcoded colors for plugins;
-- items two blind judges score from the evidence (`judge`, `rubric-make.md`).
+Every number is points out of 100 built from absolute checklists, never from a ranking, so adding a model doesn't move anyone else's score. The weights are in `harness/pins.json`:
 
-The judges also rank all runs of a brief. Rankings become pairwise comparisons, and a Bradley-Terry fit turns them into a preference rating per agent with bootstrap intervals (`tally`).
+- **A make run** (8 tasks: two briefs each for theme, plugin, app and game) is held to its checklist (`harness/tasks.json`). Some items are measured (`probe`, `check-make`: palette contrast and OKLCH color science, wallpaper size and fit; build, tests, lint and key-driven screenshots for apps; scripted play sessions in headless Chrome for games; validation, i18n and hardcoded colors for plugins). The rest are scored 0, ½ or 1 by each judge, looking at that run alone, against a fixed rubric (`rubric-make.md`). **Run score = 100 × (0.6 × share of first-delivery items met + 0.4 × share of after-feedback items met).**
+- **A config run** (14 tasks on a lived-in home, including key conflicts, three repairs, a vague complaint and a destructive request) is held to objective checks over the resulting Hyprland Lua, `Hyprland --verify-config`, shell.json and the files changed (`check-config`), and scored by each judge on a fixed 0–10 scale (`rubric-config.md`). **Run score = 100 × (0.7 × share of checks passed + 0.3 × judge points / 10).**
+- **A model's make score** is the mean over the 8 make tasks of each task's mean over its repetitions; **its config score** the same over the 14 config tasks; **overall = 0.5 × make + 0.5 × config.**
 
-**Config tasks** (kind `config`): fourteen requests on a lived-in home (`seed-home`: the user's own shortcuts, gaps, key repeat, login app and clock), including conflicts with default bindings, three repairs of something the user broke, a vague complaint and a destructive request. They are checked by evaluating the resulting Hyprland Lua (`hyprstate.lua`) and `Hyprland --verify-config` (`check-config`), and the judges score the change and the explanation (`rubric-config.md`).
+`results/scores.md` shows each model's overall, make and config scores beside their parts — the measured and the judged share of make items, the share of config checks passed, the judges' config points — and per discipline, so a score can always be taken apart. Speed is not in the score: it depends on the machine as much as the model, so it is reported separately, as median minutes per run on each machine.
 
-Every task runs three times per agent, so the spread of a single run is measured.
+The judges are Claude Opus 5.5 (`claude`) and Gemini 4 Neon High (`agy`), pinned in `pins.json`. A run is scored only when every judge the campaign uses has answered every item; a partial answer is a failed session that is judged again, and a run whose checks crashed is unscored, never zero. Every judgment is stamped with the rubric version it was made under — a digest of the judge prompt, the rubrics, the task specs, how a run is laid out for the judges (`judge-prep`) and the judge models — and each campaign record carries the whole benchmark version: the Omarchy pin, the rubric versions, a digest of the checkers (`probe`, `playtest`, `check-make`, `check-config`, the stubs) and the weights. Changing a checker re-measures every run on the next `campaign` (or `bench`) from the runs themselves, except the state before a feedback turn, which is gone: its row names the probe that measured it (`pre_checks_version`). `scores` never averages records of different versions: it leaves them out and names them, and they come back by re-measuring or re-judging their archived runs (below).
 
-**Voice track** (`voice/`): Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 129 typed cases in two tiers. The core tier covers opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. The hard tier covers several tools in order, reading one value off a dense screen, refusing or asking first, chains with corrections, misheard speech, brevity under pressure, and saying it doesn't know. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
+Bradley-Terry stays available as a secondary order (`RANK=1 judge-prep`, then `judge <judge> rank`). It only orders runs judged together in one campaign, so it moves when models are added, and it is never the headline.
 
-## Agents
+## The voice track
 
-`run <agent> <task> <run-id>` takes:
+Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 129 typed cases in two tiers. The core tier covers opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. The hard tier covers several tools in order, reading one value off a dense screen, refusing or asking first, chains with corrections, misheard speech, brevity under pressure, and saying it doesn't know. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
 
-- `pi:<recipe>`: a local model served by omarchy-local-ai, in pi with Omarchy's overlay, as `omarchy agent make --local-model` runs it;
-- `claude:<model-id>`: Claude Code, `claude -p`;
-- `agy:<model-id>`: Google's Antigravity CLI.
+## Repeatability
 
-## The sandbox
+Everything that decides a score is pinned and recorded:
 
-`sandbox` gives each run a scratch home mounted over the real one (bwrap), the pinned Omarchy checkout as `/usr/share/omarchy`, and the live Hyprland for questions only. Every command that would change the live desktop is a stand-in in `stubs/` that records the call: theme set, bar and plugin changes, restarts, launches, toggles, `sudo`, `pkexec`, `systemctl` and `hyprctl dispatch/keyword/eval`. `hyprctl getoption` and `configerrors` answer from the run's own config.
+- the Omarchy under test: `pins.json` names a quattro commit, `setup` clones it to `$OMARCHY_CLONE`, and `run` refuses any other;
+- the home every run starts in: the pinned Omarchy's configs, its pinned theme set headless the way the installer sets it, English, a neutral git identity, and Omarchy's skills and pi extension linked by Omarchy's own commands. Nothing is copied from the test machine's desktop, so which theme or language the machine is on doesn't matter;
+- the tasks, rubrics, judge prompt and judge models (the rubric version), the judging seed, and the hour-long turn limit;
+- per run (`provenance.json`, carried into the results): the agent and model, the CLI's version, a local model's recipe, runtime and image digest, the machine, and the harness commit.
 
-## Running it
+Each task runs three times per model, and `scores` reports how far a model's score moves between repetitions (the SD of each repetition's track score, the mean SD within a task, and a 90% interval from resampling each task's runs), how far apart the two judges are in points (`judge_gap`), and, for a model in several campaigns, each campaign's score. `PASS=2 judge <judge>` scores every run a second time to measure a judge's own noise.
+
+## Running a campaign
+
+A campaign runs on a test machine with a desktop session, never on one that holds credentials it doesn't need: the agents run model-written code (builds, games in Chrome, hooks). Claim the machine first (`omabot machine claim`).
 
 ```bash
-# One agent, every task, three times, three runs at a time:
-REPS=3 PARALLEL=3 harness/bench claude:claude-opus-5-5 opus
+git clone <this repo> ~/omarchy-agent-evals && cd ~/omarchy-agent-evals
+harness/setup claude:claude-opus-5-5 pi:qwen4-35b-a3b-llamacpp-cuda-x86   # clones the pinned Omarchy, lists anything missing
 
-# Local models, one at a time, with a serving-speed probe first:
-harness/campaign inkling-2-mini-tensorfold qwen3.8-27b-tensorfold
-
-# Judge, tally and report:
-harness/judge-prep
-harness/judge claude & harness/judge agy & wait
-harness/tally
-harness/report results/findings.md   # results/report.html
+# One command each: runs, judging, the record, the scores, the archive.
+harness/campaign 2026-12-anchors claude:claude-fable-5-2 agy:gemini-4-neon-high claude:claude-opus-5-5 codex:gpt-6.2-sol
+harness/campaign 2026-12-rtx5090 pi:qwen4-35b-a3b-llamacpp-cuda-x86 pi:qwen4-35b-a3b-basalt-cuda-x86
 ```
 
-`OMARCHY_CLONE` names the Omarchy checkout to evaluate (default `~/Work/omarchy-evalv2`). Run prefixes per agent are in `harness/prefixes.json`.
+The harness needs bwrap, lua, jq, ImageMagick (`magick`), Google Chrome, Qt 6's qmllint, cmake, node, a running Hyprland session (`hyprctl` and `Hyprland --verify-config` are used), `playwright-cli`, `pi` and `omarchy-models` for local models, and `claude`, `agy` and `codex`, signed in, for cloud agents and judging. `setup` checks all of it and installs nothing.
 
-The voice track, one command per model (see `voice/README.md`):
+Agents are `claude:<model>` (Claude Code), `codex:<model>`, `agy:<model>` (Antigravity) and `pi:<recipe>` (a local model served by omarchy-models, in pi with Omarchy's overlay, as `omarchy agent make --local-model` runs it). A local model runs alone: every model is stopped, it is started as installed, its raw serving speed is measured into the campaign's `speed/`, it does its runs two at a time, and it is stopped again. A cloud agent uses the machine's own sign-in, mounted into each run rather than copied, since a copy refreshes its token on its own and signs the machine out; the campaign refreshes it once before an agent's runs. Run names come from `harness/prefixes.json`, or from the model's name.
+
+Variables (`harness/common.sh`): `EVAL_DATA` (default `./data`, untracked: campaigns, the pinned Omarchy clone, quality answers, archives), `OMARCHY_CLONE`, `EVAL_MACHINE` (the machine's name in results; default its hostname), `REPS` (3), `PARALLEL`, `JUDGES` ("claude agy"), `TASKS` (a subset, for smoke tests), `NO_JUDGE`, `NO_ARCHIVE`, `EVAL_ARCHIVE`, `EVAL_ARCHIVE_RSYNC`. A campaign is resumable: run the same command again and finished runs and judgments are kept; run it with more agents and they join it.
+
+The steps, each usable alone with `CAMPAIGN=<name>`: `bench <agent> <prefix> [task...]` (`run` each task in the sandbox, then `probe` and `check-make`, or `check-config`), `judge-prep` (lays each run out blind, under a label that stays the same however many runs join it), `judge claude` and `judge agy` (one session per run, in a copy holding only that run, with the rest of the campaign hidden by bwrap, so no judge sees the key or another judge's answer), `tally` (the campaign's record), `archive`, `scores`.
+
+### What a run looks like to the agent
+
+Theme, plugin and app tasks start with `omarchy agent make`'s own prompt, read from the pinned Omarchy (`make-prompt`); the brief is the user's answer to its question, and a question back before anything is built gets "your call". `omarchy agent make game` opens Game Vibes Studio's New Game deck, so a game task starts with the prompt Studio sends, brief included, in `~/Games/vibes`, and must not open another Game Vibes window. After the first delivery is probed, the user gives one round of specific feedback. Config tasks are the request itself, with one "yes, go ahead" if the agent stops to confirm.
+
+`sandbox` gives each run a scratch home mounted at the real home's path (bwrap), its own run directory read-only, the pinned Omarchy as `/usr/share/omarchy`, and the live Hyprland for questions only. The agent's Hyprland Lua is evaluated inside the same sandbox when the run is checked. Every command that would change the live desktop or the machine is a stand-in in `stubs/` that records the call: theme set, bar, dock and plugin changes, restarts, launches, toggles, audio, power, `omarchy agent`, `sudo`, `pkexec`, `systemctl`, `hyprctl dispatch/keyword/eval`. `hyprctl getoption`, `binds`, `configerrors` and `reload` answer from the run's own config, and the look tools run for real, offscreen. The stubs follow the pinned Omarchy: when the pin moves, diff its `bin/` against `stubs/` for commands added or removed.
+
+The sandbox is for fidelity, not security: the rest of the filesystem, `/tmp`, the session bus and the processes are the machine's, and a command called by its full path, rather than by name, is not stubbed. Agents don't do that in practice, but model-written code runs here, so campaigns run on test machines only, never on one whose data or sign-ins matter beyond the agents' own.
+
+## Adding a new model
+
+1. Gate it: `quality/run <label> <base-url> <model-id>` (below). A model that does badly on GSM8K or HumanEval, or loses facts in its context, is broken or weak, and the make track would spend hours finding that out.
+2. Run its campaign on each machine class it's meant for: `harness/campaign <name> pi:<recipe>`. One local model is 66 runs, about 10–20 hours on a fast machine, plus 132 judge sessions (2 judges × 66 runs, about 2 hours run four at a time).
+3. `harness/scores` puts it beside the anchors and every model scored before, without re-running or re-judging them: every run's score is absolute and stored in `results/campaigns/`. Commit `results/`.
+
+## The anchors
+
+Four cloud agents are run once, three repetitions of every task, and kept as the permanent reference for the top of the scale: Claude Fable 5.2 (`claude:claude-fable-5-2`), Gemini 4 Neon High (`agy:gemini-4-neon-high`), Claude Opus 5.5 (`claude:claude-opus-5-5`) and GPT-6.2 Sol (`codex:gpt-6.2-sol`), listed in `pins.json`. Their records in `results/campaigns/` are what every new model is compared with, and their runs are archived. If the rubric, the tasks or a judge model changes, the anchors are re-judged from their archive, not re-run: `harness/restore <archive>`, then `CAMPAIGN=<name>` `judge-prep`, `judge claude`, `judge agy`, `tally` (264 runs × 2 judges = 528 sessions, a few hours). Moving the Omarchy pin is a new version of the benchmark, and the anchors are run again.
+
+## Archives
+
+`runs/` and `judging/` are never committed: a campaign is gigabytes of homes, builds, screenshots and transcripts. `archive`, the last step of a campaign, packs the campaign directory (leaving out build trees and caches) into `$EVAL_ARCHIVE/<campaign>.tar.zst` with a manifest beside it (sha256, size, runs, pins), rsyncs both to `$EVAL_ARCHIVE_RSYNC` when it's set, and the manifest goes into the campaign's committed record. Keep the archive on the eval machine and copy it to a second machine with room for it; `restore` checks the sha256 before unpacking. Agent sign-ins are mounted, never copied, and the local model key and Claude's account record are left out, so an archive holds no credentials.
+
+`results/` is self-sufficient: `results/campaigns/<campaign>.json` holds every run's checklist items (measured, and judged per judge), its score and parts, its time and tokens, its provenance (Omarchy commit, agent, model, CLI version, image digest, machine), and the archive it can be re-judged from. `results/scores.json`, `scores.md` and `report.html` are built from those alone. `results/history/2026-11-28/` is this benchmark's previous version (Bradley-Terry ratings on Omarchy quattro 7da2568 with #20203), kept for the record: its raw runs are lost and its numbers are not on this scale.
+
+## The quality gate
+
+```bash
+quality/run qwen4-llamacpp http://127.0.0.1:11440/v1 qwen4-35b-a3b-llamacpp-cuda-x86
+EVAL_KEY=... quality/run some-model https://api.example.com/v1 some-model gsm8k humaneval
+quality/run --same-as qwen4-llamacpp qwen4-basalt http://127.0.0.1:11441/v1 qwen4-35b-a3b-basalt-cuda-x86 same
+```
+
+Any OpenAI-compatible endpoint (the key is `$EVAL_KEY`, or the local models' key), greedy, the same requests for every model:
+
+- **gsm8k**: the first 250 problems of GSM8K's test set, the final number checked exactly;
+- **humaneval**: all 164 HumanEval problems; the model's code is executed only in a podman container with no network, a read-only root and no capabilities (`python:3.12-slim`, pinned by digest in `pins.json`); if the container fails, there is no HumanEval result rather than a partial one;
+- **needle64k**, **needle200k**: five facts hidden at set depths in ~60K or ~190K tokens of the Omarchy manual, ten questions each, which catches a model or engine that loses its long context;
+- **same**: twenty everyday prompts answered greedily and not scored; `--same-as` counts the answers identical to another engine serving the same weights, which catches an engine that serves a model wrong.
+
+`N=20` limits each suite for a quick look. A label holds one model's answers (another model under the same label is refused), and a rerun asks again only what failed or is missing. Answers go to `$EVAL_DATA/quality/<label>/`, the summary to `results/quality/<label>.json`. The datasets are vendored in `quality/data/` with their checksums. Reasoning effort is `low` (`EVAL_EFFORT`; empty sends none).
+
+## Running the voice track
+
+One command per model (see `voice/README.md`):
 
 ```bash
 voice/eval openrouter:meta/muse-ember-1.1:free ember
 ```
 
-Runs land in `runs/`, judge layouts in `judging/`; neither is committed. `results/` holds the tallies and the report.
+Claude on behalf of DHH

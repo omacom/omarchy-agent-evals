@@ -10,25 +10,55 @@
 set -euo pipefail
 run=$(realpath "$1"); shift
 here=$(dirname "$(realpath "$0")")
-CLONE=${OMARCHY_CLONE:-/home/dhh/Work/omarchy-inkling}
+source "$here/common.sh"
+CLONE=$OMARCHY_CLONE
 H="$run/home"
 mkdir -p "$H/.cache/eval-harness" "$H/.cache/eval-run"
-E=/home/dhh/.cache
+# The run's home sits at the real home's path, as a user's machine has it.
+U=$HOME
+E=$U/.cache
 # The running Hyprland, as an agent in the user's session sees it (read-only:
 # stubs/hyprctl passes only questions through).
 sig=${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -t /run/user/$(id -u)/hypr/ 2>/dev/null | head -1)}
-exec bwrap --dev-bind / / \
-  --bind "$H" /home/dhh \
+# The agent's own sign-in is the machine's, mounted rather than copied: a copy
+# refreshes its token on its own, which rotates the machine's refresh token
+# out from under it and signs every later run (and the user) out.
+creds=()
+case ${EVAL_CREDENTIALS:-} in
+  claude) f=.claude/.credentials.json ;;
+  codex) f=.codex/auth.json ;;
+  agy) f=.config/antigravity ;;
+  *) f= ;;
+esac
+if [[ -n $f && -e $U/$f ]]; then
+  mkdir -p "$(dirname "$H/$f")"
+  if [[ -d $U/$f ]]; then mkdir -p "$H/$f"; else touch "$H/$f"; fi
+  creds=(--bind "$U/$f" "$U/$f")
+fi
+# An agent's turn sees its run directory read-only but for its session and the
+# stub log, so a cleanup of ~/.cache can't delete the run's own record. The
+# harness's own steps name, in EVAL_RUN_RW, the parts of the run they write
+# (probe its stage, the hook test its log), since they run the agent's code too.
+mkdir -p "$run/session"; touch "$run/stubs.log"
+runmount=(--ro-bind "$run" "$E/eval-run")
+for w in ${EVAL_RUN_RW:-session stubs.log}; do
+  [[ $w == */* || $w == .* ]] && continue
+  [[ -e $run/$w ]] || touch "$run/$w"
+  runmount+=(--bind "$run/$w" "$E/eval-run/$w")
+done
+exec bwrap --die-with-parent --dev-bind / / \
+  --bind "$H" "$U" \
+  "${creds[@]}" \
   --ro-bind "$here" "$E/eval-harness" \
-  --bind "$run" "$E/eval-run" \
+  "${runmount[@]}" \
   --ro-bind "$CLONE" /usr/share/omarchy \
-  --chdir /home/dhh \
+  --chdir "$U" \
   --unsetenv OMARCHY_PATH \
-  --setenv HOME /home/dhh \
-  --setenv XDG_CONFIG_HOME /home/dhh/.config \
-  --setenv XDG_DATA_HOME /home/dhh/.local/share \
-  --setenv XDG_STATE_HOME /home/dhh/.local/state \
-  --setenv XDG_CACHE_HOME /home/dhh/.cache \
+  --setenv HOME "$U" \
+  --setenv XDG_CONFIG_HOME "$U/.config" \
+  --setenv XDG_DATA_HOME "$U/.local/share" \
+  --setenv XDG_STATE_HOME "$U/.local/state" \
+  --setenv XDG_CACHE_HOME "$U/.cache" \
   --setenv OMARCHY_PATH /usr/share/omarchy \
   --setenv EVAL_STUB_LOG "$E/eval-run/stubs.log" \
   --setenv PATH "$E/eval-harness/stubs:$E/eval-harness/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin" \

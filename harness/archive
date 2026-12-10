@@ -1,0 +1,32 @@
+#!/bin/bash
+# Usage: archive
+# Packs the finished campaign (runs, judging, manifest, key, speed, log) into
+# $EVAL_ARCHIVE/<campaign>.tar.zst with a manifest beside it (sha256, size,
+# runs, pins), copies both to $EVAL_ARCHIVE_RSYNC (an rsync destination) when
+# set, and writes $CAMPAIGN_DIR/archive.json, which tally copies into the
+# committed record so every score names the archive it can be re-judged from.
+# App build trees and caches are left out: they are rebuilt from the sources.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
+A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
+mkdir -p "$A"
+tarball="$A/$CAMPAIGN.tar.zst"
+# The local model key and the account record each run home holds stay out too.
+tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
+  --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"
+mv "$tarball.tmp" "$tarball"
+jq -n --arg c "$CAMPAIGN" --arg file "$(basename "$tarball")" --arg sha "$(sha256sum "$tarball" | cut -d' ' -f1)" \
+  --arg size "$(stat -c %s "$tarball")" --arg at "$(date -Is)" --arg host "${EVAL_MACHINE:-$(hostname)}" \
+  --argjson runs "$(ls "$RUNS_DIR" | jq -R . | jq -s .)" \
+  --argjson manifest "$(cat "$CAMPAIGN_DIR/manifest.json" 2>/dev/null || echo null)" \
+  '{campaign: $c, file: $file, sha256: $sha, bytes: ($size | tonumber), made: $at, kept_on: $host,
+    copied_to: null, runs: $runs, manifest: $manifest}' > "$A/$CAMPAIGN.json"
+# The second copy is recorded only once it is there.
+if [[ -n ${EVAL_ARCHIVE_RSYNC:-} ]]; then
+  rsync -a --partial "$tarball" "$A/$CAMPAIGN.json" "$EVAL_ARCHIVE_RSYNC/"
+  jq --arg c "$EVAL_ARCHIVE_RSYNC" '.copied_to = $c' "$A/$CAMPAIGN.json" > "$A/$CAMPAIGN.json.tmp" && mv "$A/$CAMPAIGN.json.tmp" "$A/$CAMPAIGN.json"
+  rsync -a "$A/$CAMPAIGN.json" "$EVAL_ARCHIVE_RSYNC/"
+fi
+cp "$A/$CAMPAIGN.json" "$CAMPAIGN_DIR/archive.json"
+echo "archived $CAMPAIGN: $tarball ($(du -h "$tarball" | cut -f1))${EVAL_ARCHIVE_RSYNC:+, copied to $EVAL_ARCHIVE_RSYNC}"
