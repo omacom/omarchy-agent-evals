@@ -6,7 +6,7 @@ As of 2026-12-10. README.md says how the benchmark works; this file says where i
 
 Pinned to Omarchy quattro `70a1063c4f0184e467b6dc121ae8bf58cebb4a40` (2026-12-09), with rubric versions make `3c9b46855ee4`, config `a2f5af9d2a0a` (`scores` prints them; a change to a rubric, the tasks or a judge changes them).
 
-Two smoke campaigns on a test machine (RTX 5090 laptop, 128 GB) ran every piece end to end, and were deleted afterwards. The first:
+Three smoke campaigns on a test machine (RTX 5090 laptop, 128 GB) ran every piece end to end, and were deleted afterwards. The first:
 
 - `setup` cloned the pinned Omarchy and checked the machine; `campaign` ran Claude Sonnet 5.5 on `game-snake` and `cfg-keyboard` twice, Claude Fable 5.2, Claude Opus 5.5 and GPT-6.2 Sol (Codex) on `cfg-keyboard`, and Qwen4 35B-A3B on llama.cpp (started, speed-probed at 175 tok/s decode and 24,650 tok/s prefill, run, stopped) on both tasks: every agent type except agy ran.
 - The game runs went through Game Vibes Studio's prompt, the look tools ran offscreen inside the sandbox, the play-tests measured 60 fps, and `probe`, `check-make` and `check-config` scored them; `judge-prep` laid all nine runs out blind (a grep over the layout for agent and model names finds none), `judge claude` scored each run alone, twice (`PASS=2`), `tally`, `archive` (45 MB for nine runs, no credentials in it) and `restore` (sha256 checked), and `scores` worked end to end.

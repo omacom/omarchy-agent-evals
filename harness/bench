@@ -30,6 +30,9 @@ one() {
   if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
     echo "$(date +%T) $id done"; return
   fi
+  # Measured before, by other checkers: the end state is probed again too. (The
+  # state before the feedback turn is gone; its probe stays as it was taken.)
+  [[ -e $res ]] && rm -f "$r/final/metrics.json"
   rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
     [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
@@ -40,7 +43,8 @@ one() {
   echo "$(date +%T) $id done"
 }
 export -f one
-CHECKS=$(python3 -c "import sys; sys.path.insert(0, '$here'); from common import checks_version; print(checks_version())")
+CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
+[[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
 export CHECKS
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep

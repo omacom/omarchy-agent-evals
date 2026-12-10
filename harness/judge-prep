@@ -54,24 +54,35 @@ ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_
                                 ".claude", ".codex", ".gemini", ".pi", "CLAUDE.md", "GEMINI.md")
 
 
+judge_prep_src = open(__file__, "rb").read()
+SKIP_DIRS = {".cache", "node_modules", "build", ".npm"}
+
+
 def evidence(d):
-    """Every file of the run outside the agent's scratch caches, by size and time:
-    re-probing or re-checking a run changes it, and the layout is made again."""
-    out = []
-    for p in sorted(glob.glob(f"{d}/**/*", recursive=True, include_hidden=True)):
-        if "/.cache/" in p or "/node_modules/" in p or not os.path.isfile(p):
-            continue
-        st = os.stat(p)
-        out.append(f"{p[len(d):]} {st.st_size} {st.st_mtime_ns}")
-    return "\n".join(out)
+    """A digest of the run's files by content, links not followed, without what
+    archives leave out or the harness's own logs: what re-probing or
+    re-checking changes, and nothing a restore or a copy does."""
+    h = hashlib.sha256()
+    for root, dirs, files in os.walk(d):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        for f in sorted(files):
+            p = os.path.join(root, f)
+            if f.endswith(".log") or f in ("rep", "key", ".claude.json") or os.path.islink(p):
+                continue
+            try:
+                h.update(p[len(d):].encode() + b"\0" + open(p, "rb").read())
+            except OSError:
+                pass
+    return h.hexdigest()
 for t in tasks:
     runs = sorted(d for d in glob.glob(f"{RUNS}/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
     for d in runs:
         label = label_of(t["id"], os.path.basename(d))
         j = f"{out}/{t['kind']}/{t['id']}/{label}"
-        # Laid out again whenever what the judges see would differ: the rubric or
-        # the run's files. A layout cut short has no stamp.
-        stamp = hashlib.sha256(rubric_version(t["kind"]).encode() + evidence(d).encode()).hexdigest()
+        # Laid out again whenever what the judges see would differ: the run's files
+        # or how they're laid out. A layout cut short has no stamp. (A new rubric
+        # needs no new layout: judge re-judges what was judged under another.)
+        stamp = hashlib.sha256(judge_prep_src + evidence(d).encode()).hexdigest()
         if read(f"{j}.layout") == stamp and os.path.isdir(j):
             key[label] = os.path.basename(d)
             continue
@@ -158,6 +169,6 @@ for t in tasks:
         if groups.get(g) != members:
             for f in glob.glob(f"{tdir}/rank-*-{g}.json"):
                 os.remove(f)
-    json.dump(groups, open(f"{tdir}/groups.json", "w"), indent=1)
+    write_json(f"{tdir}/groups.json", groups)
 write_json(keyfile, key)
 print(f"{len(key)} runs laid out")

@@ -16,16 +16,20 @@ suites=("$@"); (( ${#suites[@]} )) || suites=(same gsm8k humaneval needle64k nee
 image=$(jq -r .quality_image "$EVAL_PINS")
 out=$EVAL_DATA/quality/$label
 mkdir -p "$out" "$EVAL_ROOT/results/quality"
+# Every answer file under a label must be this model's, from this endpoint, at
+# this effort: the summary covers them all, not only the suites run now.
+python3 -I - "$out" "$model" "$base" "${EVAL_EFFORT:-low}" <<'PY' || exit 1
+import json, os, sys
+out, model, base, effort = sys.argv[1:5]
+for s in ("same", "gsm8k", "humaneval", "needle64k", "needle200k"):
+    p = f"{out}/{s}.jsonl"
+    rows = [json.loads(l) for l in open(p) if l.strip().endswith("}")] if os.path.exists(p) else []
+    if any((r.get("model"), r.get("base"), r.get("effort", "low")) != (model, base, effort) for r in rows):
+        sys.exit(f"{p} holds answers from another model, endpoint or effort: use another label")
+PY
 for s in "${suites[@]}"; do
   line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit 1
   echo "$(date +%T) $line"
-done
-# Every answer file under a label must be this model's from this endpoint, not
-# only the suites run now, since the summary covers them all.
-for f in "$out"/{same,gsm8k,humaneval,needle64k,needle200k}.jsonl; do
-  [[ -s $f ]] || continue
-  jq -e -s --arg m "$model" --arg b "$base" 'all(.model == $m and .base == $b)' "$f" >/dev/null \
-    || { echo "$f holds answers from another model or endpoint: use another label" >&2; exit 1; }
 done
 rm -f "$out/humaneval.checked.jsonl"
 if [[ -s $out/humaneval.jsonl ]]; then

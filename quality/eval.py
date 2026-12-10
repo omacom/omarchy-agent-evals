@@ -133,9 +133,9 @@ def main():
     sys.exit(f"unknown suite {SUITE}")
   # Answers are kept per label; a label holds one model's answers only, and a
   # failed request is asked again rather than kept as a wrong answer.
-  old = [json.loads(l) for l in open(OUT)] if os.path.exists(OUT) else []
-  if any((r.get("model"), r.get("base")) != (MODEL, BASE) for r in old):
-    sys.exit(f"{OUT} holds answers from another model or endpoint: use another label")
+  old = [json.loads(l) for l in open(OUT) if l.strip().endswith("}")] if os.path.exists(OUT) else []
+  if any((r.get("model"), r.get("base"), r.get("effort", "low")) != (MODEL, BASE, EFFORT) for r in old):
+    sys.exit(f"{OUT} holds answers from another model, endpoint or effort: use another label")
   old = [r for r in old if "error" not in r]
   with open(OUT, "w") as f:
     f.writelines(json.dumps(r) + "\n" for r in old)
@@ -150,7 +150,7 @@ def main():
 
   with open(OUT, "a") as out, cf.ThreadPoolExecutor(workers) as pool:
     for res in pool.map(safe, work):
-      out.write(json.dumps({"model": MODEL, "base": BASE, **res}) + "\n")
+      out.write(json.dumps({"model": MODEL, "base": BASE, "effort": EFFORT, **res}) + "\n")
       out.flush()
   results = [json.loads(l) for l in open(OUT)]
   if results and all("error" in r for r in results):

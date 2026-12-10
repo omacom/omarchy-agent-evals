@@ -11,6 +11,8 @@
 #   app     build, tests, qmllint, installed, a look per scripted key probe, light+Danish
 #   game    scripted play-tests (play, idle, light theme, reload), fps, errors, storage
 import glob, hashlib, json, math, os, re, shutil, subprocess, sys, time, tomllib
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import BEST_KEY  # noqa: E402
 
 if not os.environ.get("IN_EVAL_SANDBOX"):
     here = os.path.dirname(os.path.realpath(__file__))
@@ -235,8 +237,8 @@ elif kind == "game":
         M["storage_keys"] = sorted({k for n in ("play", "reload") for k, _ in res.get(n, {}).get("storage") or []})
         # A scripted round that scores nothing saves no best (Omarchy's frame), so what the code saves counts too.
         src = read(f"{d}/index.html")
-        best = r"((?<![a-z])best|Best|BEST|(?i:hi(gh)?[-_]?scores?|top[-_]?scores?))"
-        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\([^)]*{best}", src))
+        best = f"({BEST_KEY})"
+        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\([^)]*{best}", src, re.I))
         for sub in ("play", "idle", "reload"):
             fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
             if fs_:
