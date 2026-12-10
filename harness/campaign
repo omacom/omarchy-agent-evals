@@ -11,6 +11,8 @@
 # with them. TASKS="id..." runs only those tasks (smoke tests). NO_JUDGE=1 stops
 # after the runs; NO_ARCHIVE=1 skips the archive.
 set -uo pipefail
+# A session of its own, so whatever it starts can be found after it's gone.
+[[ $(ps -o sid= -p $$ | tr -d ' ') == $$ ]] || exec setsid -w "$0" "$@"
 CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
@@ -33,9 +35,15 @@ if [[ -n $keys ]]; then
   record_span live || exit 1
   trap 'record_span "$(date +%s)"' EXIT
   # Dates the span if this invocation is killed before its trap runs: the beat
-  # stops within a minute of the process.
+  # goes on while anything else in its session lives, since its runs hold the key too.
   beat="$EVAL_DATA/keyed-beats/$$-${fields[19]}-$boot"; mkdir -p "${beat%/*}"
-  ( while kill -0 $$ 2>/dev/null; do touch "$beat"; sleep 30; done ) </dev/null >/dev/null 2>&1 &
+  ( sid=$$
+    alive() { local f s; for f in /proc/[0-9]*/stat; do
+        [[ $f == /proc/$BASHPID/stat ]] && continue
+        read -r s < "$f" 2>/dev/null || continue; s=${s##*) }; read -ra s <<< "$s"
+        [[ ${s[3]} == "$sid" ]] && return 0
+      done; return 1; }
+    while alive; do touch "$beat"; sleep 30; done ) </dev/null >/dev/null 2>&1 &
 fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
