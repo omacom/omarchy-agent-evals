@@ -40,6 +40,6 @@ while :; do
     sleep "${EVAL_JUDGE_RETRY:-600}"
   fi
 done
-[[ -z ${NO_ARCHIVE:-} ]] && there 'harness/archive && harness/tally >/dev/null'
-if [[ $c == smoke-* ]]; then there harness/scores "$c" >/dev/null; else there harness/scores >/dev/null; fi
+if [[ -z ${NO_ARCHIVE:-} ]]; then there 'harness/archive && harness/tally >/dev/null' || { echo "archiving $c failed" >&2; exit 1; }; fi
+if [[ $c == smoke-* ]]; then there harness/scores "$c" >/dev/null; else there harness/scores >/dev/null; fi || { echo "scores after $c failed" >&2; exit 1; }
 echo "judging of $c done: $(there "jq -c '{runs: (.rows | length), unscored: ([.rows[] | select(.score == null)] | length)}' results/campaigns/$c.json")"

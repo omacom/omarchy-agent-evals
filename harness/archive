@@ -49,20 +49,12 @@ def running(pid, ticks, boot_id):
     except (FileNotFoundError, ProcessLookupError):
         return False
 
-def orphan_end(owner, start, until):
-    latest = start
-    for run in (owner / "runs").glob("*/"):
-        if not start <= mtime(run / "setup.log", mtime(run, 0)) <= until:
-            continue
-        for root, _, files in os.walk(run):
-            for name in files:
-                path = Path(root) / name
-                if not path.is_symlink() and path.is_file():
-                    latest = max(latest, mtime(path, start))
-    return latest
+# The current boot's start: a process from an earlier boot was gone by then.
+booted = next(int(l.split()[1]) for l in Path("/proc/stat").read_text().splitlines() if l.startswith("btime "))
 
 # The close supersedes its live line in either copy of the log.
 invocations = {}
+stale = []
 for path, machine_wide in ((data / "keyed-spans", True), (directory / "keyed-spans", False)):
     for line in lines(path) or ():
         if not line.strip():
@@ -77,14 +69,12 @@ for path, machine_wide in ((data / "keyed-spans", True), (directory / "keyed-spa
 for (owner, start, keys, process), end in invocations.items():
     if end == "live":
         end = now
-        if len(process) == 3 and not running(*process):
-            source = directory if owner == campaign else data / "campaigns" / owner
-            # A later invocation bounds the orphan's run starts.
-            newer = [t for c, t, _, _ in invocations if c == owner and t > start]
-            pid_mark = mtime(source / "campaign.pid", 0)
-            if pid_mark > start:
-                newer.append(pid_mark)
-            end = orphan_end(source, start, min(newer, default=now))
+        # Killed without its trap: it ended by the reboot, if there was one. On this
+        # boot when it died is unknown, so it counts as holding the key until now.
+        if len(process) == 3 and process[2] != boot:
+            end = booted
+        elif not (len(process) == 3 and running(*process)):
+            stale.append(f"{owner} {start}")
     for v in set(keys.split(",")) & keyed.keys():
         keyed[v].append((start, int(end)))
 
@@ -104,7 +94,8 @@ for run, mark, start, end in runs:
         # A run with no mark could have held the key itself, unless no route of the campaign uses it.
         if not overlap and (v not in need or (mark is not None and (f"absent:{v}" in mark or "none" in mark))):
             continue
-        sys.exit(f"{run.name} wasn't checked for {v}: not archiving")
+        sys.exit(f"{run.name} wasn't checked for {v}: not archiving" + (
+            f" (keyed invocations that ended without closing their span: {', '.join(stale)}; archive with the key set)" if stale else ""))
 PY
 # Scrub again in case a key was written after a run's mark.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }

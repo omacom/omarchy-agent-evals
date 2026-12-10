@@ -76,7 +76,7 @@ $(answer_how "$judge")"
   # is hidden from the judge, not just asked to be left alone.
   local cmd
   case $judge in
-    codex) cmd=(codex exec -s read-only --skip-git-repo-check --ephemeral -m "$JUDGE_MODEL" -c model_reasoning_effort=high -c approval_policy=never
+    codex) cmd=(codex exec --skip-git-repo-check --ephemeral -m "$JUDGE_MODEL" -c model_reasoning_effort=high -c approval_policy=never
                 -o "$base/.reply" -- "$prompt") ;;
     agy) cmd=(agy --sandbox --mode plan --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
   esac
@@ -85,7 +85,9 @@ $(answer_how "$judge")"
   case $judge in
     agy) home+=(--bind "$HOME/.gemini" "$HOME/.gemini" --bind-try "$HOME/.config/antigravity" "$HOME/.config/antigravity") ;;
     # Only the sign-in, bound rather than copied: a copy refreshes its token on its own.
-    codex) home+=(--bind "$HOME/.codex/auth.json" "$HOME/.codex/auth.json") ;;
+    # Its commands read everything but its own home, and write and reach nothing.
+    codex) printf 'default_permissions = "judge"\n\n[permissions.judge.filesystem]\n":root" = "read"\n"%s/.codex" = "deny"\n' "$HOME" > "$base/.codex.toml"
+           home+=(--bind "$HOME/.codex/auth.json" "$HOME/.codex/auth.json" --ro-bind "$base/.codex.toml" "$HOME/.codex/config.toml") ;;
   esac
   # The judge's own session records are kept out of the home too, where a later
   # judge could find them by label.
@@ -115,7 +117,7 @@ $(answer_how "$judge")"
   python3 -I - "$log" "$sess/$out" "$base/.reply" "$HOME/.codex/auth.json" "$log.err" <<'PY'
 import json, sys
 log, out, reply, auth, err = sys.argv[1:6]
-# Codex can read its own sign-in, so a session whose reply or logs hold any of
+# Should Codex still reach its own sign-in, a session whose reply or logs hold any of
 # its tokens is blanked and failed rather than kept.
 secrets = []
 try:
