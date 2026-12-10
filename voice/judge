@@ -15,7 +15,7 @@ and its reply is parsed for the scores.
 Judgments are cached by item, a hash of everything the judge saw including the
 reference and rubric (voicebench.item_id), so a new model costs only its own
 items: results/voice/judgments/<judge>.json."""
-import hashlib, json, os, random, re, subprocess, sys, tempfile
+import fcntl, hashlib, json, os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -89,8 +89,20 @@ Reply with one JSON object and nothing else, every item included:
     return out
 
 
+def save(got):
+    """Merge into the store as it is on disk now, under a lock, so two judges of the same
+    kind running at once (two voice/eval commands) never drop each other's scores."""
+    with open(f"{store}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        now = json.loads(store.read_text())["items"] if store.exists() else {}
+        now.update(got)
+        tmp = store.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"judge_model": model, "items": dict(sorted(now.items()))}, ensure_ascii=False, indent=0))
+        tmp.replace(store)
+        done.update(now)
+
+
 with ThreadPoolExecutor(int(os.environ.get("PARALLEL", 3))) as ex:
     for got in ex.map(one, batches):
-        done.update(got)
-        store.write_text(json.dumps({"judge_model": model, "items": dict(sorted(done.items()))}, ensure_ascii=False, indent=0))
+        save(got)
 print(f"{judge}: {len(done)} judged in {store.relative_to(vb.ROOT)}")

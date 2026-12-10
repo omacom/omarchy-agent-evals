@@ -40,7 +40,7 @@ Tool use carries 40 because acting wrongly is the failure a voice assistant can'
 
 Latency is a separate number, per machine, beside the score rather than in it: the same model is fast on one machine and slow on another, and a cloud anchor's latency includes the network and the provider's queue. Mixing it in would make the score a property of the hardware.
 
-Each part has a 90% bootstrap interval over cases. A model gets no score until both judges have scored every one of its judged runs, so a judge failing on some answers can't quietly drop them. `tally` also reports judge agreement and, for tags that ran the same model, how far the score moved between them, and warns when the tags in a table were run on different Omarchy commits, case sets or fixtures.
+Each part has a 90% bootstrap interval over cases. A model gets no score until every case has run the full number of times and both judges have scored every one of its judged runs, so a judge failing on some answers can't quietly drop them. `tally` also reports judge agreement and, for tags that ran the same model, how far the score moved between them, and warns when the tags in a table were run on different Omarchy commits, case sets or fixtures.
 
 ## Calibration anchors
 
@@ -88,7 +88,7 @@ voice/run --lint                                        # check the case set aga
 
 Transcripts go to `runs/voice/<tag>/` (not committed). `results/voice/<tag>.json` holds each run's scores, calls, spoken reply and latency; `results/voice/judgments/<judge>.json` the judges' scores by item, so re-tallying needs no model; `results/voice/summary.md` the table.
 
-`run --router` scores a model as the voice router instead: one call to `RoutedVoiceBrain.plan_turn` per turn with `ROUTER_TOOLS`, expected tools derived from each case, desktop effects recorded. It is meant for a small trained router on llama.cpp. `ROUTER_COMPAT=1` drops `logprobs` and `max_tokens` and sets `tool_choice` to auto, for endpoints that reject them; the result records that it did, and without logprobs the brain's confidence gate never fires.
+`run --router` scores a model as the voice router instead: one call to `RoutedVoiceBrain.plan_turn` per turn with `ROUTER_TOOLS`, expected tools derived from each case, desktop effects recorded. It is meant for a small trained router on llama.cpp. The router never answers a question itself, so a follow-up is routed after the case's `history_reply`, a good first answer, and a turn that should type the earlier answer only has to pick `dictate_text`. A router score needs every case run; with `--cases` it reports only what it ran. `ROUTER_COMPAT=1` drops `logprobs` and `max_tokens` and sets `tool_choice` to auto, for endpoints that reject them; the result records that it did, and without logprobs the brain's confidence gate never fires.
 
 ## Cost
 

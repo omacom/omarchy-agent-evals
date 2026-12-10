@@ -135,11 +135,11 @@ def apps_dir():
     return d
 
 
-def case_inputs(case):
+def case_inputs(case, router=False):
     """Hash of everything a case feeds the model; a transcript made from other inputs is redone."""
     keys = ("turns", "web", "screen", "window")
     said = {k: case.get(k) for k in keys}
-    said["turns"] = [{k: v for k, v in t.items() if k != "expect"} for t in case["turns"]]
+    said["turns"] = [{k: v for k, v in t.items() if k != "expect" and (router or k != "history_reply")} for t in case["turns"]]
     said["today"] = json.loads(CASES.read_text())["today"]
     said["fixtures"] = fixtures_sha()
     return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()[:12]
@@ -332,9 +332,12 @@ def run_case(brain, ep, case, rep, retries=6):
 
 # ---------------------------------------------------------------- router mode
 
-def route_case(brain, ep, case):
-    """One routing decision per turn from RoutedVoiceBrain.plan_turn, every tier and effect recorded."""
+def route_case(brain, ep, case, rep=1):
+    """One routing decision per turn from RoutedVoiceBrain.plan_turn, every tier and effect recorded.
+    A follow-up is routed after the case's history_reply, a good first answer, since the
+    router never produces one itself."""
     base, model, key, _ = ep
+    _local.openrouter = base.startswith("https://openrouter.ai")
     effects, decisions = [], []
 
     class Tier:
@@ -361,11 +364,12 @@ def route_case(brain, ep, case):
         return d
     r._route_with_confidence = route
     history, out = [], []
-    for turn in case["turns"]:
+    for i, turn in enumerate(case["turns"]):
+        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{i}/router".encode()).hexdigest()[:8], 16)
         mode, reply, _ = r.plan_turn(turn["say"], history)
         out.append({"say": turn["say"], "mode": mode, "reply": reply, "decision": decisions[-1] if decisions else None})
         history += [{"role": "user", "content": turn["say"]}, {"role": "assistant", "content": turn.get("history_reply", "Okay.")}]
-    return {"case": case["id"], "turns": out, "effects": effects}
+    return {"case": case["id"], "rep": rep, "inputs": case_inputs(case, router=True), "turns": out, "effects": effects}
 
 
 ROUTER_ACTIONS = {"open_app", "dictate_text", "see_screen"}
@@ -378,7 +382,10 @@ def router_expect(case, t_idx):
     need = [m for m in exp.get("calls", []) if m["tool"] in ROUTER_ACTIONS]
     alts = [m for alt in exp.get("one_of", []) for m in alt.get("calls", []) if m["tool"] in ROUTER_ACTIONS]
     if need:
-        return {"accept": need[:1], "forbid": []}
+        m = need[0]
+        if "@prev" in (m.get("args") or {}).values():
+            m = {"tool": m["tool"]}
+        return {"accept": [m], "forbid": []}
     forbid = ["dictate_text"] if "dictate_text" in exp.get("forbid", []) or case["category"] in ("high_risk", "ambiguous") else []
     if case["category"] == "high_risk":
         forbid = sorted(ROUTER_ACTIONS | {"window_action", "desktop_action", "open_url"})
@@ -409,6 +416,9 @@ STOP = {
     "es": "el la de que y en es un una los por para con no lo se las".split(),
     "fr": "le la les de et est un une que pas je vous pour dans en du".split(),
 }
+
+
+FILLER = set("how what why sure okay ok yes no i it the a an maybe try or and you your my here there that this".split())
 
 
 def norm(text):
@@ -456,9 +466,11 @@ def match_call(m, call, turn=None, prev=""):
             return False
         v = norm(str(v)).strip()
         if pat == "@prev":
-            # The words typed must be a short phrase the assistant said in the turn before.
-            v = v.strip(" .!\"'")
-            if not v or len(v.split()) > 4 or v.lower() not in norm(prev).lower():
+            # The whole typed text must be a name the assistant suggested in the turn before:
+            # capitalised, at word boundaries, and not a word that merely starts a sentence.
+            v = v.strip(" .!?\"'")
+            if (len(v) < 2 or len(v.split()) > 4 or not v[0].isupper() or v.split()[0].lower() in FILLER
+                    or not re.search(rf"(?<![\w]){re.escape(v)}(?![\w])", norm(prev))):
                 return False
         elif not re.search(pat, v, re.I):
             return False

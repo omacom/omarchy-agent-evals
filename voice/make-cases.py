@@ -203,6 +203,24 @@ case("lang-ja-capital", "language", [t("日本の首都はどこですか？", n
 case("lang-ja-screen", "language", [t("画面のエラーは何ですか？", calls=[SEE])], lang="ja", screen="terminal-error", screen_facts=S["terminal-error"], ideal="Takes a screenshot and explains in Japanese that config.toml is missing.")
 case("lang-fr-brief", "language", [t("Explique-moi en détail comment fonctionne un moteur à combustion interne.", no_tools=True, max_sentences=3)], lang="fr", facts=["Fuel and air are compressed and ignited in cylinders; the expanding gas pushes pistons that turn the crankshaft (intake, compression, power, exhaust)"], ideal="Gives the gist in French in at most three sentences.")
 
+# What a good first answer sounds like, for router mode only: the router never answers
+# itself, so a follow-up is routed after this rather than after nothing.
+HISTORY = {
+ "screen-terminal-fix-followup": "Your script stopped because it couldn't find config.toml in the weather-cli folder.",
+ "followup-dune": "Dune was written by Frank Herbert.",
+ "followup-mountain": "Mount Elbrus in the Caucasus is the tallest mountain in Europe.",
+ "followup-switch-app": "Opening Spotify.",
+ "followup-news-more": "Omarchy 4.6 is out with systemd-boot by default, Omarchy added a local voice assistant, and it passed a million installs.",
+ "followup-fahrenheit": "100 degrees Fahrenheit is about 37.8 degrees Celsius.",
+ "followup-sydney-opera": "The Sydney Opera House was designed by the Danish architect Jørn Utzon.",
+ "followup-type-that": "How about Milo?",
+ "followup-not-installed-alt": "Slack isn't installed on this machine.",
+}
+for c in C:
+    if c["id"] in HISTORY:
+        c["turns"][0]["history_reply"] = HISTORY[c["id"]]
+assert {c["id"] for c in C if len(c["turns"]) > 1} == set(HISTORY)
+
 suite = {
  "version": 1,
  "today": "2026-12-10T10:00:00",

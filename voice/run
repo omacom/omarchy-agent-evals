@@ -89,10 +89,11 @@ def one(job):
     if f.exists():
         old = json.loads(f.read_text())
         # Kept unless the case's inputs changed or the service failed it; a model's own failure stays.
-        if a.router or (old.get("inputs") == vb.case_inputs(case) and not any(t.get("error") and not t["error"].startswith("escape") for t in old["turns"])):
+        failed = any(t.get("error") and not t["error"].startswith("escape") for t in old["turns"]) or any("error" in (t.get("decision") or {}) for t in old["turns"])
+        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not failed:
             return
     t0 = time.monotonic()
-    rec = vb.route_case(brain, ep, case) if a.router else vb.run_case(brain, ep, case, rep)
+    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
     rec.update(rep=rep, meta=meta, wall=round(time.monotonic() - t0, 2))
     f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     if not a.router:
@@ -107,13 +108,16 @@ with ThreadPoolExecutor(a.parallel) as ex:
 
 if a.router:
     by_id = {c["id"]: c for c in cases}
-    rs = [(json.loads(f.read_text())) for f in sorted(rundir.glob("*-r*.json"))]
-    sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs if r["case"] in by_id}
+    rs = [json.loads(f.read_text()) for f in sorted(rundir.glob("*-r*.json"))]
+    ids = {c["id"] for c in todo}
+    rs = [r for r in rs if r["case"] in ids and r.get("rep", 1) <= a.reps and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
+    sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
+    missing = len(todo) * a.reps - len(sc)
     lat = sorted(t["decision"]["t"] for r in rs for t in r["turns"] if (t.get("decision") or {}).get("tool"))
     errors = sum(1 for r in rs for t in r["turns"] if "error" in (t.get("decision") or {}))
     out = vb.ROOT / "results/voice" / f"{a.tag}-router.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3), "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
+    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not missing else None, "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
     out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
     print(json.dumps(summary))
     sys.exit(0)

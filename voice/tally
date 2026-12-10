@@ -62,10 +62,17 @@ def bootstrap(runs, n=2000):
 
 
 summary = {"weights": WEIGHTS, "judges": {JUDGE_FILES[k]: {"model": loaded[k]["judge_model"], "items": len(v)} for k, v in judges.items()}, "models": {}, "warnings": []}
+ALL_CASES = {c["id"] for c in json.loads(vb.CASES.read_text())["cases"]}
 for tag in tags:
     data = json.loads((RES / f"{tag}.json").read_text())
     runs = data["runs"]
     p = parts(runs)
+    # A partial run (--cases, or one stopped early) gets no headline beside full ones.
+    expected = {(c, r) for c in ALL_CASES for r in range(1, data["meta"]["reps"] + 1)}
+    absent = len(expected - {(r["case"], r["rep"]) for r in runs})
+    if absent:
+        p["headline"] = None
+        summary["warnings"].append(f"{tag}: {absent} of {len(expected)} case runs missing, so no score")
     cats = defaultdict(list)
     for r in runs:
         cats[r["category"]].append(r)
@@ -99,7 +106,7 @@ for k in ("omarchy_commit", "cases_sha", "fixtures_sha"):
     if len({m["meta"][k] for m in summary["models"].values()}) > 1:
         summary["warnings"].append(f"tags differ in {k}: {', '.join(f'{t}={m['meta'][k]}' for t, m in summary['models'].items())}")
 for t, m in summary["models"].items():
-    if m["headline"] is None:
+    if m["headline"] is None and m["unjudged"]:
         summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in json.loads((RES / f'{t}.json').read_text())['runs'] if r.get('item'))} judged runs ({m['unjudged']} missing)")
 
 # Judge agreement over items both judged.
