@@ -75,6 +75,7 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     if t["kind"] == "make":
         auto = load(f"{d}/auto.json")
         measured = bool(auto)
+        r["checks_version"] = auto.get("checks_version")
         items = {}
         for part, spec in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
             for s in spec:
@@ -90,7 +91,9 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
                 items[k] = {"judge": per}
 
         def share(part, judge=None):
-            vals = [it["auto"] if "auto" in it else (it["judge"].get(judge) if judge else mean(list(it["judge"].values())))
+            # Every judged item needs every required judge's score, or the run isn't scored.
+            vals = [it["auto"] if "auto" in it else (it["judge"].get(judge) if judge else
+                    (mean(list(it["judge"].values())) if required <= set(it["judge"]) else None))
                     for k, it in items.items() if k.startswith(part + ".")]
             return None if any(v is None for v in vals) else mean(vals)
 
@@ -109,6 +112,7 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     else:
         c = load(f"{d}/check.json")
         measured = "score" in c
+        r["checks_version"] = c.get("checks_version")
         js = {j: mean([v for v in (num(p.get("score"), 10) for p in passes) if v is not None]) for j, passes in J.items()}
         js = {j: v for j, v in js.items() if v is not None}
         cfg = lambda judge: round(100 * (W["config"]["checks"] * c.get("score", 0) + W["config"]["judge"] * judge), 2)
@@ -143,7 +147,9 @@ if len(agents) > 1:
                "bradley_terry": {a: round(1500 + 400 * math.log10(p[a])) for a in sorted(agents, key=lambda a: -p[a])}}
 
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
-out = {"campaign": CAMPAIGN, "version": dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None), "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
+# The record's version is what its runs were actually measured and judged under.
+ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
+out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
        "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking, "rows": rows}
 json.dump(out, open(f"{RESULTS}/campaigns/{CAMPAIGN}.json", "w"), indent=1)
 print(f"{CAMPAIGN}: {len(rows)} runs, {sum(r['score'] is not None for r in rows)} scored, "

@@ -24,6 +24,7 @@ one() {
     rm -f "$RUNS_DIR/.$id.err"
   fi
   echo "$rep" > "$r/rep"
+  rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
     [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
     "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"

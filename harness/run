@@ -78,7 +78,7 @@ esac
 # A copy of the pristine home, to diff what the run changed against.
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-before.md5"
 # And the home itself, for the judges' diff of what the run changed.
-tar -C "$H" --exclude=./.cache -I 'zstd -q' -cf "$run/home-before.tar.zst" .
+tar -C "$H" --exclude=./.cache --exclude=./.config/omarchy/agent-local/key --exclude=./.claude.json -I 'zstd -q' -cf "$run/home-before.tar.zst" .
 
 studio=false
 if [[ $kind == make ]]; then

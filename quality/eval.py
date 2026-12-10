@@ -134,8 +134,8 @@ def main():
   # Answers are kept per label; a label holds one model's answers only, and a
   # failed request is asked again rather than kept as a wrong answer.
   old = [json.loads(l) for l in open(OUT)] if os.path.exists(OUT) else []
-  if any(r.get("model", MODEL) != MODEL for r in old):
-    sys.exit(f"{OUT} holds another model's answers: use another label")
+  if any((r.get("model"), r.get("base")) != (MODEL, BASE) for r in old):
+    sys.exit(f"{OUT} holds answers from another model or endpoint: use another label")
   old = [r for r in old if "error" not in r]
   with open(OUT, "w") as f:
     f.writelines(json.dumps(r) + "\n" for r in old)
@@ -150,9 +150,11 @@ def main():
 
   with open(OUT, "a") as out, cf.ThreadPoolExecutor(workers) as pool:
     for res in pool.map(safe, work):
-      out.write(json.dumps({"model": MODEL, **res}) + "\n")
+      out.write(json.dumps({"model": MODEL, "base": BASE, **res}) + "\n")
       out.flush()
   results = [json.loads(l) for l in open(OUT)]
+  if results and all("error" in r for r in results):
+    sys.exit(f"{LABEL} {SUITE}: every request failed ({results[0]['error'][:200]})")
   if SUITE == "same" or SUITE == "humaneval":
     print(f"{LABEL} {SUITE}: {len(results)} answers")
   else:

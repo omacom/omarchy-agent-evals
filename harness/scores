@@ -24,8 +24,9 @@ rows, used, skipped = [], [], []
 for f in files:
     C = json.load(open(f))
     v = dict(C.get("version") or {})
-    if v.get("omarchy") == [current["omarchy"]]:
-        v["omarchy"] = current["omarchy"]
+    for k in ("omarchy", "checks"):
+        if v.get(k) == [current[k]]:
+            v[k] = current[k]
     if v != current:
         skipped.append(C["campaign"] + " (" + ", ".join(k for k in current if v.get(k) != current[k]) + ")")
         continue

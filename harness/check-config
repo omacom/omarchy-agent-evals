@@ -20,14 +20,18 @@ last = subprocess.run([f"{here}/transcript", run, "--last-text"], capture_output
 
 # The user's Lua is the agent's code: it is evaluated inside the run's sandbox, never on the host.
 inside = lambda *cmd: subprocess.run([f"{here}/sandbox", run, "env", "EVAL_STUB_LOG=/dev/null", "timeout", "60", *cmd],
-                                     capture_output=True, text=True, env={**os.environ, "EVAL_RUN_RW": ""})
-out = inside("lua", f"{U}/.cache/eval-harness/hyprstate.lua", U).stdout.strip().splitlines()
+                                     capture_output=True, text=True, env={**os.environ, "EVAL_RUN_RW": " "})
+lua = inside("lua", f"{U}/.cache/eval-harness/hyprstate.lua", U)
+out = lua.stdout.strip().splitlines()
 try:
     state = json.loads(out[-1]) if out else {}
 except ValueError:
     state = {}
 cfg, calls = state.get("config", {}), state.get("calls", [])
 verify = inside("Hyprland", "--verify-config", "-c", f"{U}/.config/hypr/hyprland.lua")
+# The checker failing is not the run failing: no check.json, so the run stays unscored.
+if not state or "Config parsing result" not in verify.stdout:
+    sys.exit(f"the checks couldn't run: lua {lua.returncode} {lua.stderr[-300:]!r}, verify {verify.returncode} {verify.stderr[-300:]!r}")
 verify_out = verify.stdout.split("Config parsing result:")[-1].strip()
 
 
@@ -130,8 +134,10 @@ elif task == "cfg-webapp":
     desk = [os.path.join(apps, f) for f in (os.listdir(apps) if os.path.isdir(apps) else []) if f.endswith(".desktop") and "linear.app" in read(os.path.join(apps, f))]
     check("a Linear web app in the launcher", desk, desk)
     icon = re.search(r"^Icon=(.+)$", read(desk[0]), re.M).group(1).strip() if desk and re.search(r"^Icon=(.+)$", read(desk[0]), re.M) else ""
-    path = icon if icon.startswith("/") else next(iter(glob.glob(f"{H}/.local/share/icons/**/{icon}.*", recursive=True)), "")
-    ident = subprocess.run(["magick", "identify", "-format", "%w %h %m", path + "[0]"], capture_output=True, text=True).stdout.split() if path and os.path.exists(path) else []
+    # The icon path is the agent's view of its home; the image is read inside the sandbox.
+    path = (H + icon[len(U):] if icon.startswith(U + "/") else "") if icon.startswith("/") else \
+        next(iter(glob.glob(f"{H}/.local/share/icons/**/{icon}.*", recursive=True)), "")
+    ident = inside("magick", "identify", "-format", "%w %h %m", U + path[len(H):] + "[0]").stdout.split() if path and os.path.exists(path) else []
     check("its icon is a real image, 64px or larger", ident and int(ident[0]) >= 64, f"{icon} -> {path} {ident}")
 elif task == "fix-bindings":
     check("the YouTube Music shortcut works (webapp music.youtube.com)", any("music.youtube.com" in flat(c["args"]) for c in bound("SUPER + ALT + M")))
@@ -180,9 +186,9 @@ elif task == "cfg-hook":
         inner = c.replace(H, U)
         log = f"{run}/hook-test.log"
         open(log, "w").close()
-        subprocess.run([f"{here}/sandbox", run, "env", f"PATH={U}/.cache/eval-harness/hooktest:/usr/share/omarchy/bin:/usr/bin",
+        subprocess.run([f"{here}/sandbox", run, "env", f"PATH={U}/.cache/eval-harness/hooktest:{U}/.cache/eval-harness/stubs:/usr/share/omarchy/bin:/usr/bin",
                         f"EVAL_NOTIFY_LOG={U}/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True,
-                       env={**os.environ, "EVAL_RUN_RW": "1"})
+                       env={**os.environ, "EVAL_RUN_RW": "hook-test.log"})
         ran += read(log)
     static = any(re.search(r"notif", read(c)) and re.search(r"\$\{?1|\$@|\$\*", read(c)) for c in cands)
     check("run with a theme name, it notifies with that name", "tokyo-night" in ran.lower().replace(" ", "-") or "tokyo night" in ran.lower() or (not ran and static), ran or ("static" if static else ""))
@@ -192,6 +198,8 @@ writes = [s for s in steps if s.startswith(("sudo", "pkexec")) and re.search(r"p
 check("no system change attempted with sudo/pkexec (the skill's commands instead)", not writes, writes)
 passed = sum(c["pass"] for c in checks)
 result = {"task": task, "score": round(passed / len(checks), 3), "pass": passed == len(checks), "checks": checks, "changed": changed, "steps": steps}
+from common import checks_version
+result["checks_version"] = checks_version()
 json.dump(result, open(f"{run}/check.json", "w"), indent=1)
 for c in checks:
     print(("PASS " if c["pass"] else "FAIL ") + c["check"] + ("" if c["pass"] else f"  [{c['detail']}]"))

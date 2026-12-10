@@ -33,8 +33,11 @@ def checks_version():
     measured points of earlier campaigns need re-measuring from their archives."""
     import hashlib
     h = hashlib.sha256()
-    for f in ("probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "seed-home", "tasks.json"):
-        h.update(open(f"{HARNESS}/{f}", "rb").read())
+    import glob
+    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "seed-home", "tasks.json",
+             "sandbox", "run", "make-prompt"] + sorted(glob.glob("stubs/*", root_dir=HARNESS) + glob.glob("hooktest/*", root_dir=HARNESS))
+    for f in files:
+        h.update(f.encode() + (os.readlink(f"{HARNESS}/{f}").encode() if os.path.islink(f"{HARNESS}/{f}") else open(f"{HARNESS}/{f}", "rb").read()))
     return h.hexdigest()[:12]
 
 
