@@ -182,7 +182,12 @@ for s in spec.get("feedback_spec", []):
         res["feedback"][s["id"]] = {"score": v, "evidence": ev}
 sys.path.insert(0, here)
 from common import checks_version  # noqa: E402
-res["checks_version"] = checks_version()
+# Measured by these checkers, unless a probe was taken by others (the state
+# before the feedback turn can't be probed again; the end state's re-probe can
+# fail): then the record says so, and isn't averaged with current ones.
+cur = checks_version()
+res["checks_version"] = cur + "".join(f" ({k} {m.get('checks_version')})" for k, m in (("pre", pre if fb_turn else fin), ("final", fin))
+                                      if m.get("checks_version") != cur)
 json.dump(res, open(f"{run}/auto.json", "w"), indent=1)
 for part in ("spec", "feedback"):
     for k, v in res[part].items():

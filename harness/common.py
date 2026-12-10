@@ -55,7 +55,7 @@ def checks_version():
     import hashlib
     h = hashlib.sha256()
     import glob
-    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "tasks.json"] + \
+    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "tasks.json", "common.py"] + \
         sorted(glob.glob("stubs/*", root_dir=HARNESS) + glob.glob("hooktest/*", root_dir=HARNESS))
     for f in files:
         h.update(f.encode() + (os.readlink(f"{HARNESS}/{f}").encode() if os.path.islink(f"{HARNESS}/{f}") else open(f"{HARNESS}/{f}", "rb").read()))

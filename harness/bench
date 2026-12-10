@@ -27,15 +27,20 @@ one() {
   # Checked again only when the checkers changed, so a resumed campaign leaves
   # measured runs (and the judgments of them) alone.
   local res="$r/check.json"; [[ $(cat "$r/kind" 2>/dev/null) == make ]] && res="$r/auto.json"
-  if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
+  # Current, or current but for the probe before the feedback turn, which can't be redone.
+  if jq -e --arg c "$CHECKS" '.checks_version // "" | . == $c or (startswith($c + " (pre ") and (contains("(final") | not))' "$res" >/dev/null 2>&1; then
     echo "$(date +%T) $id done"; return
   fi
-  # Measured before, by other checkers: the end state is probed again too. (The
-  # state before the feedback turn is gone; its probe stays as it was taken.)
-  [[ -e $res ]] && rm -f "$r/final/metrics.json"
   rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
-    [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
+    # The end state is probed again when another probe measured it; the old
+    # measurement is put back if the new one fails. (The state before the
+    # feedback turn is gone, and check-make says which probe measured it.)
+    if [[ $(jq -r '.checks_version // empty' "$r/final/metrics.json" 2>/dev/null) != "$CHECKS" ]]; then
+      rm -rf "$r/final.old"; [[ -d $r/final ]] && mv "$r/final" "$r/final.old"
+      if "$here/probe" "$r" final > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
+      elif [[ -d $r/final.old ]]; then rm -rf "$r/final"; mv "$r/final.old" "$r/final"; fi
+    fi
     "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
     "$here/check-config" "$r" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"

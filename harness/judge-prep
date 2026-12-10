@@ -11,7 +11,7 @@
 #   final message), desktop-steps.log
 # judging/config/<task>/<label>/ request.txt, changes.diff (against the home it
 #   started from), desktop-steps.log, final-message.txt, checks.txt
-import glob, hashlib, json, os, random, re, shutil, subprocess, sys, tempfile
+import glob, hashlib, json, os, random, re, shutil, stat, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS as H_, HOME, JUDGING as out, PINS, RUNS, rubric_version, write_json
@@ -54,7 +54,7 @@ ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_
                                 ".claude", ".codex", ".gemini", ".pi", "CLAUDE.md", "GEMINI.md")
 
 
-judge_prep_src = open(__file__, "rb").read()
+judge_prep_src = open(__file__, "rb").read() + open(f"{H_}/transcript", "rb").read()
 SKIP_DIRS = {".cache", "node_modules", "build", ".npm"}
 
 
@@ -67,9 +67,11 @@ def evidence(d):
         dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
         for f in sorted(files):
             p = os.path.join(root, f)
-            if f.endswith(".log") or f in ("rep", "key", ".claude.json") or os.path.islink(p):
+            if f.endswith(".log") or f in ("rep", "key", ".claude.json"):
                 continue
             try:
+                if not stat.S_ISREG(os.lstat(p).st_mode):   # links, pipes, sockets
+                    continue
                 h.update(p[len(d):].encode() + b"\0" + open(p, "rb").read())
             except OSError:
                 pass
@@ -82,7 +84,7 @@ for t in tasks:
         # Laid out again whenever what the judges see would differ: the run's files
         # or how they're laid out. A layout cut short has no stamp. (A new rubric
         # needs no new layout: judge re-judges what was judged under another.)
-        stamp = hashlib.sha256(judge_prep_src + evidence(d).encode()).hexdigest()
+        stamp = hashlib.sha256(judge_prep_src + json.dumps(t, sort_keys=True).encode() + evidence(d).encode()).hexdigest()
         if read(f"{j}.layout") == stamp and os.path.isdir(j):
             key[label] = os.path.basename(d)
             continue

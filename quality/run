@@ -18,7 +18,7 @@ out=$EVAL_DATA/quality/$label
 mkdir -p "$out" "$EVAL_ROOT/results/quality"
 # Every answer file under a label must be this model's, from this endpoint, at
 # this effort: the summary covers them all, not only the suites run now.
-python3 -I - "$out" "$model" "$base" "${EVAL_EFFORT:-low}" <<'PY' || exit 1
+python3 -I - "$out" "$model" "$base" "${EVAL_EFFORT-low}" <<'PY' || exit 1
 import json, os, sys
 out, model, base, effort = sys.argv[1:5]
 for s in ("same", "gsm8k", "humaneval", "needle64k", "needle200k"):

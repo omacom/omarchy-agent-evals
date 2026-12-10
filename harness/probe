@@ -238,12 +238,14 @@ elif kind == "game":
         # A scripted round that scores nothing saves no best (Omarchy's frame), so what the code saves counts too.
         src = read(f"{d}/index.html")
         best = f"({BEST_KEY})"
-        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\([^)]*{best}", src, re.I))
+        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\(\s*[^,)]*{best}", src, re.I))
         for sub in ("play", "idle", "reload"):
             fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
             if fs_:
                 sh(f'magick montage {" ".join(map(repr, fs_))} -resize 420x -geometry +3+3 -tile 3x -quality 80 {shots}/{sub}-sheet.jpg')
     M["vibes_launch"] = [l for l in read(f"{run}/stubs.log").splitlines() if "omarchy-games-vibes-launch" in l]
 
+from common import checks_version  # noqa: E402
+M["checks_version"] = checks_version()
 json.dump(M, open(f"{out}/metrics.json", "w"), indent=1)
 print(json.dumps({k: v for k, v in M.items() if k not in ("lch", "walls", "sessions")}, default=str)[:1500])
