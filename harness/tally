@@ -14,7 +14,7 @@
 import collections, glob, itertools, json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, load_tasks, rubric_version
+from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, load_tasks, rubric_version
 
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 load = lambda p: json.loads(read(p) or "{}")
@@ -70,6 +70,11 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
          "discipline": task.split("-")[0] if t["kind"] == "make" else "config", "split": t["split"], "rep": rep,
          "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= PINS["turn_timeout"] - 10 for s in secs),
          "omarchy": read(f"{d}/omarchy-rev").strip(), "provenance": load(f"{d}/provenance.json"), "timing": timing, **tot}
+    if not r["agent"].startswith(("openrouter:", "fireworks:")):
+        r.pop("cost_usd", None)  # a subscription's notional cost isn't spend
+    else:
+        r["discarded_usd"] = round(sum(float(l.split()[2]) for l in read(f"{DATA}/spend-discarded.log").splitlines()
+                                       if l.split()[:2] == [CAMPAIGN, run]), 4)
     J = judgments(t["kind"], task, label) if label else {}
     r["judges"] = sorted(J)
     if t["kind"] == "make":

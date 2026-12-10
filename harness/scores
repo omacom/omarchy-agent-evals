@@ -125,7 +125,7 @@ for agent in sorted({r["who"] for r in rows}):
          "dev": r1(combine(track(rs, "make", "dev")[0], track(rs, "config", "dev")[0])),
          "heldout": r1(combine(track(rs, "make", "heldout")[0], track(rs, "config", "heldout")[0])),
          "name": ROSTER.get(agent, {}).get("name", agent), "route": ROSTER.get(agent, {}).get("route"),
-         "loses_points": losses(rs), "api_usd": r1(sum(r.get("cost_usd") or 0 for r in rs)),
+         "loses_points": losses(rs), "api_usd": r1(sum((r.get("cost_usd") or 0) + (r.get("discarded_usd") or 0) for r in rs)),
          "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
          "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
          "parts": {"make_auto_share": r1(100 * mean([r["parts"]["auto_share"] for r in mk])) if mk else None,

@@ -18,9 +18,16 @@ while :; do
   # Finished when this invocation's runs are all made, or its process is gone
   # (a campaign from before campaign.pid: no process running it by name).
   last=$(there "d=data/campaigns/$c; if [[ -e \$d/campaign.pid ]]; then [[ -e \$d/runs-done ]] || ! kill -0 \$(cat \$d/campaign.pid) 2>/dev/null; else ! pgrep -f '[h]arness/campaign $c ' >/dev/null; fi && echo yes")
-  there harness/judge-prep | tail -1
-  "$here/judge-from" "$host" "$c" "${judges[@]}"
-  there harness/tally | tail -1
+  ok=yes
+  there harness/judge-prep | tail -1; (( PIPESTATUS[0] == 0 )) || ok=
+  [[ -n $ok ]] && { "$here/judge-from" "$host" "$c" "${judges[@]}" || ok=; }
+  [[ -n $ok ]] && { there harness/tally | tail -1; (( PIPESTATUS[0] == 0 )) || ok=; }
+  if [[ -z $ok ]]; then
+    fails=$(( ${fails:-0} + 1 )); echo "$(date +%T) round failed ($fails)"
+    (( fails < ${EVAL_JUDGE_TRIES:-6} )) || { echo "judging of $c stopped: $fails rounds in a row failed" >&2; exit 1; }
+    sleep 120; continue
+  fi
+  fails=0
   [[ $last == yes ]] && break
   sleep "${EVAL_JUDGE_EVERY:-600}"
 done

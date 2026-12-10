@@ -131,12 +131,21 @@ for t in tasks:
                     shutil.copytree(src, f"{j}/final/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
             # A link the agent made is shown as where it points, never followed:
             # the judge reads only what is in the layout.
+            links = []
             for root, dirs, files in os.walk(j):
                 for n in dirs + files:
                     p = os.path.join(root, n)
                     if os.path.islink(p):
-                        target = os.readlink(p); os.unlink(p)
-                        open(p + ".link.txt", "w").write(f"a symbolic link to {target}\n")
+                        links.append((p, os.readlink(p)))
+            for p, _ in links:
+                os.unlink(p)
+            for p, target in links:
+                try:  # a new file, never through a link or over one
+                    fd = os.open(p + ".link.txt", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+                except OSError:
+                    continue
+                with os.fdopen(fd, "w") as f:
+                    f.write(f"a symbolic link to {target}\n")
             open(f"{j}/pre/final-message.txt", "w").write(last_text(d, fb) if fb else last_text(d))
             open(f"{j}/final/final-message.txt", "w").write(last_text(d) if fb else "(no feedback round)")
             scrub_tree(j)

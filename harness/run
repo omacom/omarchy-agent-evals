@@ -146,6 +146,9 @@ turn() {
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
 made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
 
+# A leaked API key is blanked however the run ends (a limit included), before
+# anything measures, lays out or archives it; key-scrubbed records that it was.
+trap '[[ -n ${keyvar:-} ]] && "$here/scrub-key" "$run" && touch "$run/key-scrubbed"' EXIT
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
@@ -167,8 +170,6 @@ elif [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c
   # A config request it stops to confirm gets a yes, once.
   turn 2 "Yes, go ahead."; n=2
 fi
-# A leaked API key is blanked before anything measures, lays out or judges the run.
-"$here/scrub-key" "$run"
 echo "$n" > "$run/turns"
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-after.md5"
 echo "$(date +%T) done" >> "$run/log"
