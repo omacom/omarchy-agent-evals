@@ -1,0 +1,15 @@
+#!/bin/bash
+# Usage: restore <campaign.tar.zst>
+# Unpacks an archived campaign into $EVAL_DATA/campaigns/, after checking it
+# against the sha256 in the manifest beside it, so its runs can be judged again
+# under a new rubric: CAMPAIGN=<name> judge-prep, judge, tally.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
+tarball=$(realpath "$1") manifest=${1%.tar.zst}.json
+if [[ -f $manifest ]]; then
+  [[ $(sha256sum "$tarball" | cut -d' ' -f1) == $(jq -r .sha256 "$manifest") ]] || { echo "$tarball does not match $manifest" >&2; exit 1; }
+fi
+mkdir -p "$EVAL_DATA/campaigns"
+tar -C "$EVAL_DATA/campaigns" -I zstd -xf "$tarball"
+echo "restored into $EVAL_DATA/campaigns/$(basename "$tarball" .tar.zst)"

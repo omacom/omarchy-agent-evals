@@ -1,0 +1,28 @@
+# Imported by the Python harness scripts: the same paths as common.sh.
+import json, os
+
+ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
+HARNESS = f"{ROOT}/harness"
+PINS = json.load(open(f"{HARNESS}/pins.json"))
+DATA = os.environ.get("EVAL_DATA", f"{ROOT}/data")
+CLONE = os.environ.get("OMARCHY_CLONE", f"{DATA}/omarchy-{PINS['omarchy']['rev'][:12]}")
+CAMPAIGN = os.environ.get("CAMPAIGN", "scratch")
+CAMPAIGN_DIR = os.environ.get("CAMPAIGN_DIR", f"{DATA}/campaigns/{CAMPAIGN}")
+RUNS = f"{CAMPAIGN_DIR}/runs"
+JUDGING = os.environ.get("JUDGING_DIR", f"{CAMPAIGN_DIR}/judging")
+RESULTS = f"{ROOT}/results"
+# The sandbox mounts each run's home at the real home's path, so paths an agent
+# writes are the ones a user's machine has.
+HOME = os.path.expanduser("~")
+
+
+def rubric_version(kind):
+    """A digest of everything that decides a judge's score: the prompt, the
+    rubric, the task specs and the judge models. Scores judged under another
+    version are not comparable and are kept apart."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json"):
+        h.update(open(f"{HARNESS}/{f}", "rb").read())
+    h.update(json.dumps(PINS["judges"], sort_keys=True).encode())
+    return h.hexdigest()[:12]

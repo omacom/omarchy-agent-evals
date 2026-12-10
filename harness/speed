@@ -1,0 +1,46 @@
+#!/usr/bin/python3
+# Usage: speed <endpoint> <model> <key>
+# A local model's raw serving speed, as JSON on stdout: decode tokens/s on a
+# 600-word story, prefill tokens/s on a ~6,000-word document (the pinned
+# Omarchy's game skill), and time to first token; the median of three each.
+import json, os, sys, time, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import CLONE
+
+ep, model, key = sys.argv[1:4]
+try:
+    long = " ".join(open(f"{CLONE}/default/agents/skills/omarchy-make-game/SKILL.md").read().split()[:6000])
+except OSError:
+    long = " ".join(f"line {i} of a long document about window managers and themes." for i in range(600))
+
+
+def ask(messages, max_tokens):
+    body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0, "stream": True,
+                       "stream_options": {"include_usage": True}}).encode()
+    req = urllib.request.Request(f"{ep}/chat/completions", body, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+    t0, first, usage = time.time(), None, {}
+    with urllib.request.urlopen(req, timeout=900) as r:
+        for line in r:
+            line = line.decode().strip()
+            if not line.startswith("data:") or line.endswith("[DONE]"):
+                continue
+            e = json.loads(line[5:])
+            d = e["choices"][0].get("delta", {}) if e.get("choices") else {}
+            if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
+                first = time.time()
+            usage = e.get("usage") or usage
+    t1 = time.time()
+    return {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
+
+
+res = {"model": model, "runs": []}
+for i in range(3):
+    d = ask([{"role": "user", "content": "Write a 600-word short story about a lighthouse keeper who discovers a mechanical bird. Plain prose."}], 700)
+    p = ask([{"role": "user", "content": f"Summarize the following in one sentence:\n\n{long}\n\n(run {i})"}], 32)
+    res["runs"].append({"decode": d, "prefill": p})
+dec, pre = [r["decode"] for r in res["runs"]], [r["prefill"] for r in res["runs"]]
+res["decode_tps"] = round(sorted(x["usage"].get("completion_tokens", 0) / max(x["seconds"] - x["ttft"], 0.01) for x in dec)[1], 1)
+res["prefill_tps"] = round(sorted(x["usage"].get("prompt_tokens", 0) / max(x["ttft"], 0.01) for x in pre)[1], 1)
+res["ttft_short"] = sorted(x["ttft"] for x in dec)[1]
+print(json.dumps(res, indent=1))

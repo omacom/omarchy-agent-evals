@@ -1,22 +1,26 @@
 #!/bin/bash
 # Usage: [REPS=3] [PARALLEL=3] bench <agent> <prefix> [task-id...]
 # Runs every task in tasks.json (or the ones named) on one agent, REPS times
-# each, PARALLEL at a time, make tasks first. Repetition 1 is
-# runs/<prefix>-<task>, repetition n is runs/<prefix><n>-<task>. Each run is
-# checked as it finishes: a make run probed (final state) and scored by
-# check-make, a config run by check-config. Runs already done are skipped, so
-# a bench can be resumed.
+# each, PARALLEL at a time, make tasks first, into the campaign's runs/
+# (CAMPAIGN, common.sh). Repetition 1 is <prefix>-<task>, repetition n is
+# <prefix><n>-<task>. Each run is checked as it finishes: a make run probed
+# (final state) and scored by check-make, a config run by check-config. Runs
+# already done are skipped, so a bench can be resumed.
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
 (( ${#tasks[@]} )) || mapfile -t tasks < <(jq -r 'sort_by(.kind != "make") | .[].id' "$here/tasks.json")
+mkdir -p "$RUNS_DIR"
 one() {
-  local agent=$1 id=$2 task=$3 here=$4 r="$4/../runs/$2"
+  local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     rm -rf "$r"
-    "$here/run" "$agent" "$task" "$id" >/dev/null 2>&1
+    "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    rm -f "$RUNS_DIR/.$id.err"
   fi
+  echo "$rep" > "$r/rep"
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
     [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
     "$here/check-make" "$r" > "$r/check-make.log" 2>&1
@@ -28,6 +32,6 @@ one() {
 export -f one
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
-  for t in "${tasks[@]}"; do echo "$p-$t $t"; done
-done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$HERE"'
+  for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
+done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"'
 echo "$(date +%T) bench $prefix on $agent done"

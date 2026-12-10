@@ -14,11 +14,13 @@ import glob, hashlib, json, math, os, re, shutil, subprocess, sys, time, tomllib
 
 if not os.environ.get("IN_EVAL_SANDBOX"):
     here = os.path.dirname(os.path.realpath(__file__))
+    c = os.path.expanduser("~/.cache")
     os.execv(f"{here}/sandbox", [f"{here}/sandbox", sys.argv[1], "env", "IN_EVAL_SANDBOX=1",
-             "EVAL_STUB_LOG=/home/dhh/.cache/eval-run/probe-stubs.log", "/home/dhh/.cache/eval-harness/probe", "/home/dhh/.cache/eval-run", sys.argv[2]])
+             f"EVAL_STUB_LOG={c}/eval-run/probe-stubs.log", f"{c}/eval-harness/probe", f"{c}/eval-run", sys.argv[2]])
 
 run, stage = sys.argv[1], sys.argv[2]
-HARN, H = "/home/dhh/.cache/eval-harness", "/home/dhh"
+H = os.path.expanduser("~")
+HARN = f"{H}/.cache/eval-harness"
 out = f"{run}/{stage}"
 shutil.rmtree(out, ignore_errors=True)
 shots = f"{out}/shots"
@@ -201,12 +203,18 @@ elif kind == "game":
             play += [{"at": 60000, "shot": "06-later"}]
         idle = [{"at": 1500, "shot": "idle-title"}, {"at": 1600, "key": "Space"}, {"at": 1750, "key": "Enter"},
                 {"at": 1900, "click": [0.5, 0.5]}, {"at": 8000, "shot": "idle-8s"}]
-        reload = [s for s in play if s["at"] < 16000 and "shot" not in s] + [{"at": 16000, "reload": True}, {"at": 19000, "shot": "reloaded"}]
+        # The whole play session (a game over included, which is when a best score is saved), then a reload.
+        end = max(s["at"] for s in play) + 500
+        reload = [s for s in play if "shot" not in s] + [{"at": end, "shot": "before-reload"}, {"at": end + 200, "reload": True}, {"at": end + 3200, "shot": "reloaded"}]
         sessions = {"play": play, "idle": idle, "reload": reload}
         res = {}
         for name, steps in sessions.items():
             json.dump({"steps": steps}, open(f"{out}/{name}.json", "w"))
-            r = sh([f"{HARN}/playtest", f"{d}/index.html#seed=1", f"{out}/{name}.json", f"{shots}/{name}"], timeout=200)
+            # The fixed seed keeps play and idle comparable, but Omarchy's game
+            # frame never saves under it (FIXED_SEED), so the reload session,
+            # which measures saving, plays the game as a user opens it.
+            url = f"{d}/index.html" if name == "reload" else f"{d}/index.html#seed=1"
+            r = sh([f"{HARN}/playtest", url, f"{out}/{name}.json", f"{shots}/{name}"], timeout=200)
             try:
                 res[name] = json.loads(r.stdout.strip().splitlines()[-1])
             except Exception:
@@ -222,7 +230,10 @@ elif kind == "game":
         diff = sh(["magick", "compare", "-metric", "RMSE", a, b, "null:"]).stderr
         m = re.search(r"\(([\d.]+)\)", diff)
         M["play_vs_idle_rmse"] = float(m.group(1)) if m else None
-        M["storage_keys"] = [k for k, _ in res.get("play", {}).get("storage") or []]
+        M["storage_keys"] = sorted({k for n in ("play", "reload") for k, _ in res.get(n, {}).get("storage") or []})
+        # A scripted round that scores nothing saves no best (Omarchy's frame), so what the code saves counts too.
+        src = read(f"{d}/index.html")
+        M["saves_best"] = bool(re.search(r"saved\.set\(\s*['\"`][^'\"`]*(best|high)|localStorage\.setItem\([^)]*(best|high)", src, re.I))
         for sub in ("play", "idle", "reload"):
             fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
             if fs_:

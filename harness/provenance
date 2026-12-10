@@ -1,0 +1,28 @@
+#!/bin/bash
+# Usage: provenance <agent>
+# Where a run came from, as JSON: the agent and model, the CLI's version, for a
+# local model its recipe, runtime and image digest, and the machine (its
+# EVAL_MACHINE name, or hostname, with CPU, GPU and memory).
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
+agent=$1 family=${1%%:*} model=${1#*:}
+case $family in
+  claude) cli=$(claude --version 2>/dev/null | head -1) ;;
+  codex) cli=$(codex --version 2>/dev/null | head -1) ;;
+  agy) cli=$(agy --version 2>/dev/null | head -1) ;;
+  pi) cli=$(pi --version 2>/dev/null | head -1) ;;
+esac
+local_model=null
+if [[ $family == pi ]]; then
+  local_model=$(omarchy-models status --json 2>/dev/null | jq -c --arg m "${model##*/}" '.models[$m] // {} | {recipe, name, runtime, image, ctx, kind}' 2>/dev/null)
+  [[ -n $local_model ]] || local_model=null
+fi
+gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
+[[ -n $gpu ]] || gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | sed 's/^.*: //')
+jq -n --arg agent "$agent" --arg family "$family" --arg model "$model" --arg cli "${cli:-}" --argjson local "$local_model" \
+  --arg host "${EVAL_MACHINE:-$(hostname)}" --arg cpu "$(lscpu 2>/dev/null | sed -n 's/^Model name: *//p' | head -1)" --arg gpu "$gpu" \
+  --arg mem "$(free -g | awk 'NR==2{print $2}')" --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD 2>/dev/null)" \
+  --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness 2>/dev/null | head -1)" \
+  '{agent: $agent, family: $family, model: $model, cli: $cli, recipe: ($local.recipe // null), image: ($local.image // null), local: $local,
+    host: $host, machine: {cpu: $cpu, gpu: $gpu, mem_gib: ($mem | tonumber? // null)}, harness: $harness, harness_dirty: ($dirty != "")}'

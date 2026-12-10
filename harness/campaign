@@ -1,81 +1,72 @@
 #!/bin/bash
-# Usage: campaign <recipe>...
-# Each local model alone on the machine (and its pair Spark): stop every
-# model, start it as installed, measure raw
-# decode and prefill speed, then run the whole bench on it. Inkling 2 Mini is
-# started again at the end, as the machine was. Logs to ../campaign.log.
+# Usage: [REPS=3] [PARALLEL=3] [JUDGES="claude agy"] campaign <name> <agent>...
+# One command from nothing to scores: every task REPS times on each agent,
+# then blind judging, the campaign's record in results/campaigns/<name>.json,
+# the scores across campaigns, and the archive (archive). A local model
+# (pi:<recipe>) is run alone: every model stopped, it started as installed,
+# its raw serving speed measured into speed/, the bench run, and it stopped
+# again. Everything lands in $EVAL_DATA/campaigns/<name>/ and is logged to
+# campaign.log there. Resumable: rerun the same command and finished runs and
+# judgments are kept, and agents can be added to a campaign by running it again
+# with them. TASKS="id..." runs only those tasks (smoke tests). NO_JUDGE=1 stops
+# after the runs; NO_ARCHIVE=1 skips the archive.
 set -uo pipefail
+CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
-exec >>"$here/../campaign.log" 2>&1
+source "$here/common.sh"
+mkdir -p "$CAMPAIGN_DIR"
+exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
-key=$(cat /home/dhh/.config/omarchy/agent-local/key)
+"$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
 
+# What this campaign is: what a reader needs to trust the numbers.
+if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
+  jq --args '.agents = (.agents + $ARGS.positional | unique)' "$@" "$CAMPAIGN_DIR/manifest.json" > "$CAMPAIGN_DIR/manifest.tmp" \
+    && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json"
+else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
+  --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
+  --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
+    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
+fi
+
+key=$(cat "$HOME/.config/omarchy/agent-local/key" 2>/dev/null)
 ready() {
-  local ep=$1 model=$2
   for _ in $(seq 360); do
-    curl -sf -m 10 -H "Authorization: Bearer $key" "$ep/models" | grep -q "$model" && return 0
+    curl -sf -m 10 -H "Authorization: Bearer $key" "$1/models" | grep -q "$2" && return 0
     sleep 10
   done
   return 1
 }
 
-probe() {
-  local ep=$1 model=$2 out="$here/../speed/$2.json"
-  mkdir -p "$here/../speed"
-  local long; long=$(python3 -c 'import sys; print(" ".join(open(sys.argv[1]).read().split()[:6000]))' "/home/dhh/Work/omarchy-evalv2/default/agents/skills/omarchy-make-game/SKILL.md" 2>/dev/null || true)
-  [[ -n $long ]] || long=$(for i in $(seq 600); do echo "line $i of a long document about window managers and themes."; done)
-  python3 - "$ep" "$model" "$key" "$out" "$long" <<'EOF'
-import json, sys, time, urllib.request
-ep, model, key, out, long = sys.argv[1:]
-def ask(messages, max_tokens):
-    body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0, "stream": True,
-                       "stream_options": {"include_usage": True}}).encode()
-    req = urllib.request.Request(f"{ep}/chat/completions", body, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    t0 = time.time(); first = None; usage = {}
-    with urllib.request.urlopen(req, timeout=900) as r:
-        for line in r:
-            line = line.decode().strip()
-            if not line.startswith("data:") or line.endswith("[DONE]"):
-                continue
-            e = json.loads(line[5:])
-            d = (e.get("choices") or [{}])[0].get("delta", {}) if e.get("choices") else {}
-            if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
-                first = time.time()
-            usage = e.get("usage") or usage
-    t1 = time.time()
-    return {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
-res = {"model": model, "runs": []}
-for i in range(3):
-    d = ask([{"role": "user", "content": "Write a 600-word short story about a lighthouse keeper who discovers a mechanical bird. Plain prose."}], 700)
-    p = ask([{"role": "user", "content": f"Summarize the following in one sentence:\n\n{long}\n\n(run {i})"}], 32)
-    res["runs"].append({"decode": d, "prefill": p})
-dec = [r["decode"] for r in res["runs"]]
-pre = [r["prefill"] for r in res["runs"]]
-res["decode_tps"] = round(sorted((x["usage"].get("completion_tokens", 0)) / max(x["seconds"] - x["ttft"], 0.01) for x in dec)[1], 1)
-res["prefill_tps"] = round(sorted(x["usage"].get("prompt_tokens", 0) / max(x["ttft"], 0.01) for x in pre)[1], 1)
-res["ttft_short"] = sorted(x["ttft"] for x in dec)[1]
-json.dump(res, open(out, "w"), indent=1)
-print("speed", model, res["decode_tps"], "tok/s decode", res["prefill_tps"], "tok/s prefill")
-EOF
-}
-
-for model in "$@"; do
-  say "== $model"
-  omarchy-models stop || true
-  # Tested as installed: an update the user hasn't taken stays untaken.
-  say "starting $model"
-  timeout 3600 omarchy-models start "$model" </dev/null || { say "start of $model failed"; continue; }
-  ep=$(omarchy-models status --json | jq -r --arg m "$model" '.models[$m].endpoint')
-  ready "$ep" "$model" || { say "$model never came up"; continue; }
-  say "$model ready at $ep"
-  probe "$ep" "$model" || say "speed probe failed"
-  p=$(jq -r --arg m "$model" '.[$m]' "$here/prefixes.json")
-  # A pair leaves the desktop Spark a few GB, so its runs (and their headless
-  # Chrome and builds) go two at a time instead of four.
-  par=4; [[ $model == *-pair ]] && par=${PAIR_PARALLEL:-2}
-  REPS=${REPS:-2} PARALLEL=$par "$here/bench" "pi:$model" "$p"
-  say "$model done"
+for agent in "$@"; do
+  p=$(jq -r --arg a "$agent" '.[$a] // empty' "$here/prefixes.json")
+  # Not in prefixes.json: the model's name, letters and digits, ending in a letter so repetitions stay readable.
+  [[ -n $p ]] || p=$(tr -cd 'a-z0-9' <<<"${agent##*[:/]}" | cut -c1-12)x
+  say "== $agent as $p"
+  if [[ $agent == pi:* ]]; then
+    model=${agent#pi:}
+    omarchy-models stop || true
+    # Tested as installed: an update the user hasn't taken stays untaken.
+    timeout 3600 omarchy-models start "$model" </dev/null || { say "start of $model failed"; continue; }
+    ep=$(omarchy-models status --json | jq -r --arg m "$model" '.models[$m].endpoint')
+    ready "$ep" "$model" || { say "$model never came up"; continue; }
+    mkdir -p "$CAMPAIGN_DIR/speed"
+    "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-}
+    omarchy-models stop || true
+  else
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-}
+  fi
+  say "$agent done"
 done
-omarchy-models stop || true
-omarchy-models start inkling-2-mini-tensorfold </dev/null || say "Inkling didn't start"
-say "campaign done"
+[[ -n ${NO_JUDGE:-} ]] && { say "runs done; judging skipped"; exit 0; }
+
+say "judging"
+"$here/judge-prep"
+for j in ${JUDGES:-claude agy}; do "$here/judge" "$j" & done; wait
+"$here/tally"
+[[ -z ${NO_ARCHIVE:-} ]] && "$here/archive"
+"$here/tally" >/dev/null   # again, now citing the archive
+[[ $CAMPAIGN == smoke-* ]] && "$here/scores" "$CAMPAIGN" || "$here/scores"
+say "campaign $CAMPAIGN done"

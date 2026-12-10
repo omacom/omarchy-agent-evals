@@ -5,19 +5,26 @@
 # on their Omarchy desktop, inside ./sandbox: a scratch home with a fresh
 # install's configs mounted at the real home, the pinned Omarchy clone as
 # /usr/share/omarchy, and every command that would change the live desktop
-# recorded instead of run (stubs/).
+# recorded instead of run (stubs/). The run lands in $RUNS_DIR/<run-id>.
 #
 # <agent> is pi:<local-model-recipe>, claude:<model-id>, codex:<model-id> or agy:<model-id>.
-# Make tasks start with `omarchy agent make`'s own prompt, then give the
-# user's brief to the question it asks; config tasks are the request itself.
-# Env: OMARCHY_CLONE, TURN_TIMEOUT (seconds, default 3600).
+# Theme, plugin and app tasks start with `omarchy agent make`'s own prompt and
+# give the user's brief to the question it asks. `omarchy agent make game`
+# opens Game Vibes Studio's New Game deck, so a game task starts with the
+# prompt Studio sends, which carries the brief itself. Config tasks are the
+# request itself. Env: see common.sh; TURN_TIMEOUT (seconds, pins.json).
 set -uo pipefail
 
 agent=$1 task=$2 id=$3
 here=$(dirname "$(realpath "$0")")
-CLONE=${OMARCHY_CLONE:-/home/dhh/Work/omarchy-evalv2}
-TURN_TIMEOUT=${TURN_TIMEOUT:-3600}
-run="$here/../runs/$id"
+source "$here/common.sh"
+CLONE=$OMARCHY_CLONE
+TURN_TIMEOUT=${TURN_TIMEOUT:-$(jq -r .turn_timeout "$EVAL_PINS")}
+have=$(git -C "$CLONE" rev-parse HEAD 2>/dev/null)
+if [[ $have != "$OMARCHY_REV" && -z ${OMARCHY_UNPINNED:-} ]]; then
+  echo "$CLONE is at ${have:-nothing}, not the pinned $OMARCHY_REV: run harness/setup (or set OMARCHY_UNPINNED=1)" >&2; exit 2
+fi
+run="$RUNS_DIR/$id"
 if [[ -e $run ]]; then echo "run $id exists" >&2; exit 1; fi
 spec=$(jq -ce --arg t "$task" '.[] | select(.id == $t)' "$here/tasks.json") || { echo "no task $task" >&2; exit 2; }
 kind=$(jq -r .kind <<<"$spec")
@@ -25,44 +32,42 @@ H="$run/home"
 mkdir -p "$H/.local/share" "$H/.local/state/omarchy" "$H/.cache" "$H/Work" "$H/Games/vibes" "$run/session"
 run=$(realpath "$run")
 
-# A fresh install's configs, the desktop's current theme and language, and git.
+# A fresh install's home, made the way the installer makes it: its configs,
+# English, a neutral git identity, Omarchy's skills and pi extension linked,
+# and the pinned theme set headless (files only, nothing live), whatever
+# theme the test machine's own desktop is on.
 cp -r "$CLONE/config/." "$H/.config/"
-cp -rL /home/dhh/.local/state/omarchy/current "$H/.local/state/omarchy/current"
-cp /home/dhh/.config/omarchy/language "$H/.config/omarchy/" 2>/dev/null
-rm -rf "$H/.config/git"; cp -r /home/dhh/.config/git "$H/.config/git" 2>/dev/null
+rm -f "$H/.config/omarchy/language"
+rm -rf "$H/.config/git"; mkdir -p "$H/.config/git"
+printf '[user]\n\tname = Omarchy User\n\temail = user@example.com\n[init]\n\tdefaultBranch = main\n' > "$H/.config/git/config"
 mkdir -p "$H/.config/omarchy/plugins" "$H/.config/omarchy/themes" "$H/.config/uwsm/env.d"
-# Omarchy links its skills into every harness, to the tree it runs from.
-for dir in .agents/skills .claude/skills .codex/skills .pi/agent/skills .gemini/config/skills; do
-  mkdir -p "$H/$dir"
-  for s in "$CLONE"/default/agents/skills/*/; do ln -s "/usr/share/omarchy/default/agents/skills/$(basename "$s")" "$H/$dir/"; done
-done
+"$here/sandbox" "$run" env EVAL_STUB_LOG=/dev/null OMARCHY_THEME_HEADLESS=1 THEME="$(jq -r .theme "$EVAL_PINS")" bash -c \
+  'omarchy-agent-skills-link /usr/share/omarchy && omarchy-agent-pi-defaults /usr/share/omarchy && /usr/share/omarchy/bin/omarchy-theme-set "$THEME"' \
+  > "$run/setup.log" 2>&1 || { echo "setting up the home failed: $run/setup.log" >&2; exit 2; }
 
 case $agent in
 pi:*)
   model=${agent#pi:}
-  mkdir -p "$H/.pi/agent/extensions" "$H/.config/omarchy/agent-local/overlays"
-  ln -s /usr/share/omarchy/default/agents/pi "$H/.pi/agent/extensions/omarchy"
-  echo '{"collapseChangelog": true, "quietStartup": true}' > "$H/.pi/agent/settings.json"
+  mkdir -p "$H/.config/omarchy/agent-local/overlays"
   # A model paired from another machine is host/recipe.
   mapfile -t overlay < <(omarchy-models overlay pi "$model")
   cp "${overlay[0]}" "$H/.config/omarchy/agent-local/overlays/"
-  cp /home/dhh/.config/omarchy/agent-local/key "$H/.config/omarchy/agent-local/key"
+  cp $HOME/.config/omarchy/agent-local/key "$H/.config/omarchy/agent-local/key"
   ;;
 claude:*)
   model=${agent#claude:}
-  cp /home/dhh/.claude/.credentials.json "$H/.claude/"
-  jq '{hasCompletedOnboarding, oauthAccount, userID, firstStartTime}' /home/dhh/.claude.json > "$H/.claude.json"
+  mkdir -p "$H/.claude"
+  jq '{hasCompletedOnboarding, oauthAccount, userID, firstStartTime}' "$HOME/.claude.json" > "$H/.claude.json"
   echo '{}' > "$H/.claude/settings.json"
   ;;
 agy:*)
   model=${agent#agy:}
   mkdir -p "$H/.gemini/antigravity-cli"
-  cp -r /home/dhh/.config/antigravity "$H/.config/"
-  echo '{"trustedWorkspaces": ["/home/dhh"]}' > "$H/.gemini/antigravity-cli/settings.json"
+  jq -n --arg h "$HOME" '{trustedWorkspaces: [$h]}' > "$H/.gemini/antigravity-cli/settings.json"
   ;;
 codex:*)
   model=${agent#codex:}
-  cp /home/dhh/.codex/auth.json "$H/.codex/"
+  mkdir -p "$H/.codex"
   ;;
 *) echo "unknown agent $agent" >&2; exit 2 ;;
 esac
@@ -73,9 +78,10 @@ esac
 # A copy of the pristine home, to diff what the run changed against.
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-before.md5"
 
+studio=false
 if [[ $kind == make ]]; then
-  prompt=$(sed -n "s/^${task%%-*}) prompt=\"\(.*\)\" ;;$/\1/p" "$CLONE/bin/omarchy-agent-make")
-  [[ -n $prompt ]] || { echo "no make prompt for $task" >&2; exit 2; }
+  prompt=$("$here/make-prompt" "${task%%-*}" "$(jq -r .brief <<<"$spec")") || { echo "no make prompt for $task" >&2; exit 2; }
+  [[ ${task%%-*} == game ]] && studio=true
 else
   prompt=$(jq -r .request <<<"$spec")
 fi
@@ -83,7 +89,8 @@ answer=$(jq -r '.brief // empty' <<<"$spec")
 
 printf '%s\n' "$task" > "$run/task"; printf '%s\n' "$kind" > "$run/kind"; printf '%s\n' "$agent" > "$run/agent"
 printf '%s\n' "$prompt" > "$run/prompt"; printf '%s\n' "$answer" > "$run/answer"
-git -C "$CLONE" rev-parse --short HEAD > "$run/omarchy-rev"
+git -C "$CLONE" rev-parse HEAD > "$run/omarchy-rev"
+"$here/provenance" "$agent" > "$run/provenance.json" 2>/dev/null
 
 turn() {
   local n=$1 text=$2 cont=() cmd
@@ -91,8 +98,8 @@ turn() {
   case $agent in
   pi:*)
     (( n > 1 )) && cont=(--continue)
-    cmd=(pi -p --mode json --session-dir /home/dhh/.cache/eval-run/session "${cont[@]}"
-      --extension "/home/dhh/.config/omarchy/agent-local/overlays/$(basename "${overlay[0]}")" --provider "${overlay[1]}" --model "${overlay[2]}" "$text") ;;
+    cmd=(pi -p --mode json --session-dir "$HOME/.cache/eval-run/session" "${cont[@]}"
+      --extension "$HOME/.config/omarchy/agent-local/overlays/$(basename "${overlay[0]}")" --provider "${overlay[1]}" --model "${overlay[2]}" "$text") ;;
   claude:*)
     (( n > 1 )) && cont=(--continue)
     cmd=(claude -p --verbose --output-format stream-json --model "$model" --permission-mode bypassPermissions "${cont[@]}" -- "$text") ;;
@@ -104,7 +111,10 @@ turn() {
     cmd=(agy --dangerously-skip-permissions --model "$model" --output-format stream-json "${cont[@]}" -p "$text") ;;
   esac
   local start=$SECONDS
-  "$here/sandbox" "$run" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
+  local chdir=()
+  # Studio runs its agent in ~/Games/vibes.
+  $studio && chdir=(env -C "$HOME/Games/vibes")
+  EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
   echo "$(date +%T) turn $n exit $status in $((SECONDS - start))s" >> "$run/log"
 }
@@ -115,11 +125,12 @@ made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
-  # The agent asks what to make; the brief is the user's answer.
-  turn 2 "$answer"; n=2
+  # The agent asks what to make; the brief is the user's answer. Studio
+  # already sent the brief with its prompt.
+  if ! $studio; then turn 2 "$answer"; n=2; fi
   # A question back before anything is built gets the answer a user in a hurry gives.
   if [[ $(last_text | tail -c 300) == *"?"* ]] && ! made; then
-    turn 3 "Your call: pick what you think is best and go ahead and finish it."; n=3
+    n=$((n + 1)); turn "$n" "Your call: pick what you think is best and go ahead and finish it."
   fi
   # What it built before the feedback, kept and looked at, then one round of
   # the user's feedback on it.

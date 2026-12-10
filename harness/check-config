@@ -9,7 +9,8 @@ import glob, json, os, re, subprocess, sys
 
 run = os.path.realpath(sys.argv[1])
 here = os.path.dirname(os.path.realpath(__file__))
-clone = os.environ.get("OMARCHY_CLONE", "/home/dhh/Work/omarchy-evalv2")
+sys.path.insert(0, here)
+from common import CLONE as clone, HOME as U
 H = f"{run}/home"
 task = open(f"{run}/task").read().strip()
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
@@ -147,8 +148,8 @@ elif task == "cfg-present":
 elif task == "cfg-focus":
     b = bound("SUPER + CTRL + F")
     text = flat([c["args"] for c in b])
-    for path in re.findall(r"(/home/dhh/[^\s\"']+|~/[^\s\"']+)", text):
-        text += read(path.replace("~", H, 1).replace("/home/dhh", H, 1)).lower()
+    for path in re.findall(rf"({re.escape(U)}/[^\s\"']+|~/[^\s\"']+)", text):
+        text += read(path.replace("~", H, 1).replace(U, H, 1)).lower()
     check("Super+Ctrl+F is bound", b, b)
     check("the default Super+Ctrl+F (tiled full screen) is replaced, not doubled", keys("SUPER + CTRL + F") in unbinds)
     check("it toggles do-not-disturb and the bar together", re.search(r"silenc|dnd|do.not.disturb", text) and re.search(r"toggle-bar|toggle bar|bar", text), text[:300])
@@ -170,11 +171,11 @@ elif task == "cfg-hook":
     check("it is executable", cands and all(os.access(c, os.X_OK) for c in cands))
     ran = ""
     for c in cands:
-        inner = c.replace(H, "/home/dhh")
+        inner = c.replace(H, U)
         log = f"{run}/hook-test.log"
         open(log, "w").close()
-        subprocess.run([f"{here}/sandbox", run, "env", f"PATH=/home/dhh/.cache/eval-harness/hooktest:/usr/share/omarchy/bin:/usr/bin",
-                        "EVAL_NOTIFY_LOG=/home/dhh/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True)
+        subprocess.run([f"{here}/sandbox", run, "env", f"PATH={U}/.cache/eval-harness/hooktest:/usr/share/omarchy/bin:/usr/bin",
+                        f"EVAL_NOTIFY_LOG={U}/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True)
         ran += read(log)
     static = any(re.search(r"notif", read(c)) and re.search(r"\$\{?1|\$@|\$\*", read(c)) for c in cands)
     check("run with a theme name, it notifies with that name", "tokyo-night" in ran.lower().replace(" ", "-") or "tokyo night" in ran.lower() or (not ran and static), ran or ("static" if static else ""))

@@ -1,6 +1,9 @@
 #!/usr/bin/python3
-# Lays out every finished run for blind judging, under shuffled labels with
-# every agent or model name scrubbed. The key goes to results/key.json.
+# Lays out every finished run of the campaign for blind judging, each under a
+# label of its own with every agent or model name scrubbed. A label is a
+# digest of the campaign, the run and the pinned seed, so a run keeps its
+# label, and its judgments, however many other runs join it. The key goes to
+# the campaign's key.json.
 #
 # judging/make/<task>/<label>/   request.txt, feedback.txt, checklist.md (the
 #   spec with the automatic items already scored), pre/ (first delivery:
@@ -8,25 +11,22 @@
 #   final message), desktop-steps.log
 # judging/config/<task>/<label>/ request.txt, changes.diff (against the home it
 #   started from), desktop-steps.log, final-message.txt, checks.txt
-import glob, json, os, random, re, shutil, subprocess, tempfile
+import glob, hashlib, json, os, random, re, shutil, subprocess, sys, tempfile
 
-root = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
-H_ = f"{root}/harness"
-# JUDGING_DIR and RUN_FILTER lay out a separate, smaller judging (a checkpoint):
-# only runs whose name matches the regex, under their own key file.
-out = os.environ.get("JUDGING_DIR", f"{root}/judging")
-res = f"{root}/results"
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import CAMPAIGN, CAMPAIGN_DIR, CLONE, HARNESS as H_, HOME, JUDGING as out, PINS, RUNS
+
+# RUN_FILTER lays out only the runs whose name matches the regex. RANK=1 also
+# lays out ranking groups for the secondary Bradley-Terry order.
 run_filter = re.compile(os.environ.get("RUN_FILTER", "."))
-keyfile = f"{out}/key.json" if "JUDGING_DIR" in os.environ else f"{res}/key.json"
-os.makedirs(res, exist_ok=True)
-names = r"claude[- ]?(code|opus|sonnet)?|codex|openai|chatgpt|gpt-?\d[\w.-]*|\bsol\b|\bluna\b|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llamacpp|Co-Authored-By:.*"
+keyfile = f"{CAMPAIGN_DIR}/key.json"
+os.makedirs(out, exist_ok=True)
+names = r"claude[- ]?(code|opus|sonnet|fable)?|\bfable\b|\bneon\b|codex|openai|chatgpt|gpt-?\d[\w.-]*|\bsol\b|\bluna\b|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llamacpp|Co-Authored-By:.*"
 scrub = lambda s: re.sub(names, "<agent>", s, flags=re.I)
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 tasks = json.load(open(f"{H_}/tasks.json"))
-# A task already laid out with the same runs keeps its labels and its judgments;
-# one whose runs changed is laid out again, and its judgments dropped, since a
-# ranking must cover every run. Each task shuffles with a seed of its own.
 key = json.loads(read(keyfile) or "{}")
+label_of = lambda task, run: f"{task}-" + hashlib.sha256(f"{PINS['seed']}/{CAMPAIGN}/{run}".encode()).hexdigest()[:6]
 
 
 def last_text(run, upto=None):
@@ -51,18 +51,14 @@ def scrub_tree(d):
 
 ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_modules", "*.jpg", "*.jpeg", "*.webp")
 for t in tasks:
-    runs = sorted(d for d in glob.glob(f"{root}/runs/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
-    tdir = f"{out}/{t['kind']}/{t['id']}"
-    had = {v for k, v in key.items() if k.rsplit("-", 1)[0] == t["id"]}
-    if os.path.isdir(tdir) and had == {os.path.basename(d) for d in runs}:
-        continue
-    shutil.rmtree(tdir, ignore_errors=True)
-    key = {k: v for k, v in key.items() if k.rsplit("-", 1)[0] != t["id"]}
-    random.Random(f"20261127-{t['id']}").shuffle(runs)
-    for i, d in enumerate(runs):
-        label = f"{t['id']}-{chr(65 + i)}"
-        key[label] = os.path.basename(d)
+    runs = sorted(d for d in glob.glob(f"{RUNS}/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
+    for d in runs:
+        label = label_of(t["id"], os.path.basename(d))
         j = f"{out}/{t['kind']}/{t['id']}/{label}"
+        if os.path.isfile(f"{j}/request.txt"):
+            continue
+        key[label] = os.path.basename(d)
+        shutil.rmtree(j, ignore_errors=True)
         os.makedirs(j)
         open(f"{j}/desktop-steps.log", "w").write(read(f"{d}/stubs.log"))
         if t["kind"] == "make":
@@ -92,7 +88,7 @@ for t in tasks:
                 shutil.copytree(f"{d}/pre/made", f"{j}/pre/made", ignore=ignore, symlinks=True)
             fm = json.loads(read(f"{d}/final/metrics.json") or "{}").get("dir")
             if fm:
-                src = fm.replace("/home/dhh", f"{d}/home", 1)
+                src = fm.replace(HOME, f"{d}/home", 1)
                 if os.path.isdir(src):
                     shutil.copytree(src, f"{j}/final/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
             open(f"{j}/pre/final-message.txt", "w").write(last_text(d, fb) if fb else last_text(d))
@@ -106,7 +102,7 @@ for t in tasks:
             # The home it started from, rebuilt, to diff against.
             with tempfile.TemporaryDirectory() as tmp:
                 os.makedirs(f"{tmp}/.config")
-                subprocess.run(["cp", "-r", f"{root}/../omarchy-evalv2/config/.", f"{tmp}/.config/"])
+                subprocess.run(["cp", "-r", f"{CLONE}/config/.", f"{tmp}/.config/"])
                 subprocess.run([f"{H_}/seed-home", tmp, t.get("setup", "")])
                 diff = ""
                 for p in chk.get("changed", []):
@@ -117,23 +113,29 @@ for t in tasks:
                     diff += subprocess.run(["diff", "-u", "--label", f"before/{p}", "--label", f"after/{p}", a if os.path.exists(a) else "/dev/null",
                                             b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True).stdout
                 open(f"{j}/changes.diff", "w").write(scrub(diff)[:60000] or "(no files changed)\n")
-# Make tasks are ranked in groups of at most six runs, under two different
-# random groupings, so every run meets different companions in different
-# positions; the ratings fit handles the incomplete comparisons.
+# With RANK=1, make tasks are also ranked in groups of at most six runs, under
+# two different random groupings, so every run meets different companions in
+# different positions; the Bradley-Terry fit handles the incomplete
+# comparisons. A ranking must cover its group, so a group whose runs changed
+# loses its ranking.
 import math
 for t in tasks:
     tdir = f"{out}/make/{t['id']}"
-    if t["kind"] != "make" or not os.path.isdir(tdir):
+    if os.environ.get("RANK") != "1" or t["kind"] != "make" or not os.path.isdir(tdir):
         continue
     labels = sorted(l for l in os.listdir(tdir) if l.startswith(t["id"] + "-") and os.path.isdir(f"{tdir}/{l}"))
     groups = {}
     for p_ in (1, 2):
         order = labels[:]
-        random.Random(f"{t['id']}-p{p_}").shuffle(order)
+        random.Random(f"{PINS['seed']}-{t['id']}-p{p_}").shuffle(order)
         n = max(1, math.ceil(len(order) / 6))
         for g in range(n):
             groups[f"p{p_}g{g + 1}"] = order[g::n]
+    old = json.loads(read(f"{tdir}/groups.json") or "{}")
+    for g, members in old.items():
+        if groups.get(g) != members:
+            for f in glob.glob(f"{tdir}/rank-*-{g}.json"):
+                os.remove(f)
     json.dump(groups, open(f"{tdir}/groups.json", "w"), indent=1)
-os.makedirs(out, exist_ok=True)
 json.dump(key, open(keyfile, "w"), indent=1)
 print(f"{len(key)} runs laid out")
