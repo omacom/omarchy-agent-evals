@@ -238,7 +238,7 @@ elif kind == "game":
         # A scripted round that scores nothing saves no best (Omarchy's frame), so what the code saves counts too.
         src = read(f"{d}/index.html")
         best = f"({BEST_KEY})"
-        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\(\s*[^,)]*{best}", src, re.I))
+        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\(\s*([^,)]*{best}|[\w.$]+\s*,\s*(String\()?[\w.$]*{best})", src, re.I))
         for sub in ("play", "idle", "reload"):
             fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
             if fs_:

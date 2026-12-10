@@ -76,6 +76,8 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         auto = load(f"{d}/auto.json")
         measured = bool(auto)
         r["checks_version"] = auto.get("checks_version")
+        if auto.get("pre_checks_version", "") != "":
+            r["pre_checks_version"] = auto["pre_checks_version"]
         items = {}
         for part, spec in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
             for s in spec:
