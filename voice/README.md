@@ -53,7 +53,7 @@ voice/eval openrouter:anthropic/claude-opus-5.5 opus
 voice/eval openrouter:openai/gpt-6.2-sol sol
 ```
 
-They receive exactly what a local model receives, including the brain's llama.cpp-only fields (`cache_prompt`, `chat_template_kwargs`), which OpenRouter ignores; so `enable_thinking: false` does not reach them, and each runs with its provider's default reasoning. OpenRouter may route requests to different providers; the provider of each response is recorded, and `OPENROUTER_PROVIDER=<name>[,<name>]` pins it with fallbacks off. Claude Opus 5.5 and Gemini 4 Neon are also the judges: the blind, mixed batches keep them from knowing which answers are their own, but not from preferring their own style, so their scores should be read with that in mind.
+They receive exactly what a local model receives, including the brain's llama.cpp-only fields (`cache_prompt`, `chat_template_kwargs`), which OpenRouter ignores; so `enable_thinking: false` does not reach them, and each runs with its provider's default reasoning. OpenRouter may route requests to different providers; the provider of each response is recorded in brain mode, and `OPENROUTER_PROVIDER=<name>[,<name>]` pins it with fallbacks off. Claude Opus 5.5 and Gemini 4 Neon are also the judges: the blind, mixed batches keep them from knowing which answers are their own, but not from preferring their own style, so their scores should be read with that in mind.
 
 ## Isolation from the desktop
 

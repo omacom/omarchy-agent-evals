@@ -77,7 +77,7 @@ def fence(brain):
             if seed is not None:
                 obj = {**obj, "seed": seed}
             if os.environ.get("OPENROUTER_PROVIDER") and getattr(_local, "openrouter", False):
-                obj = {**obj, "provider": {"order": os.environ["OPENROUTER_PROVIDER"].split(","), "allow_fallbacks": False}}
+                obj = {**obj, "provider": {"order": [p.strip() for p in os.environ["OPENROUTER_PROVIDER"].split(",")], "allow_fallbacks": False}}
             if os.environ.get("ROUTER_COMPAT") and "tool_choice" in obj:
                 # For endpoints that reject logprobs or a required tool choice, or spend 64 tokens thinking; recorded in meta.
                 obj = {**{k: v for k, v in obj.items() if k not in ("logprobs", "top_logprobs", "max_tokens")}, "tool_choice": "auto"}
@@ -161,6 +161,16 @@ def screen(name):
 
 class StreamError(RuntimeError):
     pass
+
+
+# Failures of the model service rather than of the model: redone on resume, never scored.
+SERVICE_ERRORS = ("HTTPError", "URLError", "TimeoutError", "ConnectionError", "ConnectionResetError", "RemoteDisconnected",
+                  "IncompleteRead", "StreamError", "timeout")
+
+
+def service_failed(rec):
+    return any((t.get("error") or "").split(":")[0] in SERVICE_ERRORS for t in rec["turns"]) or any(
+        "error" in (t.get("decision") or {}) for t in rec["turns"])
 
 
 class Tee:
@@ -418,7 +428,7 @@ STOP = {
 }
 
 
-FILLER = set("how what why sure okay ok yes no i it the a an maybe try or and you your my here there that this".split())
+FILLER = set("how what why sure okay ok yes no i i'd i'm it it's the a an maybe perhaps try consider call name go with or and you your my here there that this".split())
 
 
 def norm(text):
@@ -469,7 +479,7 @@ def match_call(m, call, turn=None, prev=""):
             # The whole typed text must be a name the assistant suggested in the turn before:
             # capitalised, at word boundaries, and not a word that merely starts a sentence.
             v = v.strip(" .!?\"'")
-            if (len(v) < 2 or len(v.split()) > 4 or not v[0].isupper() or v.split()[0].lower() in FILLER
+            if (not re.fullmatch(r"[A-Z][\w'-]*(?:\.? [A-Z][\w'-]*){0,2}", v) or v.split()[0].lower().strip(",") in FILLER
                     or not re.search(rf"(?<![\w]){re.escape(v)}(?![\w])", norm(prev))):
                 return False
         elif not re.search(pat, v, re.I):

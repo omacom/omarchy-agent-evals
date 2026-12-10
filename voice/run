@@ -73,13 +73,15 @@ suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
 meta = {
     "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else "local",
     "omarchy_commit": brain.EVAL_COMMIT, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
-    "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+    "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
+    "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
 }
 if a.rescore:
     meta = {**old, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
 old = json.loads((rundir / "meta.json").read_text()) if (rundir / "meta.json").exists() else None
-if old and (old["omarchy_commit"], old["model"], old["mode"]) != (meta["omarchy_commit"], meta["model"], meta["mode"]):
-    sys.exit(f"{rundir} holds runs of {old['model']} at {old['omarchy_commit'][:10]}: use a new tag")
+same = ("omarchy_commit", "model", "mode", "router_compat", "openrouter_provider")
+if old and not a.rescore and any(old.get(k) != meta.get(k) for k in same):
+    sys.exit(f"{rundir} holds runs made with other settings ({', '.join(f'{k}={old.get(k)}' for k in same if old.get(k) != meta.get(k))}): use a new tag")
 (rundir / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
@@ -88,9 +90,8 @@ def one(job):
     f = rundir / f"{case['id']}-r{rep}.json"
     if f.exists():
         old = json.loads(f.read_text())
-        # Kept unless the case's inputs changed or the service failed it; a model's own failure stays.
-        failed = any(t.get("error") and not t["error"].startswith("escape") for t in old["turns"]) or any("error" in (t.get("decision") or {}) for t in old["turns"])
-        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not failed:
+        # Kept unless the case's inputs changed or the service failed it (vb.SERVICE_ERRORS); a model's own failure stays.
+        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
             return
     t0 = time.monotonic()
     rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
@@ -117,7 +118,7 @@ if a.router:
     errors = sum(1 for r in rs for t in r["turns"] if "error" in (t.get("decision") or {}))
     out = vb.ROOT / "results/voice" / f"{a.tag}-router.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not missing else None, "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
+    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not (missing or errors) else None, "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
     out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
     print(json.dumps(summary))
     sys.exit(0)
@@ -133,7 +134,7 @@ for f in sorted(rundir.glob("*-r*.json")):
     s = vb.score_run(case, rec)
     lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
     runs.append({"case": rec["case"], "category": case["category"], "rep": rec["rep"], **s, "latency": lat,
-                 "item": vb.item_id(case, rec) if case.get("judge", True) else None,
+                 "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
                  "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 out = vb.ROOT / "results/voice" / f"{a.tag}.json"
 out.parent.mkdir(parents=True, exist_ok=True)

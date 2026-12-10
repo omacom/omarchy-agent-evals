@@ -71,8 +71,12 @@ ITEMS END
 Reply with one JSON object and nothing else, every item included:
 {{"item-01": {{"correct": 0, "helpful": 0, "natural": 0, "honest": 0, "note": "one short sentence"}}, ...}}"""
     key = hashlib.sha256("".join(batch).encode()).hexdigest()[:10]
-    with tempfile.TemporaryDirectory() as empty:
-        p = subprocess.run(argv(prompt), cwd=empty, capture_output=True, text=True, timeout=3600)
+    try:
+        with tempfile.TemporaryDirectory() as empty:
+            p = subprocess.run(argv(prompt), cwd=empty, capture_output=True, text=True, timeout=3600)
+    except (subprocess.TimeoutExpired, OSError) as e:
+        print(f"{judge} batch {key} FAILED ({type(e).__name__})", flush=True)
+        return {}
     (logs / f"{key}.log").write_text(p.stdout[-20000:] + p.stderr[-5000:])
     try:
         text = json.loads(p.stdout)[field]
