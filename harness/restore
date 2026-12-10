@@ -6,10 +6,11 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
-tarball=$(realpath "$1") manifest=${1%.tar.zst}.json
-if [[ -f $manifest ]]; then
-  [[ $(sha256sum "$tarball" | cut -d' ' -f1) == $(jq -r .sha256 "$manifest") ]] || { echo "$tarball does not match $manifest" >&2; exit 1; }
-fi
+tarball=$(realpath "$1"); manifest=${tarball%.tar.zst}.json; name=$(basename "$tarball" .tar.zst)
+[[ -f $manifest ]] || { echo "no manifest $manifest beside the archive: can't check it" >&2; exit 1; }
+[[ $(sha256sum "$tarball" | cut -d' ' -f1) == $(jq -r .sha256 "$manifest") ]] || { echo "$tarball does not match $manifest" >&2; exit 1; }
+[[ ! -e $EVAL_DATA/campaigns/$name ]] || { echo "$EVAL_DATA/campaigns/$name exists; move it aside first" >&2; exit 1; }
 mkdir -p "$EVAL_DATA/campaigns"
 tar -C "$EVAL_DATA/campaigns" -I zstd -xf "$tarball"
-echo "restored into $EVAL_DATA/campaigns/$(basename "$tarball" .tar.zst)"
+cp "$manifest" "$EVAL_DATA/campaigns/$name/archive.json"
+echo "restored into $EVAL_DATA/campaigns/$name"

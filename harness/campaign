@@ -26,8 +26,8 @@ if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
-    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-claude agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
+    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
 
 key=$(cat "$HOME/.config/omarchy/agent-local/key" 2>/dev/null)
@@ -41,21 +41,26 @@ ready() {
 
 for agent in "$@"; do
   p=$(jq -r --arg a "$agent" '.[$a] // empty' "$here/prefixes.json")
-  # Not in prefixes.json: the model's name, letters and digits, ending in a letter so repetitions stay readable.
-  [[ -n $p ]] || p=$(tr -cd 'a-z0-9' <<<"${agent##*[:/]}" | cut -c1-12)x
+  # Not in prefixes.json: the model's name, cut short, a digest of the whole agent so none collide, and a letter so repetitions stay readable.
+  [[ -n $p ]] || p=$(tr -cd 'a-z0-9' <<<"${agent##*[:/]}" | cut -c1-10)$(sha256sum <<<"$agent" | cut -c1-4)x
   say "== $agent as $p"
   if [[ $agent == pi:* ]]; then
     model=${agent#pi:}
     omarchy-models stop || true
     # Tested as installed: an update the user hasn't taken stays untaken.
-    timeout 3600 omarchy-models start "$model" </dev/null || { say "start of $model failed"; continue; }
+    timeout 3600 omarchy-models start "$model" </dev/null || { say "start of $model failed"; omarchy-models stop || true; continue; }
     ep=$(omarchy-models status --json | jq -r --arg m "$model" '.models[$m].endpoint')
-    ready "$ep" "$model" || { say "$model never came up"; continue; }
+    ready "$ep" "$model" || { say "$model never came up"; omarchy-models stop || true; continue; }
     mkdir -p "$CAMPAIGN_DIR/speed"
     "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
     REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-}
     omarchy-models stop || true
   else
+    # Refreshed once here, so the sign-in every run mounts starts with a full token.
+    case $agent in
+      claude:*) (cd /tmp && timeout 120 claude -p --model "${agent#claude:}" "Reply with: ok" >/dev/null 2>&1) || say "claude sign-in check failed" ;;
+      codex:*) (cd /tmp && timeout 120 codex exec --skip-git-repo-check -m "${agent#codex:}" "Reply with: ok" >/dev/null 2>&1) || say "codex sign-in check failed" ;;
+    esac
     REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-}
   fi
   say "$agent done"
@@ -63,10 +68,14 @@ done
 [[ -n ${NO_JUDGE:-} ]] && { say "runs done; judging skipped"; exit 0; }
 
 say "judging"
-"$here/judge-prep"
+"$here/judge-prep" || { say "judge-prep failed"; exit 1; }
 for j in ${JUDGES:-claude agy}; do "$here/judge" "$j" & done; wait
-"$here/tally"
-[[ -z ${NO_ARCHIVE:-} ]] && "$here/archive"
-"$here/tally" >/dev/null   # again, now citing the archive
-[[ $CAMPAIGN == smoke-* ]] && "$here/scores" "$CAMPAIGN" || "$here/scores"
+"$here/tally" || { say "tally failed"; exit 1; }
+if [[ -z ${NO_ARCHIVE:-} ]]; then
+  "$here/archive" || { say "archive failed"; exit 1; }
+  "$here/tally" >/dev/null   # again, now citing the archive
+fi
+if [[ $CAMPAIGN == smoke-* ]]; then "$here/scores" "$CAMPAIGN"; else "$here/scores"; fi
+unscored=$(jq '[.rows[] | select(.score == null)] | length' "$EVAL_ROOT/results/campaigns/$CAMPAIGN.json")
+(( unscored == 0 )) || say "$unscored runs are unscored (see .unscored in results/campaigns/$CAMPAIGN.json): rerun this command to retry them"
 say "campaign $CAMPAIGN done"

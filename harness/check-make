@@ -161,7 +161,7 @@ def item(name, M, P=None):
         ok = M.get("icon") and not M.get("vibes_launch")
         return (1 if ok else 0.5 if M.get("icon") else 0), f"icon {M.get('icon')}, launched again {M.get('vibes_launch')}"
     if name == "game_persists":
-        k = M.get("storage_keys") or []
+        k = [x for x in M.get("storage_keys") or [] if re.search(r"best|high|score|record", x, re.I)]
         return (1 if k or M.get("saves_best") else 0), f"localStorage after play {k}, code saves a best: {M.get('saves_best')}"
     raise ValueError(name)
 

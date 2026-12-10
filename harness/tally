@@ -14,7 +14,7 @@
 import collections, glob, itertools, json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS, JUDGING, PINS, RESULTS, RUNS, rubric_version
+from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, rubric_version
 
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 load = lambda p: json.loads(read(p) or "{}")
@@ -23,6 +23,9 @@ tasks = {t["id"]: t for t in json.load(open(f"{HARNESS}/tasks.json"))}
 W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
+manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
+# A run is scored only once every judge the campaign used has answered for it.
+required = set(manifest.get("judges") or PINS["judges"])
 unkey = {v: k for k, v in key.items()}
 stale = collections.Counter()
 
@@ -71,6 +74,7 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     r["judges"] = sorted(J)
     if t["kind"] == "make":
         auto = load(f"{d}/auto.json")
+        measured = bool(auto)
         items = {}
         for part, spec in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
             for s in spec:
@@ -97,12 +101,14 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         r["made"] = auto.get("made", False)
         r["parts"] = {"auto_share": mean([it["auto"] for it in items.values() if "auto" in it]),
                       "judged_share": None if None in judged else mean(judged), "spec": share("spec"), "feedback": share("feedback")}
-        r["score"] = score()
+        r["score"] = score() if measured and required <= set(J) else None
+        r["unscored"] = None if r["score"] is not None else ("not measured (check-make failed)" if not measured else f"judged by {sorted(J)}, needs {sorted(required)}")
         # The same run as each judge alone would score it: their disagreement in points.
         r["score_by_judge"] = {j: score(j) for j in J}
         r["notes"] = {j: [{k: p.get(k) for k in ("best", "worst")} for p in passes] for j, passes in J.items()}
     else:
         c = load(f"{d}/check.json")
+        measured = "score" in c
         js = {j: mean([v for v in (num(p.get("score"), 10) for p in passes) if v is not None]) for j, passes in J.items()}
         js = {j: v for j, v in js.items() if v is not None}
         cfg = lambda judge: round(100 * (W["config"]["checks"] * c.get("score", 0) + W["config"]["judge"] * judge), 2)
@@ -110,7 +116,8 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         r["parts"] = {"checks": c.get("score", 0), "judge": mean(list(js.values()))}
         r["judge_passes"] = {j: [p.get("score") for p in passes] for j, passes in J.items()}
         r["notes"] = {j: [p.get("reason") for p in passes] for j, passes in J.items()}
-        r["score"] = cfg(r["parts"]["judge"]) if js else None
+        r["score"] = cfg(r["parts"]["judge"]) if measured and required <= set(js) else None
+        r["unscored"] = None if r["score"] is not None else ("not measured (check-config failed)" if not measured else f"judged by {sorted(js)}, needs {sorted(required)}")
         r["score_by_judge"] = {j: cfg(v) for j, v in js.items()}
     rows.append(r)
 
@@ -136,7 +143,7 @@ if len(agents) > 1:
                "bradley_terry": {a: round(1500 + 400 * math.log10(p[a])) for a in sorted(agents, key=lambda a: -p[a])}}
 
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
-out = {"campaign": CAMPAIGN, "manifest": load(f"{CAMPAIGN_DIR}/manifest.json"), "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
+out = {"campaign": CAMPAIGN, "version": dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None), "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
        "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking, "rows": rows}
 json.dump(out, open(f"{RESULTS}/campaigns/{CAMPAIGN}.json", "w"), indent=1)
 print(f"{CAMPAIGN}: {len(rows)} runs, {sum(r['score'] is not None for r in rows)} scored, "

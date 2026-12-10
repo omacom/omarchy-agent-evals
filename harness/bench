@@ -15,6 +15,9 @@ tasks=("$@")
 mkdir -p "$RUNS_DIR"
 one() {
   local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
+  if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
+    echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
+  fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     rm -rf "$r"
     "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
@@ -23,9 +26,9 @@ one() {
   echo "$rep" > "$r/rep"
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
     [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
-    "$here/check-make" "$r" > "$r/check-make.log" 2>&1
+    "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
-    "$here/check-config" "$r" >/dev/null 2>&1
+    "$here/check-config" "$r" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
   fi
   echo "$(date +%T) $id done"
 }

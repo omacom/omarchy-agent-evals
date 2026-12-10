@@ -131,7 +131,15 @@ def main():
     work, fn, workers = list(enumerate(SAME[:N] if N else SAME)), same, 1
   else:
     sys.exit(f"unknown suite {SUITE}")
-  done = {json.loads(l)["i"] for l in open(OUT)} if os.path.exists(OUT) else set()
+  # Answers are kept per label; a label holds one model's answers only, and a
+  # failed request is asked again rather than kept as a wrong answer.
+  old = [json.loads(l) for l in open(OUT)] if os.path.exists(OUT) else []
+  if any(r.get("model", MODEL) != MODEL for r in old):
+    sys.exit(f"{OUT} holds another model's answers: use another label")
+  old = [r for r in old if "error" not in r]
+  with open(OUT, "w") as f:
+    f.writelines(json.dumps(r) + "\n" for r in old)
+  done = {r["i"] for r in old}
   work = [w for w in work if w[0] not in done]
 
   def safe(w):
@@ -142,7 +150,7 @@ def main():
 
   with open(OUT, "a") as out, cf.ThreadPoolExecutor(workers) as pool:
     for res in pool.map(safe, work):
-      out.write(json.dumps(res) + "\n")
+      out.write(json.dumps({"model": MODEL, **res}) + "\n")
       out.flush()
   results = [json.loads(l) for l in open(OUT)]
   if SUITE == "same" or SUITE == "humaneval":

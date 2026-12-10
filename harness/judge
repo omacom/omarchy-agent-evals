@@ -8,8 +8,8 @@
 # stamped with the rubric version it was scored under. PASS=2 scores again into
 # <label>.<judge>.p2.json, to measure the judge's own noise. "rank" orders the
 # RANK=1 groups for the secondary Bradley-Terry order: rank-<judge>-<group>.json.
-# Each session works in a linked copy of only what it judges, so no judge ever
-# sees another's answer.
+# Each session works in a copy of only what it judges, with the rest of the
+# campaign hidden (bwrap), so no judge sees the key or another judge's answer, and an answer missing an item is a failed session, not a score.
 # Sessions already done are skipped, so a judging can be resumed.
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
@@ -22,7 +22,6 @@ export JUDGE_MODEL=$model
 
 one() {
   local judge=$1 kind=$2 task=$3 unit=$4 here=$5 dir out dest prompt version labels
-  local sess="$EVAL_DATA/judge-sessions/$CAMPAIGN-$judge-$task-$unit${PASS:+-p$PASS}"
   if [[ $kind == rank ]]; then
     dir="$JUDGING_DIR/make/$task" out="rank-$judge-$unit.json"
     labels=$(jq -r --arg g "$unit" '.[$g] | join(" ")' "$dir/groups.json")
@@ -34,9 +33,12 @@ one() {
   version=$(python3 -c "import sys; sys.path.insert(0, '$here'); from common import rubric_version; print(rubric_version('$kind'))")
   # Done under this rubric already; one judged under an older rubric is judged again.
   [[ $(jq -r '._meta.rubric // empty' "$dest" 2>/dev/null) == "$version" ]] && return
-  rm -rf "$sess"; mkdir -p "$sess" "$JUDGING_DIR/logs"
-  for l in $labels; do cp -al "$dir/$l" "$sess/$l"; done
-  [[ $kind != rank ]] && sess="$sess/$unit"
+  # A session gets a copy of only what it judges, under a name that says nothing.
+  mkdir -p "$EVAL_DATA/judge-sessions" "$JUDGING_DIR/logs"
+  local base sess
+  base=$(mktemp -d "$EVAL_DATA/judge-sessions/XXXXXXXX")
+  for l in $labels; do cp -a "$dir/$l" "$base/$l"; done
+  sess=$base; [[ $kind != rank ]] && sess="$base/$unit"
   out=answer.json
   if [[ $kind == rank ]]; then
     prompt="$(head -1 "$here/rubric-preamble.md")
@@ -56,18 +58,25 @@ $(cat "$here/rubric-$kind.md")
 Write your answer to ./$out as one JSON object, nothing else in the file."
   fi
   local log="$JUDGING_DIR/logs/${dest##*/}.log"
-  ( cd "$sess" && case $judge in
-    claude) timeout 5400 claude -p --model "$JUDGE_MODEL" --permission-mode bypassPermissions --output-format json -- "$prompt" ;;
-    agy) timeout 5400 agy --dangerously-skip-permissions --model "$JUDGE_MODEL" --output-format json -p "$prompt" ;;
-  esac ) > "$log" 2>&1
-  if jq -e 'type == "object"' "$sess/$out" >/dev/null 2>&1; then
+  # Everything else of the campaign's (the key, the runs, other judges' answers)
+  # is hidden from the judge, not just asked to be left alone.
+  local cmd
+  case $judge in
+    claude) cmd=(claude -p --model "$JUDGE_MODEL" --permission-mode bypassPermissions --output-format json -- "$prompt") ;;
+    agy) cmd=(agy --dangerously-skip-permissions --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
+  esac
+  bwrap --dev-bind / / --tmpfs "$EVAL_DATA" --bind "$base" "$base" --chdir "$sess" \
+    --unsetenv CAMPAIGN --unsetenv CAMPAIGN_DIR --unsetenv JUDGING_DIR --unsetenv RUNS_DIR \
+    timeout 5400 "${cmd[@]}" > "$log" 2>&1 </dev/null
+  local why
+  if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1); then
     jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \
       '. + {_meta: {judge: $j, model: $m, rubric: $v, at: $t}}' "$sess/$out" > "$dest.tmp" && mv "$dest.tmp" "$dest"
     echo "$(date +%T) $judge $kind $task $unit ok"
   else
-    echo "$(date +%T) $judge $kind $task $unit FAILED"
+    echo "$(date +%T) $judge $kind $task $unit FAILED: $why"
   fi
-  rm -rf "$EVAL_DATA/judge-sessions/$CAMPAIGN-$judge-$task-$unit${PASS:+-p$PASS}"
+  rm -rf "$base"
 }
 export -f one
 for kind in $kinds; do

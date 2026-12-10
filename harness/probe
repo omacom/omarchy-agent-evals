@@ -15,6 +15,7 @@ import glob, hashlib, json, math, os, re, shutil, subprocess, sys, time, tomllib
 if not os.environ.get("IN_EVAL_SANDBOX"):
     here = os.path.dirname(os.path.realpath(__file__))
     c = os.path.expanduser("~/.cache")
+    os.environ["EVAL_RUN_RW"] = "1"
     os.execv(f"{here}/sandbox", [f"{here}/sandbox", sys.argv[1], "env", "IN_EVAL_SANDBOX=1",
              f"EVAL_STUB_LOG={c}/eval-run/probe-stubs.log", f"{c}/eval-harness/probe", f"{c}/eval-run", sys.argv[2]])
 

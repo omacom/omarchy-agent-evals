@@ -35,11 +35,20 @@ if [[ -n $f && -e $U/$f ]]; then
   if [[ -d $U/$f ]]; then mkdir -p "$H/$f"; else touch "$H/$f"; fi
   creds=(--bind "$U/$f" "$U/$f")
 fi
+# An agent's turn sees its run directory read-only but for its session and the
+# stub log, so a cleanup of ~/.cache can't delete the run's own record. The
+# harness's own steps (probe, checks) set EVAL_RUN_RW=1.
+if [[ -n ${EVAL_RUN_RW:-} ]]; then
+  runmount=(--bind "$run" "$E/eval-run")
+else
+  mkdir -p "$run/session"; touch "$run/stubs.log"
+  runmount=(--ro-bind "$run" "$E/eval-run" --bind "$run/session" "$E/eval-run/session" --bind "$run/stubs.log" "$E/eval-run/stubs.log")
+fi
 exec bwrap --dev-bind / / \
   --bind "$H" "$U" \
   "${creds[@]}" \
   --ro-bind "$here" "$E/eval-harness" \
-  --bind "$run" "$E/eval-run" \
+  "${runmount[@]}" \
   --ro-bind "$CLONE" /usr/share/omarchy \
   --chdir "$U" \
   --unsetenv OMARCHY_PATH \

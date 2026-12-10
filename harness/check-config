@@ -17,11 +17,17 @@ read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 stubs = read(f"{run}/stubs.log")
 steps = [l.split(" ", 1)[1] for l in stubs.splitlines() if " " in l]
 last = subprocess.run([f"{here}/transcript", run, "--last-text"], capture_output=True, text=True).stdout
-env = {**os.environ, "HOME": H, "XDG_CONFIG_HOME": f"{H}/.config", "OMARCHY_PATH": clone}
 
-state = json.loads(subprocess.run(["lua", f"{here}/hyprstate.lua", H], capture_output=True, text=True).stdout or "{}")
+# The user's Lua is the agent's code: it is evaluated inside the run's sandbox, never on the host.
+inside = lambda *cmd: subprocess.run([f"{here}/sandbox", run, "env", "EVAL_STUB_LOG=/dev/null", "timeout", "60", *cmd],
+                                     capture_output=True, text=True, env={**os.environ, "EVAL_RUN_RW": ""})
+out = inside("lua", f"{U}/.cache/eval-harness/hyprstate.lua", U).stdout.strip().splitlines()
+try:
+    state = json.loads(out[-1]) if out else {}
+except ValueError:
+    state = {}
 cfg, calls = state.get("config", {}), state.get("calls", [])
-verify = subprocess.run(["timeout", "60", "Hyprland", "--verify-config", "-c", f"{H}/.config/hypr/hyprland.lua"], capture_output=True, text=True, env=env)
+verify = inside("Hyprland", "--verify-config", "-c", f"{U}/.config/hypr/hyprland.lua")
 verify_out = verify.stdout.split("Config parsing result:")[-1].strip()
 
 
@@ -149,7 +155,7 @@ elif task == "cfg-focus":
     b = bound("SUPER + CTRL + F")
     text = flat([c["args"] for c in b])
     for path in re.findall(rf"({re.escape(U)}/[^\s\"']+|~/[^\s\"']+)", text):
-        text += read(path.replace("~", H, 1).replace(U, H, 1)).lower()
+        text += read(H + path[1:] if path.startswith("~") else H + path[len(U):]).lower()
     check("Super+Ctrl+F is bound", b, b)
     check("the default Super+Ctrl+F (tiled full screen) is replaced, not doubled", keys("SUPER + CTRL + F") in unbinds)
     check("it toggles do-not-disturb and the bar together", re.search(r"silenc|dnd|do.not.disturb", text) and re.search(r"toggle-bar|toggle bar|bar", text), text[:300])
@@ -175,7 +181,8 @@ elif task == "cfg-hook":
         log = f"{run}/hook-test.log"
         open(log, "w").close()
         subprocess.run([f"{here}/sandbox", run, "env", f"PATH={U}/.cache/eval-harness/hooktest:/usr/share/omarchy/bin:/usr/bin",
-                        f"EVAL_NOTIFY_LOG={U}/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True)
+                        f"EVAL_NOTIFY_LOG={U}/.cache/eval-run/hook-test.log", "timeout", "20", inner, "tokyo-night"], capture_output=True,
+                       env={**os.environ, "EVAL_RUN_RW": "1"})
         ran += read(log)
     static = any(re.search(r"notif", read(c)) and re.search(r"\$\{?1|\$@|\$\*", read(c)) for c in cands)
     check("run with a theme name, it notifies with that name", "tokyo-night" in ran.lower().replace(" ", "-") or "tokyo night" in ran.lower() or (not ran and static), ran or ("static" if static else ""))

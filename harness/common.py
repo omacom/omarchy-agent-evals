@@ -26,3 +26,20 @@ def rubric_version(kind):
         h.update(open(f"{HARNESS}/{f}", "rb").read())
     h.update(json.dumps(PINS["judges"], sort_keys=True).encode())
     return h.hexdigest()[:12]
+
+
+def checks_version():
+    """A digest of what measures the automatic items: change a checker and the
+    measured points of earlier campaigns need re-measuring from their archives."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "seed-home", "tasks.json"):
+        h.update(open(f"{HARNESS}/{f}", "rb").read())
+    return h.hexdigest()[:12]
+
+
+def benchmark_version():
+    """Everything a score's meaning depends on. Records that differ in any of it
+    are never averaged together."""
+    return {"omarchy": PINS["omarchy"]["rev"], "make": rubric_version("make"), "config": rubric_version("config"),
+            "checks": checks_version(), "weights": PINS["weights"]}

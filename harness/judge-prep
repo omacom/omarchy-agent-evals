@@ -14,14 +14,14 @@
 import glob, hashlib, json, os, random, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, CLONE, HARNESS as H_, HOME, JUDGING as out, PINS, RUNS
+from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS as H_, HOME, JUDGING as out, PINS, RUNS, rubric_version
 
 # RUN_FILTER lays out only the runs whose name matches the regex. RANK=1 also
 # lays out ranking groups for the secondary Bradley-Terry order.
 run_filter = re.compile(os.environ.get("RUN_FILTER", "."))
 keyfile = f"{CAMPAIGN_DIR}/key.json"
 os.makedirs(out, exist_ok=True)
-names = r"claude[- ]?(code|opus|sonnet|fable)?|\bfable\b|\bneon\b|codex|openai|chatgpt|gpt-?\d[\w.-]*|\bsol\b|\bluna\b|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llamacpp|Co-Authored-By:.*"
+names = r"claude[- ]?(code|opus|sonnet|fable)?|\bfable\b|\bneon\b|codex|openai|chatgpt|gpt-?\d[\w.-]*|\bsol\b|\bluna\b|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llama[.-]?cpp|basalt|gufo|Co-Authored-By:.*"
 scrub = lambda s: re.sub(names, "<agent>", s, flags=re.I)
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 tasks = json.load(open(f"{H_}/tasks.json"))
@@ -39,7 +39,7 @@ def last_text(run, upto=None):
 
 
 def scrub_tree(d):
-    for p in glob.glob(f"{d}/**/*", recursive=True):
+    for p in glob.glob(f"{d}/**/*", recursive=True, include_hidden=True):
         if os.path.isfile(p) and not os.path.islink(p) and os.path.getsize(p) < 2_000_000:
             try:
                 t = open(p).read()
@@ -49,15 +49,24 @@ def scrub_tree(d):
                 open(p, "w").write(scrub(t))
 
 
-ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_modules", "*.jpg", "*.jpeg", "*.webp")
+# Build trees, vendored libraries, and each harness's own files, which name it.
+ignore = shutil.ignore_patterns("build", ".git", "three*.js", "*.min.js", "node_modules", "*.jpg", "*.jpeg", "*.webp",
+                                ".claude", ".codex", ".gemini", ".pi", "CLAUDE.md", "GEMINI.md")
+judge_prep_src = open(__file__, "rb").read()
 for t in tasks:
     runs = sorted(d for d in glob.glob(f"{RUNS}/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
     for d in runs:
         label = label_of(t["id"], os.path.basename(d))
         j = f"{out}/{t['kind']}/{t['id']}/{label}"
-        if os.path.isfile(f"{j}/request.txt"):
+        # Laid out again whenever what the judges see would differ: the rubric, the
+        # measured results it shows, or this script. A layout cut short has no stamp.
+        stamp = hashlib.sha256(rubric_version(t["kind"]).encode() + read(f"{d}/auto.json").encode() + read(f"{d}/check.json").encode()
+                               + judge_prep_src).hexdigest()
+        if read(f"{j}.layout") == stamp and os.path.isdir(j):
+            key[label] = os.path.basename(d)
             continue
         key[label] = os.path.basename(d)
+        json.dump(key, open(keyfile, "w"), indent=1)
         shutil.rmtree(j, ignore_errors=True)
         os.makedirs(j)
         open(f"{j}/desktop-steps.log", "w").write(read(f"{d}/stubs.log"))
@@ -99,11 +108,9 @@ for t in tasks:
             chk = json.loads(read(f"{d}/check.json") or "{}")
             open(f"{j}/checks.txt", "w").write("\n".join(("PASS " if c["pass"] else "FAIL ") + c["check"] for c in chk.get("checks", [])) + "\n")
             open(f"{j}/final-message.txt", "w").write(last_text(d))
-            # The home it started from, rebuilt, to diff against.
+            # The home it started from, as the run saved it, to diff against.
             with tempfile.TemporaryDirectory() as tmp:
-                os.makedirs(f"{tmp}/.config")
-                subprocess.run(["cp", "-r", f"{CLONE}/config/.", f"{tmp}/.config/"])
-                subprocess.run([f"{H_}/seed-home", tmp, t.get("setup", "")])
+                subprocess.run(["tar", "-C", tmp, "-I", "zstd", "-xf", f"{d}/home-before.tar.zst"])
                 diff = ""
                 for p in chk.get("changed", []):
                     a, b = f"{tmp}/{p}", f"{d}/home/{p}"
@@ -113,6 +120,8 @@ for t in tasks:
                     diff += subprocess.run(["diff", "-u", "--label", f"before/{p}", "--label", f"after/{p}", a if os.path.exists(a) else "/dev/null",
                                             b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True).stdout
                 open(f"{j}/changes.diff", "w").write(scrub(diff)[:60000] or "(no files changed)\n")
+            scrub_tree(j)
+        open(f"{j}.layout", "w").write(stamp)
 # With RANK=1, make tasks are also ranked in groups of at most six runs, under
 # two different random groupings, so every run meets different companions in
 # different positions; the Bradley-Terry fit handles the incomplete

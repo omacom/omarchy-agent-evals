@@ -19,13 +19,16 @@ mkdir -p "$out" "$EVAL_ROOT/results/quality"
 for s in "${suites[@]}"; do
   echo "$(date +%T) $(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"})"
 done
+rm -f "$out/humaneval.checked.jsonl"
 if [[ -s $out/humaneval.jsonl ]]; then
-  podman pull -q "$image" >/dev/null
+  podman pull -q "$image" >/dev/null || { echo "can't pull $image" >&2; exit 1; }
   podman run --rm --network none --read-only --tmpfs /tmp --cap-drop all --security-opt no-new-privileges --memory 2g --pids-limit 256 \
-    -v "$here/he_check.py:/q/he_check.py:ro" -v "$out:/r:ro" "$image" python3 /q/he_check.py /r/humaneval.jsonl > "$out/humaneval.checked.jsonl"
+    -v "$here/he_check.py:/q/he_check.py:ro" -v "$out:/r:ro" "$image" python3 /q/he_check.py /r/humaneval.jsonl > "$out/humaneval.checked.jsonl.tmp" \
+    || { echo "HumanEval's container failed: no HumanEval result" >&2; exit 1; }
+  mv "$out/humaneval.checked.jsonl.tmp" "$out/humaneval.checked.jsonl"
 fi
-digest=$(podman image inspect --format '{{.Digest}}' "$image" 2>/dev/null)
-python3 -I - "$label" "$model" "$out" "$EVAL_ROOT/results/quality/$label.json" "$image@$digest" "${same_as:+$EVAL_DATA/quality/$same_as/same.jsonl}" <<'PY'
+digest=$(podman image inspect --format '{{.Digest}}' "$image" 2>/dev/null || true)
+python3 -I - "$label" "$model" "$out" "$EVAL_ROOT/results/quality/$label.json" "${image%@*}@$digest" "${same_as:+$EVAL_DATA/quality/$same_as/same.jsonl}" <<'PY'
 import json, os, sys, datetime, socket
 label, model, out, dest, image, ref = sys.argv[1:7]
 lines = lambda p: [json.loads(l) for l in open(p)] if os.path.exists(p) else []
