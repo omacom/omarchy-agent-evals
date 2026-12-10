@@ -16,6 +16,25 @@ Five smoke campaigns on a test machine (RTX 5090 laptop, 128 GB) ran every piece
 - The quality gate ran on the same Qwen4 (8 items per suite: GSM8K 8/8, HumanEval 8/8 executed in the podman sandbox, needle at 64K 8/8).
 - Stability, from far too few runs to settle anything: Sonnet's two repetitions scored 94.5 and 95.5 on `game-snake` (the measured items identical) and 85 and 88 on `cfg-keyboard`. The judge scoring the same run twice moved a make run's score by 0–5 points (one or two items by half a point) and a config run's by 0–3 (one judge point). Measured items didn't move at all. Each model's score is a mean over 66 runs, so the per-run noise shrinks a lot in it; the anchor campaign's three repetitions will say by how much, and if the judge's share is too noisy, `PASS=2` halves it at double the judging cost.
 
+## The December campaign (running)
+
+Started 2026-12-10 14:14 on the final task set: 17 dev tasks and 13 held-out (README.md, "Held-out tasks"), and the roster in `harness/roster.json`. Before it, one OpenRouter smoke campaign (DeepSeek V4.1 Flash on four held-out make tasks and `cfg-webapp`, deleted afterwards) ran the API route, measured the runs, judged them on the coordinator with both judges, and tallied: scores 88–98, $0.11–0.14 per make run and $0.003 per config run.
+
+- `cph-fd-64` (Strix Halo, 64 GB): Claude Fable 5.2 and Opus 5.5 ×3 alongside each other, then Sonnet 5.5 and Haiku 5.5 ×1.
+- `dhh-dell-n1x-64`: GPT-6.2 Sol ×3, then GPT-6.2 Astra, GPT-6.1 Terra and GPT-6 Luna ×1; beside them the dearer API models ×1, cheapest first, capped at $250 there (`EVAL_BUDGET_USD`).
+- `dhh-a16-48`: the cheaper API models ×1, cheapest first, capped at $100 there.
+- Judging runs on the coordinator as the runs are measured (`judge-loop`), read-only.
+- Local models come after a machine's cloud and API runs, alone on it: the play-tests measure frame rates, and a model serving beside them would lower them. Inkling 2 Mini and Qwen4 on Gufo are installed on `cph-fd-64` and Inkling 2 Mini on TensorFold on `dhh-dell-n1x-64` for that, and stay installed. The RTX 5090 laptop and the Sparks join as the voice track frees them.
+- The budget for this track is $400 of API and judge spend. Judges and the native CLIs run on subscriptions; `harness/spend` counts what the API models cost. The OpenRouter key's own usage can't measure this track, since the voice track spends from the same key.
+
+## Gaps in this campaign
+
+- **Gemini 4 Neon natively.** agy isn't signed in on any test machine, so the Gemini anchor runs through pi on OpenRouter (`openrouter:google/gemini-4-neon`, labelled as such), ×1 rather than ×3 at about $3–5 a make run, and the native agy run waits for a sign-in. The agy judge works: it runs on the coordinator.
+- **The API key is within reach of model-written code.** It sits only in the environment of the processes that run pi, never on disk (`archive` blanks any copy an agent writes into its files), but the agent runs code it wrote in a process that holds it. The key used has no spend limit; a capped key for this track, rotated after it, closes that.
+- **No local model on the Zenbook A16.** It is a Snapdragon (aarch64) machine with no GPU omarchy-local-ai supports, so nothing in `best.toml` runs there; it does API runs only.
+- **dhh-sim4090-24** was unreachable and **dhh-dell-ptl-32** is out of service, so their machine classes have no local-model results.
+- **Subscription limits.** A limit stops a run unscored and it is made again later; a weekly limit would stall the anchors until it resets.
+
 ## What's next
 
 1. **The anchor campaign**, once this is reviewed: `harness/campaign <name> claude:claude-fable-5-2 agy:gemini-4-neon-high claude:claude-opus-5-5 codex:gpt-6.2-sol` on one test machine, 3 repetitions of all 22 tasks: 264 runs and 528 judge sessions. Roughly 8 hours of runs (three at a time per agent; cloud make runs take 3–8 minutes plus probing, config runs under a minute to a few) and 4–5 hours of judging, so a day of wall time. Its record is the reference every later model is scored against; its repetitions give the first real numbers for run-to-run stability.
