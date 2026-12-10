@@ -33,6 +33,8 @@ Started 2026-12-10 14:14 on the final task set: 17 dev tasks and 13 held-out (RE
 - **The API key is within reach of model-written code.** It sits only in the environment of the processes that run pi, never on disk (`archive` blanks any copy an agent writes into its files), but the agent runs code it wrote in a process that holds it. The key used has no spend limit; a capped key for this track, rotated after it, closes that.
 - **No local model on the Zenbook A16.** It is a Snapdragon (aarch64) machine with no GPU omarchy-local-ai supports, so nothing in `best.toml` runs there; it does API runs only.
 - **dhh-sim4090-24** was unreachable and **dhh-dell-ptl-32** is out of service, so their machine classes have no local-model results.
+- **Two checker versions in the first campaigns.** Review fixes to `check-make` and `check-config` (a crash on a theme with no accent, atomic writes) landed at about 14:40, while `mk-fable`, `mk-opus`, `mk-sol`, `mk-api-a` and `mk-api-b` were running, so their early runs were measured under the earlier checkers' version and `scores` leaves a campaign with two versions out. Once each has finished, its command is run again: that measures the early runs again under the current version (no model is called for a run that is done), and `judge-loop` judges what changed.
+- **The key and the other agents.** The OpenRouter key was in the environment of the whole queue on `dhh-dell-n1x-64`, so the Codex runs there could have read it from the campaign's processes too; later queues start API models in invocations of their own.
 - **Subscription limits.** A limit stops a run unscored and it is made again later; a weekly limit would stall the anchors until it resets.
 
 ## What's next
