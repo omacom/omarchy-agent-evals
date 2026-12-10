@@ -13,6 +13,8 @@ spec = next(t for t in json.load(open(f"{here}/tasks.json")) if t["id"] == task)
 E = spec.get("expect", {})
 load = lambda s: json.load(open(f"{run}/{s}/metrics.json")) if os.path.exists(f"{run}/{s}/metrics.json") else {}
 pre, fin = load("pre"), load("final")
+# A storage key that holds a best score: snake-best, bestScore, highScore, hiscore; not highlight or lastScore.
+BEST_KEY = r"(?<![a-z])best|Best|BEST|(?i:hi(gh)?[-_]?scores?|top[-_]?scores?)|(?<![a-z])record(?![a-z])"
 # A probe that crashed is a harness failure, not the run's: no auto.json, so the run stays unscored.
 if not fin or (os.path.exists(f"{run}/feedback-turn") and not pre):
     sys.exit("probe results missing: rerun probe (bench does)")
@@ -164,7 +166,7 @@ def item(name, M, P=None):
         ok = M.get("icon") and not M.get("vibes_launch")
         return (1 if ok else 0.5 if M.get("icon") else 0), f"icon {M.get('icon')}, launched again {M.get('vibes_launch')}"
     if name == "game_persists":
-        k = [x for x in M.get("storage_keys") or [] if re.search(r"best|high|record", x, re.I)]
+        k = [x for x in M.get("storage_keys") or [] if re.search(BEST_KEY, x)]
         return (1 if k or M.get("saves_best") else 0), f"localStorage after play {k}, code saves a best: {M.get('saves_best')}"
     raise ValueError(name)
 

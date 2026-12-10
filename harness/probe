@@ -235,7 +235,8 @@ elif kind == "game":
         M["storage_keys"] = sorted({k for n in ("play", "reload") for k, _ in res.get(n, {}).get("storage") or []})
         # A scripted round that scores nothing saves no best (Omarchy's frame), so what the code saves counts too.
         src = read(f"{d}/index.html")
-        M["saves_best"] = bool(re.search(r"saved\.set\(\s*['\"`][^'\"`]*(best|high)|localStorage\.setItem\([^)]*(best|high)", src, re.I))
+        best = r"((?<![a-z])best|Best|BEST|(?i:hi(gh)?[-_]?scores?|top[-_]?scores?))"
+        M["saves_best"] = bool(re.search(rf"saved\.set\(\s*['\"`][^'\"`]*{best}|localStorage\.setItem\([^)]*{best}", src))
         for sub in ("play", "idle", "reload"):
             fs_ = sorted(glob.glob(f"{shots}/{sub}/*.jpg"))
             if fs_:

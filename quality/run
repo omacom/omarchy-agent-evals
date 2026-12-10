@@ -20,6 +20,13 @@ for s in "${suites[@]}"; do
   line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit 1
   echo "$(date +%T) $line"
 done
+# Every answer file under a label must be this model's from this endpoint, not
+# only the suites run now, since the summary covers them all.
+for f in "$out"/{same,gsm8k,humaneval,needle64k,needle200k}.jsonl; do
+  [[ -s $f ]] || continue
+  jq -e -s --arg m "$model" --arg b "$base" 'all(.model == $m and .base == $b)' "$f" >/dev/null \
+    || { echo "$f holds answers from another model or endpoint: use another label" >&2; exit 1; }
+done
 rm -f "$out/humaneval.checked.jsonl"
 if [[ -s $out/humaneval.jsonl ]]; then
   podman pull -q "$image" >/dev/null || { echo "can't pull $image" >&2; exit 1; }

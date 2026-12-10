@@ -23,7 +23,13 @@ one() {
     "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
     rm -f "$RUNS_DIR/.$id.err"
   fi
-  echo "$rep" > "$r/rep"
+  [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"
+  # Checked again only when the checkers changed, so a resumed campaign leaves
+  # measured runs (and the judgments of them) alone.
+  local res="$r/check.json"; [[ $(cat "$r/kind" 2>/dev/null) == make ]] && res="$r/auto.json"
+  if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
+    echo "$(date +%T) $id done"; return
+  fi
   rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
     [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
@@ -34,6 +40,8 @@ one() {
   echo "$(date +%T) $id done"
 }
 export -f one
+CHECKS=$(python3 -c "import sys; sys.path.insert(0, '$here'); from common import checks_version; print(checks_version())")
+export CHECKS
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
   for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done

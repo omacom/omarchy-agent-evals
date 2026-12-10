@@ -18,14 +18,21 @@ HOME = os.path.expanduser("~")
 
 def rubric_version(kind):
     """A digest of everything that decides a judge's score: the prompt, the
-    rubric, the task specs and the judge models. Scores judged under another
-    version are not comparable and are kept apart."""
+    rubric, the task specs, what the judge is shown and how, and the judge
+    models. Scores judged under another version are kept apart."""
     import hashlib
     h = hashlib.sha256()
-    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json"):
+    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json", "judge", "judge-prep", "judge-valid"):
         h.update(open(f"{HARNESS}/{f}", "rb").read())
     h.update(json.dumps(PINS["judges"], sort_keys=True).encode())
     return h.hexdigest()[:12]
+
+
+def write_json(path, data):
+    """Written whole or not at all, so a crash never leaves half a file."""
+    with open(f"{path}.tmp", "w") as f:
+        json.dump(data, f, indent=1)
+    os.replace(f"{path}.tmp", path)
 
 
 def checks_version():
