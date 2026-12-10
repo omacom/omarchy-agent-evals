@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: judge-from <host> <campaign> [judge...]   (judges: claude agy by default)
+# Usage: judge-from <host> <campaign> [judge...]   (judges: codex agy by default)
 # Judges a campaign that ran on another machine, here, for a judge that can't
 # run there (agy, while the test machines aren't signed in to it). Only the
 # blind layout comes over (judging/, no runs, no key); the judge reads it in its
@@ -9,7 +9,7 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 host=$1; export CAMPAIGN=$2; shift 2
-judges=("$@"); (( $# )) || judges=(claude agy)
+judges=("$@"); (( $# )) || judges=(codex agy)
 source "$here/common.sh"
 remote=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}/data/campaigns/$CAMPAIGN/judging
 mkdir -p "$JUDGING_DIR"

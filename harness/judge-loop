@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: judge-loop <host> <campaign> [judge...]   (judges: claude agy by default)
+# Usage: judge-loop <host> <campaign> [judge...]   (judges: codex agy by default)
 # Judges a campaign on another machine while it runs: every few minutes it lays
 # out the runs measured so far there (judge-prep, blind), judges them here
 # read-only (judge-from), and tallies there. Once the campaign's runs are all
@@ -9,7 +9,7 @@
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 host=$1 c=$2; shift 2
-judges=("$@"); (( $# )) || judges=(claude agy)
+judges=("$@"); (( $# )) || judges=(codex agy)
 root=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}
 there() { ssh "$host" "cd $root && export CAMPAIGN=$c && { $*; }"; }
 # A campaign queued behind another hasn't started yet.

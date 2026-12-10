@@ -25,7 +25,10 @@ version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
 manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
 # A run is scored only once every judge the campaign used has answered for it.
+# A campaign started under an earlier judge pair is judged again by today's.
 required = set(manifest.get("judges") or PINS["judges"])
+if not required <= set(PINS["judges"]):
+    required = set(PINS["judges"])
 unkey = {v: k for k, v in key.items()}
 stale = collections.Counter()
 

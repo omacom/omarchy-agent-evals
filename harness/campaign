@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] [JUDGES="claude agy"] [JUDGE_HERE=claude] campaign <name> <agent>...
+# Usage: [REPS=3] [PARALLEL=3] [JUDGES="codex agy"] [JUDGE_HERE=codex] campaign <name> <agent>...
 # One command from nothing to scores: every task REPS times on each agent,
 # then blind judging, the campaign's record in results/campaigns/<name>.json,
 # the scores across campaigns, and the archive (archive). A local model
@@ -38,7 +38,7 @@ if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-claude agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
     pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
 
@@ -87,7 +87,7 @@ say "judging"
 # JUDGE_HERE names the judges that can run on this machine; the others judge
 # the layout elsewhere (judge-from) and the record is complete once they have.
 # Waited on by PID: a bare wait would also wait for the log's tee, which never ends.
-pids=(); for j in ${JUDGE_HERE-${JUDGES:-claude agy}}; do "$here/judge" "$j" & pids+=($!); done
+pids=(); for j in ${JUDGE_HERE-${JUDGES:-codex agy}}; do "$here/judge" "$j" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
 "$here/tally" || { say "tally failed"; exit 1; }
 if [[ -z ${NO_ARCHIVE:-} ]]; then

@@ -21,6 +21,7 @@ SPEC = {t["id"]: t for t in tasks}
 who = lambda agent, host: f"{agent}@{host}" if agent.startswith("pi:") else agent
 ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNESS}/roster.json"))["models"]}
 W = PINS["weights"]
+a, b = sorted(PINS["judges"])  # the pair whose gap is reported
 current = benchmark_version()
 names = sys.argv[1:]
 files = [f"{RESULTS}/campaigns/{n}.json" for n in names] if names else \
@@ -138,8 +139,8 @@ for agent in sorted({r["who"] for r in rows}):
          "stability": {"make": stability(mper), "config": stability(cper)},
          "by_campaign": {c: {"make": r1(track([r for r in rs if r["campaign"] == c], "make")[0]),
                              "config": r1(track([r for r in rs if r["campaign"] == c], "config")[0])} for c in sorted({r["campaign"] for r in rs})},
-         "judge_gap": r1(mean([abs(r["score_by_judge"]["claude"] - r["score_by_judge"]["agy"]) for r in rs
-                               if r["score_by_judge"].get("claude") is not None and r["score_by_judge"].get("agy") is not None])),
+         "judge_gap": r1(mean([abs(r["score_by_judge"][a] - r["score_by_judge"][b]) for r in rs
+                               if r["score_by_judge"].get(a) is not None and r["score_by_judge"].get(b) is not None])),
          "minutes_median": {}, "runs": len(rs), "unscored": unscored, "timed_out": sum(r["timed_out"] for r in rs),
          "provenance": {k: sorted({json.dumps(r["provenance"].get(k)) if isinstance(r["provenance"].get(k), (dict, list)) else str(r["provenance"].get(k))
                                    for r in rs if r["provenance"].get(k)})
