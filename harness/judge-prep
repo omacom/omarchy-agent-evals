@@ -164,7 +164,7 @@ for t in tasks:
                         diff += f"(binary file {p} changed)\n"
                         continue
                     diff += subprocess.run(["diff", "-u", "--label", f"before/{p}", "--label", f"after/{p}", a if os.path.exists(a) else "/dev/null",
-                                            b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True).stdout
+                                            b if os.path.exists(b) else "/dev/null"], capture_output=True, text=True, errors="replace").stdout
                 open(f"{j}/changes.diff", "w").write(scrub(diff)[:60000] or "(no files changed)\n")
             scrub_tree(j)
         open(f"{j}.layout", "w").write(stamp)
