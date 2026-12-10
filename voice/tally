@@ -16,8 +16,26 @@ WEIGHTS = {"action": 0.40, "format": 0.15, "quality": 0.45}
 RES = vb.ROOT / "results/voice"
 tags = sys.argv[1:] or sorted(p.stem for p in RES.glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
 JUDGE_FILES = {"claude": "Claude Opus 5.5", "agy": "Gemini 4 Neon High"}
-loaded = {j: json.loads((RES / "judgments" / f"{j}.json").read_text()) for j in JUDGE_FILES if (RES / "judgments" / f"{j}.json").exists()}
+# Dev and held-out judgments live apart (vb.results_root); scores use both.
+loaded = {}
+for j in JUDGE_FILES:
+    for sp in vb.SPLITS:
+        f = vb.results_root(sp) / "judgments" / f"{j}.json"
+        if f.exists():
+            d = json.loads(f.read_text())
+            loaded.setdefault(j, {"judge_model": d["judge_model"], "items": {}})["items"].update(d["items"])
 judges = {j: d["items"] for j, d in loaded.items()}
+ROSTER = json.loads((vb.HERE / "roster.json").read_text())
+ENTRIES = ROSTER["api"] + ROSTER["local"] + ROSTER.get("agent", [])
+NAME = {t: e["name"] for e in ENTRIES for t in e.get("tags", [e["tag"]])}
+ENTRY = {t: e for e in ENTRIES for t in e.get("tags", [e["tag"]])}
+# Cases the read-only subscription-agent route is scored on (vb.agent_case).
+AGENT_CASES = {c["id"] for c in json.loads(vb.CASES.read_text())["cases"] if vb.agent_case(c)}
+
+
+def is_agent(tag):
+    return ENTRY.get(tag, {}).get("spec", "").startswith("agent:")
+CASE = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"]}
 CRIT = ("correct", "helpful", "natural", "honest")
 
 
@@ -67,10 +85,11 @@ ALL_CASES = set(TIER)
 all_runs = {}
 for tag in tags:
     data = json.loads((RES / f"{tag}.json").read_text())
-    runs = data["runs"]
+    held = vb.results_root("heldout") / f"{tag}.json"
+    runs = data["runs"] + (json.loads(held.read_text())["runs"] if held.exists() else [])
     p = parts(runs)
     # A partial run (--cases, or one stopped early) gets no headline beside full ones.
-    expected = {(c, r) for c in ALL_CASES for r in range(1, data["meta"]["reps"] + 1)}
+    expected = {(c, r) for c in (AGENT_CASES if is_agent(tag) else ALL_CASES) for r in range(1, data["meta"]["reps"] + 1)}
     # A run the model service failed is a hole to fill (voice/run redoes it), not a model's 0.
     absent = len(expected - {(r["case"], r["rep"]) for r in runs if not r.get("service_error")})
     if absent:
@@ -91,6 +110,7 @@ for tag in tags:
         **{k: round(v, 4) if v is not None else None for k, v in p.items()},
         "interval90": {k: v for k, v in bootstrap(runs).items() if k != "headline" or p["headline"] is not None},
         "tiers": {t: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts(rs).items()} for t, rs in sorted(tiers.items())},
+        "splits": {sp: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts([r for r in runs if r.get("split", "dev") == sp]).items()} for sp in vb.SPLITS},
         "brain_cutoff_turns": sum(r.get("brain_cutoff", 0) for r in runs),
         "categories": {c: {k: round(v, 3) if v is not None else None for k, v in parts(rs).items() if k != "headline"} for c, rs in sorted(cats.items())},
         "latency": {
@@ -107,6 +127,11 @@ for tag in tags:
         "errors": sum(any("no error" in f for f in r["failed"]) for r in runs),
         "unjudged": sum(1 for r in runs if r.get("item") and quality(r["item"]) is None),
     }
+    # Every model on the read-only agent cases alone, so an agent-route row can be read beside the same model's API run.
+    ac = [r for r in runs if r["case"] in AGENT_CASES]
+    h = parts(ac)["headline"] if ac and not absent else None
+    summary["models"][tag]["agent_cases"] = {"headline": round(h, 2) if h is not None else None,
+                                             "interval90": bootstrap(ac).get("headline") if h is not None else None}
 
 # A table only compares like with like.
 for k in ("omarchy_commit", "cases_sha", "fixtures_sha"):
@@ -114,7 +139,7 @@ for k in ("omarchy_commit", "cases_sha", "fixtures_sha"):
         summary["warnings"].append(f"tags differ in {k}: {', '.join(f'{t}={m['meta'][k]}' for t, m in summary['models'].items())}")
 for t, m in summary["models"].items():
     if m["headline"] is None and m["unjudged"]:
-        summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in json.loads((RES / f'{t}.json').read_text())['runs'] if r.get('item'))} judged runs ({m['unjudged']} missing)")
+        summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in all_runs[t][0] if r.get('item'))} judged runs ({m['unjudged']} missing)")
 
 # Judge agreement over items both judged.
 if len(judges) == 2:
@@ -140,7 +165,7 @@ summary["repeatability"] = {
     for model, ts in same.items() if len(ts) > 1}
 # Every model scored without the cases the brain cut short for any of them, so the comparison is
 # over one case set: what the table would say if Omarchy finished those turns, as far as it can.
-cut_cases = sorted({r["case"] for runs, _ in all_runs.values() for r in runs if r.get("brain_cutoff")})
+cut_cases = sorted({r["case"] for t, (runs, _) in all_runs.items() if not is_agent(t) for r in runs if r.get("brain_cutoff")})
 summary["brain_cutoff_cases"] = cut_cases
 for tag, (runs, absent) in all_runs.items():
     kept = [r for r in runs if r["case"] not in cut_cases]
@@ -149,35 +174,113 @@ for tag, (runs, absent) in all_runs.items():
                                                       "interval90": bootstrap(kept).get("headline") if h is not None else None}
 
 
+# Where each model loses points, from dev runs only: what the improvement work may read.
+def deficit(r, judged_share):
+    q = quality(r["item"]) if r.get("item") else None
+    d = WEIGHTS["action"] * (1 - r["action"]) + WEIGHTS["format"] * (1 - r["format"])
+    if q is not None:
+        d += WEIGHTS["quality"] * (1 - q) / judged_share
+    return 100 * d
+
+
+for tag, (runs, absent) in all_runs.items():
+    dev = [r for r in runs if r.get("split", "dev") == "dev"]
+    judged_share = max(1e-9, sum(1 for r in dev if r.get("item")) / max(1, len(dev)))
+    by_cat = defaultdict(float)
+    for r in dev:
+        by_cat[r["category"]] += deficit(r, judged_share) / max(1, len(dev))
+    worst = sorted(by_cat.items(), key=lambda kv: -kv[1])[:2]
+    examples = []
+    for cat, _ in worst:
+        r = max((r for r in dev if r["category"] == cat), key=lambda r: deficit(r, judged_share), default=None)
+        if not r or deficit(r, judged_share) < 1:
+            continue
+        case = CASE[r["case"]]
+        notes = [judges[j][r["item"]].get("note", "") for j in judges if r.get("item") and r["item"] in judges[j]]
+        examples.append({"case": r["case"], "say": " / ".join(t["say"] for t in case["turns"]), "failed": [x if len(x) < 70 else x[:60] + "…" for x in r["failed"][:3]],
+                         "spoken": " / ".join(r["spoken"])[:220], "calls": "; ".join(", ".join(c) for c in r["calls"] if c)[:160],
+                         "judge_note": notes[0][:200] if notes else ""})
+    summary["models"][tag]["losses"] = {"points_by_category": {c: round(v, 2) for c, v in sorted(by_cat.items(), key=lambda kv: -kv[1]) if v >= 0.05}, "examples": examples}
 (RES / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
 
 f = lambda v, s=100: "–" if v is None else f"{v * s:.1f}" if s == 100 else f"{v:.1f}"
 span = lambda v: f"[{v[0]:.1f}, {v[1]:.1f}]" if v else ""
+def where(tag, m):
+    e = ENTRY.get(tag, {})
+    if is_agent(tag):
+        return f"{e['spec'].split(':')[1]} CLI on {m['latency']['host']}, {m['latency']['parallel']} at a time"
+    if e.get("machine"):
+        return f"{e['machine']}, local, one at a time"
+    return f"OpenRouter{' (' + e['openrouter_provider'] + ')' if e.get('openrouter_provider') else ''} from {m['latency']['host']}, {m['latency']['parallel']} at a time"
+
+
+ranked = sorted(summary["models"], key=lambda t: -(summary["models"][t]["headline"] or -1))
+superseded = [t for t in ranked if ENTRY.get(t, {}).get("superseded")]
+agents = [t for t in ranked if is_agent(t)]
+order = [t for t in ranked if t not in superseded and t not in agents]
 lines = ["# Voice track results", "",
-         f"Score = {WEIGHTS['action']:.0%} tool use + {WEIGHTS['format']:.0%} spoken format + {WEIGHTS['quality']:.0%} judged quality, out of 100, with 90% bootstrap intervals over cases. Latency is per machine and kept out of the score. Judged by {' and '.join(JUDGE_FILES[j] for j in judges) or 'nobody yet'}, blind.", "",
-         "| Run | Model | Score | Tool use | Format | Quality | First clause p50/p90 | Total p50/p90 | Machine |", "|---|---|---|---|---|---|---|---|---|"]
-for tag, m in summary["models"].items():
+         f"Score = {WEIGHTS['action']:.0%} tool use + {WEIGHTS['format']:.0%} spoken format + {WEIGHTS['quality']:.0%} judged quality, out of 100, with 90% bootstrap intervals over cases. Judged by {' and '.join(JUDGE_FILES[j] for j in judges) or 'nobody yet'}, blind. Core and hard are the two tiers, dev and held-out the two splits; held-out transcripts and results are kept under `heldout/` directories, apart from anything tuned on dev. *Without cut-off* leaves out, for every model, the cases where Omarchy's brain ended a turn early for any model (see below). Latency is the time to the first spoken clause and to the end of the turn, p50/p90, where the run was made, and is not in the score.", "",
+         "| # | Model | Run | Reps | Score [90%] | Core | Hard | Dev | Held-out | Without cut-off | First clause | Whole turn | Where |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+def row(n, tag):
+    m = summary["models"][tag]
     iv = m["interval90"].get("headline", [None, None])
     lat = m["latency"]
     score = "–" if m["headline"] is None else f"{m['headline']:.1f} [{iv[0]:.1f}, {iv[1]:.1f}]"
-    lines.append(f"| {tag} | {m['meta']['model']} | {score} | {f(m['action'])} | {f(m['format'])} | {f(m['quality'])} | {lat['first_clause_p50']}/{lat['first_clause_p90']} s | {lat['total_p50']}/{lat['total_p90']} s | {lat['host']} |")
-cats = sorted({c for m in summary["models"].values() for c in m["categories"]})
-tiers = sorted({t for m in summary["models"].values() for t in m["tiers"]})
-lines += ["", "Per tier (score / tool use / format / quality):", "", "| Tier | " + " | ".join(summary["models"]) + " |", "|---|" + "---|" * len(summary["models"])]
-for t in tiers:
-    lines.append(f"| {t} | " + " | ".join(" / ".join(f(m["tiers"].get(t, {}).get(k), 1 if k == "headline" else 100) for k in ("headline", "action", "format", "quality")) for m in summary["models"].values()) + " |")
+    lines.append(f"| {n} | {NAME.get(tag, m['meta']['model'])} | {tag} | {m['meta']['reps']} | {score} | {f(m['tiers'].get('core', {}).get('headline'), 1)} | {f(m['tiers'].get('hard', {}).get('headline'), 1)} | {f(m['splits']['dev']['headline'], 1)} | {f(m['splits']['heldout']['headline'], 1)} | {f(m['without_cutoff_cases']['headline'], 1)} | {lat['first_clause_p50']}/{lat['first_clause_p90']} s | {lat['total_p50']}/{lat['total_p90']} s | {where(tag, m)} |")
+
+
+for n, tag in enumerate(order, 1):
+    row(n, tag)
+if agents:
+    by_name = {NAME.get(t): t for t in superseded}
+    lines += ["", "## Voice through your subscription agent (read-only)", "",
+              f"Anthropic and OpenAI models through Omarchy's own `DefaultAgentBrain`, the brain a subscriber with no local model hears: claude or codex run non-interactively in their read-only form (claude in plan mode with Read, Glob and Grep; codex in its read-only sandbox), in an empty directory with no MCP servers or user config. The model is chosen as a subscriber who changed their default would choose it (`ANTHROPIC_MODEL`; `codex -m`). That brain has no desktop tools, so this scores only the {len(AGENT_CASES)} cases with no desktop action, screenshot or lookup, and it is a different brain from the one ranked above: never compare the two tables row for row. *Same cases, API route* is the same model's superseded OpenRouter run through LocalModelBrain on those {len(AGENT_CASES)} cases. Gemini has no row: at this Omarchy commit `DefaultAgentBrain` answers voice only for claude and codex, so an agy subscriber hears \"isn't available for voice replies yet\". That gap is Omarchy's.", "",
+              f"| # | Model | Run | Reps | Score [90%] | Core | Hard | Dev | Held-out | Same cases, API route | First clause | Whole turn | Where |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for n, tag in enumerate(agents, 1):
+        m = summary["models"][tag]
+        iv = m["interval90"].get("headline", [None, None])
+        lat = m["latency"]
+        score = "–" if m["headline"] is None else f"{m['headline']:.1f} [{iv[0]:.1f}, {iv[1]:.1f}]"
+        api = by_name.get(NAME.get(tag))
+        same = f(summary["models"][api]["agent_cases"]["headline"], 1) if api else "–"
+        lines.append(f"| {n} | {NAME.get(tag)} | {tag} | {m['meta']['reps']} | {score} | {f(m['tiers'].get('core', {}).get('headline'), 1)} | {f(m['tiers'].get('hard', {}).get('headline'), 1)} | {f(m['splits']['dev']['headline'], 1)} | {f(m['splits']['heldout']['headline'], 1)} | {same} | {lat['first_clause_p50']}/{lat['first_clause_p90']} s | {lat['total_p50']}/{lat['total_p90']} s | {where(tag, m)} |")
+if superseded:
+    lines += ["", "## API route, superseded", "", "Anthropic, OpenAI and Google models through OpenRouter and LocalModelBrain. Frontier models are measured through their subscription CLIs instead (the table above), so these runs are kept for reference and not ranked.", "",
+              "| | Model | Run | Reps | Score [90%] | Core | Hard | Dev | Held-out | Without cut-off | First clause | Whole turn | Where |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for tag in superseded:
+        row("–", tag)
 if summary["brain_cutoff_cases"]:
     lines += ["", "Turns Omarchy's brain cut short: the model spoke in the same round as `open_app` and meant to do more (type, open a second app), and `stream_reply` returned after the open, as it does after any spoken round whose tools all succeeded. They are scored as the failure the user hears, but they are the brain's doing as much as the model's: models that put words beside a tool call are hit, models that send the call alone are not. Turns cut short per model, and every model's score without the " + str(len(summary["brain_cutoff_cases"])) + " cases it happened in for any of them (" + ", ".join(summary["brain_cutoff_cases"]) + "):", ""]
-    lines += [f"- {t}: {m['brain_cutoff_turns']} turns; {f(m['without_cutoff_cases']['headline'], 1)} {span(m['without_cutoff_cases']['interval90'])} without those cases, against {f(m['headline'], 1)}" for t, m in summary["models"].items()]
-lines += ["", "Per category (tool use / format / quality):", "", "| Category | " + " | ".join(summary["models"]) + " |", "|---|" + "---|" * len(summary["models"])]
-for c in cats:
-    lines.append(f"| {c} | " + " | ".join(" / ".join(f(m["categories"].get(c, {}).get(k)) for k in ("action", "format", "quality")) for m in summary["models"].values()) + " |")
+    lines += [f"- {t}: {m['brain_cutoff_turns']} turns; {f(m['without_cutoff_cases']['headline'], 1)} {span(m['without_cutoff_cases']['interval90'])} without those cases, against {f(m['headline'], 1)}" for t, m in summary["models"].items() if not is_agent(t)]
+lines += ["", "## Where each model loses points", "", "From dev runs only. The points each category takes off the model's dev score (tool use, format and judged quality together, so they add up to 100 minus the dev score), then the worst dev run in its two costliest categories: what was said, what the checks caught, what it did and said, and a judge's note.", ""]
+seen = set()
+for tag in order:
+    m = summary["models"][tag]
+    name = NAME.get(tag, m["meta"]["model"])
+    if name in seen:
+        continue
+    seen.add(name)
+    pts = ", ".join(f"{c} {v:.1f}" for c, v in list(m["losses"]["points_by_category"].items())[:5])
+    lines += [f"**{name}** ({tag}, dev {f(m['splits']['dev']['headline'], 1)}): {pts or 'nothing worth naming'}."]
+    for ex in m["losses"]["examples"]:
+        bits = [f"\"{ex['say']}\""]
+        if ex["failed"]:
+            bits.append("failed: " + "; ".join(ex["failed"]))
+        if ex["calls"]:
+            bits.append("did: " + ex["calls"])
+        bits.append("said: \"" + (ex["spoken"] or "(nothing)") + "\"")
+        if ex["judge_note"]:
+            bits.append("judge: " + ex["judge_note"])
+        lines.append(f"- `{ex['case']}`: " + " — ".join(bits))
+    lines.append("")
 if "judge_agreement" in summary:
     ja = summary["judge_agreement"]
     lines += ["", f"Judge agreement over {ja['items']} items: Pearson {ja['pearson_total']} on the total, mean difference {ja['mean_abs_diff_total_of_8']} of 8, exact agreement per criterion {ja['exact_per_criterion']}."]
 for model, r in summary["repeatability"].items():
     lines += ["", f"Repeatability, {model} ({', '.join(r['tags'])}): the score moved {r.get('headline', 0):.1f} points; tool use {r.get('action', 0) * 100:.1f}, format {r.get('format', 0) * 100:.1f}, quality {r.get('quality', 0) * 100:.1f}."]
 lines += [f"", *[f"Warning: {w}" for w in summary["warnings"]]] if summary["warnings"] else []
+if (vb.ROOT / "results/voice/proposal.md").exists():
+    lines += ["", "Why the anchors bunch, and what to change if anything: [proposal.md](proposal.md), not applied to this table."]
 lines += ["", "Claude on behalf of DHH"]
 (RES / "summary.md").write_text("\n".join(lines) + "\n")
 print("\n".join(lines))

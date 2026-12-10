@@ -3,7 +3,7 @@ OpenAI-compatible endpoint, every desktop side effect replaced by a recorder.
 
 Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 """
-import base64, functools, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
+import base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -99,6 +99,12 @@ def endpoint(spec):
     local[:<recipe>]      the active omarchy-local-ai text model on this machine
     url:<base>|<model>    any OpenAI-compatible server; key from $VOICE_API_KEY"""
     kind, _, rest = spec.partition(":")
+    if kind == "agent":
+        # agent:<claude|codex>:<model>: Omarchy's DefaultAgentBrain driving the subscription CLI.
+        cli, _, model = rest.partition(":")
+        if cli not in ("claude", "codex") or not model:
+            raise SystemExit("agent spec is agent:claude:<model> or agent:codex:<model>")
+        return f"agent:{cli}", model, "", spec
     if kind == "openrouter":
         key = os.environ.get("OPENROUTER_API_KEY") or json.loads((Path.home() / ".pi/agent/auth.json").read_text())["openrouter"]["key"]
         return "https://openrouter.ai/api/v1", rest, key, spec
@@ -115,6 +121,26 @@ def endpoint(spec):
         base, _, model = rest.partition("|")
         return base.rstrip("/"), model, os.environ.get("VOICE_API_KEY", ""), spec
     raise SystemExit(f"unknown model spec: {spec}")
+
+
+# ---------------------------------------------------------------- splits
+# Held-out cases keep everything written about them (transcripts, results rows, judges' notes,
+# judging logs) under a heldout/ directory, so whoever tunes Omarchy's prompt on dev transcripts
+# can be told to stay out of one place.
+
+SPLITS = ("dev", "heldout")
+
+
+def split_of(case):
+    return case.get("split", "dev")
+
+
+def runs_root(split="dev"):
+    return ROOT / "runs/voice" / ("heldout" if split == "heldout" else "")
+
+
+def results_root(split="dev"):
+    return ROOT / "results/voice" / ("heldout" if split == "heldout" else "")
 
 
 # ---------------------------------------------------------------- fixtures
@@ -163,8 +189,16 @@ class StreamError(RuntimeError):
     pass
 
 
+class RunawayReply(RuntimeError):
+    """A round still streaming after ROUND_LIMIT seconds: a model looping, which the user would
+    hear as a voice that never stops. The model's failure, so not in SERVICE_ERRORS."""
+
+
+ROUND_LIMIT = 180
+
+
 # Failures of the model service rather than of the model: redone on resume, never scored.
-SERVICE_ERRORS = ("HTTPError", "URLError", "TimeoutError", "ConnectionError", "ConnectionResetError", "RemoteDisconnected",
+SERVICE_ERRORS = ("AgentCLIError", "HTTPError", "URLError", "TimeoutError", "ConnectionError", "ConnectionResetError", "RemoteDisconnected",
                   "IncompleteRead", "StreamError", "timeout")
 
 
@@ -191,6 +225,8 @@ class Tee:
         for line in self.resp:
             if "t_first" not in self.rnd:
                 self.rnd["t_first"] = time.monotonic()
+            if time.monotonic() - self.rnd["t_req"] > ROUND_LIMIT:
+                raise RunawayReply(f"still streaming after {ROUND_LIMIT} s ({len(self.rnd['content'])} characters)")
             s = line.decode("utf-8", "replace").strip()
             if s.startswith("data:") and s[5:].strip() not in ("", "[DONE]"):
                 try:
@@ -216,8 +252,94 @@ class Tee:
         self.rnd["t_end"] = time.monotonic()
 
 
+def agent_case(case):
+    """Cases the read-only agent route can be scored on: no screenshot, and no turn that needs a
+    desktop action or a lookup (DefaultAgentBrain in read-only mode has neither)."""
+    if case.get("screen"):
+        return False
+    for t in case["turns"]:
+        e = t.get("expect", {})
+        if e.get("calls") or (e.get("one_of") and all(alt.get("calls") for alt in e["one_of"])):
+            return False
+    return True
+
+
+def agent_popen(brain, cli, model, cwd):
+    """The one subprocess the agent route may start: the CLI DefaultAgentBrain built, in its
+    read-only form, with the model chosen the way a subscriber would change their default
+    (ANTHROPIC_MODEL for claude, a model setting for codex), in an empty directory, and with no
+    tools beyond the ones the brain grants (no MCP servers, no user config adding any)."""
+    real = __import__("subprocess")
+
+    def popen(cmd, **kw):
+        cmd = list(cmd)
+        if cmd[0] == "claude" and cli == "claude":
+            if cmd[1:5] != ["--permission-mode", "plan", "--tools", "Read,Glob,Grep"]:
+                raise Escape(f"claude not in read-only form: {cmd[:5]}")
+            cmd = cmd[:1] + ["--strict-mcp-config"] + cmd[1:]
+            kw["env"] = {**os.environ, "ANTHROPIC_MODEL": model}
+        elif cmd[0] == "codex" and cli == "codex":
+            if "--sandbox" not in cmd or cmd[cmd.index("--sandbox") + 1] != "read-only" or "--dangerously-bypass-approvals-and-sandbox" in cmd:
+                raise Escape(f"codex not in read-only form: {cmd[:6]}")
+            cmd = cmd[:2] + ["--ignore-user-config", "-m", model] + cmd[2:]
+        else:
+            raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
+        kw["cwd"] = cwd
+        _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
+        return real.Popen(cmd, **kw)
+    brain.subprocess.Popen = popen
+
+
+def run_agent_case(brain, ep, case, rep):
+    """One case through DefaultAgentBrain(allow_desktop_actions=False): the same turns, history,
+    chunker and latency as run_case, with no desktop callbacks because that brain has none."""
+    cli, model = ep[0].split(":", 1)[1], ep[1]
+    turns_out, history = [], []
+    _local.escapes = []
+    for t_idx, turn in enumerate(case["turns"]):
+        text = turn["say"]
+        out = {"say": text}
+        with tempfile.TemporaryDirectory(prefix="voice-agent-") as empty:
+            agent_popen(brain, cli, model, empty)
+            b = brain.DefaultAgentBrain(cli, allow_desktop_actions=False, cwd=Path(empty))
+            chunker = brain.SpokenProseChunker()
+            clauses, raw, err = [], [], None
+            t0 = time.monotonic()
+            t_tok = t_clause = None
+            try:
+                for tok in b.stream_reply(text, list(history)):
+                    raw.append(tok)
+                    if t_tok is None and tok.strip():
+                        t_tok = time.monotonic()
+                    for c in chunker.feed(tok):
+                        t_clause = t_clause or time.monotonic()
+                        clauses.append(c)
+                for c in chunker.flush():
+                    t_clause = t_clause or time.monotonic()
+                    clauses.append(c)
+            except Escape as e:
+                err = f"escape: {e}"
+            except Exception as e:  # noqa: BLE001
+                err = f"{type(e).__name__}: {e}"
+            t_end = time.monotonic()
+        spoken = " ".join(clauses).strip()
+        if re.match(rf"Sorry, {cli} couldn't answer that right now", spoken):
+            # The brain's own words for a CLI that exited non-zero with no output: a rate limit or a login, not the model.
+            err = err or f"AgentCLIError: {spoken}"
+        out.update(raw="".join(raw), spoken=spoken, clauses=clauses, calls=[], launched=[], typed=[], error=err, rounds=[],
+                   command=getattr(_local, "agent_cmd", None),
+                   latency={"first_token": round(t_tok - t0, 3) if t_tok else None, "first_clause": round(t_clause - t0, 3) if t_clause else None,
+                            "total": round(t_end - t0, 3), "rounds": 1, "clean": err is None})
+        if spoken and not err:
+            history += [{"role": "user", "content": text}, {"role": "assistant", "content": spoken}]
+        turns_out.append(out)
+    return {"case": case["id"], "rep": rep, "inputs": case_inputs(case), "turns": turns_out, "effects": [], "escapes": list(_escapes())}
+
+
 def run_case(brain, ep, case, rep, retries=6):
     base, model, key, _ = ep
+    if base.startswith("agent:"):
+        return run_agent_case(brain, ep, case, rep)
     appd = apps_dir()
     turns_out = []
     history = []
@@ -263,14 +385,20 @@ def run_case(brain, ep, case, rep, retries=6):
         rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": kw.get("use_tools"),
                "allow_web": kw.get("allow_web"), "allow_dictate": kw.get("allow_dictate")}
         rounds.append(rnd)
-        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16)
+        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16) % 2**31
         for attempt in range(retries + 1):
             try:
                 return Tee(real_open(url, messages, **kw), rnd)
             except urllib.error.HTTPError as e:
+                body = e.read()[:2000]
+                rnd["http_body"] = body.decode("utf-8", "replace")[:600]
+                if e.code == 404 and b"support image input" in body:
+                    # OpenRouter answers a text-only model's image with 404 where a local server says 400;
+                    # turned into the 400 the brain's own fallback expects ("does not support image input").
+                    e = urllib.error.HTTPError(e.url, 400, "image input not supported", e.headers, io.BytesIO(body))
                 if e.code in (400, 422) or attempt == retries or e.code not in (408, 409, 425, 429, 500, 502, 503, 504, 529):
                     rnd["http_error"] = e.code
-                    raise
+                    raise e
             except (urllib.error.URLError, TimeoutError, ConnectionError):
                 if attempt == retries:
                     raise
@@ -377,7 +505,7 @@ def route_case(brain, ep, case, rep=1):
     r._route_with_confidence = route
     history, out = [], []
     for i, turn in enumerate(case["turns"]):
-        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{i}/router".encode()).hexdigest()[:8], 16)
+        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{i}/router".encode()).hexdigest()[:8], 16) % 2**31
         mode, reply, _ = r.plan_turn(turn["say"], history)
         out.append({"say": turn["say"], "mode": mode, "reply": reply, "decision": decisions[-1] if decisions else None})
         history += [{"role": "user", "content": turn["say"]}, {"role": "assistant", "content": turn.get("history_reply", "Okay.")}]

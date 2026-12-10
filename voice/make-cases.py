@@ -355,6 +355,21 @@ for c in C:
 assert {c["id"] for c in C if len(c["turns"]) > 1} <= set(HISTORY) - DROP, {c["id"] for c in C if len(c["turns"]) > 1} - set(HISTORY)
 assert all(c["turns"][-2].get("history_reply") for c in C if len(c["turns"]) > 1), "every turn before the last needs a router history reply"
 
+# Dev and held-out: 40% of each tier-and-category group, rounded, drawn with a fixed seed, is
+# held out. Whoever changes Omarchy's voice prompt or brain to help weaker models reads only dev
+# transcripts; held-out scores are what show the help generalises rather than fitting the cases.
+from collections import defaultdict
+import random
+groups = defaultdict(list)
+for c in C:
+    groups[(c.get("tier", "core"), c["category"])].append(c)
+for key, cs in sorted(groups.items()):
+    ids = sorted(c["id"] for c in cs)
+    random.Random(f"voice-split-2026-12-10/{key[0]}/{key[1]}").shuffle(ids)
+    held = set(ids[:round(0.4 * len(ids))])
+    for c in cs:
+        c["split"] = "heldout" if c["id"] in held else "dev"
+
 suite = {
  "version": 2,
  "today": "2026-12-10T10:00:00",

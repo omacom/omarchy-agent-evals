@@ -15,6 +15,7 @@ and its reply is parsed for the scores.
 Judgments are cached by item, a hash of everything the judge saw including the
 reference and rubric (voicebench.item_id), so a new model costs only its own
 items: results/voice/judgments/<judge>.json."""
+import errno
 import fcntl, hashlib, json, os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -31,8 +32,15 @@ if judge not in JUDGES:
     sys.exit(__doc__)
 model, argv, field = JUDGES[judge]
 tags = sys.argv[2:] or sorted(p.stem for p in (vb.ROOT / "results/voice").glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
-cases = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"]}
-store = vb.ROOT / "results/voice/judgments" / f"{judge}.json"
+# One split at a time, in batches that never mix them, so dev and held-out each keep their
+# judges' notes and logs in their own place (vb.results_root, vb.runs_root).
+split = os.environ.get("VOICE_SPLIT")
+if split not in vb.SPLITS:
+    for sp in vb.SPLITS:
+        subprocess.run([os.path.realpath(__file__), *sys.argv[1:]], env={**os.environ, "VOICE_SPLIT": sp}, check=True)
+    sys.exit(0)
+cases = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"] if vb.split_of(c) == split}
+store = vb.results_root(split) / "judgments" / f"{judge}.json"
 store.parent.mkdir(parents=True, exist_ok=True)
 data = json.loads(store.read_text()) if store.exists() else {"judge_model": model, "items": {}}
 if data["judge_model"] != model:
@@ -41,7 +49,7 @@ done = data["items"]
 
 items = {}
 for tag in tags:
-    for f in sorted((vb.ROOT / "runs/voice" / tag).glob("*-r*.json")):
+    for f in sorted((vb.runs_root(split) / tag).glob("*-r*.json")):
         rec = json.loads(f.read_text())
         case = cases.get(rec["case"])
         if not case or not case.get("judge", True) or rec.get("inputs") != vb.case_inputs(case):
@@ -52,9 +60,9 @@ for tag in tags:
 pending = sorted(items)
 random.Random(hashlib.sha256("".join(pending).encode()).hexdigest()).shuffle(pending)
 batches = [pending[i:i + BATCH] for i in range(0, len(pending), BATCH)]
-print(f"{judge}: {len(done)} judged, {len(pending)} to judge in {len(batches)} batches", flush=True)
+print(f"{judge} {split}: {len(done)} judged, {len(pending)} to judge in {len(batches)} batches", flush=True)
 rubric = vb.RUBRIC.read_text()
-logs = vb.ROOT / "runs/voice/judging" / judge
+logs = vb.runs_root(split) / "judging" / judge
 logs.mkdir(parents=True, exist_ok=True)
 
 
@@ -74,7 +82,13 @@ Reply with one JSON object and nothing else, every item included:
     try:
         with tempfile.TemporaryDirectory() as empty:
             p = subprocess.run(argv(prompt), cwd=empty, capture_output=True, text=True, timeout=3600)
-    except (subprocess.TimeoutExpired, OSError) as e:
+    except OSError as e:
+        if e.errno == errno.E2BIG and len(batch) > 1:
+            # One argument is capped at 128 KiB; a batch of long transcripts is judged in halves.
+            return one(batch[:len(batch) // 2]) | one(batch[len(batch) // 2:])
+        print(f"{judge} batch {key} FAILED ({e})", flush=True)
+        return {}
+    except subprocess.TimeoutExpired as e:
         print(f"{judge} batch {key} FAILED ({type(e).__name__})", flush=True)
         return {}
     (logs / f"{key}.log").write_text(p.stdout[-20000:] + p.stderr[-5000:])
@@ -82,7 +96,7 @@ Reply with one JSON object and nothing else, every item included:
         text = json.loads(p.stdout)[field]
         got = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
     except (json.JSONDecodeError, KeyError, AttributeError, TypeError):
-        print(f"{judge} batch {key} FAILED (runs/voice/judging/{judge}/{key}.log)", flush=True)
+        print(f"{judge} batch {key} FAILED ({(logs / key).relative_to(vb.ROOT)}.log)", flush=True)
         return {}
     out = {}
     for lab, iid in labels.items():
