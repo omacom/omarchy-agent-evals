@@ -17,7 +17,8 @@ image=$(jq -r .quality_image "$EVAL_PINS")
 out=$EVAL_DATA/quality/$label
 mkdir -p "$out" "$EVAL_ROOT/results/quality"
 for s in "${suites[@]}"; do
-  echo "$(date +%T) $(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"})"
+  line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit 1
+  echo "$(date +%T) $line"
 done
 rm -f "$out/humaneval.checked.jsonl"
 if [[ -s $out/humaneval.jsonl ]]; then

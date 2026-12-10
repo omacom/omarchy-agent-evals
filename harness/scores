@@ -96,7 +96,8 @@ json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
 order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
 fmt = lambda x: "–" if x is None else f"{x:g}"
-judges = " and ".join(f"{j} ({m})" for j, m in PINS["judges"].items())
+used_judges = sorted({j for r in rows for j in r.get("judges", [])})
+judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges) or "nobody yet"
 md = ["# Omarchy agent evals: scores", "",
       f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']}. Judged blind by {judges}, each run scored alone.", ""]
 if skipped:
