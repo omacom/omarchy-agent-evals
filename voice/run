@@ -1,0 +1,147 @@
+#!/usr/bin/python3
+"""Usage: voice/run <model-spec> <tag> [--reps N] [--parallel N] [--cases id,...] [--router]
+       voice/run --rescore <tag>     rebuild results/voice/<tag>.json from its transcripts, no model needed
+       voice/run --lint
+
+Drives Omarchy's LocalModelBrain (or, with --router, RoutedVoiceBrain.plan_turn)
+with every case in voice/cases.json, N times each. Transcripts land in
+runs/voice/<tag>/, deterministic scores and latency in results/voice/<tag>.json.
+A run is resumable: transcripts already written are kept.
+
+Model specs: openrouter:<id>, local[:<recipe>], url:<base>|<model> (see voicebench.endpoint)."""
+import argparse, hashlib, json, os, platform, re, socket, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import voicebench as vb
+
+ap = argparse.ArgumentParser()
+ap.add_argument("spec", nargs="?")
+ap.add_argument("tag", nargs="?")
+ap.add_argument("--reps", type=int, default=int(os.environ.get("REPS", 3)))
+ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL", 1)))
+ap.add_argument("--cases", default="")
+ap.add_argument("--router", action="store_true")
+ap.add_argument("--lint", action="store_true")
+ap.add_argument("--rescore", metavar="TAG")
+a = ap.parse_args()
+
+suite = json.loads(vb.CASES.read_text())
+cases = suite["cases"]
+brain = vb.load_brain()
+
+if a.lint:
+    bad = []
+    ids = [c["id"] for c in cases]
+    bad += [f"duplicate id {i}" for i in set(ids) if ids.count(i) > 1]
+    cats = set(suite["categories"])
+    for c in cases:
+        if c["category"] not in cats:
+            bad.append(f"{c['id']}: unknown category {c['category']}")
+        if c.get("screen") and not (vb.FIX / "screens" / f"{c['screen']}.jpg").exists():
+            bad.append(f"{c['id']}: no screen {c['screen']}")
+        history = []
+        for t in c["turns"]:
+            r = brain.try_local_reflex(t["say"], runner=lambda cmd: vb.subprocess.CompletedProcess(cmd, 0, "{}", ""), spawn=lambda cmd: None, app_dirs=[vb.apps_dir()], history=history)
+            if r is not None:
+                bad.append(f"{c['id']}: reflex answers {t['say']!r} without a model ({r!r})")
+            for e in [t.get("expect", {})] + t.get("expect", {}).get("one_of", []):
+                for m in e.get("calls", []) + e.get("forbid_calls", []):
+                    for p in list((m.get("args") or {}).values()) + [m.get("launched") or ""]:
+                        if p != "@prev":
+                            re.compile(p)
+                for k in ("reply", "reply_not"):
+                    re.compile(e.get(k, ""))
+                if any(m["tool"] == "dictate_text" for m in e.get("calls", [])) and not brain._has_local_dictate_intent(t["say"]):
+                    bad.append(f"{c['id']}: expects typing, but the brain's dictation gate hides dictate_text for {t['say']!r}")
+            history += [{"role": "user", "content": t["say"]}, {"role": "assistant", "content": "Okay."}]
+    from collections import Counter
+    print(json.dumps(Counter(c["category"] for c in cases)), len(cases), "cases,", sum(len(c["turns"]) for c in cases), "turns")
+    print("\n".join(bad) or "lint ok")
+    sys.exit(1 if bad else 0)
+
+if a.rescore:
+    a.tag, old = a.rescore, json.loads((vb.ROOT / "runs/voice" / a.rescore / "meta.json").read_text())
+    a.reps = old["reps"]
+if not (a.spec and a.tag) and not a.rescore:
+    ap.error("model spec and tag are required")
+if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
+    ap.error("tag is lowercase letters, digits, dots, dashes")
+ep = (old["endpoint"], old["model"], "", old["spec"]) if a.rescore else vb.endpoint(a.spec)
+want = set(filter(None, a.cases.split(",")))
+todo = [c for c in cases if not want or c["id"] in want]
+mode = "router" if a.router else "brain"
+rundir = vb.ROOT / "runs/voice" / (a.tag + ("-router" if a.router else ""))
+rundir.mkdir(parents=True, exist_ok=True)
+suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
+meta = {
+    "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else "local",
+    "omarchy_commit": brain.EVAL_COMMIT, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
+    "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
+    "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+}
+if a.rescore:
+    meta = {**old, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
+old = json.loads((rundir / "meta.json").read_text()) if (rundir / "meta.json").exists() else None
+same = ("omarchy_commit", "model", "mode", "router_compat", "openrouter_provider")
+if old and not a.rescore and any(old.get(k) != meta.get(k) for k in same):
+    sys.exit(f"{rundir} holds runs made with other settings ({', '.join(f'{k}={old.get(k)}' for k in same if old.get(k) != meta.get(k))}): use a new tag")
+(rundir / "meta.json").write_text(json.dumps(meta, indent=1))
+
+
+def one(job):
+    case, rep = job
+    f = rundir / f"{case['id']}-r{rep}.json"
+    if f.exists():
+        old = json.loads(f.read_text())
+        # Kept unless the case's inputs changed or the service failed it (vb.SERVICE_ERRORS); a model's own failure stays.
+        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
+            return
+    t0 = time.monotonic()
+    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
+    rec.update(rep=rep, meta=meta, wall=round(time.monotonic() - t0, 2))
+    f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+    if not a.router:
+        s = vb.score_run(case, rec)
+        flag = "" if s["action"] == 1 and s["format"] == 1 else f"  {'; '.join(s['failed'])[:160]}"
+        print(f"{datetime.now():%H:%M:%S} {case['id']} r{rep} action={s['action']:.2f} format={s['format']:.2f} {rec['wall']}s{flag}", flush=True)
+
+
+jobs = [] if a.rescore else [(c, r) for r in range(1, a.reps + 1) for c in todo]
+with ThreadPoolExecutor(a.parallel) as ex:
+    list(ex.map(one, jobs))
+
+if a.router:
+    by_id = {c["id"]: c for c in cases}
+    rs = [json.loads(f.read_text()) for f in sorted(rundir.glob("*-r*.json"))]
+    ids = {c["id"] for c in todo}
+    rs = [r for r in rs if r["case"] in ids and r.get("rep", 1) <= a.reps and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
+    sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
+    missing = len(todo) * a.reps - len(sc)
+    lat = sorted(t["decision"]["t"] for r in rs for t in r["turns"] if (t.get("decision") or {}).get("tool"))
+    errors = sum(1 for r in rs for t in r["turns"] if "error" in (t.get("decision") or {}))
+    out = vb.ROOT / "results/voice" / f"{a.tag}-router.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not (missing or errors) else None, "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
+    out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
+    print(json.dumps(summary))
+    sys.exit(0)
+
+# Deterministic scores and latency per run; judged quality is added by voice/tally.
+runs = []
+by_id = {c["id"]: c for c in cases}
+for f in sorted(rundir.glob("*-r*.json")):
+    rec = json.loads(f.read_text())
+    case = by_id.get(rec["case"])
+    if not case or rec.get("inputs") != vb.case_inputs(case) or rec["rep"] > a.reps:
+        continue
+    s = vb.score_run(case, rec)
+    lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
+    runs.append({"case": rec["case"], "category": case["category"], "tier": case.get("tier", "core"), "rep": rec["rep"], **s, "latency": lat,
+                 "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
+                 "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
+out = vb.ROOT / "results/voice" / f"{a.tag}.json"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(json.dumps({"meta": {**meta, "written": datetime.now(timezone.utc).isoformat(timespec="seconds")}, "runs": runs}, ensure_ascii=False, indent=1))
+print(f"wrote {out.relative_to(vb.ROOT)}: {len(runs)} runs")
