@@ -21,8 +21,10 @@ say() { echo "$(date '+%F %T') $*"; }
 
 # What this campaign is: what a reader needs to trust the numbers.
 if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
-  jq --args '.agents = (.agents + $ARGS.positional | unique)' "$@" "$CAMPAIGN_DIR/manifest.json" > "$CAMPAIGN_DIR/manifest.tmp" \
-    && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json"
+  # The file goes before --args, which takes every argument after it as a value.
+  jq '.agents = (.agents + $ARGS.positional | unique)' "$CAMPAIGN_DIR/manifest.json" --args "$@" > "$CAMPAIGN_DIR/manifest.tmp" \
+    && jq -e .campaign "$CAMPAIGN_DIR/manifest.tmp" >/dev/null && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json" \
+    || { say "can't update $CAMPAIGN_DIR/manifest.json"; exit 1; }
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
