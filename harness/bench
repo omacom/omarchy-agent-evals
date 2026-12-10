@@ -36,7 +36,7 @@ one() {
     # measurement is put back if the new one fails. (The state before the
     # feedback turn is gone, and check-make says which probe measured it.)
     # A re-probe cut short left the measurement it replaced in final.old.
-    [[ -d $r/final.old && ! -s $r/final/metrics.json ]] && { rm -rf "$r/final"; mv "$r/final.old" "$r/final"; }
+    [[ -d $r/final.old ]] && ! jq -e . "$r/final/metrics.json" >/dev/null 2>&1 && { rm -rf "$r/final"; mv "$r/final.old" "$r/final"; }
     if [[ $(jq -r '.checks_version // empty' "$r/final/metrics.json" 2>/dev/null) != "$CHECKS" ]]; then
       rm -rf "$r/final.old"; [[ -d $r/final ]] && mv "$r/final" "$r/final.old"
       if "$here/probe" "$r" final > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
