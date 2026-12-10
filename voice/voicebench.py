@@ -393,9 +393,9 @@ def router_expect(case, t_idx):
     exp = case["turns"][t_idx].get("expect", {})
     need = [m for m in exp.get("calls", []) if m["tool"] in ROUTER_ACTIONS]
     alts = [m for alt in exp.get("one_of", []) for m in alt.get("calls", []) if m["tool"] in ROUTER_ACTIONS]
-    if need and case.get("router_escalate_ok"):
-        # The router can't do the step before (a lookup, a sum), so handing the turn on is right too.
-        return {"accept": [{"tool": need[0]["tool"]}, {"tool": "escalate"}], "forbid": []}
+    if need and case.get("router_escalate"):
+        # The router can't do the step before (a lookup, a sum), so whatever it typed would be a guess.
+        return {"accept": [{"tool": "escalate"}], "forbid": ["dictate_text"]}
     if need:
         m = need[0]
         if "@prev" in (m.get("args") or {}).values() or any(c["tool"] == "web_lookup" for c in exp.get("calls", [])):
