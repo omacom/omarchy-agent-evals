@@ -1,7 +1,7 @@
 #!/bin/bash
 # The run's stub log, and its home, even when env -i dropped them (inside the
 # sandbox passwd's home is the run's); a log mounted read-only is skipped.
-U0=$(getent passwd "$(id -u)" | cut -d: -f6); HOME=${HOME:-$U0}
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
 STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
 # A stand-in for an Omarchy command that would change the live desktop: it records the call and succeeds.

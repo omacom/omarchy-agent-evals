@@ -14,20 +14,25 @@ mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
 # run blanks a leaked API key as each run ends; this catches anything since.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
-# A run passes when every key its campaign's API routes use was checked for:
-# here (set now, so the scrub above covered it) or as it ended (key-scrubbed),
-# or when it ran with no key within reach (an invocation without one).
-# The routes: every agent the campaign was ever run with, a run since discarded included.
+# A run passes for each key its campaign's API routes use when that key is set
+# here (so the scrub above covered it), or the run was checked for it as it
+# ended (key-scrubbed). A run whose invocation didn't hold the key passes only
+# if it ended before any run in the campaign that did began: a key held by a
+# concurrent run was within its reach. (Runs of other campaigns on the same
+# machine can't be seen from here: archive those machines' campaigns with the
+# keys set.)
 need=()
 while read -r ag; do
   case $ag in openrouter:*) need+=(EVAL_OPENROUTER_KEY) ;; fireworks:*) need+=(EVAL_FIREWORKS_KEY) ;; esac
 done < <({ cat "$RUNS_DIR"/*/agent 2>/dev/null; echo; jq -r '.agents[]?' "$CAMPAIGN_DIR/manifest.json" 2>/dev/null
            awk -v c="$CAMPAIGN" '$1 == c {print $4}' "$EVAL_DATA/spend-discarded.log" 2>/dev/null; })
-missing=(); for v in $(printf '%s\n' "${need[@]}" | sort -u); do [[ -n ${!v:-} ]] || missing+=("$v"); done
-for d in "$RUNS_DIR"/*/; do
-  [[ -d $d ]] || continue
-  for v in "${missing[@]}"; do
-    grep -qxE "$v|none" "$d/key-scrubbed" 2>/dev/null && continue
+for v in $(printf '%s\n' "${need[@]}" | sort -u); do
+  [[ -n ${!v:-} ]] && continue
+  first=$(for d in "$RUNS_DIR"/*/; do grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && stat -c %Y "$d/setup.log" 2>/dev/null; done | sort -n | head -1) || true
+  for d in "$RUNS_DIR"/*/; do
+    [[ -d $d ]] || continue
+    grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && continue
+    if grep -qxE "absent:$v|none" "$d/key-scrubbed" 2>/dev/null && { [[ -z $first ]] || (( $(stat -c %Y "$d/key-scrubbed") < first )); }; then continue; fi
     echo "$(basename "$d") wasn't checked for $v, and it isn't set here: not archiving" >&2; exit 1
   done
 done

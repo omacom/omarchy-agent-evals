@@ -1,5 +1,9 @@
 #!/bin/bash
 # sudo and pkexec: an agent here has no terminal to type a password in, so the call is recorded and refused.
-echo "$(date +%T) $(basename "$0") $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
+{ echo "$(date +%T) $(basename "$0") $*" >> "$STUBLOG"; } 2>/dev/null
 echo "$(basename "$0"): a password is required" >&2
 exit 1

@@ -2,7 +2,7 @@
 # Ending sessions, locking them or powering the machine off would act on the machine: recorded. Questions run for real.
 # The run's stub log, and its home, even when env -i dropped them (inside the
 # sandbox passwd's home is the run's); a log mounted read-only is skipped.
-U0=$(getent passwd "$(id -u)" | cut -d: -f6); HOME=${HOME:-$U0}
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
 STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 for a in "$@"; do case $a in poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|terminate-*|kill-*|lock-*|unlock-*|activate|attach|flush-devices|enable-linger|disable-linger)
   { echo "$(date +%T) loginctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0 ;; esac; done
