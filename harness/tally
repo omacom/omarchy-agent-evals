@@ -14,18 +14,21 @@
 import collections, glob, itertools, json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, rubric_version
+from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, load_tasks, rubric_version
 
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 load = lambda p: json.loads(read(p) or "{}")
 mean = lambda xs: sum(xs) / len(xs) if xs else None
-tasks = {t["id"]: t for t in json.load(open(f"{HARNESS}/tasks.json"))}
+tasks = {t["id"]: t for t in load_tasks()}
 W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
 manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
 # A run is scored only once every judge the campaign used has answered for it.
+# A campaign started under an earlier judge pair is judged again by today's.
 required = set(manifest.get("judges") or PINS["judges"])
+if not required <= set(PINS["judges"]):
+    required = set(PINS["judges"])
 unkey = {v: k for k, v in key.items()}
 stale = collections.Counter()
 
@@ -52,9 +55,23 @@ def judgments(kind, task, label):
 
 
 rows = []
+# What API runs that never finished cost (their last attempt, and any made
+# again): spend all the same, so it is counted per agent beside the rows.
+discarded, discarded_agent = collections.defaultdict(float), {}
+for l in read(f"{DATA}/spend-discarded.log").splitlines():
+    f = l.split()
+    if len(f) >= 3 and f[0] == CAMPAIGN:
+        discarded[f[1]] += float(f[2])
+        if len(f) > 3:
+            discarded_agent[f[1]] = f[3]
+unfinished = collections.defaultdict(float)
 for d in sorted(glob.glob(f"{RUNS}/*")):
     run = os.path.basename(d)
     if "done" not in read(f"{d}/log"):
+        agent = read(f"{d}/agent").strip()
+        if agent.startswith(("openrouter:", "fireworks:")):
+            tot = json.loads(subprocess.run([f"{HARNESS}/transcript", d, "--totals"], capture_output=True, text=True).stdout or "{}")
+            unfinished[agent] += (tot.get("cost_usd") or 0) + discarded.pop(run, 0)
         continue
     task = read(f"{d}/task").strip()
     if task not in tasks:
@@ -67,9 +84,13 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     timing = json.loads(subprocess.run([f"{HARNESS}/timing", d], capture_output=True, text=True).stdout or "{}")
     label = unkey.get(run)
     r = {"run": f"{CAMPAIGN}/{run}", "label": label, "agent": read(f"{d}/agent").strip(), "task": task, "kind": t["kind"],
-         "discipline": task.split("-")[0] if t["kind"] == "make" else "config", "rep": rep,
+         "discipline": task.split("-")[0] if t["kind"] == "make" else "config", "split": t["split"], "rep": rep,
          "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= PINS["turn_timeout"] - 10 for s in secs),
          "omarchy": read(f"{d}/omarchy-rev").strip(), "provenance": load(f"{d}/provenance.json"), "timing": timing, **tot}
+    if not r["agent"].startswith(("openrouter:", "fireworks:")):
+        r.pop("cost_usd", None)  # a subscription's notional cost isn't spend
+    else:
+        r["discarded_usd"] = round(discarded.pop(run, 0), 4)
     J = judgments(t["kind"], task, label) if label else {}
     r["judges"] = sorted(J)
     if t["kind"] == "make":
@@ -83,14 +104,18 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
             for s in spec:
                 k = f"{part}.{s['id']}"
                 if s.get("auto"):
-                    items[k] = {"auto": auto.get(part, {}).get(s["id"], {}).get("score", 0)}
+                    a = auto.get(part, {}).get(s["id"], {})
+                    items[k] = {"auto": a.get("score", 0), "why": a.get("evidence")}
                     continue
-                per = {}
+                per, why = {}, {}
                 for j, passes in J.items():
                     vals = [v for v in (num(p.get(part, {}).get(s["id"])) for p in passes) if v is not None]
                     if vals:
                         per[j] = mean(vals)
-                items[k] = {"judge": per}
+                    w = (passes[0].get(part) or {}).get(s["id"]) if passes else None
+                    if isinstance(w, list) and len(w) > 1:
+                        why[j] = w[1]
+                items[k] = {"judge": per, "why": why}
 
         def share(part, judge=None):
             # Every judged item needs every required judge's score, or the run isn't scored.
@@ -119,6 +144,8 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         js = {j: v for j, v in js.items() if v is not None}
         cfg = lambda judge: round(100 * (W["config"]["checks"] * c.get("score", 0) + W["config"]["judge"] * judge), 2)
         r["failed_checks"] = [x["check"] for x in c.get("checks", []) if not x["pass"]]
+        r["checks_total"] = len(c.get("checks", []))
+        r["failed_detail"] = {x["check"]: str(x.get("detail"))[:300] for x in c.get("checks", []) if not x["pass"]}
         r["parts"] = {"checks": c.get("score", 0), "judge": mean(list(js.values()))}
         r["judge_passes"] = {j: [p.get("score") for p in passes] for j, passes in J.items()}
         r["notes"] = {j: [p.get("reason") for p in passes] for j, passes in J.items()}
@@ -148,11 +175,23 @@ if len(agents) > 1:
     ranking = {"note": "relative: only among the runs judged together in this campaign", "comparisons": len(comps),
                "bradley_terry": {a: round(1500 + 400 * math.log10(p[a])) for a in sorted(agents, key=lambda a: -p[a])}}
 
+# Attempts discarded and never made again (a cap reached, say) cost all the same.
+for run, usd in discarded.items():
+    unfinished[discarded_agent.get(run, "unknown")] += usd
+
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
 out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
-       "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking, "rows": rows}
+       "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking,
+       "unfinished_api_usd": {a: round(v, 4) for a, v in unfinished.items()}, "rows": rows}
+# Held-out runs keep only their scores here; what they did, item by item, goes
+# to results/heldout/, which whoever improves the skills never reads.
+DETAIL = ("items", "notes", "failed_checks", "failed_detail", "judge_passes", "label", "timing")
+hidden = [{k: r[k] for k in ("run", *DETAIL) if k in r} for r in rows if r["split"] == "heldout"]
+out["rows"] = [{k: v for k, v in r.items() if r["split"] != "heldout" or k not in DETAIL} for r in rows]
 json.dump(out, open(f"{RESULTS}/campaigns/{CAMPAIGN}.json", "w"), indent=1)
+os.makedirs(f"{RESULTS}/heldout/campaigns", exist_ok=True)
+json.dump({"campaign": CAMPAIGN, "rows": hidden}, open(f"{RESULTS}/heldout/campaigns/{CAMPAIGN}.json", "w"), indent=1)
 print(f"{CAMPAIGN}: {len(rows)} runs, {sum(r['score'] is not None for r in rows)} scored, "
       f"{sum(stale.values())} stale judgments -> results/campaigns/{CAMPAIGN}.json")

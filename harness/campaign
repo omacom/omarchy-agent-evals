@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] [JUDGES="claude agy"] campaign <name> <agent>...
+# Usage: [REPS=3] [PARALLEL=3] [JUDGES="codex agy"] [JUDGE_HERE=codex] campaign <name> <agent>...
 # One command from nothing to scores: every task REPS times on each agent,
 # then blind judging, the campaign's record in results/campaigns/<name>.json,
 # the scores across campaigns, and the archive (archive). A local model
@@ -11,10 +11,40 @@
 # with them. TASKS="id..." runs only those tasks (smoke tests). NO_JUDGE=1 stops
 # after the runs; NO_ARCHIVE=1 skips the archive.
 set -uo pipefail
+# A session of its own, so whatever it starts can be found after it's gone.
+[[ $(ps -o sid= -p $$ | tr -d ' ') == $$ ]] || exec setsid -w "$0" "$@"
 CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 mkdir -p "$CAMPAIGN_DIR"
+# judge-loop's signs: this invocation is running (its PID), and its runs are all made.
+rm -f "$CAMPAIGN_DIR/runs-done"; echo $$ > "$CAMPAIGN_DIR/campaign.pid"
+# A key in this invocation is within reach of every run on the machine.
+keys=$(for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && printf '%s,' "$v"; done)
+if [[ -n $keys ]]; then
+  started=$(date +%s)
+  proc=$(<"/proc/$$/stat")
+  read -ra fields <<<"${proc##*) }"
+  boot=$(</proc/sys/kernel/random/boot_id)
+  # Append the end as a new line so concurrent invocations never rewrite the log.
+  record_span() {
+    local line="$started $1 $keys $$ ${fields[19]} $boot"
+    printf '%s %s\n' "$line" "$CAMPAIGN" >> "$EVAL_DATA/keyed-spans" &&
+      printf '%s\n' "$line" >> "$CAMPAIGN_DIR/keyed-spans"
+  }
+  record_span live || exit 1
+  trap 'record_span "$(date +%s)"' EXIT
+  # Dates the span if this invocation is killed before its trap runs: the beat
+  # goes on while anything else in its session lives, since its runs hold the key too.
+  beat="$EVAL_DATA/keyed-beats/$$-${fields[19]}-$boot"; mkdir -p "${beat%/*}"
+  ( sid=$$
+    alive() { local f s; for f in /proc/[0-9]*/stat; do
+        [[ $f == /proc/$BASHPID/stat ]] && continue
+        read -r s < "$f" 2>/dev/null || continue; s=${s##*) }; read -ra s <<< "$s"
+        [[ ${s[3]} == "$sid" ]] && return 0
+      done; return 1; }
+    while alive; do touch "$beat"; sleep 30; done ) </dev/null >/dev/null 2>&1 &
+fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
@@ -28,7 +58,7 @@ if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-claude agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
     pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
 
@@ -67,11 +97,18 @@ for agent in "$@"; do
   fi
   say "$agent done"
 done
+touch "$CAMPAIGN_DIR/runs-done"
 [[ -n ${NO_JUDGE:-} ]] && { say "runs done; judging skipped"; exit 0; }
+# With every judge elsewhere, judge-loop lays out, judges, tallies, archives and scores.
+[[ -z ${JUDGE_HERE-x} ]] && { say "runs done; judge-loop judges and scores this"; exit 0; }
 
 say "judging"
 "$here/judge-prep" || { say "judge-prep failed"; exit 1; }
-for j in ${JUDGES:-claude agy}; do "$here/judge" "$j" & done; wait
+# JUDGE_HERE names the judges that can run on this machine; the others judge
+# the layout elsewhere (judge-from) and the record is complete once they have.
+# Waited on by PID: a bare wait would also wait for the log's tee, which never ends.
+pids=(); for j in ${JUDGE_HERE-${JUDGES:-codex agy}}; do "$here/judge" "$j" & pids+=($!); done
+for p in "${pids[@]}"; do wait "$p"; done
 "$here/tally" || { say "tally failed"; exit 1; }
 if [[ -z ${NO_ARCHIVE:-} ]]; then
   "$here/archive" || { say "archive failed"; exit 1; }

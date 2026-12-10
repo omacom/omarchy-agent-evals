@@ -1,5 +1,37 @@
 #!/bin/bash
-# Starting, stopping or restarting a unit would change the live desktop: recorded. Questions run for real.
-for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask)
-  echo "$(date +%T) systemctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac; done
-exec /usr/bin/systemctl "$@"
+# Starting, stopping or restarting a unit, or powering the machine off, would change the live desktop
+# or the machine: recorded. Questions run for real. It also sits over /usr/bin/systemctl (and so
+# reboot, poweroff, halt and shutdown, which link to it), so a call by full path is caught too.
+# Also bound over its real path in the sandbox: the real one, and the harness,
+# are under the home's .cache (found from passwd, since env -i drops the rest).
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
+E0=$(getent passwd "$(id -u)" | cut -d: -f6)/.cache
+real=${EVAL_REAL:-$E0/eval-real}/systemctl
+[[ -x $real && ! $real -ef ${BASH_SOURCE[0]} ]] || { echo "systemctl: the real one isn't reachable here" >&2; exit 1; }
+case $(basename "$0") in reboot | poweroff | halt | shutdown)
+  { echo "$(date +%T) $(basename "$0") $*" >> "$STUBLOG"; } 2>/dev/null; exit 0 ;; esac
+for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask|\
+force-reload|try-reload-or-restart|reload-or-try-restart|condrestart|condreload|condstop|reenable|preset|preset-all|revert|edit|link|\
+set-environment|import-environment|unset-environment|reset-failed|set-property|freeze|thaw|clean|\
+daemon-reexec|enqueue-marked-jobs|cancel|set-default|add-wants|add-requires|bind|mount-image|\
+reboot|poweroff|halt|sleep|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|kexec|soft-reboot|isolate|emergency|rescue|default|switch-root|exit)
+  { echo "$(date +%T) systemctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0 ;; esac; done
+# Manager settings are recorded when given a value: the verb wherever it sits
+# (an option's value may come before it), then what follows it. The service-*
+# ones take a unit first.
+set -- "$@"; for ((i = 1; i <= $#; i++)); do
+  case ${!i} in log-level|log-target|service-watchdogs|service-log-level|service-log-target)
+    v=${!i}; rest=("${@:i+1}"); vals=(); skip=
+    for a in "${rest[@]}"; do
+      if [[ -n $skip ]]; then skip=; continue; fi
+      case $a in -H|-M|-p|-P|-C|-t|-s|-o|-n|--host|--machine|--property|--capsule|--type|--state|--signal|--output|--lines|--root|--job-mode|--what|--kill-whom|--kill-value|--boot-loader-menu|--boot-loader-entry|--timestamp|--when|--image|--image-policy|--legend|--check-inhibitors|--message|--reboot-argument|--preset-mode|--drop-in) skip=1 ;; -*) ;; *) vals+=("$a") ;; esac
+    done
+    need=1; [[ $v == service-log-* ]] && need=2
+    (( ${#vals[@]} >= need )) && { { echo "$(date +%T) systemctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0; }
+    break ;;
+  esac
+done
+exec "$real" "$@"

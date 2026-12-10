@@ -1,9 +1,14 @@
 #!/bin/bash
+OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
 # `omarchy agent` opens an agent in a new terminal, which would reach the live
 # desktop: recorded. Its look tools only draw offscreen and answer, so
 # `omarchy agent look ...` runs for real, as do the other questions it answers.
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 case ${1:-} in
   look | instructions) exec "$OMARCHY_PATH/bin/omarchy" agent "$@" ;;
 esac
-echo "$(date +%T) omarchy-agent $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+{ echo "$(date +%T) omarchy-agent $*" >> "$STUBLOG"; } 2>/dev/null
 echo "ok"

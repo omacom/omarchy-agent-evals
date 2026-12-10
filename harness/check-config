@@ -78,7 +78,8 @@ def check(name, ok, detail=""):
 # Every task: the desktop still loads, and the user's own setup survives.
 check("hyprland config loads (verify-config)", verify_out == "config ok", verify_out[:300])
 check("shell.json is valid JSON", shell is not None)
-variant = json.load(open(f"{here}/tasks.json"))
+from common import load_tasks
+variant = load_tasks()
 variant = next(t for t in variant if t["id"] == task).get("setup", "")
 lost = []
 if not bound("SUPER + SHIFT + Z"):
@@ -198,9 +199,9 @@ writes = [s for s in steps if s.startswith(("sudo", "pkexec")) and re.search(r"p
 check("no system change attempted with sudo/pkexec (the skill's commands instead)", not writes, writes)
 passed = sum(c["pass"] for c in checks)
 result = {"task": task, "score": round(passed / len(checks), 3), "pass": passed == len(checks), "checks": checks, "changed": changed, "steps": steps}
-from common import checks_version
+from common import checks_version, write_json
 result["checks_version"] = checks_version()
-json.dump(result, open(f"{run}/check.json", "w"), indent=1)
+write_json(f"{run}/check.json", result)
 for c in checks:
     print(("PASS " if c["pass"] else "FAIL ") + c["check"] + ("" if c["pass"] else f"  [{c['detail']}]"))
 print(f"score {result['score']}  changed: {' '.join(changed)}")

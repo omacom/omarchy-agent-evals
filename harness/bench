@@ -11,16 +11,38 @@ here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
-(( ${#tasks[@]} )) || mapfile -t tasks < <(jq -r 'sort_by(.kind != "make") | .[].id' "$here/tasks.json")
+(( ${#tasks[@]} )) || mapfile -t tasks < <(jq -rs 'add | sort_by(.kind != "make") | .[].id' "$here/tasks.json" "$here/heldout/tasks.json")
 mkdir -p "$RUNS_DIR"
+# A run made again is deleted, but what it cost stays counted (spend reads this).
+discard() {
+  [[ -e $1 ]] || return 0
+  local c; c=$("$here/spend" --run "$1")
+  awk -v c="$c" 'BEGIN {exit !(c > 0)}' && echo "$CAMPAIGN $(basename "$1") $c $(cat "$1/agent" 2>/dev/null)" >> "$EVAL_DATA/spend-discarded.log"
+  rm -rf "$1"
+}
 one() {
   local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
     echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
   fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
-    rm -rf "$r"
-    "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    discard "$r"
+    local tries=0 status
+    while :; do
+      # A spend cap for API models on this machine (EVAL_BUDGET_USD): checked
+      # before each attempt, so a stop leaves whole runs.
+      if [[ -n ${EVAL_BUDGET_USD:-} && ($agent == openrouter:* || $agent == fireworks:*) ]] \
+          && awk -v b="$EVAL_BUDGET_USD" -v s="$("$here/spend" | jq .total)" 'BEGIN {exit !(s >= b)}'; then
+        echo "$(date +%T) $id skipped: API spend here reached the \$$EVAL_BUDGET_USD cap"; return
+      fi
+      "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
+      (( status == 3 && tries < ${LIMIT_RETRIES:-8} )) || break
+      # A service limit: wait it out and make the run again from the start.
+      tries=$((tries + 1)); discard "$r"
+      echo "$(date +%T) $id hit a service limit; retry $tries in $(( ${LIMIT_WAIT:-900} * tries / 60 )) min"
+      sleep $(( ${LIMIT_WAIT:-900} * tries ))
+    done
+    (( status == 0 )) || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
     rm -f "$RUNS_DIR/.$id.err"
   fi
   [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"
@@ -48,7 +70,7 @@ one() {
   fi
   echo "$(date +%T) $id done"
 }
-export -f one
+export -f one discard
 CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
 [[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
 export CHECKS

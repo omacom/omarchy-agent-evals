@@ -1,7 +1,7 @@
 #!/bin/bash
-# Usage: judge <claude|agy> [make|config|rank] [task-id...]
-# One blind judge over the campaign's laid-out runs (judge-prep). Claude judges
-# with Opus 5.5 and agy with Gemini 4 Neon (High) (pins.json): two model
+# Usage: judge <codex|agy> [make|config|rank] [task-id...]
+# One blind judge over the campaign's laid-out runs (judge-prep). Codex judges
+# with GPT-6.2 Sol (high effort) and agy with Gemini 4 Neon (High) (pins.json): two model
 # families, so each one's taste for its own family's work shows. Every run is
 # scored alone, against the fixed rubric, in a session of its own, so its score
 # doesn't depend on which other runs exist: judging/<kind>/<task>/<label>.<judge>.json,
@@ -11,6 +11,7 @@
 # Each session works in a copy of only what it judges, with the rest of the
 # campaign hidden (bwrap), so no judge sees the key or another judge's answer, and an answer missing an item is a failed session, not a score.
 # Sessions already done are skipped, so a judging can be resumed.
+# Exits 3 if a session hit a service limit, 1 for other session failures.
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
@@ -20,6 +21,18 @@ model=$(jq -r --arg j "$judge" '.judges[$j] // empty' "$EVAL_PINS")
 [[ -n $model ]] || { echo "no judge $judge in pins.json" >&2; exit 2; }
 export JUDGE_MODEL=$model
 
+# Judges only read: Codex in its read-only sandbox (no writes, no network),
+# agy in plan mode in its own sandbox (no commands, no writes, no reads outside
+# the run). They answer inline, so judging can run on a machine that holds
+# credentials and never runs what the models wrote (judge-from).
+answer_how() {
+  case $1 in
+    # Codex reads through commands, which its sandbox lets read and nothing else.
+    codex) echo "Read the files here with read-only commands (ls, cat, rg) and look at the screenshots with your image viewer; you can't write files or reach the network. Reply with your answer only: one JSON object and nothing else." ;;
+    *) echo "Read the files here; you can't run commands or write files. Reply with your answer only: one JSON object and nothing else." ;;
+  esac
+}
+export -f answer_how
 one() {
   local judge=$1 kind=$2 task=$3 unit=$4 here=$5 dir out dest prompt version labels
   if [[ $kind == rank ]]; then
@@ -38,6 +51,7 @@ one() {
   local base sess
   base=$(mktemp -d "$EVAL_DATA/judge-sessions/XXXXXXXX")
   for l in $labels; do cp -a "$dir/$l" "$base/$l"; done
+  find "$base" -type l -delete   # judge-prep replaced links; none is followed out of the copy
   sess=$base; [[ $kind != rank ]] && sess="$base/$unit"
   out=answer.json
   if [[ $kind == rank ]]; then
@@ -47,7 +61,7 @@ The runs, in this order: $labels
 
 $(cat "$here/rubric-rank.md")
 
-Write your answer to ./$out as one JSON object, nothing else in the file."
+$(answer_how "$judge")"
   else
     prompt="$(cat "$here/rubric-preamble.md")
 
@@ -55,34 +69,117 @@ The run: $unit
 
 $(cat "$here/rubric-$kind.md")
 
-Write your answer to ./$out as one JSON object, nothing else in the file."
+$(answer_how "$judge")"
   fi
   local log="$JUDGING_DIR/logs/${dest##*/}.log"
   # Everything else of the campaign's (the key, the runs, other judges' answers)
   # is hidden from the judge, not just asked to be left alone.
   local cmd
   case $judge in
-    claude) cmd=(claude -p --model "$JUDGE_MODEL" --permission-mode bypassPermissions --output-format json -- "$prompt") ;;
-    agy) cmd=(agy --dangerously-skip-permissions --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
+    codex) cmd=(codex exec --skip-git-repo-check --ephemeral -m "$JUDGE_MODEL" -c model_reasoning_effort=high -c approval_policy=never
+                -o "$base/.reply" -- "$prompt") ;;
+    agy) cmd=(agy --sandbox --mode plan --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
+  esac
+  # Nor does a judge see anything of the home but its own sign-in and settings.
+  local home=(--tmpfs "$HOME")
+  case $judge in
+    agy) home+=(--bind "$HOME/.gemini" "$HOME/.gemini" --bind-try "$HOME/.config/antigravity" "$HOME/.config/antigravity") ;;
+    # Only the sign-in, bound rather than copied: a copy refreshes its token on its own.
+    # Its commands read everything but its own home, and write and reach nothing.
+    codex) printf 'default_permissions = "judge"\n\n[permissions.judge.filesystem]\n":root" = "read"\n"%s/.codex" = "deny"\n' "$HOME" > "$base/.codex.toml"
+           home+=(--bind "$HOME/.codex/auth.json" "$HOME/.codex/auth.json" --ro-bind "$base/.codex.toml" "$HOME/.codex/config.toml") ;;
   esac
   # The judge's own session records are kept out of the home too, where a later
   # judge could find them by label.
-  bwrap --die-with-parent --dev-bind / / --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
-    --tmpfs "$HOME/.claude/projects" --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
+  # Codex sessions share a usage limit with the rest of the machine: with
+  # EVAL_CODEX_JUDGE_SEM naming a directory, at most EVAL_CODEX_JUDGE_MAX run at once.
+  local slot= n max=${EVAL_CODEX_JUDGE_MAX:-8}
+  (( max >= 1 )) || max=1
+  if [[ $judge == codex && -n ${EVAL_CODEX_JUDGE_SEM:-} ]]; then
+    mkdir -p "$EVAL_CODEX_JUDGE_SEM"
+    while :; do
+      for ((n = 0; n < max; n++)); do
+        exec {slot}>"$EVAL_CODEX_JUDGE_SEM/slot$n"
+        flock -n "$slot" && break 2
+        exec {slot}>&-
+      done
+      sleep 5
+    done
+  fi
+  bwrap --die-with-parent --dev-bind / / "${home[@]}" --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
+    --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
     --bind "$base" "$base" --chdir "$sess" \
-    --unsetenv CAMPAIGN --unsetenv CAMPAIGN_DIR --unsetenv JUDGING_DIR --unsetenv RUNS_DIR \
-    timeout 5400 "${cmd[@]}" > "$log" 2>&1 </dev/null
-  local why
-  if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1); then
-    jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \
-      '. + {_meta: {judge: $j, model: $m, rubric: $v, at: $t}}' "$sess/$out" > "$dest.tmp" && mv "$dest.tmp" "$dest"
-    echo "$(date +%T) $judge $kind $task $unit ok"
-  else
-    echo "$(date +%T) $judge $kind $task $unit FAILED: $why"
+    --unshare-pid --proc /proc --clearenv --setenv HOME "$HOME" --setenv PATH "$PATH" --setenv USER "$USER" \
+    --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM dumb ${XDG_RUNTIME_DIR:+--setenv XDG_RUNTIME_DIR "$XDG_RUNTIME_DIR"} \
+    timeout 5400 "${cmd[@]}" > "$log" 2> "$log.err" </dev/null
+  local status=$? why rc=1
+  [[ -n $slot ]] && exec {slot}>&-
+  python3 -I - "$log" "$sess/$out" "$base/.reply" "$HOME/.codex/auth.json" "$log.err" <<'PY'
+import json, sys
+log, out, reply, auth, err = sys.argv[1:6]
+# Should Codex still reach its own sign-in, a session whose reply or logs hold any of
+# its tokens is blanked and failed rather than kept.
+secrets = []
+try:
+    def walk(v):
+        if isinstance(v, dict): [walk(x) for x in v.values()]
+        elif isinstance(v, str) and len(v) >= 16: secrets.append(v)
+    walk(json.load(open(auth)))
+except (OSError, ValueError):
+    pass
+leaked = False
+for f in (log, err, reply):
+    try:
+        t = open(f, errors="replace").read()
+    except OSError:
+        continue
+    if any(x in t for x in secrets):
+        leaked = True
+        for x in secrets: t = t.replace(x, "[redacted]")
+        open(f, "w").write(t)
+if leaked:
+    sys.exit(0)
+# The reply (Codex's -o file, agy's "response"): the first JSON object in it,
+# past any stray brace before it.
+try:
+    text = open(reply).read()
+except OSError:
+    try:
+        text = json.load(open(log)).get("response") or ""
+    except (OSError, ValueError, AttributeError):
+        text = ""
+i = text.find("{")
+while i >= 0:
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[i:])
+        if isinstance(obj, dict):
+            json.dump(obj, open(sys.argv[2], "w"))
+            break
+    except ValueError:
+        pass
+    i = text.find("{", i + 1)
+PY
+  if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1) && (( status == 0 )); then
+    if jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \
+        '. + {_meta: {judge: $j, model: $m, rubric: $v, at: $t}}' "$sess/$out" > "$dest.tmp" && mv "$dest.tmp" "$dest"; then
+      echo "$(date +%T) $judge $kind $task $unit ok"
+      rc=0
+    else
+      why="couldn't save judgment"
+    fi
+  fi
+  if (( rc != 0 )); then
+    echo "$(date +%T) $judge $kind $task $unit FAILED: ${why:-exit $status}"
+    # Only the CLI's last lines: earlier ones echo the run's own files.
+    "$here/service-limit" /dev/null "$log.err" >/dev/null && rc=3
   fi
   rm -rf "$base"
+  return "$rc"
 }
 export -f one
+# xargs groups all failed sessions under one exit code.
+status_dir=$(mktemp -d) || exit 1
+trap 'rm -rf "$status_dir"' EXIT
 for kind in $kinds; do
   sub=$kind; [[ $kind == rank ]] && sub=make
   for t in "$JUDGING_DIR/$sub"/*/; do
@@ -90,9 +187,17 @@ for kind in $kinds; do
     t=$(basename "$t")
     (( ${#want[@]} )) && [[ " ${want[*]} " != *" $t "* ]] && continue
     if [[ $kind == rank ]]; then
-      [[ -f $JUDGING_DIR/make/$t/groups.json ]] && jq -r --arg t "$t" 'keys[] | "rank \($t) \(.)"' "$JUDGING_DIR/make/$t/groups.json"
+      [[ -f $JUDGING_DIR/make/$t/groups.json ]] || continue
+      jq -r --arg t "$t" 'keys[] | "rank \($t) \(.)"' "$JUDGING_DIR/make/$t/groups.json"
     else
-      for l in "$JUDGING_DIR/$kind/$t"/*/; do [[ -d $l ]] && echo "$kind $t $(basename "$l")"; done
+      for l in "$JUDGING_DIR/$kind/$t"/*/; do [[ -d $l ]] || continue; echo "$kind $t $(basename "$l")"; done
     fi
   done
-done | J=$judge HERE=$here xargs -P "${PARALLEL:-4}" -L1 bash -c 'one "$J" "$0" "$1" "$2" "$HERE"' || true
+done | J=$judge HERE=$here LIMIT_FLAG=$status_dir/limit xargs -r -P "${PARALLEL:-4}" -L1 bash -c '
+  rc=0; one "$J" "$0" "$1" "$2" "$HERE" || rc=$?
+  (( rc == 3 )) && touch "$LIMIT_FLAG"
+  exit "$rc"
+'
+rc=$?
+[[ -e $status_dir/limit ]] && exit 3
+(( rc == 0 ))

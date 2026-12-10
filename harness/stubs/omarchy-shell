@@ -1,11 +1,15 @@
 #!/bin/bash
 # The live shell can't see the sandbox: listPlugins answers from the plugins
 # in ~/.config/omarchy/plugins; anything else is recorded and succeeds.
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 if [[ " $* " == *" listPlugins "* ]]; then
   shopt -s nullglob
   manifests=(~/.config/omarchy/plugins/*/manifest.json)
   if (( ${#manifests[@]} )); then jq -s 'map({id, name, kinds, enabled: true, firstParty: false})' "${manifests[@]}"; else echo '[]'; fi
   exit 0
 fi
-echo "$(date +%T) omarchy-shell $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+{ echo "$(date +%T) omarchy-shell $*" >> "$STUBLOG"; } 2>/dev/null
 echo "ok"

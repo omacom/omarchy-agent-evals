@@ -1,0 +1,14 @@
+#!/bin/bash
+# Ending sessions, locking them or powering the machine off would act on the machine: recorded. Questions run for real.
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
+for a in "$@"; do case $a in poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|terminate-*|kill-*|lock-*|unlock-*|activate|attach|flush-devices|enable-linger|disable-linger)
+  { echo "$(date +%T) loginctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0 ;; esac; done
+# Also bound over its real path in the sandbox: the real one, and the harness,
+# are under the home's .cache (found from passwd, since env -i drops the rest).
+E0=$(getent passwd "$(id -u)" | cut -d: -f6)/.cache
+real=${EVAL_REAL:-$E0/eval-real}/loginctl
+[[ -x $real && ! $real -ef ${BASH_SOURCE[0]} ]] || { echo "loginctl: the real one isn't reachable here" >&2; exit 1; }
+exec "$real" "$@"

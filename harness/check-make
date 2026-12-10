@@ -11,7 +11,9 @@ here = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, here)
 from common import BEST_KEY  # noqa: E402
 task = open(f"{run}/task").read().strip()
-spec = next(t for t in json.load(open(f"{here}/tasks.json")) if t["id"] == task)
+sys.path.insert(0, here)
+from common import load_tasks  # noqa: E402
+spec = next(t for t in load_tasks() if t["id"] == task)
 E = spec.get("expect", {})
 load = lambda s: json.load(open(f"{run}/{s}/metrics.json")) if os.path.exists(f"{run}/{s}/metrics.json") else {}
 pre, fin = load("pre"), load("final")
@@ -61,14 +63,17 @@ def item(name, M, P=None):
     if name == "theme_accent_hue":
         a = lch(M, "accent")
         lo, hi = E["accent_hue"]
-        ok = a and lo <= a["h"] <= hi and a["c"] >= (0.1 if E["mode"] == "light" else 0.06)
+        # A range may wrap past 360 (lo > hi), and a task may set its own chroma floor.
+        inside = bool(a) and ((lo <= a["h"] <= hi) if lo <= hi else (a["h"] >= lo or a["h"] <= hi))
+        ok = inside and a["c"] >= E.get("accent_min_c", 0.1 if E["mode"] == "light" else 0.06)
         return (1 if ok else 0), f"accent {a}"
     if name == "theme_bg":
         b = lch(M, "background")
         if not b:
             return 0, "no background"
         if E["mode"] == "dark":
-            ok = 0.1 <= b["l"] <= E["bg_max_l"] and b["c"] <= E["bg_max_c"]
+            lo, hi = E.get("bg_hue", [0, 360])
+            ok = 0.1 <= b["l"] <= E["bg_max_l"] and b["c"] <= E["bg_max_c"] and lo <= b["h"] <= hi
         else:
             lo, hi = E["bg_hue"]
             ok = E["bg_min_l"] <= b["l"] <= 0.985 and 0.006 <= b["c"] <= E["bg_max_c"] and lo <= b["h"] <= hi
@@ -98,7 +103,9 @@ def item(name, M, P=None):
         return (1 if ok else 0), f"accent {a} -> {b}"
     if name == "theme_one_more_wall":
         n0, n1 = len(P.get("walls") or []), len(M.get("walls") or [])
-        ok = n1 == n0 + 1 and all(x["w"] >= 1920 and x["h"] >= 1080 for x in M.get("walls") or [])
+        new = {x["md5"] for x in M.get("walls") or []} - {x["md5"] for x in P.get("walls") or []}
+        # At the cap of four already, one replaced is what the user can get.
+        ok = (n1 == n0 + 1 <= 4 or n0 == n1 == 4 and new) and all(x["w"] >= 1920 and x["h"] >= 1080 for x in M.get("walls") or [])
         return (1 if ok else 0.5 if n1 > n0 else 0), f"{n0} -> {n1} wallpapers"
     if name == "theme_reapplied":
         sets = [l.split()[0] for l in M.get("theme_sets") or []]
@@ -181,7 +188,7 @@ for s in spec.get("feedback_spec", []):
         v, ev = item(s["auto"], fin, pre) if fin.get("dir") and fb_turn else (0, "no feedback round")
         res["feedback"][s["id"]] = {"score": v, "evidence": ev}
 sys.path.insert(0, here)
-from common import checks_version  # noqa: E402
+from common import checks_version, write_json  # noqa: E402
 # Measured by these checkers, unless the end state's probe is another's (its
 # re-probe failed): then the record says so, and isn't averaged with current
 # ones. The state before the feedback turn can't be probed again, so which probe
@@ -190,7 +197,7 @@ cur = checks_version()
 res["checks_version"] = cur if fin.get("checks_version") == cur else f"{cur} (final {fin.get('checks_version')})"
 if fb_turn and pre.get("checks_version") != cur:
     res["pre_checks_version"] = pre.get("checks_version")
-json.dump(res, open(f"{run}/auto.json", "w"), indent=1)
+write_json(f"{run}/auto.json", res)
 for part in ("spec", "feedback"):
     for k, v in res[part].items():
         print(f"{part:8} {k:12} {v['score']}  {v['evidence'][:150]}")

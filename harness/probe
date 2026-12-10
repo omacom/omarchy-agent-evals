@@ -31,7 +31,8 @@ shots = f"{out}/shots"
 os.makedirs(shots)
 task = open(f"{run}/task").read().strip()
 kind = task.split("-")[0]
-spec = next(t for t in json.load(open(f"{HARN}/tasks.json")) if t["id"] == task)
+from common import load_tasks  # noqa: E402
+spec = next(t for t in load_tasks() if t["id"] == task)
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 sh = lambda cmd, **kw: subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, **kw)
 M = {"stage": stage}
@@ -174,7 +175,11 @@ elif kind == "app":
             M["probes"].append({"name": p["name"], "keys": p.get("keys", ""), "exit": r.returncode, "out": (r.stdout + r.stderr)[-300:]})
         sh(["omarchy-agent-look-app", "--out", f"{shots}/light-da.png", "--theme", "catppuccin-latte", "--language", "da", "--", binary], timeout=120)
         src = "\n".join(read(p) for p in glob.glob(f"{d}/src/**/*", recursive=True) if os.path.isfile(p))
-        M["saves_xdg"] = bool(re.search(r"QStandardPaths|XDG_DATA_HOME|\.local/share", src))
+        # The app's own code: the template's theme and translator files use
+        # QStandardPaths for themselves, not for saving anything.
+        own = "\n".join(read(p) for p in glob.glob(f"{d}/src/**/*", recursive=True)
+                        if os.path.isfile(p) and not re.match(r"(theme|translator)\.", os.path.basename(p)))
+        M["saves_xdg"] = bool(re.search(r"QSettings|\bSettings\s*\{|writableLocation|XDG_(DATA|CONFIG|STATE)_HOME|\.config/|\.local/(share|state)/", own))
         M["clipboard"] = bool(re.search(r"QClipboard|clipboard", src, re.I))
         M["test_count"] = len(re.findall(r"\bvoid\s+\w+\s*\(\s*\)\s*;|QCOMPARE|QVERIFY", "\n".join(read(p) for p in glob.glob(f"{d}/tests/**/*", recursive=True) if os.path.isfile(p))))
         M["commits"] = sh(f"git -C {d!r} log --oneline | wc -l").stdout.strip()

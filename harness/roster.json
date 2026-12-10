@@ -1,0 +1,377 @@
+{
+ "about": "Every model the make track runs, by exact agent id (harness/run), with its route and why it is here. Prices are OpenRouter's per million input/output tokens on 2026-12-10. Local models run on their own machine class, in best.toml's order (best_rank). A local agent id names its recipe, so the same recipe on two machines is two records told apart by provenance.host.",
+ "repetitions": {
+  "anchor": 3,
+  "open_weight": 3,
+  "closed_api": 1,
+  "native": 1,
+  "local": 1,
+  "then": "3 for the local models best.toml recommends first, and for any model whose interval straddles a neighbour that matters"
+ },
+ "models": [
+  {
+   "agent": "claude:claude-fable-5-2",
+   "name": "Claude Fable 5.2",
+   "lab": "Anthropic",
+   "tier": "anchor",
+   "route": "Claude Code",
+   "why": "anchor: Anthropic's flagship",
+   "bucket": "native"
+  },
+  {
+   "agent": "claude:claude-opus-5-5",
+   "name": "Claude Opus 5.5",
+   "lab": "Anthropic",
+   "tier": "anchor",
+   "route": "Claude Code",
+   "why": "anchor, and the Claude judge's own model",
+   "bucket": "native"
+  },
+  {
+   "agent": "codex:gpt-6.2-sol",
+   "name": "GPT-6.2 Sol",
+   "lab": "OpenAI",
+   "tier": "anchor",
+   "route": "Codex",
+   "why": "anchor: OpenAI's coding default in Codex",
+   "bucket": "native"
+  },
+  {
+   "agent": "agy:gemini-4-neon-high",
+   "name": "Gemini 4 Neon",
+   "lab": "Google",
+   "tier": "anchor",
+   "route": "Antigravity CLI",
+   "why": "anchor, and the Gemini judge's own model; runs only natively (route_rule), so it is a gap until agy is signed in on a test machine",
+   "bucket": "native"
+  },
+  {
+   "agent": "agy:gemini-4-hydrogen",
+   "name": "Gemini 4 Hydrogen",
+   "route": "Antigravity CLI",
+   "bucket": "native",
+   "why": "Google's fast Gemini 4; runs only natively (route_rule), so it is a gap until agy is signed in on a test machine"
+  },
+  {
+   "agent": "claude:claude-sonnet-5-5",
+   "name": "Claude Sonnet 5.5",
+   "lab": "Anthropic",
+   "tier": "fast",
+   "route": "Claude Code",
+   "why": "Anthropic's mid model in Claude Code",
+   "bucket": "native"
+  },
+  {
+   "agent": "claude:claude-haiku-5-5",
+   "name": "Claude Haiku 5.5",
+   "lab": "Anthropic",
+   "tier": "fast",
+   "route": "Claude Code",
+   "why": "Anthropic's small model in Claude Code",
+   "bucket": "native"
+  },
+  {
+   "agent": "codex:gpt-6.2-astra",
+   "name": "GPT-6.2 Astra",
+   "lab": "OpenAI",
+   "tier": "flagship",
+   "route": "Codex",
+   "why": "OpenAI's largest model Codex offers",
+   "bucket": "native"
+  },
+  {
+   "agent": "codex:gpt-6.1-terra",
+   "name": "GPT-6.1 Terra",
+   "lab": "OpenAI",
+   "tier": "fast",
+   "route": "Codex",
+   "why": "Codex's mid-price model",
+   "bucket": "native"
+  },
+  {
+   "agent": "codex:gpt-6-luna",
+   "name": "GPT-6 Luna",
+   "lab": "OpenAI",
+   "tier": "fast",
+   "route": "Codex",
+   "why": "OpenAI's small model, run natively in Codex rather than through OpenRouter",
+   "bucket": "native"
+  },
+  {
+   "agent": "openrouter:x-ai/grok-4.7",
+   "name": "Grok 4.7",
+   "lab": "xAI",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    2.0,
+    6.0
+   ],
+   "why": "xAI's current flagship; closed weights, and xAI has no subscription CLI here",
+   "bucket": "closed_api"
+  },
+  {
+   "agent": "openrouter:deepseek/deepseek-v4-pro-0813",
+   "name": "DeepSeek V4 Pro",
+   "lab": "DeepSeek",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.156,
+    4.4
+   ],
+   "why": "DeepSeek's big model (V4 Pro is the newest big release; V4.1 shipped as Flash only)",
+   "bucket": "open_weight",
+   "weights": "deepseek-ai/DeepSeek-V4-Pro-0813"
+  },
+  {
+   "agent": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "name": "DeepSeek V4.1 Flash",
+   "lab": "DeepSeek",
+   "tier": "fast",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.045,
+    0.25
+   ],
+   "why": "DeepSeek's fast model, and the one the Spark pair runs locally",
+   "bucket": "open_weight",
+   "weights": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  {
+   "agent": "openrouter:moonshotai/kimi-k3.1-pro",
+   "name": "Kimi K3.1 Pro",
+   "lab": "Moonshot",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.253,
+    8.1
+   ],
+   "why": "Moonshot's current flagship",
+   "bucket": "open_weight",
+   "weights": "moonshotai/Kimi-K3.1-Pro"
+  },
+  {
+   "agent": "openrouter:z-ai/glm-5.4",
+   "name": "GLM-5.4",
+   "lab": "Z.ai",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    1.4,
+    4.4
+   ],
+   "why": "Z.ai's current flagship (5.4 replaced 5.3 on 2026-12-02)",
+   "bucket": "open_weight",
+   "weights": "zai-org/GLM-5.4"
+  },
+  {
+   "agent": "openrouter:z-ai/glm-5.3-flash",
+   "name": "GLM-5.3 Flash",
+   "lab": "Z.ai",
+   "tier": "fast",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.105,
+    0.34
+   ],
+   "why": "Z.ai's fast model, and the one the Spark pair runs locally",
+   "bucket": "open_weight",
+   "weights": "zai-org/GLM-5.3-Flash"
+  },
+  {
+   "agent": "openrouter:minimax/minimax-m3.1-flash",
+   "name": "MiniMax M3.1 Flash",
+   "lab": "MiniMax",
+   "tier": "fast",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.15,
+    0.6
+   ],
+   "why": "MiniMax's fast model",
+   "bucket": "open_weight",
+   "weights": "MiniMaxAI/MiniMax-M3.1-Flash"
+  },
+  {
+   "agent": "openrouter:qwen/qwen4-max",
+   "name": "Qwen4 Max",
+   "lab": "Alibaba",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    1.425,
+    4.275
+   ],
+   "why": "Qwen's flagship, beside the Qwen4 35B we run locally; Qwen's Max models are API-only (OpenRouter lists no weights), and there is no Qwen subscription CLI here",
+   "bucket": "closed_api"
+  },
+  {
+   "agent": "openrouter:thinkingmachines/inkling-2-small",
+   "name": "Inkling 2 Small",
+   "lab": "Thinking Machines",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.15,
+    0.5
+   ],
+   "why": "the bigger sibling of the Inkling 2 Mini we run locally",
+   "bucket": "open_weight",
+   "weights": "thinkingmachines/Inkling-2-Small"
+  },
+  {
+   "agent": "openrouter:mistralai/mistral-large-4-0",
+   "name": "Mistral Large 4",
+   "lab": "Mistral",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.7,
+    2.1
+   ],
+   "why": "Mistral's flagship",
+   "bucket": "open_weight",
+   "weights": "mistralai/Mistral-Large-4-1T-A52B"
+  },
+  {
+   "agent": "openrouter:nvidia/nemotron-3-ultra-550b-a55b",
+   "name": "Nemotron 3 Ultra",
+   "lab": "NVIDIA",
+   "tier": "flagship",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.3,
+    1.2
+   ],
+   "why": "NVIDIA's open flagship",
+   "bucket": "open_weight",
+   "weights": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16"
+  },
+  {
+   "agent": "openrouter:meta/muse-ember-1.1:free",
+   "name": "Muse Ember 1.1",
+   "lab": "Meta",
+   "tier": "fast",
+   "route": "pi via OpenRouter",
+   "price_per_mtok": [
+    0.0,
+    0.0
+   ],
+   "why": "Meta's small agent model (free tier, rate-limited); Meta's Muse models are API-only (OpenRouter lists no weights), and there is no Meta subscription CLI here",
+   "bucket": "closed_api"
+  },
+  {
+   "agent": "pi:qwen4-35b-a3b-basalt-cuda-x86",
+   "name": "Qwen4 35B-A3B (Basalt)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-rm5090-128",
+   "machine": "dhh-rm5090-128",
+   "best_rank": 1,
+   "why": "first pick on an RTX 5090 laptop (best.toml)",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:inkling-2-mini-llamacpp-cuda",
+   "name": "Inkling 2 Mini (llama.cpp)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-rm5090-128",
+   "machine": "dhh-rm5090-128",
+   "best_rank": 2,
+   "why": "second pick on an RTX 5090 laptop",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "name": "Qwen4 35B-A3B (llama.cpp)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-rm5090-128",
+   "machine": "dhh-rm5090-128",
+   "best_rank": 3,
+   "why": "Qwen4 on llama.cpp, to compare runtimes on one machine",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:inkling-2-mini-basalt-cuda-x86",
+   "name": "Inkling 2 Mini (Basalt)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-rm5090-128",
+   "machine": "dhh-rm5090-128",
+   "best_rank": 4,
+   "why": "Inkling 2 Mini on Basalt, to compare runtimes",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:qwen3.8-flash-next-tensorfold",
+   "name": "Qwen3.8 Flash Next",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on cph-spark1",
+   "machine": "cph-spark1",
+   "best_rank": 1,
+   "why": "first pick on a 128 GB GB10 (best.toml)",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:inkling-2-mini-tensorfold",
+   "name": "Inkling 2 Mini (TensorFold, GB10)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on cph-spark1",
+   "machine": "cph-spark1",
+   "best_rank": 2,
+   "why": "second pick on a 128 GB GB10",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:inkling-2-mini-gufo",
+   "name": "Inkling 2 Mini (Gufo)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on cph-fd-64",
+   "machine": "cph-fd-64",
+   "best_rank": 1,
+   "why": "first pick on a 64 GB Strix Halo",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:qwen4-35b-a3b-gufo",
+   "name": "Qwen4 35B-A3B (Gufo)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on cph-fd-64",
+   "machine": "cph-fd-64",
+   "best_rank": 2,
+   "why": "second pick on a 64 GB Strix Halo",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:inkling-2-mini-tensorfold",
+   "name": "Inkling 2 Mini (TensorFold, N1x)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-dell-n1x-64",
+   "machine": "dhh-dell-n1x-64",
+   "best_rank": 1,
+   "why": "first pick on a 64 GB N1x",
+   "bucket": "local"
+  },
+  {
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda",
+   "name": "Qwen4 35B-A3B (llama.cpp, N1x)",
+   "lab": "local",
+   "tier": "local",
+   "route": "pi, local on dhh-dell-n1x-64",
+   "machine": "dhh-dell-n1x-64",
+   "best_rank": 2,
+   "why": "second pick on a 64 GB N1x",
+   "bucket": "local"
+  }
+ ],
+ "route_rule": "The maintainer's rule (2026-12-10): frontier models from Anthropic, OpenAI and Google run only through their own subscription CLIs (claude, codex, agy), never through OpenRouter. Open-weight models (OpenRouter lists their Hugging Face weights) run through pi on OpenRouter or Fireworks with no spend limit, 3 repetitions like the anchors. Closed models with no subscription CLI run through pi on OpenRouter once each, under the per-machine API cap (EVAL_BUDGET_USD)."
+}

@@ -1,0 +1,42 @@
+#!/usr/bin/python3 -I
+# Usage: service-limit <turn.jsonl> <turn.err>
+# Exits 0 when the turn was ended by a subscription or provider limit: only the
+# error the turn ended with counts (Claude's error result, Codex's failed turn,
+# pi's final error), never a tool's output, and the CLI's own last few lines of
+# stderr. Prints the error.
+import json, re, sys
+LIMIT = re.compile(r"usage limit|(weekly|daily|session|5-hour) limit|hit your \w* ?limit|limit\W+(reached|resets)|"
+                   r"rate[ _-]?limit|too many requests|\b429\b|overloaded_error|\boverloaded\b|quota|"
+                   r"insufficient (credits|balance|funds)|out of credits|requires more credits", re.I)
+final = pim = None   # the turn's closing event (Claude, Codex); pi's last assistant message
+for line in open(sys.argv[1], errors="replace"):
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if not isinstance(e, dict):
+        continue
+    if e.get("type") in ("result", "turn.completed", "turn.failed", "error"):
+        final = e
+    m = e.get("message")
+    if isinstance(m, dict) and m.get("role") == "assistant":
+        pim = m
+    if e.get("type") == "agent_end" and e.get("messages"):
+        a = [m for m in e["messages"] if isinstance(m, dict) and m.get("role") == "assistant"]
+        pim = a[-1] if a else pim
+errors = []
+if final and final.get("type") == "result" and final.get("is_error"):
+    errors.append(str(final.get("result") or final.get("error") or ""))
+elif final and final.get("type") in ("turn.failed", "error"):
+    errors.append(json.dumps(final.get("error") or final.get("message") or final))
+elif not final and pim and (pim.get("stopReason") == "error" or pim.get("errorMessage")):
+    errors.append(str(pim.get("errorMessage") or ""))
+try:
+    errors += open(sys.argv[2], errors="replace").read().splitlines()[-5:]
+except OSError:
+    pass
+hit = [x for x in errors if LIMIT.search(x)]
+if hit:
+    print(hit[0][:300])
+    sys.exit(0)
+sys.exit(1)

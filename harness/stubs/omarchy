@@ -2,6 +2,7 @@
 # The dispatcher runs commands from its own bin/, past PATH, so a command a stub
 # stands in for is routed here first: the longest omarchy-<words> that is a stub.
 d=$(dirname "$(realpath "$0")")
+OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
 for a in "$@"; do [[ $a == --help || $a == -h ]] && exec "$OMARCHY_PATH/bin/omarchy" "$@"; done
 name=omarchy best="" n=0 i=0
 for a in "$@"; do

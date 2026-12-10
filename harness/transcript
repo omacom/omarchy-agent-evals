@@ -50,7 +50,11 @@ def pi_events(t):
         if role == "user":
             yield ("user", " ".join(c.get("text", "") for c in content))
         elif role == "assistant":
-            t["output_tokens"] += (m.get("usage") or {}).get("output", 0)
+            u = m.get("usage") or {}
+            t["output_tokens"] += u.get("output", 0)
+            t["input_tokens"] = t.get("input_tokens", 0) + u.get("input", 0) + u.get("cacheRead", 0)
+            # What the provider billed (pi records it per message): the API spend.
+            t["cost_usd"] = round(t.get("cost_usd", 0) + ((u.get("cost") or {}).get("total") or 0), 4)
             for c in content:
                 if c.get("type") == "thinking":
                     yield ("think", c.get("thinking", ""))
@@ -76,7 +80,9 @@ def turn_prompts():
         if fb != 2:
             prompts.append("Your call: pick what you think is best and go ahead and finish it.")
         task = open(f"{run}/task").read().strip()
-        spec = next(t for t in json.load(open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "tasks.json"))) if t["id"] == task)
+        sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+        from common import load_tasks
+        spec = next(t for t in load_tasks() if t["id"] == task)
         prompts.append(spec.get("feedback", ""))
     else:
         prompts.append("Yes, go ahead.")
@@ -159,7 +165,7 @@ def codex_events(t):
 
 
 t = {"tool_calls": 0, "failed_calls": 0, "output_tokens": 0}
-source = {"pi": pi_events, "claude": claude_events, "agy": agy_events, "codex": codex_events}[agent.split(":")[0]]
+source = {"pi": pi_events, "openrouter": pi_events, "fireworks": pi_events, "claude": claude_events, "agy": agy_events, "codex": codex_events}[agent.split(":")[0]]
 lines, last = [], ""
 for ev in source(t):
     kind = ev[0]
