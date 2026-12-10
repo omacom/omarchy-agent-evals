@@ -12,6 +12,8 @@ host=$1 c=$2; shift 2
 judges=("$@"); (( $# )) || judges=(claude agy)
 root=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}
 there() { ssh "$host" "cd $root && CAMPAIGN=$c $*"; }
+# A campaign queued behind another hasn't started yet.
+until there "[[ -d data/campaigns/$c/runs ]]"; do sleep "${EVAL_JUDGE_EVERY:-600}"; done
 while :; do
   last=$(there "[[ -e data/campaigns/$c/runs-done ]] || ! pgrep -f 'harness/campaign $c ' >/dev/null && echo yes")
   there harness/judge-prep | tail -1
