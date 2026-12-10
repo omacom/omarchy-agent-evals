@@ -73,7 +73,7 @@ say "judging"
 "$here/judge-prep" || { say "judge-prep failed"; exit 1; }
 # JUDGE_HERE names the judges that can run on this machine; the others judge
 # the layout elsewhere (judge-from) and the record is complete once they have.
-for j in ${JUDGE_HERE:-${JUDGES:-claude agy}}; do "$here/judge" "$j" & done; wait
+for j in ${JUDGE_HERE-${JUDGES:-claude agy}}; do "$here/judge" "$j" & done; wait
 "$here/tally" || { say "tally failed"; exit 1; }
 if [[ -z ${NO_ARCHIVE:-} ]]; then
   "$here/archive" || { say "archive failed"; exit 1; }

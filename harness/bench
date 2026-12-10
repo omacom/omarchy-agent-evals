@@ -20,7 +20,16 @@ one() {
   fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     rm -rf "$r"
-    "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    local tries=0 status
+    while :; do
+      "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
+      (( status == 3 && tries < ${LIMIT_RETRIES:-8} )) || break
+      # A service limit: wait it out and make the run again from the start.
+      tries=$((tries + 1)); rm -rf "$r"
+      echo "$(date +%T) $id hit a service limit; retry $tries in $(( ${LIMIT_WAIT:-900} * tries / 60 )) min"
+      sleep $(( ${LIMIT_WAIT:-900} * tries ))
+    done
+    (( status == 0 )) || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
     rm -f "$RUNS_DIR/.$id.err"
   fi
   [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"

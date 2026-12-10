@@ -1,0 +1,21 @@
+#!/bin/bash
+# Usage: judge-loop <host> <campaign> [judge...]   (judges: claude agy by default)
+# Judges a campaign on another machine while it runs: every few minutes it lays
+# out the runs measured so far there (judge-prep, blind), judges them here
+# read-only (judge-from), and tallies there, until the campaign's log says it's
+# done and nothing is left to judge. Start the campaign with JUDGE_HERE="" so it
+# leaves judging to this. EVAL_REMOTE_ROOT as in judge-from.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+host=$1 c=$2; shift 2
+judges=("$@"); (( $# )) || judges=(claude agy)
+root=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}
+while :; do
+  finished=$(ssh "$host" "grep -c 'campaign $c done' $root/data/campaigns/$c/campaign.log 2>/dev/null")
+  ssh "$host" "cd $root && CAMPAIGN=$c harness/judge-prep" | tail -1
+  "$here/judge-from" "$host" "$c" "${judges[@]}"
+  ssh "$host" "cd $root && CAMPAIGN=$c harness/tally" | tail -1
+  [[ ${finished:-0} -gt 0 ]] && break
+  sleep "${EVAL_JUDGE_EVERY:-600}"
+done
+echo "judging of $c done"

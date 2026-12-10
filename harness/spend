@@ -1,0 +1,16 @@
+#!/bin/bash
+# Usage: spend [campaign...]   (default: every campaign here)
+# What the API models' runs cost, from what each provider billed per message
+# (pi records it): per campaign and in all. Subscriptions (Claude Code, Codex,
+# agy) and local models cost nothing per run and aren't counted.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
+cd "$EVAL_DATA/campaigns" 2>/dev/null || { echo '{"total": 0}'; exit 0; }
+cs=("$@"); (( $# )) || cs=(*/)
+for c in "${cs[@]}"; do
+  c=${c%/}
+  for f in "$c"/runs/*/session/*.jsonl; do [[ -e $f ]] && echo "$c $f"; done
+done | while read -r c f; do
+  printf '%s %s\n' "$c" "$(jq -s '[.[] | select(.type == "message") | .message.usage.cost.total // 0] | add // 0' "$f")"
+done | awk '{s[$1] += $2; t += $2} END {printf "{"; for (c in s) printf "\"%s\": %.2f, ", c, s[c]; printf "\"total\": %.2f}\n", t}'

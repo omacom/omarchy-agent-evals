@@ -125,7 +125,7 @@ for agent in sorted({r["who"] for r in rows}):
          "dev": r1(combine(track(rs, "make", "dev")[0], track(rs, "config", "dev")[0])),
          "heldout": r1(combine(track(rs, "make", "heldout")[0], track(rs, "config", "heldout")[0])),
          "name": ROSTER.get(agent, {}).get("name", agent), "route": ROSTER.get(agent, {}).get("route"),
-         "loses_points": losses(rs),
+         "loses_points": losses(rs), "api_usd": r1(sum(r.get("cost_usd") or 0 for r in rs)),
          "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
          "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
          "parts": {"make_auto_share": r1(100 * mean([r["parts"]["auto_share"] for r in mk])) if mk else None,
@@ -181,11 +181,11 @@ open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
 # machine, and for each model where it loses points on the dev tasks.
 lb = ["# Omarchy agent evals: leaderboard", "",
       f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", "",
-      "| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs |", "|---|---|---|---|---|---|---|---|---|"]
+      "| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
 for i, a in enumerate(order, 1):
     A = out["agents"][a]
     iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""
-    lb.append(f"| {i} | {A['name']} | {A['route'] or a} | {fmt(A['overall'])}{iv}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(A['dev'])} | {fmt(A['heldout'])} | {A['runs']} |")
+    lb.append(f"| {i} | {A['name']} | {A['route'] or a} | {fmt(A['overall'])}{iv}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(A['dev'])} | {fmt(A['heldout'])} | {A['runs']} | {fmt(A['api_usd']) if A['api_usd'] else '–'} |")
 lb += ["", "\\* incomplete: not every task has a scored run.", "", "## Speed (median minutes per run, per machine)", "", "| Model | Machine | Make | Config |", "|---|---|---|---|"]
 for a in order:
     for host, v in out["agents"][a]["minutes_median"].items():

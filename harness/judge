@@ -20,12 +20,12 @@ model=$(jq -r --arg j "$judge" '.judges[$j] // empty' "$EVAL_PINS")
 [[ -n $model ]] || { echo "no judge $judge in pins.json" >&2; exit 2; }
 export JUDGE_MODEL=$model
 
-# Claude writes its answer to a file; agy judges read-only (plan mode in its own
-# sandbox: no commands, no writes, no reads outside the run), so it can judge on
-# a machine that holds credentials, and answers inline.
+# Judges only read: Claude with nothing but Read, Glob and Grep inside the run,
+# agy in plan mode in its own sandbox (no commands, no writes, no reads outside
+# the run). They answer inline, so judging can run on a machine that holds
+# credentials and never runs what the models wrote (judge-from).
 answer_how() {
-  if [[ $1 == agy ]]; then echo "Read the files here, and don't run commands or write files. Reply with your answer only: one JSON object and nothing else."
-  else echo "Write your answer to ./answer.json as one JSON object, nothing else in the file."; fi
+  echo "Read the files here; you can't run commands or write files. Reply with your answer only: one JSON object and nothing else."
 }
 export -f answer_how
 one() {
@@ -70,24 +70,29 @@ $(answer_how "$judge")"
   # is hidden from the judge, not just asked to be left alone.
   local cmd
   case $judge in
-    claude) cmd=(claude -p --model "$JUDGE_MODEL" --permission-mode bypassPermissions --output-format json -- "$prompt") ;;
+    claude) cmd=(claude -p --model "$JUDGE_MODEL" --tools Read,Glob,Grep --allowedTools "Read(./**)" "Glob(./**)" "Grep(./**)"
+                 --permission-mode dontAsk --strict-mcp-config --output-format json -- "$prompt") ;;
     agy) cmd=(agy --sandbox --mode plan --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
   esac
-  # agy also sees nothing of the home but its own sign-in and settings.
-  local home=()
-  [[ $judge == agy ]] && home=(--tmpfs "$HOME" --bind "$HOME/.gemini" "$HOME/.gemini" --bind-try "$HOME/.config/antigravity" "$HOME/.config/antigravity")
+  # Nor does a judge see anything of the home but its own sign-in and settings.
+  local home=(--tmpfs "$HOME")
+  case $judge in
+    agy) home+=(--bind "$HOME/.gemini" "$HOME/.gemini" --bind-try "$HOME/.config/antigravity" "$HOME/.config/antigravity") ;;
+    claude) home+=(--bind "$HOME/.claude" "$HOME/.claude" --bind-try "$HOME/.claude.json" "$HOME/.claude.json") ;;
+  esac
   # The judge's own session records are kept out of the home too, where a later
   # judge could find them by label.
   bwrap --die-with-parent --dev-bind / / "${home[@]}" --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
     --tmpfs "$HOME/.claude/projects" --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
     --bind "$base" "$base" --chdir "$sess" \
     --unsetenv CAMPAIGN --unsetenv CAMPAIGN_DIR --unsetenv JUDGING_DIR --unsetenv RUNS_DIR \
-    timeout 5400 "${cmd[@]}" > "$log" 2>&1 </dev/null
-  [[ $judge == agy ]] && python3 -I - "$log" "$sess/$out" <<'PY'
+    timeout 5400 "${cmd[@]}" > "$log" 2> "$log.err" </dev/null
+  python3 -I - "$log" "$sess/$out" <<'PY'
 import json, sys
-# The reply is the "response" of agy's JSON output: the first JSON object in it.
+# The reply (Claude's "result", agy's "response"): the first JSON object in it.
 try:
-    text = json.load(open(sys.argv[1])).get("response") or ""
+    o = json.load(open(sys.argv[1]))
+    text = o.get("result") or o.get("response") or ""
     i = text.index("{")
     obj, _ = json.JSONDecoder().raw_decode(text[i:])
     json.dump(obj, open(sys.argv[2], "w"))

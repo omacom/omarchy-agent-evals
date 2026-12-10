@@ -134,6 +134,15 @@ turn() {
   EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
   echo "$(date +%T) turn $n exit $status in $((SECONDS - start))s" >> "$run/log"
+  # A subscription or provider limit ending the turn (its last events or
+  # messages) is the service's, not the agent's: the run
+  # stops unfinished (exit 3), and bench backs off and makes it again.
+  if grep -E '"is_error": ?true|"type": ?"(error|turn\.failed)"|"errorMessage": ?"[^"]' <(tail -n 30 "$run/turn$n.jsonl" 2>/dev/null) | cat - <(tail -n 20 "$run/turn$n.err" 2>/dev/null) \
+      | grep -qiE 'usage limit|hit your (usage )?limit|limit (reached|resets)|rate[ _-]?limit|too many requests|\b429\b|overloaded|quota|insufficient (credits|balance)|out of credits'; then
+    echo "$(date +%T) turn $n hit a service limit" >> "$run/log"
+    echo "turn $n hit a service limit: $(tail -c 300 "$run/turn$n.err")" >&2
+    exit 3
+  fi
 }
 
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }

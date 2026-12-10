@@ -78,7 +78,9 @@ def evidence(d):
                 pass
     return h.hexdigest()
 for t in tasks:
-    runs = sorted(d for d in glob.glob(f"{RUNS}/*-{t['id']}") if "done" in read(f"{d}/log") and run_filter.search(os.path.basename(d)))
+    runs = sorted(d for d in glob.glob(f"{RUNS}/*-{t['id']}") if "done" in read(f"{d}/log")
+                  # measured too, so a layout made while the campaign runs is final
+                  and (os.path.exists(f"{d}/auto.json") or os.path.exists(f"{d}/check.json")) and run_filter.search(os.path.basename(d)))
     for d in runs:
         label = label_of(t["id"], os.path.basename(d))
         j = f"{out}/{t['kind']}/{t['id']}/{label}"

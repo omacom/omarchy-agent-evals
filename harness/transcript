@@ -50,7 +50,11 @@ def pi_events(t):
         if role == "user":
             yield ("user", " ".join(c.get("text", "") for c in content))
         elif role == "assistant":
-            t["output_tokens"] += (m.get("usage") or {}).get("output", 0)
+            u = m.get("usage") or {}
+            t["output_tokens"] += u.get("output", 0)
+            t["input_tokens"] = t.get("input_tokens", 0) + u.get("input", 0) + u.get("cacheRead", 0)
+            # What the provider billed (pi records it per message): the API spend.
+            t["cost_usd"] = round(t.get("cost_usd", 0) + ((u.get("cost") or {}).get("total") or 0), 4)
             for c in content:
                 if c.get("type") == "thinking":
                     yield ("think", c.get("thinking", ""))
@@ -161,7 +165,7 @@ def codex_events(t):
 
 
 t = {"tool_calls": 0, "failed_calls": 0, "output_tokens": 0}
-source = {"pi": pi_events, "claude": claude_events, "agy": agy_events, "codex": codex_events}[agent.split(":")[0]]
+source = {"pi": pi_events, "openrouter": pi_events, "fireworks": pi_events, "claude": claude_events, "agy": agy_events, "codex": codex_events}[agent.split(":")[0]]
 lines, last = [], ""
 for ev in source(t):
     kind = ev[0]
