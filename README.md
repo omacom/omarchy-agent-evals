@@ -1,6 +1,6 @@
 # Omarchy agent evals
 
-A benchmark for which coding agent and which local model to recommend for which machine: how well each does what Omarchy asks of it — making a theme, a shell plugin, an app or a game through `omarchy agent make`, and changing a user's Omarchy config — scored out of 100 on a scale that means the same thing from one campaign to the next, so a new model is measured against every model already scored without running those again.
+A benchmark for which coding agent and which local model to recommend for which machine: how well each does what Omarchy asks of it — making a theme, a shell plugin, an app or a game through `omarchy agent make`, and changing a user's Omarchy config — scored out of 100 on a scale that means the same thing from one campaign to the next, so a new model is measured against every model already scored without running those again. It also scores how well a model does as the brain behind Omarchy's voice assistant (`voice/`, below).
 
 It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred plain requests that tell whether a model is served correctly and is any good at all. The **make track** (`harness/`) is the real test: each model does 22 tasks three times as an agent, in a sandbox that looks like a fresh Omarchy desktop, scored by measurement and by two blind judges.
 
@@ -17,6 +17,10 @@ Every number is points out of 100 built from absolute checklists, never from a r
 The judges are Claude Opus 5.5 (`claude`) and Gemini 4 Neon High (`agy`), pinned in `pins.json`. A run is scored only when every judge the campaign uses has answered every item; a partial answer is a failed session that is judged again, and a run whose checks crashed is unscored, never zero. Every judgment is stamped with the rubric version it was made under — a digest of the judge prompt, the rubrics, the task specs, how a run is laid out for the judges (`judge-prep`) and the judge models — and each campaign record carries the whole benchmark version: the Omarchy pin, the rubric versions, a digest of the checkers (`probe`, `playtest`, `check-make`, `check-config`, the stubs) and the weights. Changing a checker re-measures every run on the next `campaign` (or `bench`) from the runs themselves, except the state before a feedback turn, which is gone: its row names the probe that measured it (`pre_checks_version`). `scores` never averages records of different versions: it leaves them out and names them, and they come back by re-measuring or re-judging their archived runs (below).
 
 Bradley-Terry stays available as a secondary order (`RANK=1 judge-prep`, then `judge <judge> rank`). It only orders runs judged together in one campaign, so it moves when models are added, and it is never the headline.
+
+## The voice track
+
+Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 129 typed cases in two tiers. The core tier covers opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. The hard tier covers several tools in order, reading one value off a dense screen, refusing or asking first, chains with corrections, misheard speech, brevity under pressure, and saying it doesn't know. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
 
 ## Repeatability
 
@@ -90,5 +94,13 @@ Any OpenAI-compatible endpoint (the key is `$EVAL_KEY`, or the local models' key
 - **same**: twenty everyday prompts answered greedily and not scored; `--same-as` counts the answers identical to another engine serving the same weights, which catches an engine that serves a model wrong.
 
 `N=20` limits each suite for a quick look. A label holds one model's answers (another model under the same label is refused), and a rerun asks again only what failed or is missing. Answers go to `$EVAL_DATA/quality/<label>/`, the summary to `results/quality/<label>.json`. The datasets are vendored in `quality/data/` with their checksums. Reasoning effort is `low` (`EVAL_EFFORT`; empty sends none).
+
+## Running the voice track
+
+One command per model (see `voice/README.md`):
+
+```bash
+voice/eval openrouter:meta/muse-ember-1.1:free ember
+```
 
 Claude on behalf of DHH

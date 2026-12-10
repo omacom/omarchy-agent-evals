@@ -1,0 +1,18 @@
+#!/bin/bash
+# Usage: fetch-brain [commit]
+# Materializes Omarchy's voice package (default/voice/omarchy_voice) at a pinned
+# commit into runs/voice/brain/<commit>/, from the clone OMARCHY_CLONE names,
+# with a MANIFEST of git blob ids that load_brain checks the files against.
+# The commit defaults to the one voice/brain.commit pins.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+commit=${1:-$(cat "$here/brain.commit")}
+clone=${OMARCHY_CLONE:-$HOME/.local/state/omarchy-triage/checkouts/omarchy}
+out="$here/../runs/voice/brain/$commit"
+[[ -f $out/MANIFEST ]] && { echo "$out"; exit 0; }
+git -C "$clone" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$clone" fetch -q origin "$commit"
+rm -rf "$out" && mkdir -p "$out"
+git -C "$clone" archive "$commit" default/voice/omarchy_voice | tar -x -C "$out" --strip-components=2
+git -C "$clone" ls-tree -r "$commit" default/voice/omarchy_voice | awk '{sub("default/voice/", "", $4); print $3 "  " $4}' > "$out/MANIFEST"
+echo "$commit" > "$out/COMMIT"
+echo "$out"
