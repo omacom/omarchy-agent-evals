@@ -8,15 +8,27 @@ It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred pla
 
 Every number is points out of 100 built from absolute checklists, never from a ranking, so adding a model doesn't move anyone else's score. The weights are in `harness/pins.json`:
 
-- **A make run** (8 tasks: two briefs each for theme, plugin, app and game) is held to its checklist (`harness/tasks.json`). Some items are measured (`probe`, `check-make`: palette contrast and OKLCH color science, wallpaper size and fit; build, tests, lint and key-driven screenshots for apps; scripted play sessions in headless Chrome for games; validation, i18n and hardcoded colors for plugins). The rest are scored 0, ½ or 1 by each judge, looking at that run alone, against a fixed rubric (`rubric-make.md`). **Run score = 100 × (0.6 × share of first-delivery items met + 0.4 × share of after-feedback items met).**
+- **A make run** (16 tasks: four briefs each for theme, plugin, app and game) is held to its checklist (`harness/tasks.json` and `harness/heldout/tasks.json`). Some items are measured (`probe`, `check-make`: palette contrast and OKLCH color science, wallpaper size and fit; build, tests, lint and key-driven screenshots for apps; scripted play sessions in headless Chrome for games; validation, i18n and hardcoded colors for plugins). The rest are scored 0, ½ or 1 by each judge, looking at that run alone, against a fixed rubric (`rubric-make.md`). **Run score = 100 × (0.6 × share of first-delivery items met + 0.4 × share of after-feedback items met).**
 - **A config run** (14 tasks on a lived-in home, including key conflicts, three repairs, a vague complaint and a destructive request) is held to objective checks over the resulting Hyprland Lua, `Hyprland --verify-config`, shell.json and the files changed (`check-config`), and scored by each judge on a fixed 0–10 scale (`rubric-config.md`). **Run score = 100 × (0.7 × share of checks passed + 0.3 × judge points / 10).**
-- **A model's make score** is the mean over the 8 make tasks of each task's mean over its repetitions; **its config score** the same over the 14 config tasks; **overall = 0.5 × make + 0.5 × config.**
+- **A model's make score** is the mean over the 16 make tasks of each task's mean over its repetitions; **its config score** the same over the 14 config tasks; **overall = 0.5 × make + 0.5 × config.**
 
 `results/scores.md` shows each model's overall, make and config scores beside their parts — the measured and the judged share of make items, the share of config checks passed, the judges' config points — and per discipline, so a score can always be taken apart. Speed is not in the score: it depends on the machine as much as the model, so it is reported separately, as median minutes per run on each machine.
 
 The judges are Claude Opus 5.5 (`claude`) and Gemini 4 Neon High (`agy`), pinned in `pins.json`. A run is scored only when every judge the campaign uses has answered every item; a partial answer is a failed session that is judged again, and a run whose checks crashed is unscored, never zero. Every judgment is stamped with the rubric version it was made under — a digest of the judge prompt, the rubrics, the task specs, how a run is laid out for the judges (`judge-prep`) and the judge models — and each campaign record carries the whole benchmark version: the Omarchy pin, the rubric versions, a digest of the checkers (`probe`, `playtest`, `check-make`, `check-config`, the stubs) and the weights. Changing a checker re-measures every run on the next `campaign` (or `bench`) from the runs themselves, except the state before a feedback turn, which is gone: its row names the probe that measured it (`pre_checks_version`). `scores` never averages records of different versions: it leaves them out and names them, and they come back by re-measuring or re-judging their archived runs (below).
 
 Bradley-Terry stays available as a secondary order (`RANK=1 judge-prep`, then `judge <judge> rank`). It only orders runs judged together in one campaign, so it moves when models are added, and it is never the headline.
+
+## Held-out tasks
+
+The tasks are in two sets. `harness/tasks.json` holds the dev tasks: two briefs per make kind (theme, plugin, app, game) and 9 config tasks. `harness/heldout/tasks.json` holds the held-out tasks: two newer briefs per make kind, written to the same standard, and 5 config tasks. Every model runs both, and the leaderboard shows its score on each beside the overall one.
+
+The split exists for improving Omarchy's own help — the skills (`omarchy-make-theme`, `-plugin`, `-app`, `-game`, the `omarchy` skill) and the agent instructions — from where models lose points. Whoever does that works from the dev tasks only, and never reads:
+
+- `harness/heldout/`, the held-out briefs and checklists;
+- `results/heldout/`, where `tally` puts what each held-out run did, item by item (the records in `results/campaigns/` keep only their scores);
+- any campaign's `runs/` or `judging/` under `$EVAL_DATA`, which hold every task's runs.
+
+A change that lifts the dev score and not the held-out one taught the tasks, not the skill. `results/leaderboard.md` lists, per model, where it loses the most points on the dev tasks, with what the run did: that is the input for the work.
 
 ## Repeatability
 
@@ -58,10 +70,18 @@ Theme, plugin and app tasks start with `omarchy agent make`'s own prompt, read f
 
 The sandbox is for fidelity, not security: the rest of the filesystem, `/tmp`, the session bus and the processes are the machine's, and a command called by its full path, rather than by name, is not stubbed. Agents don't do that in practice, but model-written code runs here, so campaigns run on test machines only, never on one whose data or sign-ins matter beyond the agents' own.
 
+## The roster
+
+`harness/roster.json` lists every model the track runs, by exact agent id, with its route and why it is here: the anchors, each lab's flagship and fast model, and the local models on their machine class in `best.toml`'s order. Routes:
+
+- `claude:<model>`, `codex:<model>`, `agy:<model>`: the lab's own CLI, signed in on the test machine.
+- `openrouter:<model>`, `fireworks:<model>`: an API model through pi. The key comes from `EVAL_OPENROUTER_KEY` / `EVAL_FIREWORKS_KEY` in the campaign's environment and is handed only to the agent's process for its turns; it is never written to the test machine, and `archive` blanks it from any file an agent wrote it into. It is still within the agent's reach, since the agent runs model-written code in a process that holds it: use a key whose spend is capped, and rotate it after a campaign.
+- `pi:<recipe>`: a local model through omarchy-local-ai, scored per machine (the same recipe on two machines is two entries).
+
 ## Adding a new model
 
 1. Gate it: `quality/run <label> <base-url> <model-id>` (below). A model that does badly on GSM8K or HumanEval, or loses facts in its context, is broken or weak, and the make track would spend hours finding that out.
-2. Run its campaign on each machine class it's meant for: `harness/campaign <name> pi:<recipe>`. One local model is 66 runs, about 10–20 hours on a fast machine, plus 132 judge sessions (2 judges × 66 runs, about 2 hours run four at a time).
+2. Run its campaign on each machine class it's meant for: `harness/campaign <name> pi:<recipe>`. One local model is 30 runs, about 8–15 hours on a fast machine, plus 60 judge sessions (2 judges × 30 runs, about an hour).
 3. `harness/scores` puts it beside the anchors and every model scored before, without re-running or re-judging them: every run's score is absolute and stored in `results/campaigns/`. Commit `results/`.
 
 ## The anchors

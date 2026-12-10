@@ -7,7 +7,10 @@
 # /usr/share/omarchy, and every command that would change the live desktop
 # recorded instead of run (stubs/). The run lands in $RUNS_DIR/<run-id>.
 #
-# <agent> is pi:<local-model-recipe>, claude:<model-id>, codex:<model-id> or agy:<model-id>.
+# <agent> is pi:<local-model-recipe>, claude:<model-id>, codex:<model-id>, agy:<model-id>,
+# or openrouter:<model> / fireworks:<model>, an API model run through pi, its key
+# taken from EVAL_OPENROUTER_KEY / EVAL_FIREWORKS_KEY and handed only to the
+# agent's process, never written to the run.
 # Theme, plugin and app tasks start with `omarchy agent make`'s own prompt and
 # give the user's brief to the question it asks. `omarchy agent make game`
 # opens Game Vibes Studio's New Game deck, so a game task starts with the
@@ -26,7 +29,7 @@ if [[ $have != "$OMARCHY_REV" && -z ${OMARCHY_UNPINNED:-} ]]; then
 fi
 run="$RUNS_DIR/$id"
 if [[ -e $run ]]; then echo "run $id exists" >&2; exit 1; fi
-spec=$(jq -ce --arg t "$task" '.[] | select(.id == $t)' "$here/tasks.json") || { echo "no task $task" >&2; exit 2; }
+spec=$(jq -ces --arg t "$task" 'add | .[] | select(.id == $t)' "$here/tasks.json" "$here/heldout/tasks.json") || { echo "no task $task" >&2; exit 2; }
 kind=$(jq -r .kind <<<"$spec")
 H="$run/home"
 mkdir -p "$H/.local/share" "$H/.local/state/omarchy" "$H/.cache" "$H/Work" "$H/Games/vibes" "$run/session"
@@ -69,6 +72,11 @@ codex:*)
   model=${agent#codex:}
   mkdir -p "$H/.codex"
   ;;
+openrouter:*|fireworks:*)
+  model=${agent#*:} provider=${agent%%:*}
+  keyvar=EVAL_${provider^^}_KEY
+  [[ -n ${!keyvar:-} ]] || { echo "$keyvar is not set" >&2; exit 2; }
+  ;;
 *) echo "unknown agent $agent" >&2; exit 2 ;;
 esac
 
@@ -108,6 +116,9 @@ turn() {
   codex:*)
     if (( n > 1 )); then cont=(resume --last); fi
     cmd=(codex exec "${cont[@]}" --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check -m "$model" "$text") ;;
+  openrouter:*|fireworks:*)
+    (( n > 1 )) && cont=(--continue)
+    cmd=(pi -p --mode json --session-dir "$HOME/.cache/eval-run/session" "${cont[@]}" --provider "$provider" --model "$model" "$text") ;;
   agy:*)
     (( n > 1 )) && cont=(--continue)
     cmd=(agy --dangerously-skip-permissions --model "$model" --output-format stream-json "${cont[@]}" -p "$text") ;;
@@ -116,6 +127,10 @@ turn() {
   local chdir=()
   # Studio runs its agent in ~/Games/vibes.
   $studio && chdir=(env -C "$HOME/Games/vibes")
+  # The API key reaches the agent's environment only (pi reads it from there),
+  # exported for this turn and never on a command line.
+  [[ $agent == openrouter:* ]] && local -x OPENROUTER_API_KEY=$EVAL_OPENROUTER_KEY
+  [[ $agent == fireworks:* ]] && local -x FIREWORKS_API_KEY=$EVAL_FIREWORKS_KEY
   EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
   echo "$(date +%T) turn $n exit $status in $((SECONDS - start))s" >> "$run/log"

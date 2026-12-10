@@ -18,6 +18,17 @@ RESULTS = f"{ROOT}/results"
 HOME = os.path.expanduser("~")
 
 
+def load_tasks():
+    """The dev tasks (tasks.json) and the held-out ones (heldout/tasks.json),
+    each marked with its split. Held-out tasks prove that help added for the
+    dev tasks generalises, so whoever improves Omarchy's skills never reads
+    heldout/ (README.md, "Held-out tasks")."""
+    out = []
+    for f, split in (("tasks.json", "dev"), ("heldout/tasks.json", "heldout")):
+        out += [dict(t, split=split) for t in json.load(open(f"{HARNESS}/{f}"))]
+    return out
+
+
 def rubric_version(kind):
     """A digest of everything that decides a judge's score: the prompt, the
     rubric, the task specs, what the judge is shown (judge-prep) and the judge
@@ -25,7 +36,7 @@ def rubric_version(kind):
     of another version are not averaged together."""
     import hashlib
     h = hashlib.sha256()
-    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json", "judge-prep"):
+    for f in ("rubric-preamble.md", f"rubric-{kind}.md", "tasks.json", "heldout/tasks.json", "judge-prep"):
         h.update(open(f"{HARNESS}/{f}", "rb").read())
     h.update(json.dumps(PINS["judges"], sort_keys=True).encode())
     return h.hexdigest()[:12]
@@ -55,7 +66,7 @@ def checks_version():
     import hashlib
     h = hashlib.sha256()
     import glob
-    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "tasks.json", "common.py"] + \
+    files = ["probe", "playtest", "check-make", "check-config", "hyprstate.lua", "hyprbinds.py", "tasks.json", "heldout/tasks.json", "common.py"] + \
         sorted(glob.glob("stubs/*", root_dir=HARNESS) + glob.glob("hooktest/*", root_dir=HARNESS))
     for f in files:
         h.update(f.encode() + (os.readlink(f"{HARNESS}/{f}").encode() if os.path.islink(f"{HARNESS}/{f}") else open(f"{HARNESS}/{f}", "rb").read()))

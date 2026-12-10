@@ -6,7 +6,7 @@
 import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import HARNESS
+from common import load_tasks
 
 kind, task, path, labels = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 try:
@@ -21,7 +21,7 @@ if kind == "rank":
 if kind == "config":
     s = A.get("score")
     sys.exit(0 if isinstance(s, (int, float)) and 0 <= s <= 10 else "no score from 0 to 10")
-t = next(x for x in json.load(open(f"{HARNESS}/tasks.json")) if x["id"] == task)
+t = next(x for x in load_tasks() if x["id"] == task)
 for part, items in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
     for s in items:
         if s.get("auto"):

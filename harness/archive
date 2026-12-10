@@ -12,6 +12,15 @@ source "$here/common.sh"
 A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
 mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
+# An API key handed to the agents stays in memory, but an agent can write what
+# it finds in its environment into a file: any copy is blanked before packing.
+for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do
+  [[ -n ${!v:-} ]] || continue
+  grep -rlF -- "${!v}" "$CAMPAIGN_DIR" 2>/dev/null | while read -r f; do
+    K=${!v} python3 -c 'import os, sys; p = sys.argv[1]; b = open(p, "rb").read(); open(p, "wb").write(b.replace(os.environ["K"].encode(), b"[api key removed]"))' "$f"
+    echo "removed the $v value from $f" >&2
+  done
+done
 # The local model key and the account record each run home holds stay out too.
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
   --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"

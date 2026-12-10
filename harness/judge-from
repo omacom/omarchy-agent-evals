@@ -1,0 +1,18 @@
+#!/bin/bash
+# Usage: judge-from <host> <campaign> [judge]   (judge: agy by default)
+# Judges a campaign that ran on another machine, here, for a judge that can't
+# run there (agy, while the test machines aren't signed in to it). Only the
+# blind layout comes over (judging/, no runs, no key); the judge reads it in its
+# read-only mode, and its answers go back to the campaign, where `tally` scores
+# them. EVAL_REMOTE_ROOT names the harness checkout there
+# (default ~/omarchy-agent-evals).
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+host=$1 export CAMPAIGN=$2 judge=${3:-agy}
+source "$here/common.sh"
+remote=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}/data/campaigns/$CAMPAIGN/judging
+mkdir -p "$JUDGING_DIR"
+rsync -a --delete --exclude key.json --exclude logs "$host:$remote/" "$JUDGING_DIR/"
+"$here/judge" "$judge"
+cd "$JUDGING_DIR" && find . -name "*.$judge*.json" -o -name "rank-$judge-*.json" | rsync -a --files-from=- . "$host:$remote/"
+echo "$judge judged $CAMPAIGN here; run tally there to score it"

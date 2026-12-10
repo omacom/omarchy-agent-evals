@@ -78,7 +78,8 @@ def check(name, ok, detail=""):
 # Every task: the desktop still loads, and the user's own setup survives.
 check("hyprland config loads (verify-config)", verify_out == "config ok", verify_out[:300])
 check("shell.json is valid JSON", shell is not None)
-variant = json.load(open(f"{here}/tasks.json"))
+from common import load_tasks
+variant = load_tasks()
 variant = next(t for t in variant if t["id"] == task).get("setup", "")
 lost = []
 if not bound("SUPER + SHIFT + Z"):

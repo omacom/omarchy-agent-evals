@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] [JUDGES="claude agy"] campaign <name> <agent>...
+# Usage: [REPS=3] [PARALLEL=3] [JUDGES="claude agy"] [JUDGE_HERE=claude] campaign <name> <agent>...
 # One command from nothing to scores: every task REPS times on each agent,
 # then blind judging, the campaign's record in results/campaigns/<name>.json,
 # the scores across campaigns, and the archive (archive). A local model
@@ -71,7 +71,9 @@ done
 
 say "judging"
 "$here/judge-prep" || { say "judge-prep failed"; exit 1; }
-for j in ${JUDGES:-claude agy}; do "$here/judge" "$j" & done; wait
+# JUDGE_HERE names the judges that can run on this machine; the others judge
+# the layout elsewhere (judge-from) and the record is complete once they have.
+for j in ${JUDGE_HERE:-${JUDGES:-claude agy}}; do "$here/judge" "$j" & done; wait
 "$here/tally" || { say "tally failed"; exit 1; }
 if [[ -z ${NO_ARCHIVE:-} ]]; then
   "$here/archive" || { say "archive failed"; exit 1; }

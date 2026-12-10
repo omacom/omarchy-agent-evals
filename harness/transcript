@@ -76,7 +76,9 @@ def turn_prompts():
         if fb != 2:
             prompts.append("Your call: pick what you think is best and go ahead and finish it.")
         task = open(f"{run}/task").read().strip()
-        spec = next(t for t in json.load(open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "tasks.json"))) if t["id"] == task)
+        sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+        from common import load_tasks
+        spec = next(t for t in load_tasks() if t["id"] == task)
         prompts.append(spec.get("feedback", ""))
     else:
         prompts.append("Yes, go ahead.")

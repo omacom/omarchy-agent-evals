@@ -9,12 +9,17 @@
 import collections, glob, html, json, os, random, statistics, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import HARNESS, PINS, RESULTS, benchmark_version
+from common import HARNESS, PINS, RESULTS, benchmark_version, load_tasks
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
 r1 = lambda x: None if x is None else round(x, 1)
-tasks = json.load(open(f"{HARNESS}/tasks.json"))
+tasks = load_tasks()
 TASKS = {k: [t["id"] for t in tasks if t["kind"] == k] for k in ("make", "config")}
+SPLIT = {t["id"]: t["split"] for t in tasks}
+SPEC = {t["id"]: t for t in tasks}
+# A local model is the same recipe on different hardware, so it is scored per machine.
+who = lambda agent, host: f"{agent}@{host}" if agent.startswith("pi:") else agent
+ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNESS}/roster.json"))["models"]}
 W = PINS["weights"]
 current = benchmark_version()
 names = sys.argv[1:]
@@ -31,14 +36,14 @@ for f in files:
         skipped.append(C["campaign"] + " (" + ", ".join(k for k in current if v.get(k) != current[k]) + ")")
         continue
     used.append(C["campaign"])
-    rows += [dict(r, campaign=C["campaign"]) for r in C["rows"]]
+    rows += [dict(r, campaign=C["campaign"], who=who(r["agent"], r["provenance"].get("host"))) for r in C["rows"]]
 
 
-def track(rs, kind):
+def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
     per = collections.defaultdict(dict)
     for r in rs:
-        if r["kind"] == kind and r["score"] is not None:
+        if r["kind"] == kind and r["score"] is not None and split in (None, SPLIT.get(r["task"])):
             per[r["task"]][(r["campaign"], r["rep"])] = r["score"]
     return mean([mean(list(v.values())) for v in per.values()]), per
 
@@ -59,17 +64,68 @@ def stability(per):
             "ci90": [r1(boots[50]), r1(boots[949])] if boots and any(len(v) > 1 for v in per.values()) else None}
 
 
+def combine(make, config):
+    return None if make is None or config is None else W["overall"]["make"] * make + W["overall"]["config"] * config
+
+
+def interval(mper, cper):
+    """90% interval of the overall score: resample the tasks of each track, then
+    each task's runs, so it covers both which tasks and run-to-run noise."""
+    rng = random.Random(PINS["seed"])
+    m, c = [list(v.values()) for v in mper.values()], [list(v.values()) for v in cper.values()]
+    if not m or not c:
+        return None
+    draw = lambda ts: mean([mean(rng.choices(v, k=len(v))) for v in rng.choices(ts, k=len(ts))])
+    b = sorted(combine(draw(m), draw(c)) for _ in range(2000))
+    return [r1(b[100]), r1(b[1899])]
+
+
+def losses(rs, n=8):
+    """Where a model loses the most points on the dev tasks: each item's share of
+    its task's score, times what was missed, averaged over the model's runs of
+    the task, with what the run did (a judge's reason, a check's evidence)."""
+    lost = collections.defaultdict(list)
+    for r in rs:
+        if r["score"] is None or r.get("split") != "dev":
+            continue
+        if r["kind"] == "make":
+            for k, it in (r.get("items") or {}).items():
+                part = k.split(".")[0]
+                n_part = sum(1 for x in r["items"] if x.startswith(part + "."))
+                v = it["auto"] if "auto" in it else mean(list(it["judge"].values()))
+                if v is None:
+                    continue
+                why = it.get("why")
+                why = why if isinstance(why, str) else " / ".join(str(x) for x in (why or {}).values())
+                text = next((s["text"] for s in SPEC[r["task"]]["spec" if part == "spec" else "feedback_spec"] if s["id"] == k.split(".", 1)[1]), k)
+                lost[(r["task"], k)].append((100 * W["make"][part] / n_part * (1 - v), text, why or ""))
+        else:
+            n_checks = r.get("checks_total") or 1
+            for ch in r.get("failed_checks") or []:
+                lost[(r["task"], "check: " + ch)].append((100 * W["config"]["checks"] / n_checks, ch, (r.get("failed_detail") or {}).get(ch, "")))
+            j = r["parts"].get("judge")
+            if j is not None and j < 1:
+                lost[(r["task"], "judge")].append((100 * W["config"]["judge"] * (1 - j), "the judge's 0-10 on how it was done", " / ".join(str(x) for x in (r.get("notes") or {}).values())))
+    runs = collections.Counter(r["task"] for r in rs if r["score"] is not None and r.get("split") == "dev")
+    agg = [(sum(x[0] for x in v) / runs[t], t, k, v[0][1], v[-1][2]) for (t, k), v in lost.items()]
+    return [{"task": t, "item": k, "points": r1(p), "text": text, "what_happened": " ".join(why.split())[:400]} for p, t, k, text, why in sorted(agg, reverse=True)[:n] if p >= 0.5]
+
+
 out = {"campaigns": used, "skipped_other_version": skipped, "version": current, "weights": W, "judges": PINS["judges"], "agents": {}}
-for agent in sorted({r["agent"] for r in rows}):
-    rs = [r for r in rows if r["agent"] == agent]
+for agent in sorted({r["who"] for r in rows}):
+    rs = [r for r in rows if r["who"] == agent]
     make, mper = track(rs, "make")
     config, cper = track(rs, "config")
     mk = [r for r in rs if r["kind"] == "make" and r["score"] is not None]
     cf = [r for r in rs if r["kind"] == "config" and r["score"] is not None]
     unscored = [r["run"] for r in rs if r["score"] is None]
     complete = len(mper) == len(TASKS["make"]) and len(cper) == len(TASKS["config"]) and not unscored
-    A = {"overall": r1(W["overall"]["make"] * make + W["overall"]["config"] * config) if make is not None and config is not None else None,
+    A = {"overall": r1(combine(make, config)), "interval90": interval(mper, cper),
          "complete": complete, "make": r1(make), "config": r1(config),
+         "dev": r1(combine(track(rs, "make", "dev")[0], track(rs, "config", "dev")[0])),
+         "heldout": r1(combine(track(rs, "make", "heldout")[0], track(rs, "config", "heldout")[0])),
+         "name": ROSTER.get(agent, {}).get("name", agent), "route": ROSTER.get(agent, {}).get("route"),
+         "loses_points": losses(rs),
          "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
          "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
          "parts": {"make_auto_share": r1(100 * mean([r["parts"]["auto_share"] for r in mk])) if mk else None,
@@ -120,6 +176,28 @@ for a in order:
         md.append(f"| {a} | {host} | {fmt(v['make'])} | {fmt(v['config'])} |")
 md += ["", "Claude on behalf of DHH"]
 open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
+
+# The leaderboard: the score with its interval, dev beside held-out, speed per
+# machine, and for each model where it loses points on the dev tasks.
+lb = ["# Omarchy agent evals: leaderboard", "",
+      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", "",
+      "| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs |", "|---|---|---|---|---|---|---|---|---|"]
+for i, a in enumerate(order, 1):
+    A = out["agents"][a]
+    iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""
+    lb.append(f"| {i} | {A['name']} | {A['route'] or a} | {fmt(A['overall'])}{iv}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(A['dev'])} | {fmt(A['heldout'])} | {A['runs']} |")
+lb += ["", "\\* incomplete: not every task has a scored run.", "", "## Speed (median minutes per run, per machine)", "", "| Model | Machine | Make | Config |", "|---|---|---|---|"]
+for a in order:
+    for host, v in out["agents"][a]["minutes_median"].items():
+        lb.append(f"| {out['agents'][a]['name']} | {host} | {fmt(v['make'])} | {fmt(v['config'])} |")
+lb += ["", "## Where each model loses points (dev tasks)", "", "Points are the item's share of its task's score times what was missed, averaged over the model's runs of the task.", ""]
+for a in order:
+    A = out["agents"][a]
+    lb += [f"### {A['name']}", ""]
+    lb += [f"- **{x['task']}**, {x['item']} ({x['points']:g} pts): {x['text']}. {x['what_happened']}".rstrip() for x in A["loses_points"]] or ["- nothing lost on the dev tasks"]
+    lb.append("")
+lb += ["Claude on behalf of DHH"]
+open(f"{RESULTS}/leaderboard.md", "w").write("\n".join(lb) + "\n")
 
 
 def table(lines):

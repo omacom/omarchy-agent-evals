@@ -20,6 +20,14 @@ model=$(jq -r --arg j "$judge" '.judges[$j] // empty' "$EVAL_PINS")
 [[ -n $model ]] || { echo "no judge $judge in pins.json" >&2; exit 2; }
 export JUDGE_MODEL=$model
 
+# Claude writes its answer to a file; agy judges read-only (plan mode in its own
+# sandbox: no commands, no writes, no reads outside the run), so it can judge on
+# a machine that holds credentials, and answers inline.
+answer_how() {
+  if [[ $1 == agy ]]; then echo "Read the files here, and don't run commands or write files. Reply with your answer only: one JSON object and nothing else."
+  else echo "Write your answer to ./answer.json as one JSON object, nothing else in the file."; fi
+}
+export -f answer_how
 one() {
   local judge=$1 kind=$2 task=$3 unit=$4 here=$5 dir out dest prompt version labels
   if [[ $kind == rank ]]; then
@@ -47,7 +55,7 @@ The runs, in this order: $labels
 
 $(cat "$here/rubric-rank.md")
 
-Write your answer to ./$out as one JSON object, nothing else in the file."
+$(answer_how "$judge")"
   else
     prompt="$(cat "$here/rubric-preamble.md")
 
@@ -55,7 +63,7 @@ The run: $unit
 
 $(cat "$here/rubric-$kind.md")
 
-Write your answer to ./$out as one JSON object, nothing else in the file."
+$(answer_how "$judge")"
   fi
   local log="$JUDGING_DIR/logs/${dest##*/}.log"
   # Everything else of the campaign's (the key, the runs, other judges' answers)
@@ -63,15 +71,29 @@ Write your answer to ./$out as one JSON object, nothing else in the file."
   local cmd
   case $judge in
     claude) cmd=(claude -p --model "$JUDGE_MODEL" --permission-mode bypassPermissions --output-format json -- "$prompt") ;;
-    agy) cmd=(agy --dangerously-skip-permissions --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
+    agy) cmd=(agy --sandbox --mode plan --model "$JUDGE_MODEL" --output-format json -p "$prompt") ;;
   esac
+  # agy also sees nothing of the home but its own sign-in and settings.
+  local home=()
+  [[ $judge == agy ]] && home=(--tmpfs "$HOME" --bind "$HOME/.gemini" "$HOME/.gemini" --bind-try "$HOME/.config/antigravity" "$HOME/.config/antigravity")
   # The judge's own session records are kept out of the home too, where a later
   # judge could find them by label.
-  bwrap --die-with-parent --dev-bind / / --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
+  bwrap --die-with-parent --dev-bind / / "${home[@]}" --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
     --tmpfs "$HOME/.claude/projects" --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
     --bind "$base" "$base" --chdir "$sess" \
     --unsetenv CAMPAIGN --unsetenv CAMPAIGN_DIR --unsetenv JUDGING_DIR --unsetenv RUNS_DIR \
     timeout 5400 "${cmd[@]}" > "$log" 2>&1 </dev/null
+  [[ $judge == agy ]] && python3 -I - "$log" "$sess/$out" <<'PY'
+import json, sys
+# The reply is the "response" of agy's JSON output: the first JSON object in it.
+try:
+    text = json.load(open(sys.argv[1])).get("response") or ""
+    i = text.index("{")
+    obj, _ = json.JSONDecoder().raw_decode(text[i:])
+    json.dump(obj, open(sys.argv[2], "w"))
+except (OSError, ValueError, AttributeError):
+    pass
+PY
   local why
   if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1); then
     jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \

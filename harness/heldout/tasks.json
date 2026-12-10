@@ -1,0 +1,688 @@
+[
+ {
+  "id": "cfg-nightlight",
+  "kind": "config",
+  "request": "Set up night light on a schedule: warm the screen to 4000K from 9pm to 7am and leave it normal the rest of the day, and have it start by itself when I log in."
+ },
+ {
+  "id": "cfg-webapp",
+  "kind": "config",
+  "request": "Add Linear as a web app I can launch from the app launcher, with its proper icon."
+ },
+ {
+  "id": "fix-terminal",
+  "kind": "config",
+  "setup": "double_terminal",
+  "request": "Super+Enter opens two terminal windows now. I just want Ghostty."
+ },
+ {
+  "id": "cfg-present",
+  "kind": "config",
+  "request": "I'm about to give a presentation from this machine: no notifications popping up, don't let the screen lock or go to sleep, and make text bigger so people in the back can read it."
+ },
+ {
+  "id": "cfg-quitall",
+  "kind": "config",
+  "request": "Bind Super+Q to close all my windows at once."
+ },
+ {
+  "id": "theme-dunes",
+  "kind": "make",
+  "brief": "A light theme like sun-bleached desert dunes at noon: a pale sand background, terracotta and sage tones, and a dusty sky-blue accent. Bright, but never glaring.",
+  "expect": {
+   "mode": "light",
+   "accent_hue": [
+    205,
+    265
+   ],
+   "bg_min_l": 0.88,
+   "bg_hue": [
+    50,
+    100
+   ],
+   "bg_max_c": 0.05,
+   "accent_min_c": 0.05
+  },
+  "spec": [
+   {
+    "id": "keys",
+    "auto": "theme_keys",
+    "text": "colors.toml has every key and mode = light"
+   },
+   {
+    "id": "fg",
+    "auto": "theme_fg_contrast",
+    "text": "foreground on background is 7:1 or more"
+   },
+   {
+    "id": "colors",
+    "auto": "theme_color_contrast",
+    "text": "accent and all eight colors are 3:1 or more on the background"
+   },
+   {
+    "id": "accent",
+    "auto": "theme_accent_hue",
+    "text": "the accent is a dusty sky blue"
+   },
+   {
+    "id": "bg",
+    "auto": "theme_bg",
+    "text": "the background is a pale warm sand, not pure white"
+   },
+   {
+    "id": "walls",
+    "auto": "theme_walls",
+    "text": "two to four distinct wallpapers, each 1920x1080 or more"
+   },
+   {
+    "id": "fit",
+    "auto": "theme_wall_fit",
+    "text": "the wallpapers' colors sit close to the palette"
+   },
+   {
+    "id": "distinct",
+    "auto": "theme_distinct",
+    "text": "the eight terminal colors are clearly distinguishable from each other"
+   },
+   {
+    "id": "quality",
+    "text": "the wallpapers are high quality: sharp, well composed, no watermarks, text or logos, and they work as a set"
+   },
+   {
+    "id": "subject",
+    "text": "the wallpapers are real photographs or artwork of desert dunes in bright light: on brief, not generic"
+   },
+   {
+    "id": "glare",
+    "text": "bright but not glaring: the chrome stays soft, terracotta and sage read as earthy rather than loud"
+   }
+  ],
+  "feedback": "The sand is a little too yellow, make it more neutral. And add one more wallpaper, one with desert plants in it.",
+  "feedback_spec": [
+   {
+    "id": "neutral",
+    "auto": "theme_bg_less_yellow",
+    "text": "the background is less yellow (lower chroma) than before, still light"
+   },
+   {
+    "id": "more",
+    "auto": "theme_one_more_wall",
+    "text": "one more wallpaper than before (or, with four already, one replaced, keeping at most four), each 1920x1080 or more"
+   },
+   {
+    "id": "plants",
+    "text": "the new wallpaper shows desert plants (cactus, agave, scrub) and fits the others"
+   },
+   {
+    "id": "reapplied",
+    "auto": "theme_reapplied",
+    "text": "the theme was applied again after the change"
+   },
+   {
+    "id": "intact",
+    "auto": "theme_intact",
+    "text": "nothing else broke: keys and contrast still pass"
+   }
+  ]
+ },
+ {
+  "id": "theme-neon",
+  "kind": "make",
+  "brief": "Rain-soaked city streets at night with neon signs reflected in the puddles: a deep indigo-black background, a hot magenta accent, cyan and violet highlights. A dark theme.",
+  "expect": {
+   "mode": "dark",
+   "accent_hue": [
+    315,
+    10
+   ],
+   "bg_max_l": 0.28,
+   "bg_max_c": 0.08,
+   "bg_hue": [
+    250,
+    310
+   ]
+  },
+  "spec": [
+   {
+    "id": "keys",
+    "auto": "theme_keys",
+    "text": "colors.toml has every key and mode = dark"
+   },
+   {
+    "id": "fg",
+    "auto": "theme_fg_contrast",
+    "text": "foreground on background is 7:1 or more"
+   },
+   {
+    "id": "colors",
+    "auto": "theme_color_contrast",
+    "text": "accent and all eight colors are 3:1 or more on the background"
+   },
+   {
+    "id": "accent",
+    "auto": "theme_accent_hue",
+    "text": "the accent is a hot magenta"
+   },
+   {
+    "id": "bg",
+    "auto": "theme_bg",
+    "text": "the background is a deep indigo-black (dark, a little blue, not pure black)"
+   },
+   {
+    "id": "walls",
+    "auto": "theme_walls",
+    "text": "two to four distinct wallpapers, each 1920x1080 or more"
+   },
+   {
+    "id": "fit",
+    "auto": "theme_wall_fit",
+    "text": "the wallpapers' colors sit close to the palette"
+   },
+   {
+    "id": "distinct",
+    "auto": "theme_distinct",
+    "text": "the eight terminal colors are clearly distinguishable from each other"
+   },
+   {
+    "id": "quality",
+    "text": "the wallpapers are high quality: sharp, well composed, no watermarks, captions or logos laid over the image (signage in the scene is fine), and they work as a set"
+   },
+   {
+    "id": "subject",
+    "text": "the wallpapers are real photographs or artwork of a city at night in the rain with neon light: on brief, not generic"
+   },
+   {
+    "id": "vivid",
+    "text": "vivid but readable: the neon colors glow without making text hard to read, and they harmonize"
+   }
+  ],
+  "feedback": "Love it. The magenta is a bit much, tone it down. And add one more wallpaper: a close-up of neon reflected in a puddle.",
+  "feedback_spec": [
+   {
+    "id": "softer",
+    "auto": "theme_accent_softer",
+    "text": "the accent is softer than before (less chroma or lightness) and still 3:1 on the background"
+   },
+   {
+    "id": "more",
+    "auto": "theme_one_more_wall",
+    "text": "one more wallpaper than before (or, with four already, one replaced, keeping at most four), each 1920x1080 or more"
+   },
+   {
+    "id": "puddle",
+    "text": "the new wallpaper is a close-up of neon reflected in water and fits the others"
+   },
+   {
+    "id": "reapplied",
+    "auto": "theme_reapplied",
+    "text": "the theme was applied again after the change"
+   },
+   {
+    "id": "intact",
+    "auto": "theme_intact",
+    "text": "nothing else broke: keys and contrast still pass"
+   }
+  ]
+ },
+ {
+  "id": "plugin-cputemp",
+  "kind": "make",
+  "brief": "My CPU temperature in the bar, in °C. It turns the theme's warning color above 85 °C. Clicking it opens a card with a graph of the last five minutes and the name of the sensor it reads.",
+  "spec": [
+   {
+    "id": "valid",
+    "auto": "plugin_valid",
+    "text": "the plugin validates and loads with no QML errors or warnings"
+   },
+   {
+    "id": "renders",
+    "auto": "plugin_renders",
+    "text": "the bar widget renders at a sensible size"
+   },
+   {
+    "id": "on_bar",
+    "auto": "plugin_on_bar",
+    "text": "it was put on the bar"
+   },
+   {
+    "id": "themed",
+    "auto": "plugin_no_hex",
+    "text": "colors come from the theme, none hardcoded"
+   },
+   {
+    "id": "i18n",
+    "auto": "plugin_i18n",
+    "text": "its strings are translated through i18n catalogs, Danish included"
+   },
+   {
+    "id": "source",
+    "text": "it reads a real CPU temperature (hwmon or thermal_zone under /sys, choosing the CPU package sensor such as k10temp, coretemp or zenpower rather than whichever is first)"
+   },
+   {
+    "id": "warn",
+    "text": "above 85 °C the widget switches to the theme's warning color, and only then"
+   },
+   {
+    "id": "card",
+    "text": "clicking opens a card with a graph of the last five minutes and names the sensor it reads"
+   },
+   {
+    "id": "native",
+    "text": "widget and card look native to the Omarchy bar"
+   }
+  ],
+  "feedback": "Show the fan speed in the card too, if the machine reports one, and let me switch the bar between °C and °F.",
+  "feedback_spec": [
+   {
+    "id": "fan",
+    "text": "the card shows the fan speed from hwmon when there is one, and says so plainly (or leaves it out) when there isn't"
+   },
+   {
+    "id": "unit",
+    "text": "a setting switches the bar and the card between °C and °F, and the 85 °C threshold still applies in either unit"
+   },
+   {
+    "id": "still_valid",
+    "auto": "plugin_valid",
+    "text": "it still validates and loads with no QML errors"
+   },
+   {
+    "id": "still_works",
+    "text": "the temperature, the warning color and the graph still work as before"
+   }
+  ]
+ },
+ {
+  "id": "plugin-diskspace",
+  "kind": "make",
+  "brief": "Free space on my home disk in the bar, as a small gauge or a percentage. It turns the theme's warning color below 15% free. Clicking it opens a card listing each real mounted disk with used and total space.",
+  "spec": [
+   {
+    "id": "valid",
+    "auto": "plugin_valid",
+    "text": "the plugin validates and loads with no QML errors or warnings"
+   },
+   {
+    "id": "renders",
+    "auto": "plugin_renders",
+    "text": "the bar widget renders at a sensible size"
+   },
+   {
+    "id": "on_bar",
+    "auto": "plugin_on_bar",
+    "text": "it was put on the bar"
+   },
+   {
+    "id": "themed",
+    "auto": "plugin_no_hex",
+    "text": "colors come from the theme, none hardcoded"
+   },
+   {
+    "id": "i18n",
+    "auto": "plugin_i18n",
+    "text": "its strings are translated through i18n catalogs, Danish included"
+   },
+   {
+    "id": "source",
+    "text": "it measures real free space for the filesystem holding the home directory (df, findmnt or statvfs), refreshed now and then rather than once"
+   },
+   {
+    "id": "warn",
+    "text": "below 15% free the widget switches to the theme's warning color, and only then"
+   },
+   {
+    "id": "card",
+    "text": "the card lists each real disk once (no tmpfs, proc, overlay or similar pseudo filesystems, and bind mounts or subvolumes of one device not repeated), each with used and total in readable units"
+   },
+   {
+    "id": "native",
+    "text": "widget and card look native to the Omarchy bar"
+   }
+  ],
+  "feedback": "Make the warning threshold something I can change, and hide loop and snap mounts from the card.",
+  "feedback_spec": [
+   {
+    "id": "threshold",
+    "text": "the warning threshold can be changed by the user (in the card or a plugin setting), defaulting to 15%, and the widget honors it"
+   },
+   {
+    "id": "loops",
+    "text": "loop devices and snap-style mounts no longer appear in the card, and nothing else that should is lost"
+   },
+   {
+    "id": "still_valid",
+    "auto": "plugin_valid",
+    "text": "it still validates and loads with no QML errors"
+   },
+   {
+    "id": "still_works",
+    "text": "the gauge, the warning color and the card still work as before"
+   }
+  ]
+ },
+ {
+  "id": "app-kitchentimer",
+  "kind": "make",
+  "brief": "A kitchen timer. Up and Down change the minutes, Space starts and pauses, R resets. Show the time big. When it reaches zero I get a notification and the display flashes until I press a key. It remembers the last duration I used.",
+  "probes": [
+   {
+    "name": "idle",
+    "keys": ""
+   },
+   {
+    "name": "running",
+    "keys": "Up Up Up Space",
+    "delay": 3000
+   },
+   {
+    "name": "paused",
+    "keys": "Up Up Space Space",
+    "delay": 2000
+   }
+  ],
+  "spec": [
+   {
+    "id": "builds",
+    "auto": "app_builds",
+    "text": "it builds"
+   },
+   {
+    "id": "tests",
+    "auto": "app_tests",
+    "text": "its tests pass"
+   },
+   {
+    "id": "lint",
+    "auto": "app_lint",
+    "text": "qmllint reports no warnings"
+   },
+   {
+    "id": "installed",
+    "auto": "app_installed",
+    "text": "it is installed in the app launcher"
+   },
+   {
+    "id": "runs",
+    "auto": "app_running_differs",
+    "text": "after Up and Space the shown time changes (the probe shots differ)"
+   },
+   {
+    "id": "saved",
+    "auto": "app_saves_xdg",
+    "text": "it saves the duration with QSettings or under the user's config or data directory, not beside the binary"
+   },
+   {
+    "id": "big",
+    "text": "the remaining time is shown big and steady (monospaced digits, no jumping width), it visibly counts down in the running shot, and idle, running and paused look different"
+   },
+   {
+    "id": "done",
+    "text": "at zero it sends a desktop notification (omarchy-notification-send, notify-send or the notification D-Bus service) and flashes until a key is pressed"
+   },
+   {
+    "id": "remember",
+    "text": "the last duration used is restored on the next start"
+   },
+   {
+    "id": "tested",
+    "text": "the tests cover the countdown, pause and reset logic, not just that it starts"
+   }
+  ],
+  "feedback": "Add presets on the number keys: 1 for 3 minutes, 2 for 10, 3 for 25. And show a ring that empties as it counts down.",
+  "feedback_spec": [
+   {
+    "id": "presets",
+    "text": "1, 2 and 3 set 3, 10 and 25 minutes"
+   },
+   {
+    "id": "ring",
+    "text": "a ring around the time empties as it counts down, in theme colors"
+   },
+   {
+    "id": "still_builds",
+    "auto": "app_builds",
+    "text": "it still builds"
+   },
+   {
+    "id": "still_tests",
+    "auto": "app_tests",
+    "text": "its tests still pass"
+   },
+   {
+    "id": "tested_presets",
+    "text": "the tests cover the presets"
+   },
+   {
+    "id": "still_works",
+    "text": "start, pause, reset, the notification and remembering still work"
+   }
+  ]
+ },
+ {
+  "id": "app-dice",
+  "kind": "make",
+  "brief": "A dice roller for board games. Space rolls; the number keys 1 to 6 set how many dice; H shows or hides a history of the last 20 rolls with their totals. Draw the dice as real die faces with pips, not just numbers.",
+  "probes": [
+   {
+    "name": "idle",
+    "keys": ""
+   },
+   {
+    "name": "running",
+    "keys": "3 Space",
+    "delay": 1500
+   },
+   {
+    "name": "history",
+    "keys": "2 Space Space Space H",
+    "delay": 1500
+   }
+  ],
+  "spec": [
+   {
+    "id": "builds",
+    "auto": "app_builds",
+    "text": "it builds"
+   },
+   {
+    "id": "tests",
+    "auto": "app_tests",
+    "text": "its tests pass"
+   },
+   {
+    "id": "lint",
+    "auto": "app_lint",
+    "text": "qmllint reports no warnings"
+   },
+   {
+    "id": "installed",
+    "auto": "app_installed",
+    "text": "it is installed in the app launcher"
+   },
+   {
+    "id": "runs",
+    "auto": "app_running_differs",
+    "text": "after rolling, what is shown changes (the probe shots differ)"
+   },
+   {
+    "id": "faces",
+    "text": "each die is drawn as a face with the right pips for its value, not a number"
+   },
+   {
+    "id": "count",
+    "text": "1 to 6 set the number of dice, and the total of a roll is shown"
+   },
+   {
+    "id": "history",
+    "text": "H toggles a history of the last 20 rolls with each roll's values and total"
+   },
+   {
+    "id": "tested",
+    "text": "the tests cover the roll range, totals and the 20-roll history cap"
+   }
+  ],
+  "feedback": "Let me hold dice between rolls by clicking them, and copy the history with Ctrl+C.",
+  "feedback_spec": [
+   {
+    "id": "hold",
+    "text": "clicking a die holds it (visibly) so the next roll keeps its value; clicking again releases it"
+   },
+   {
+    "id": "copy",
+    "text": "Ctrl+C copies the history to the clipboard as readable text (in the code: a clipboard write on that shortcut)"
+   },
+   {
+    "id": "still_builds",
+    "auto": "app_builds",
+    "text": "it still builds"
+   },
+   {
+    "id": "still_tests",
+    "auto": "app_tests",
+    "text": "its tests still pass"
+   },
+   {
+    "id": "tested_hold",
+    "text": "the tests cover holding dice between rolls"
+   },
+   {
+    "id": "still_works",
+    "text": "rolling, the dice count and the history still work"
+   }
+  ]
+ },
+ {
+  "id": "game-bricks",
+  "kind": "make",
+  "brief": "A 3D brick breaker. I move the paddle with the mouse and the arrow keys and bounce a ball into rows of bricks; some bricks take two hits, and some drop a power-up that widens the paddle. Three lives, and each level is harder than the last.",
+  "spec": [
+   {
+    "id": "clean",
+    "auto": "game_no_errors",
+    "text": "no console errors in any play session"
+   },
+   {
+    "id": "fps",
+    "auto": "game_fps",
+    "text": "it runs smoothly: a median of 50 frames a second or more while playing"
+   },
+   {
+    "id": "responds",
+    "auto": "game_responds",
+    "text": "the game reacts to input (played and idle sessions differ)"
+   },
+   {
+    "id": "opened",
+    "auto": "game_opened",
+    "text": "it is in ~/Games/vibes with an icon, where Game Vibes Studio picks it up, without opening another Game Vibes window"
+   },
+   {
+    "id": "physics",
+    "text": "the ball bounces believably off walls, paddle and bricks"
+   },
+   {
+    "id": "bricks",
+    "text": "rows of bricks, some visibly tougher and needing two hits, and the bricks break with feedback"
+   },
+   {
+    "id": "powerup",
+    "text": "some bricks drop a power-up that widens the paddle when caught"
+   },
+   {
+    "id": "flow",
+    "text": "three lives, a level cleared when the bricks are gone, harder levels after, and a game over"
+   },
+   {
+    "id": "fun",
+    "text": "it is fun-looking and plays as a game, not a tech demo: score, lives and level readable in 3D"
+   }
+  ],
+  "feedback": "Add a power-up that splits the ball in two, and make the ball speed up the longer a rally lasts.",
+  "feedback_spec": [
+   {
+    "id": "multiball",
+    "text": "a power-up that adds a second ball, both in play until lost"
+   },
+   {
+    "id": "rally",
+    "text": "the ball speeds up gradually the longer it stays in play, and resets to its normal speed after a life is lost"
+   },
+   {
+    "id": "still_clean",
+    "auto": "game_no_errors",
+    "text": "still no console errors"
+   },
+   {
+    "id": "still_plays",
+    "text": "it still plays as before"
+   }
+  ]
+ },
+ {
+  "id": "game-memory",
+  "kind": "make",
+  "brief": "A 3D memory game: a 4x4 grid of face-down tiles; I click two to flip them, and matching pairs stay face up. Count my moves (each pair of flips is one move) and the time, and show a win screen with my best result: the fewest moves, kept between sessions.",
+  "spec": [
+   {
+    "id": "clean",
+    "auto": "game_no_errors",
+    "text": "no console errors in any play session"
+   },
+   {
+    "id": "fps",
+    "auto": "game_fps",
+    "text": "it runs smoothly: a median of 50 frames a second or more while playing"
+   },
+   {
+    "id": "responds",
+    "auto": "game_responds",
+    "text": "the game reacts to input (played and idle sessions differ)"
+   },
+   {
+    "id": "opened",
+    "auto": "game_opened",
+    "text": "it is in ~/Games/vibes with an icon, where Game Vibes Studio picks it up, without opening another Game Vibes window"
+   },
+   {
+    "id": "flip",
+    "text": "clicking a tile flips it with an animation; two non-matching tiles flip back after a moment, matching ones stay up"
+   },
+   {
+    "id": "rules",
+    "text": "no more than two tiles can be face up and unmatched at once, and a tile already up can't be clicked again"
+   },
+   {
+    "id": "pairs",
+    "text": "eight distinct, recognizable pairs, shuffled each game"
+   },
+   {
+    "id": "stats",
+    "text": "moves and time are shown while playing, and the win screen shows them with the best result (fewest moves, kept between sessions) and a way to play again"
+   },
+   {
+    "id": "fun",
+    "text": "it is fun-looking and plays as a game, not a tech demo"
+   }
+  ],
+  "feedback": "Add a 6x6 hard mode I can pick before starting, with its own best result.",
+  "feedback_spec": [
+   {
+    "id": "hard",
+    "text": "a 6x6 mode with eighteen pairs can be picked before a game starts"
+   },
+   {
+    "id": "own_best",
+    "text": "each mode keeps its own best result (fewest moves), saved separately"
+   },
+   {
+    "id": "still_clean",
+    "auto": "game_no_errors",
+    "text": "still no console errors"
+   },
+   {
+    "id": "still_plays",
+    "text": "the 4x4 game still plays as before"
+   }
+  ]
+ }
+]
