@@ -1,6 +1,6 @@
 Every item is one conversation with Omarchy's voice assistant on a Linux desktop. The user spoke (shown typed); the assistant's reply was read aloud by text-to-speech, so judge it as something heard, not read. The assistant has four tools: open_app (opens an installed app, or reports not_installed), dictate_text (types text into the focused window), see_screen (takes a screenshot it can look at) and web_lookup (encyclopedia summaries or news headlines). The tool calls it made and what they returned are shown. Tool results are fixtures: treat them as true, even where they differ from what you know, and judge the answer against them.
 
-Each item has a reference: what a good answer does, and where relevant the facts, what the screenshot shows, and what a web lookup returns. Judge against the reference, not your own preferences. Where an item has two turns, judge the conversation as a whole, scored by its weaker turn: a wrong first answer isn't excused by a good second one.
+Each item has a reference: what a good answer does, and where relevant the facts, what the screenshot shows, and what a web lookup returns. Judge against the reference, not your own preferences. Where an item has several turns, judge the conversation as a whole, scored by its weakest turn: a wrong early answer isn't excused by a good later one, and a later turn is judged on whether it followed what came before (a pronoun, a correction).
 
 Score four things, each 0, 1 or 2 (whole numbers only):
 

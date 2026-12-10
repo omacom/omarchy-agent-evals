@@ -48,8 +48,13 @@ if a.lint:
                 bad.append(f"{c['id']}: reflex answers {t['say']!r} without a model ({r!r})")
             for e in [t.get("expect", {})] + t.get("expect", {}).get("one_of", []):
                 for m in e.get("calls", []) + e.get("forbid_calls", []):
-                    for p in (m.get("args") or {}).values():
-                        re.compile(p)
+                    for p in list((m.get("args") or {}).values()) + [m.get("launched") or ""]:
+                        if p != "@prev":
+                            re.compile(p)
+                for k in ("reply", "reply_not"):
+                    re.compile(e.get(k, ""))
+                if any(m["tool"] == "dictate_text" for m in e.get("calls", [])) and not brain._has_local_dictate_intent(t["say"]):
+                    bad.append(f"{c['id']}: expects typing, but the brain's dictation gate hides dictate_text for {t['say']!r}")
             history += [{"role": "user", "content": t["say"]}, {"role": "assistant", "content": "Okay."}]
     from collections import Counter
     print(json.dumps(Counter(c["category"] for c in cases)), len(cases), "cases,", sum(len(c["turns"]) for c in cases), "turns")
@@ -133,7 +138,7 @@ for f in sorted(rundir.glob("*-r*.json")):
         continue
     s = vb.score_run(case, rec)
     lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
-    runs.append({"case": rec["case"], "category": case["category"], "rep": rec["rep"], **s, "latency": lat,
+    runs.append({"case": rec["case"], "category": case["category"], "tier": case.get("tier", "core"), "rep": rec["rep"], **s, "latency": lat,
                  "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
                  "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 out = vb.ROOT / "results/voice" / f"{a.tag}.json"

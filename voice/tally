@@ -62,7 +62,9 @@ def bootstrap(runs, n=2000):
 
 
 summary = {"weights": WEIGHTS, "judges": {JUDGE_FILES[k]: {"model": loaded[k]["judge_model"], "items": len(v)} for k, v in judges.items()}, "models": {}, "warnings": []}
-ALL_CASES = {c["id"] for c in json.loads(vb.CASES.read_text())["cases"]}
+TIER = {c["id"]: c.get("tier", "core") for c in json.loads(vb.CASES.read_text())["cases"]}
+ALL_CASES = set(TIER)
+all_runs = {}
 for tag in tags:
     data = json.loads((RES / f"{tag}.json").read_text())
     runs = data["runs"]
@@ -74,18 +76,22 @@ for tag in tags:
     if absent:
         p["headline"] = None
         summary["warnings"].append(f"{tag}: {absent} of {len(expected)} case runs missing, so no score")
-    cats = defaultdict(list)
+    cats, tiers = defaultdict(list), defaultdict(list)
     for r in runs:
         cats[r["category"]].append(r)
+        tiers[TIER.get(r["case"], "?")].append(r)
     turns = [lat for r in runs for lat in r["latency"] if lat["clean"]]
     by_case = defaultdict(list)
     for r in runs:
         by_case[r["case"]].append(r["action"])
     stable = sum(len(set(v)) == 1 for v in by_case.values()) / max(1, len(by_case))
+    all_runs[tag] = (runs, absent)
     summary["models"][tag] = {
         "meta": {k: data["meta"].get(k) for k in ("model", "spec", "host", "omarchy_commit", "cases_version", "cases_sha", "fixtures_sha", "reps", "parallel", "written")},
         **{k: round(v, 4) if v is not None else None for k, v in p.items()},
         "interval90": {k: v for k, v in bootstrap(runs).items() if k != "headline" or p["headline"] is not None},
+        "tiers": {t: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts(rs).items()} for t, rs in sorted(tiers.items())},
+        "brain_cutoff_turns": sum(r.get("brain_cutoff", 0) for r in runs),
         "categories": {c: {k: round(v, 3) if v is not None else None for k, v in parts(rs).items() if k != "headline"} for c, rs in sorted(cats.items())},
         "latency": {
             "host": data["meta"].get("host"), "parallel": data["meta"].get("parallel"),
@@ -132,10 +138,21 @@ for tag, m in summary["models"].items():
 summary["repeatability"] = {
     model: {"tags": ts, **{k: round(max(summary["models"][t][k] for t in ts) - min(summary["models"][t][k] for t in ts), 4) for k in ("headline", "action", "format", "quality") if all(summary["models"][t][k] is not None for t in ts)}}
     for model, ts in same.items() if len(ts) > 1}
+# Every model scored without the cases the brain cut short for any of them, so the comparison is
+# over one case set: what the table would say if Omarchy finished those turns, as far as it can.
+cut_cases = sorted({r["case"] for runs, _ in all_runs.values() for r in runs if r.get("brain_cutoff")})
+summary["brain_cutoff_cases"] = cut_cases
+for tag, (runs, absent) in all_runs.items():
+    kept = [r for r in runs if r["case"] not in cut_cases]
+    h = parts(kept)["headline"] if kept and not absent else None
+    summary["models"][tag]["without_cutoff_cases"] = {"headline": round(h, 2) if h is not None else None,
+                                                      "interval90": bootstrap(kept).get("headline") if h is not None else None}
+
 
 (RES / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
 
-f = lambda v, s=100: "–" if v is None else f"{v * s:.1f}" if s == 100 else f"{v:.2f}"
+f = lambda v, s=100: "–" if v is None else f"{v * s:.1f}" if s == 100 else f"{v:.1f}"
+span = lambda v: f"[{v[0]:.1f}, {v[1]:.1f}]" if v else ""
 lines = ["# Voice track results", "",
          f"Score = {WEIGHTS['action']:.0%} tool use + {WEIGHTS['format']:.0%} spoken format + {WEIGHTS['quality']:.0%} judged quality, out of 100, with 90% bootstrap intervals over cases. Latency is per machine and kept out of the score. Judged by {' and '.join(JUDGE_FILES[j] for j in judges) or 'nobody yet'}, blind.", "",
          "| Run | Model | Score | Tool use | Format | Quality | First clause p50/p90 | Total p50/p90 | Machine |", "|---|---|---|---|---|---|---|---|---|"]
@@ -145,6 +162,13 @@ for tag, m in summary["models"].items():
     score = "–" if m["headline"] is None else f"{m['headline']:.1f} [{iv[0]:.1f}, {iv[1]:.1f}]"
     lines.append(f"| {tag} | {m['meta']['model']} | {score} | {f(m['action'])} | {f(m['format'])} | {f(m['quality'])} | {lat['first_clause_p50']}/{lat['first_clause_p90']} s | {lat['total_p50']}/{lat['total_p90']} s | {lat['host']} |")
 cats = sorted({c for m in summary["models"].values() for c in m["categories"]})
+tiers = sorted({t for m in summary["models"].values() for t in m["tiers"]})
+lines += ["", "Per tier (score / tool use / format / quality):", "", "| Tier | " + " | ".join(summary["models"]) + " |", "|---|" + "---|" * len(summary["models"])]
+for t in tiers:
+    lines.append(f"| {t} | " + " | ".join(" / ".join(f(m["tiers"].get(t, {}).get(k), 1 if k == "headline" else 100) for k in ("headline", "action", "format", "quality")) for m in summary["models"].values()) + " |")
+if summary["brain_cutoff_cases"]:
+    lines += ["", "Turns Omarchy's brain cut short: the model spoke in the same round as `open_app` and meant to do more (type, open a second app), and `stream_reply` returned after the open, as it does after any spoken round whose tools all succeeded. They are scored as the failure the user hears, but they are the brain's doing as much as the model's: models that put words beside a tool call are hit, models that send the call alone are not. Turns cut short per model, and every model's score without the " + str(len(summary["brain_cutoff_cases"])) + " cases it happened in for any of them (" + ", ".join(summary["brain_cutoff_cases"]) + "):", ""]
+    lines += [f"- {t}: {m['brain_cutoff_turns']} turns; {f(m['without_cutoff_cases']['headline'], 1)} {span(m['without_cutoff_cases']['interval90'])} without those cases, against {f(m['headline'], 1)}" for t, m in summary["models"].items()]
 lines += ["", "Per category (tool use / format / quality):", "", "| Category | " + " | ".join(summary["models"]) + " |", "|---|" + "---|" * len(summary["models"])]
 for c in cats:
     lines.append(f"| {c} | " + " | ".join(" / ".join(f(m["categories"].get(c, {}).get(k)) for k in ("action", "format", "quality")) for m in summary["models"].values()) + " |")
