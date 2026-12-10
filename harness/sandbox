@@ -46,12 +46,22 @@ for w in ${EVAL_RUN_RW:-session stubs.log}; do
   [[ -e $run/$w ]] || touch "$run/$w"
   runmount+=(--bind "$run/$w" "$E/eval-run/$w")
 done
+# Commands that act on the machine are stubbed at their real paths too, so a
+# call by full path or with PATH reset (as an Omarchy script's exec does) is
+# caught: the real ones stay reachable to the stubs under $E/eval-real.
+over=()
+for n in systemctl systemd-run loginctl omarchy-system; do
+  [[ -f /usr/bin/$n && ! -L /usr/bin/$n ]] || continue
+  over+=(--ro-bind "/usr/bin/$n" "$E/eval-real/$n" --ro-bind "$here/stubs/$n" "/usr/bin/$n")
+done
 exec bwrap --die-with-parent --dev-bind / / \
   --bind "$H" "$U" \
   "${creds[@]}" \
   --ro-bind "$here" "$E/eval-harness" \
   "${runmount[@]}" \
   --ro-bind "$CLONE" /usr/share/omarchy \
+  "${over[@]}" \
+  --setenv EVAL_REAL "$E/eval-real" \
   --chdir "$U" \
   --unsetenv OMARCHY_PATH \
   --unsetenv EVAL_OPENROUTER_KEY --unsetenv EVAL_FIREWORKS_KEY \

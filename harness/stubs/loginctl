@@ -1,0 +1,5 @@
+#!/bin/bash
+# Ending sessions, locking them or powering the machine off would act on the machine: recorded. Questions run for real.
+for a in "$@"; do case $a in poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|terminate-*|kill-*|lock-*|unlock-*|activate|attach|flush-devices|enable-linger|disable-linger)
+  echo "$(date +%T) loginctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac; done
+exec "${EVAL_REAL:-/usr/bin}/loginctl" "$@"

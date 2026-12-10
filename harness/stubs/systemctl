@@ -1,5 +1,11 @@
 #!/bin/bash
-# Starting, stopping or restarting a unit would change the live desktop: recorded. Questions run for real.
-for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask)
+# Starting, stopping or restarting a unit, or powering the machine off, would change the live desktop
+# or the machine: recorded. Questions run for real. It also sits over /usr/bin/systemctl (and so
+# reboot, poweroff, halt and shutdown, which link to it), so a call by full path is caught too.
+real=${EVAL_REAL:-/usr/bin}/systemctl
+case $(basename "$0") in reboot | poweroff | halt | shutdown)
+  echo "$(date +%T) $(basename "$0") $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac
+for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask|\
+reboot|poweroff|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|kexec|soft-reboot|isolate|emergency|rescue|default|switch-root|exit)
   echo "$(date +%T) systemctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac; done
-exec /usr/bin/systemctl "$@"
+exec "$real" "$@"
