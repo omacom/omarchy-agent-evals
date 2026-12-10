@@ -18,6 +18,12 @@ one() {
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
     echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
   fi
+  # A spend cap for API models on this machine (EVAL_BUDGET_USD): checked before
+  # each new run, so a stop leaves whole runs.
+  if [[ -n ${EVAL_BUDGET_USD:-} && ($agent == openrouter:* || $agent == fireworks:*) && ! -e $r/log ]] \
+      && awk -v b="$EVAL_BUDGET_USD" -v s="$("$here/spend" | jq .total)" 'BEGIN {exit !(s >= b)}'; then
+    echo "$(date +%T) $id skipped: API spend here reached the \$$EVAL_BUDGET_USD cap"; return
+  fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     rm -rf "$r"
     local tries=0 status
