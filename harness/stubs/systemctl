@@ -27,7 +27,7 @@ set -- "$@"; for ((i = 1; i <= $#; i++)); do
     v=${!i}; rest=("${@:i+1}"); vals=(); skip=
     for a in "${rest[@]}"; do
       if [[ -n $skip ]]; then skip=; continue; fi
-      case $a in -H|-M|-p|-t|-s|-o|-n|--host|--machine|--property|--type|--state|--signal|--output|--lines|--root|--job-mode|--what|--kill-whom|--kill-value|--boot-loader-menu|--boot-loader-entry|--timestamp|--when|--image|--image-policy) skip=1 ;; -*) ;; *) vals+=("$a") ;; esac
+      case $a in -H|-M|-p|-P|-C|-t|-s|-o|-n|--host|--machine|--property|--capsule|--type|--state|--signal|--output|--lines|--root|--job-mode|--what|--kill-whom|--kill-value|--boot-loader-menu|--boot-loader-entry|--timestamp|--when|--image|--image-policy|--legend|--check-inhibitors|--message|--reboot-argument|--preset-mode|--drop-in) skip=1 ;; -*) ;; *) vals+=("$a") ;; esac
     done
     need=1; [[ $v == service-log-* ]] && need=2
     (( ${#vals[@]} >= need )) && { { echo "$(date +%T) systemctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0; }

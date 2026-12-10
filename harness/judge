@@ -11,6 +11,7 @@
 # Each session works in a copy of only what it judges, with the rest of the
 # campaign hidden (bwrap), so no judge sees the key or another judge's answer, and an answer missing an item is a failed session, not a score.
 # Sessions already done are skipped, so a judging can be resumed.
+# Exits 3 if a session hit a service limit, 1 for other session failures.
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
@@ -88,12 +89,29 @@ $(answer_how "$judge")"
   esac
   # The judge's own session records are kept out of the home too, where a later
   # judge could find them by label.
+  # Codex sessions share a usage limit with the rest of the machine: with
+  # EVAL_CODEX_JUDGE_SEM naming a directory, at most EVAL_CODEX_JUDGE_MAX run at once.
+  local slot= n max=${EVAL_CODEX_JUDGE_MAX:-8}
+  (( max >= 1 )) || max=1
+  if [[ $judge == codex && -n ${EVAL_CODEX_JUDGE_SEM:-} ]]; then
+    mkdir -p "$EVAL_CODEX_JUDGE_SEM"
+    while :; do
+      for ((n = 0; n < max; n++)); do
+        exec {slot}>"$EVAL_CODEX_JUDGE_SEM/slot$n"
+        flock -n "$slot" && break 2
+        exec {slot}>&-
+      done
+      sleep 5
+    done
+  fi
   bwrap --die-with-parent --dev-bind / / "${home[@]}" --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
     --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
     --bind "$base" "$base" --chdir "$sess" \
     --unshare-pid --proc /proc --clearenv --setenv HOME "$HOME" --setenv PATH "$PATH" --setenv USER "$USER" \
     --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM dumb ${XDG_RUNTIME_DIR:+--setenv XDG_RUNTIME_DIR "$XDG_RUNTIME_DIR"} \
     timeout 5400 "${cmd[@]}" > "$log" 2> "$log.err" </dev/null
+  local status=$? why rc=1
+  [[ -n $slot ]] && exec {slot}>&-
   python3 -I - "$log" "$sess/$out" "$base/.reply" "$HOME/.codex/auth.json" "$log.err" <<'PY'
 import json, sys
 log, out, reply, auth, err = sys.argv[1:6]
@@ -139,18 +157,27 @@ while i >= 0:
         pass
     i = text.find("{", i + 1)
 PY
-  local why
-  if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1); then
-    jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \
-      '. + {_meta: {judge: $j, model: $m, rubric: $v, at: $t}}' "$sess/$out" > "$dest.tmp" && mv "$dest.tmp" "$dest"
-    echo "$(date +%T) $judge $kind $task $unit ok"
-  else
-    echo "$(date +%T) $judge $kind $task $unit FAILED: $why"
-    rm -rf "$base"; return 1
+  if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1) && (( status == 0 )); then
+    if jq --arg j "$judge" --arg m "$JUDGE_MODEL" --arg v "$version" --arg t "$(date -Is)" \
+        '. + {_meta: {judge: $j, model: $m, rubric: $v, at: $t}}' "$sess/$out" > "$dest.tmp" && mv "$dest.tmp" "$dest"; then
+      echo "$(date +%T) $judge $kind $task $unit ok"
+      rc=0
+    else
+      why="couldn't save judgment"
+    fi
+  fi
+  if (( rc != 0 )); then
+    echo "$(date +%T) $judge $kind $task $unit FAILED: ${why:-exit $status}"
+    # Only the CLI's last lines: earlier ones echo the run's own files.
+    "$here/service-limit" /dev/null "$log.err" >/dev/null && rc=3
   fi
   rm -rf "$base"
+  return "$rc"
 }
 export -f one
+# xargs groups all failed sessions under one exit code.
+status_dir=$(mktemp -d) || exit 1
+trap 'rm -rf "$status_dir"' EXIT
 for kind in $kinds; do
   sub=$kind; [[ $kind == rank ]] && sub=make
   for t in "$JUDGING_DIR/$sub"/*/; do
@@ -158,10 +185,17 @@ for kind in $kinds; do
     t=$(basename "$t")
     (( ${#want[@]} )) && [[ " ${want[*]} " != *" $t "* ]] && continue
     if [[ $kind == rank ]]; then
-      [[ -f $JUDGING_DIR/make/$t/groups.json ]] && jq -r --arg t "$t" 'keys[] | "rank \($t) \(.)"' "$JUDGING_DIR/make/$t/groups.json"
+      [[ -f $JUDGING_DIR/make/$t/groups.json ]] || continue
+      jq -r --arg t "$t" 'keys[] | "rank \($t) \(.)"' "$JUDGING_DIR/make/$t/groups.json"
     else
-      for l in "$JUDGING_DIR/$kind/$t"/*/; do [[ -d $l ]] && echo "$kind $t $(basename "$l")"; done
+      for l in "$JUDGING_DIR/$kind/$t"/*/; do [[ -d $l ]] || continue; echo "$kind $t $(basename "$l")"; done
     fi
   done
-done | J=$judge HERE=$here xargs -P "${PARALLEL:-4}" -L1 bash -c 'one "$J" "$0" "$1" "$2" "$HERE"'
-# Non-zero when any session failed (a usage limit, say), so judge-loop tries again.
+done | J=$judge HERE=$here LIMIT_FLAG=$status_dir/limit xargs -r -P "${PARALLEL:-4}" -L1 bash -c '
+  rc=0; one "$J" "$0" "$1" "$2" "$HERE" || rc=$?
+  (( rc == 3 )) && touch "$LIMIT_FLAG"
+  exit "$rc"
+'
+rc=$?
+[[ -e $status_dir/limit ]] && exit 3
+(( rc == 0 ))

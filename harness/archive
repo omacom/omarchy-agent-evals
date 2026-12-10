@@ -12,36 +12,102 @@ source "$here/common.sh"
 A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
 mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
-# run blanks a leaked API key as each run ends; this catches anything since.
-"$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
-# A run passes for each key its campaign's API routes use when that key is set
-# here (so the scrub above covered it), or the run was checked for it as it
-# ended (key-scrubbed). A run whose invocation didn't hold the key passes only
-# if no run in the campaign that did ran at the same time: a key held by a
-# concurrent run was within its reach. (Runs of other campaigns on the same
-# machine can't be seen from here: archive those machines' campaigns with the
-# keys set.)
 need=()
 while read -r ag; do
   case $ag in openrouter:*) need+=(EVAL_OPENROUTER_KEY) ;; fireworks:*) need+=(EVAL_FIREWORKS_KEY) ;; esac
 done < <({ cat "$RUNS_DIR"/*/agent 2>/dev/null; echo; jq -r '.agents[]?' "$CAMPAIGN_DIR/manifest.json" 2>/dev/null
            awk -v c="$CAMPAIGN" '$1 == c {print $4}' "$EVAL_DATA/spend-discarded.log" 2>/dev/null; })
-# A run's span: from its setup to its mark (or now, if it has none).
-span() { echo "$(stat -c %Y "$1/setup.log" 2>/dev/null || echo 0) $(stat -c %Y "$1/key-scrubbed" 2>/dev/null || date +%s)"; }
-for v in $(printf '%s\n' "${need[@]}" | sort -u); do
-  [[ -n ${!v:-} ]] && continue
-  keyed=$(for d in "$RUNS_DIR"/*/; do grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && span "$d"; done) || true
-  # and every invocation that held it, for as long as it lived (still live: until now)
-  keyed+=$'\n'$(awk -v v="$v" -v now="$(date +%s)" 'index($3, v ",") {print $1, ($2 == "live" ? now : $2)}' "$CAMPAIGN_DIR/keyed-spans" 2>/dev/null) || true
-  for d in "$RUNS_DIR"/*/; do
-    [[ -d $d ]] || continue
-    grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && continue
-    # Its invocation didn't hold the key: it passes when no run that did ran at the same time.
-    if grep -qxE "absent:$v|none" "$d/key-scrubbed" 2>/dev/null \
-        && awk -v s="$(span "$d" | cut -d' ' -f1)" -v e="$(span "$d" | cut -d' ' -f2)" '$1 <= e && s <= $2 {o = 1} END {exit o}' <<<"$keyed"; then continue; fi
-    echo "$(basename "$d") wasn't checked for $v, and it isn't set here: not archiving" >&2; exit 1
-  done
-done
+python3 -I - "$EVAL_DATA" "$CAMPAIGN" "$CAMPAIGN_DIR" "${need[@]}" <<'PY'
+import os, sys, time
+from pathlib import Path
+
+data, campaign, directory = sys.argv[1:4]
+data, directory = Path(data), Path(directory)
+need = set(sys.argv[4:])
+now = int(time.time())
+boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+keyed = {v: [] for v in ("EVAL_OPENROUTER_KEY", "EVAL_FIREWORKS_KEY")}
+
+def lines(path):
+    try:
+        return path.read_text().splitlines()
+    except FileNotFoundError:
+        return None
+
+def mtime(path, fallback):
+    try:
+        return int(path.stat(follow_symlinks=False).st_mtime)
+    except FileNotFoundError:
+        return fallback
+
+def running(pid, ticks, boot_id):
+    if boot_id != boot:
+        return False
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()
+        return fields[0] not in ("Z", "X") and fields[19] == ticks
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+def orphan_end(owner, start, until):
+    latest = start
+    for run in (owner / "runs").glob("*/"):
+        if not start <= mtime(run / "setup.log", mtime(run, 0)) <= until:
+            continue
+        for root, _, files in os.walk(run):
+            for name in files:
+                path = Path(root) / name
+                if not path.is_symlink() and path.is_file():
+                    latest = max(latest, mtime(path, start))
+    return latest
+
+# The close supersedes its live line in either copy of the log.
+invocations = {}
+for path, machine_wide in ((data / "keyed-spans", True), (directory / "keyed-spans", False)):
+    for line in lines(path) or ():
+        if not line.strip():
+            continue
+        fields = line.split(maxsplit=6)
+        owner = fields.pop() if machine_wide else campaign
+        start, end, keys, *process = fields
+        identity = (owner, int(start), keys, tuple(process))
+        if end != "live" or identity not in invocations:
+            invocations[identity] = end
+
+for (owner, start, keys, process), end in invocations.items():
+    if end == "live":
+        end = now
+        if len(process) == 3 and not running(*process):
+            source = directory if owner == campaign else data / "campaigns" / owner
+            # A later invocation bounds the orphan's run starts.
+            newer = [t for c, t, _, _ in invocations if c == owner and t > start]
+            pid_mark = mtime(source / "campaign.pid", 0)
+            if pid_mark > start:
+                newer.append(pid_mark)
+            end = orphan_end(source, start, min(newer, default=now))
+    for v in set(keys.split(",")) & keyed.keys():
+        keyed[v].append((start, int(end)))
+
+runs = []
+for run in (directory / "runs").glob("*/"):
+    mark = lines(run / "key-scrubbed")
+    start, end = mtime(run / "setup.log", 0), mtime(run / "key-scrubbed", now)
+    runs.append((run, mark, start, end))
+    for v in set(mark or ()) & keyed.keys():
+        keyed[v].append((start, end))
+
+for run, mark, start, end in runs:
+    for v, spans in keyed.items():
+        overlap = any(s <= end and start <= e for s, e in spans)
+        if os.environ.get(v) or (mark is not None and v in mark):
+            continue
+        # A run with no mark could have held the key itself, unless no route of the campaign uses it.
+        if not overlap and (v not in need or (mark is not None and (f"absent:{v}" in mark or "none" in mark))):
+            continue
+        sys.exit(f"{run.name} wasn't checked for {v}: not archiving")
+PY
+# Scrub again in case a key was written after a run's mark.
+"$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
 # The local model key and the account record each run home holds stay out too.
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
   --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"

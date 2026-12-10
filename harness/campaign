@@ -17,13 +17,21 @@ source "$here/common.sh"
 mkdir -p "$CAMPAIGN_DIR"
 # judge-loop's signs: this invocation is running (its PID), and its runs are all made.
 rm -f "$CAMPAIGN_DIR/runs-done"; echo $$ > "$CAMPAIGN_DIR/campaign.pid"
-# An invocation holding an API key puts it within reach of every run on the
-# machine while it lives, between its runs too: archive compares runs with these spans.
+# A key in this invocation is within reach of every run on the machine.
 keys=$(for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && printf '%s,' "$v"; done)
 if [[ -n $keys ]]; then
   started=$(date +%s)
-  echo "$started live $keys $$" >> "$CAMPAIGN_DIR/keyed-spans"
-  trap 'sed -i "s/^$started live $keys $$\$/$started $(date +%s) $keys $$/" "$CAMPAIGN_DIR/keyed-spans"' EXIT
+  proc=$(<"/proc/$$/stat")
+  read -ra fields <<<"${proc##*) }"
+  boot=$(</proc/sys/kernel/random/boot_id)
+  # Append the end as a new line so concurrent invocations never rewrite the log.
+  record_span() {
+    local line="$started $1 $keys $$ ${fields[19]} $boot"
+    printf '%s %s\n' "$line" "$CAMPAIGN" >> "$EVAL_DATA/keyed-spans" &&
+      printf '%s\n' "$line" >> "$CAMPAIGN_DIR/keyed-spans"
+  }
+  record_span live || exit 1
+  trap 'record_span "$(date +%s)"' EXIT
 fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }

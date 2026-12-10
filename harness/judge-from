@@ -13,10 +13,18 @@ judges=("$@"); (( $# )) || judges=(codex agy)
 source "$here/common.sh"
 remote=${EVAL_REMOTE_ROOT:-omarchy-agent-evals}/data/campaigns/$CAMPAIGN/judging
 mkdir -p "$JUDGING_DIR"
-rsync -a --no-links --delete --exclude key.json --exclude logs "$host:$remote/" "$JUDGING_DIR/"
+rsync -a --no-links --delete --exclude key.json --exclude logs "$host:$remote/" "$JUDGING_DIR/" || exit 1
 pids=(); for j in "${judges[@]}"; do "$here/judge" "$j" & pids+=($!); done
-rc=0; for p in "${pids[@]}"; do wait "$p" || rc=1; done   # a judge that failed fails the round
+rc=0
+for p in "${pids[@]}"; do
+  status=0; wait "$p" || status=$?
+  case $status in
+    0) ;;
+    3) rc=3 ;;
+    *) (( rc == 3 )) || rc=1 ;;
+  esac
+done
 cd "$JUDGING_DIR"
-for j in "${judges[@]}"; do find . -name "*.$j.json" -o -name "*.$j.p*.json" -o -name "rank-$j-*.json"; done | rsync -a --files-from=- . "$host:$remote/"
+for j in "${judges[@]}"; do find . -name "*.$j.json" -o -name "*.$j.p*.json" -o -name "rank-$j-*.json"; done | rsync -a --files-from=- . "$host:$remote/" || exit 1
 echo "${judges[*]} judged $CAMPAIGN here; run tally there to score it"
 exit $rc
