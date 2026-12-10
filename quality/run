@@ -1,0 +1,65 @@
+#!/bin/bash
+# Usage: quality/run [--same-as <label>] <label> <base-url> <model-id> [suite...]
+# The cheap first gate for a model, before any make run: GSM8K (first 250),
+# HumanEval (164), hidden facts at 64K and 200K tokens, and `same` (answers to
+# compare with another engine serving the same weights). Any OpenAI-compatible
+# endpoint; the key is $EVAL_KEY, or the local models' key. HumanEval's
+# model-written code runs only in a podman container with no network, a
+# read-only root and no capabilities. Writes results/quality/<label>.json.
+# Run it on a test machine, never on a machine that holds credentials.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/../harness/common.sh"
+same_as=""; [[ ${1:-} == --same-as ]] && { same_as=$2; shift 2; }
+label=$1 base=$2 model=$3; shift 3
+suites=("$@"); (( ${#suites[@]} )) || suites=(same gsm8k humaneval needle64k needle200k)
+image=$(jq -r .quality_image "$EVAL_PINS")
+out=$EVAL_DATA/quality/$label
+mkdir -p "$out" "$EVAL_ROOT/results/quality"
+# Every answer file under a label must be this model's, from this endpoint, at
+# this effort: the summary covers them all, not only the suites run now.
+python3 -I - "$out" "$model" "$base" "${EVAL_EFFORT-low}" <<'PY' || exit 1
+import json, os, sys
+out, model, base, effort = sys.argv[1:5]
+for s in ("same", "gsm8k", "humaneval", "needle64k", "needle200k"):
+    p = f"{out}/{s}.jsonl"
+    rows = [json.loads(l) for l in open(p) if l.strip().endswith("}")] if os.path.exists(p) else []
+    if any((r.get("model"), r.get("base"), r.get("effort", "low")) != (model, base, effort) for r in rows):
+        sys.exit(f"{p} holds answers from another model, endpoint or effort: use another label")
+PY
+for s in "${suites[@]}"; do
+  line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit 1
+  echo "$(date +%T) $line"
+done
+rm -f "$out/humaneval.checked.jsonl"
+if [[ -s $out/humaneval.jsonl ]]; then
+  podman pull -q "$image" >/dev/null || { echo "can't pull $image" >&2; exit 1; }
+  podman run --rm --network none --read-only --tmpfs /tmp --cap-drop all --security-opt no-new-privileges --memory 2g --pids-limit 256 \
+    -v "$here/he_check.py:/q/he_check.py:ro" -v "$out:/r:ro" "$image" python3 /q/he_check.py /r/humaneval.jsonl > "$out/humaneval.checked.jsonl.tmp" \
+    || { echo "HumanEval's container failed: no HumanEval result" >&2; exit 1; }
+  mv "$out/humaneval.checked.jsonl.tmp" "$out/humaneval.checked.jsonl"
+fi
+digest=$(podman image inspect --format '{{.Digest}}' "$image" 2>/dev/null || true)
+python3 -I - "$label" "$model" "$out" "$EVAL_ROOT/results/quality/$label.json" "${image%@*}@$digest" "${same_as:+$EVAL_DATA/quality/$same_as/same.jsonl}" <<'PY'
+import json, os, sys, datetime, socket
+label, model, out, dest, image, ref = sys.argv[1:7]
+lines = lambda p: [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+res = {"label": label, "model": model, "at": datetime.datetime.now().isoformat(timespec="seconds"),
+       "host": os.environ.get("EVAL_MACHINE") or socket.gethostname(), "humaneval_image": image, "suites": {}}
+for s in ("gsm8k", "needle64k", "needle200k"):
+    r = lines(f"{out}/{s}.jsonl")
+    if r:
+        res["suites"][s] = {"passed": sum(bool(x.get("ok")) for x in r), "of": len(r), "share": round(sum(bool(x.get("ok")) for x in r) / len(r), 3),
+                            "errors": sum("error" in x for x in r), "median_seconds": sorted(x.get("seconds", 0) for x in r)[len(r) // 2]}
+c = lines(f"{out}/humaneval.checked.jsonl")
+if c:
+    res["suites"]["humaneval"] = {"passed": sum(x["ok"] for x in c), "of": len(c), "share": round(sum(x["ok"] for x in c) / len(c), 3)}
+s = lines(f"{out}/same.jsonl")
+if s:
+    res["suites"]["same"] = {"answers": len(s)}
+    if ref and os.path.exists(ref):
+        other = {x["i"]: x.get("content") for x in lines(ref)}
+        res["suites"]["same"]["identical_to_" + ref.split("/")[-2]] = sum(other.get(x["i"]) == x.get("content") for x in s)
+json.dump(res, open(dest, "w"), indent=1)
+print(json.dumps(res["suites"]))
+PY

@@ -1,0 +1,9 @@
+#!/bin/bash
+# `omarchy agent` opens an agent in a new terminal, which would reach the live
+# desktop: recorded. Its look tools only draw offscreen and answer, so
+# `omarchy agent look ...` runs for real, as do the other questions it answers.
+case ${1:-} in
+  look | instructions) exec "$OMARCHY_PATH/bin/omarchy" agent "$@" ;;
+esac
+echo "$(date +%T) omarchy-agent $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+echo "ok"

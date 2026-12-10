@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+# Usage: judge-valid <make|config|rank> <task> <answer.json> [label...]
+# Exits 0 only for a complete answer: every JUDGE item of the task scored 0,
+# 0.5 or 1; a config score from 0 to 10; a ranking of exactly the labels. A
+# partial answer is a failed session, judged again next time, never a score.
+import json, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import HARNESS
+
+kind, task, path, labels = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+try:
+    A = json.load(open(path))
+except (OSError, ValueError):
+    sys.exit("not JSON")
+if not isinstance(A, dict):
+    sys.exit("not an object")
+if kind == "rank":
+    ok = sorted(A.get("ranking") or []) == sorted(labels)
+    sys.exit(0 if ok else "ranking doesn't cover exactly the group")
+if kind == "config":
+    s = A.get("score")
+    sys.exit(0 if isinstance(s, (int, float)) and 0 <= s <= 10 else "no score from 0 to 10")
+t = next(x for x in json.load(open(f"{HARNESS}/tasks.json")) if x["id"] == task)
+for part, items in (("spec", t["spec"]), ("feedback", t["feedback_spec"])):
+    for s in items:
+        if s.get("auto"):
+            continue
+        v = (A.get(part) or {}).get(s["id"])
+        v = v[0] if isinstance(v, list) and v else v
+        if v not in (0, 0.5, 1):
+            sys.exit(f"{part}.{s['id']} missing or not 0, 0.5 or 1")

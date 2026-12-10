@@ -1,0 +1,149 @@
+#!/usr/bin/python3
+# Usage: scores [campaign...]
+# Every campaign record in results/campaigns/ (or the ones named) into the
+# per-model scores out of 100: results/scores.json, results/scores.md and
+# results/report.html. Smoke campaigns (smoke-*) count only when named.
+# Records from another benchmark version (Omarchy pin, rubric, checkers or
+# weights; common.benchmark_version) are left out and listed, since their
+# points don't mean the same thing.
+import collections, glob, html, json, os, random, statistics, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import HARNESS, PINS, RESULTS, benchmark_version
+
+mean = lambda xs: sum(xs) / len(xs) if xs else None
+r1 = lambda x: None if x is None else round(x, 1)
+tasks = json.load(open(f"{HARNESS}/tasks.json"))
+TASKS = {k: [t["id"] for t in tasks if t["kind"] == k] for k in ("make", "config")}
+W = PINS["weights"]
+current = benchmark_version()
+names = sys.argv[1:]
+files = [f"{RESULTS}/campaigns/{n}.json" for n in names] if names else \
+    [f for f in sorted(glob.glob(f"{RESULTS}/campaigns/*.json")) if not os.path.basename(f).startswith("smoke-")]
+rows, used, skipped = [], [], []
+for f in files:
+    C = json.load(open(f))
+    v = dict(C.get("version") or {})
+    for k in ("omarchy", "checks"):
+        if v.get(k) == [current[k]]:
+            v[k] = current[k]
+    if v != current:
+        skipped.append(C["campaign"] + " (" + ", ".join(k for k in current if v.get(k) != current[k]) + ")")
+        continue
+    used.append(C["campaign"])
+    rows += [dict(r, campaign=C["campaign"]) for r in C["rows"]]
+
+
+def track(rs, kind):
+    """A track's score: the mean over its tasks of each task's mean over repetitions."""
+    per = collections.defaultdict(dict)
+    for r in rs:
+        if r["kind"] == kind and r["score"] is not None:
+            per[r["task"]][(r["campaign"], r["rep"])] = r["score"]
+    return mean([mean(list(v.values())) for v in per.values()]), per
+
+
+def stability(per):
+    """Run-to-run spread: the score of each repetition alone, their SD, the mean
+    SD within a task, and a 90% interval from resampling each task's runs."""
+    reps = collections.defaultdict(list)
+    for t, v in per.items():
+        for rep, s in v.items():
+            reps[rep].append(s)
+    rep_scores = [mean(v) for _, v in sorted(reps.items())]
+    per = {t: list(v.values()) for t, v in per.items()}
+    rng = random.Random(PINS["seed"])
+    boots = sorted(mean([mean(rng.choices(v, k=len(v))) for v in per.values()]) for _ in range(1000)) if per else []
+    return {"rep_scores": [r1(x) for x in rep_scores], "rep_sd": r1(statistics.stdev(rep_scores)) if len(rep_scores) > 1 else None,
+            "within_task_sd": r1(mean([statistics.stdev(v) for v in per.values() if len(v) > 1])),
+            "ci90": [r1(boots[50]), r1(boots[949])] if boots and any(len(v) > 1 for v in per.values()) else None}
+
+
+out = {"campaigns": used, "skipped_other_version": skipped, "version": current, "weights": W, "judges": PINS["judges"], "agents": {}}
+for agent in sorted({r["agent"] for r in rows}):
+    rs = [r for r in rows if r["agent"] == agent]
+    make, mper = track(rs, "make")
+    config, cper = track(rs, "config")
+    mk = [r for r in rs if r["kind"] == "make" and r["score"] is not None]
+    cf = [r for r in rs if r["kind"] == "config" and r["score"] is not None]
+    unscored = [r["run"] for r in rs if r["score"] is None]
+    complete = len(mper) == len(TASKS["make"]) and len(cper) == len(TASKS["config"]) and not unscored
+    A = {"overall": r1(W["overall"]["make"] * make + W["overall"]["config"] * config) if make is not None and config is not None else None,
+         "complete": complete, "make": r1(make), "config": r1(config),
+         "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
+         "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
+         "parts": {"make_auto_share": r1(100 * mean([r["parts"]["auto_share"] for r in mk])) if mk else None,
+                   "make_judged_share": r1(100 * mean([r["parts"]["judged_share"] for r in mk])) if mk else None,
+                   "config_checks_share": r1(100 * mean([r["parts"]["checks"] for r in cf])) if cf else None,
+                   "config_judge_points": r1(10 * mean([r["parts"]["judge"] for r in cf])) if cf else None},
+         "stability": {"make": stability(mper), "config": stability(cper)},
+         "by_campaign": {c: {"make": r1(track([r for r in rs if r["campaign"] == c], "make")[0]),
+                             "config": r1(track([r for r in rs if r["campaign"] == c], "config")[0])} for c in sorted({r["campaign"] for r in rs})},
+         "judge_gap": r1(mean([abs(r["score_by_judge"]["claude"] - r["score_by_judge"]["agy"]) for r in rs
+                               if r["score_by_judge"].get("claude") is not None and r["score_by_judge"].get("agy") is not None])),
+         "minutes_median": {}, "runs": len(rs), "unscored": unscored, "timed_out": sum(r["timed_out"] for r in rs),
+         "provenance": {k: sorted({json.dumps(r["provenance"].get(k)) if isinstance(r["provenance"].get(k), (dict, list)) else str(r["provenance"].get(k))
+                                   for r in rs if r["provenance"].get(k)})
+                        for k in ("model", "cli", "recipe", "image", "host")},
+         "omarchy": sorted({r["omarchy"] for r in rs}), "run_ids": sorted(r["run"] for r in rs)}
+    # Speed is a property of the machine as much as the model: one number per host.
+    for host in sorted({r["provenance"].get("host", "?") for r in rs}):
+        hr = [r for r in rs if r["provenance"].get("host", "?") == host]
+        A["minutes_median"][host] = {k: r1(statistics.median([r["minutes"] for r in hr if r["kind"] == k])) if any(r["kind"] == k for r in hr) else None
+                                     for k in ("make", "config")}
+    out["agents"][agent] = A
+os.makedirs(RESULTS, exist_ok=True)
+json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
+
+order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
+fmt = lambda x: "–" if x is None else f"{x:g}"
+used_judges = sorted({j for r in rows for j in r.get("judges", [])})
+judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges) or "nobody yet"
+md = ["# Omarchy agent evals: scores", "",
+      f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']}. Judged blind by {judges}, each run scored alone.", ""]
+if skipped:
+    md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
+md += ["| Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
+       "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+for a in order:
+    A = out["agents"][a]
+    d, p, s = A["disciplines"], A["parts"], A["stability"]
+    md.append(f"| {a} | {fmt(A['overall'])}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(d['theme'])} | {fmt(d['plugin'])} | {fmt(d['app'])} | {fmt(d['game'])} | "
+              f"{fmt(p['make_auto_share'])} | {fmt(p['make_judged_share'])} | {fmt(p['config_checks_share'])} | {fmt(p['config_judge_points'])} | "
+              f"{fmt(s['make']['rep_sd'])} / {fmt(s['config']['rep_sd'])} | {A['tasks']['make']} + {A['tasks']['config']} |")
+md += ["", "\\* not every task has a scored run, or some runs are unscored (a check failed, or a judge didn't answer), so this score is not comparable with complete ones.", "",
+       f"Overall = {W['overall']['make']} × make + {W['overall']['config']} × config. A make run scores 100 × ({W['make']['spec']} × spec items + {W['make']['feedback']} × feedback items), "
+       f"each item measured or judged 0, ½ or 1; a config run 100 × ({W['config']['checks']} × checks passed + {W['config']['judge']} × judge points / 10). README.md explains each part.", "",
+       "## Speed (median minutes per run, per machine)", "", "| Agent | Machine | Make | Config |", "|---|---|---|---|"]
+for a in order:
+    for host, v in out["agents"][a]["minutes_median"].items():
+        md.append(f"| {a} | {host} | {fmt(v['make'])} | {fmt(v['config'])} |")
+md += ["", "Claude on behalf of DHH"]
+open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
+
+
+def table(lines):
+    head, _, *body = [l.strip("|").split(" | ") for l in lines]
+    th = "".join(f"<th>{html.escape(c)}</th>" for c in head)
+    return f"<table><tr>{th}</tr>" + "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in body) + "</table>"
+
+
+parts, buf = [], []
+for l in md:
+    if l.startswith("|"):
+        buf.append(l)
+        continue
+    if buf:
+        parts.append(table(buf))
+        buf = []
+    if l.startswith("# "):
+        parts.append(f"<h1>{html.escape(l[2:])}</h1>")
+    elif l.startswith("## "):
+        parts.append(f"<h2>{html.escape(l[3:])}</h2>")
+    elif l:
+        parts.append(f"<p>{html.escape(l)}</p>")
+if buf:
+    parts.append(table(buf))
+style = "body{font:15px/1.5 system-ui,sans-serif;max-width:1200px;margin:2em auto;padding:0 1em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px;text-align:right}td:first-child,th:first-child{text-align:left}"
+open(f"{RESULTS}/report.html", "w").write(f"<!DOCTYPE html><html><head><meta charset=utf-8><title>Omarchy agent evals</title><style>{style}</style></head><body>{''.join(parts)}</body></html>\n")
+print("\n".join(md[:len(order) + 8]))

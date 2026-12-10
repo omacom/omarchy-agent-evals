@@ -1,33 +1,59 @@
 #!/bin/bash
 # Usage: [REPS=3] [PARALLEL=3] bench <agent> <prefix> [task-id...]
 # Runs every task in tasks.json (or the ones named) on one agent, REPS times
-# each, PARALLEL at a time, make tasks first. Repetition 1 is
-# runs/<prefix>-<task>, repetition n is runs/<prefix><n>-<task>. Each run is
-# checked as it finishes: a make run probed (final state) and scored by
-# check-make, a config run by check-config. Runs already done are skipped, so
-# a bench can be resumed.
+# each, PARALLEL at a time, make tasks first, into the campaign's runs/
+# (CAMPAIGN, common.sh). Repetition 1 is <prefix>-<task>, repetition n is
+# <prefix><n>-<task>. Each run is checked as it finishes: a make run probed
+# (final state) and scored by check-make, a config run by check-config. Runs
+# already done are skipped, so a bench can be resumed.
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
 (( ${#tasks[@]} )) || mapfile -t tasks < <(jq -r 'sort_by(.kind != "make") | .[].id' "$here/tasks.json")
+mkdir -p "$RUNS_DIR"
 one() {
-  local agent=$1 id=$2 task=$3 here=$4 r="$4/../runs/$2"
+  local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
+  if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
+    echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
+  fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     rm -rf "$r"
-    "$here/run" "$agent" "$task" "$id" >/dev/null 2>&1
+    "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err" || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    rm -f "$RUNS_DIR/.$id.err"
   fi
+  [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"
+  # Checked again only when the checkers changed, so a resumed campaign leaves
+  # measured runs (and the judgments of them) alone.
+  local res="$r/check.json"; [[ $(cat "$r/kind" 2>/dev/null) == make ]] && res="$r/auto.json"
+  if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
+    echo "$(date +%T) $id done"; return
+  fi
+  rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
   if [[ $(cat "$r/kind" 2>/dev/null) == make ]]; then
-    [[ -s $r/final/metrics.json ]] || "$here/probe" "$r" final > "$r/probe-final.log" 2>&1
-    "$here/check-make" "$r" > "$r/check-make.log" 2>&1
+    # The end state is probed again when another probe measured it; the old
+    # measurement is put back if the new one fails. (The state before the
+    # feedback turn is gone, and check-make says which probe measured it.)
+    # A re-probe cut short left the measurement it replaced in final.old.
+    [[ -d $r/final.old ]] && ! jq -e . "$r/final/metrics.json" >/dev/null 2>&1 && { rm -rf "$r/final"; mv "$r/final.old" "$r/final"; }
+    if [[ $(jq -r '.checks_version // empty' "$r/final/metrics.json" 2>/dev/null) != "$CHECKS" ]]; then
+      rm -rf "$r/final.old"; [[ -d $r/final ]] && mv "$r/final" "$r/final.old"
+      if "$here/probe" "$r" final > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
+      elif [[ -d $r/final.old ]]; then rm -rf "$r/final"; mv "$r/final.old" "$r/final"; fi
+    fi
+    "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
-    "$here/check-config" "$r" >/dev/null 2>&1
+    "$here/check-config" "$r" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
   fi
   echo "$(date +%T) $id done"
 }
 export -f one
+CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
+[[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
+export CHECKS
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
-  for t in "${tasks[@]}"; do echo "$p-$t $t"; done
-done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$HERE"'
+  for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
+done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"'
 echo "$(date +%T) bench $prefix on $agent done"

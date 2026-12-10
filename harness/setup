@@ -1,0 +1,46 @@
+#!/bin/bash
+# Usage: setup [--check] [agent...]
+# Gets a test machine ready: the pinned Omarchy cloned at $OMARCHY_CLONE (not
+# the machine's own ~/omarchy, which stays untouched), and a check of what the
+# harness needs, including each named agent's CLI and sign-in. --check only
+# checks. Installs nothing system-wide: what's missing is listed.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+source "$here/common.sh"
+check=false; [[ ${1:-} == --check ]] && { check=true; shift; }
+missing=()
+need() { command -v "$1" >/dev/null || missing+=("$1${2:+ ($2)}"); }
+
+if ! $check && [[ $(git -C "$OMARCHY_CLONE" rev-parse HEAD 2>/dev/null) != "$OMARCHY_REV" ]]; then
+  repo=$(jq -r .omarchy.repo "$EVAL_PINS")
+  [[ -d $OMARCHY_CLONE/.git ]] || git clone -q --filter=blob:none --no-checkout "$repo" "$OMARCHY_CLONE"
+  git -C "$OMARCHY_CLONE" fetch -q origin "$OMARCHY_REV" 2>/dev/null || git -C "$OMARCHY_CLONE" fetch -q origin
+  git -C "$OMARCHY_CLONE" -c advice.detachedHead=false checkout -q --detach "$OMARCHY_REV"
+fi
+[[ $(git -C "$OMARCHY_CLONE" rev-parse HEAD 2>/dev/null) == "$OMARCHY_REV" ]] || missing+=("Omarchy at $OMARCHY_REV in $OMARCHY_CLONE (run harness/setup)")
+
+for c in bwrap lua jq magick cmake node git python3 curl Hyprland hyprctl playwright-cli; do need "$c"; done
+need google-chrome-stable "Google Chrome, for the look tools and play-tests"
+[[ -x /usr/lib/qt6/bin/qmllint ]] || missing+=("/usr/lib/qt6/bin/qmllint (qt6-declarative)")
+ls /run/user/"$(id -u)"/hypr/*/.socket.sock >/dev/null 2>&1 || missing+=("a running Hyprland session (hyprctl and --verify-config are used)")
+
+for agent in "$@"; do
+  case $agent in
+    claude:*) need claude; [[ -s $HOME/.claude/.credentials.json ]] || missing+=("claude signed in (~/.claude/.credentials.json)") ;;
+    codex:*) need codex; [[ -s $HOME/.codex/auth.json ]] || missing+=("codex signed in (~/.codex/auth.json)") ;;
+    agy:*) need agy; [[ -d $HOME/.config/antigravity ]] || missing+=("agy signed in (~/.config/antigravity)") ;;
+    pi:*) need pi; need omarchy-models; [[ -s $HOME/.config/omarchy/agent-local/key ]] || missing+=("the local model key (~/.config/omarchy/agent-local/key)")
+      m=${agent#pi:}
+      # A model paired from another machine (host/recipe) is checked when the campaign starts it.
+      [[ $m == */* ]] || omarchy-models status --json 2>/dev/null | jq -e --arg m "$m" '.models[$m]' >/dev/null \
+        || missing+=("$m installed (omarchy models use $m)") ;;
+  esac
+done
+for j in $(jq -r '.judges | keys[]' "$EVAL_PINS"); do
+  [[ ${JUDGES:-claude agy} == *$j* ]] && need "$j" "judge"
+done
+if (( ${#missing[@]} )); then
+  printf 'missing: %s\n' "${missing[@]}" >&2
+  exit 1
+fi
+echo "ready: Omarchy ${OMARCHY_REV:0:12} at $OMARCHY_CLONE, data in $EVAL_DATA"
