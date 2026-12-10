@@ -741,6 +741,7 @@ def score_run(case, rec):
 
 NAMES = re.compile(r"\b(?:claude|anthropic|opus|sonnet|fable|haiku|gpt-?\d[\w.-]*|openai|chatgpt|sol|luna|gemini|gemma|deepmind|neon|muse|ember|meta ai|llama|qwen\w*|inkling|deepseek|glm|zhipu|mistral|grok|phi-?\d*|nemotron|cohere|command-r|kimi|minimax|hermes|openrouter|gufo|llama\.cpp|tensorfold)\b", re.I)
 RUBRIC = HERE / "rubric.md"
+SPOKEN_CAP = 8000
 
 
 def judge_text(case, rec):
@@ -752,7 +753,11 @@ def judge_text(case, rec):
             lines.append(f"  tool call: {c['tool']}({json.dumps(c['args'], ensure_ascii=False)}) -> {str(r)[:300] if r is not None else '(no result)'}")
         if t.get("error"):
             lines.append("  [the turn failed: the model service returned an error]")
-        lines.append(f"Assistant (spoken): {t['spoken'] or '(silence)'}")
+        spoken = t["spoken"] or "(silence)"
+        if len(spoken) > SPOKEN_CAP:
+            # A runaway reply (one local model repeated a word for 246 KB) would pass the argument limit; its start and end say enough.
+            spoken = f"{spoken[:3000]} [... {len(spoken) - 3500} more characters spoken ...] {spoken[-500:]}"
+        lines.append(f"Assistant (spoken): {spoken}")
     return NAMES.sub("<model>", "\n".join(lines))
 
 

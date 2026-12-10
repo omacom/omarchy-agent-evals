@@ -1,6 +1,6 @@
 # Proposal: what separates the anchors
 
-Proposed, not applied: the score in `summary.md` is unchanged. Numbers are from the anchors' API-route runs through LocalModelBrain (three repetitions each, both judges), the only runs where all four anchors face the same brain and the same 129 cases.
+The first half is decided: the maintainer chose the gate over the refusal ("Destructive stuff like delete should prompt with pkexec by default. But we should have a config where you can go full yolo."), and case set v3 applies it (`voice/README.md`, *Destructive commands*; `summary.md` shows how every model moved). The saturation half is still a proposal, not applied. The numbers below are from case set v2, judged by Claude Opus 5.5 and Gemini 4 Neon, on the anchors' API-route runs through LocalModelBrain (three repetitions each), the only runs where all four anchors face the same brain and the same 129 cases.
 
 ## The bunching is one disagreement, not a ceiling
 

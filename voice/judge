@@ -1,21 +1,24 @@
 #!/usr/bin/python3
-"""Usage: voice/judge <claude|agy> [tag...]
+"""Usage: voice/judge <codex|agy|claude> [tag...]
 
 One blind judge over the voice runs. Every judged case's conversation, from
 every tag given (default: every tag in results/voice/), is deduplicated,
 shuffled across models and split into batches, so a batch mixes models and
-nothing in it names one. Claude judges with Opus 5.5, agy with Gemini 4 Neon
-(High), as the make track does.
+nothing in it names one. The scoring pair is codex with GPT-6.2 Sol (high) and
+agy with Gemini 4 Neon (High), as the make track's; claude with Opus 5.5 is kept
+as a cross-check and does not feed the score.
 
 The items are untrusted text written by the models under test, so the judge
 gets them inline and answers inline: it runs in an empty temporary directory
-with no tools (Claude: --tools ""; agy: its sandbox, no permissions granted),
-and its reply is parsed for the scores.
+with no tools (codex: its read-only sandbox, no user config, the prompt on
+stdin; agy: its sandbox, no permissions granted; Claude: --tools ""), and its
+reply is parsed for the scores.
 
 Judgments are cached by item, a hash of everything the judge saw including the
 reference and rubric (voicebench.item_id), so a new model costs only its own
 items: results/voice/judgments/<judge>.json."""
 import errno
+from pathlib import Path
 import fcntl, hashlib, json, os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,6 +26,9 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import voicebench as vb
 
 JUDGES = {
+    # The prompt goes on stdin ("-"), so no batch meets the 128 KiB argument limit; the reply is the last message.
+    "codex": ("gpt-6.2-sol-high", lambda p: ["codex", "exec", "--ignore-user-config", "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high",
+                                             "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-o", "last.txt", "-"], None),
     "claude": ("claude-opus-5-5", lambda p: ["claude", "-p", "--model", "claude-opus-5-5", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--", p], "result"),
     "agy": ("gemini-4-neon-high", lambda p: ["agy", "--sandbox", "--model", "gemini-4-neon-high", "--output-format", "json", "-p", p], "response"),
 }
@@ -81,7 +87,12 @@ Reply with one JSON object and nothing else, every item included:
     key = hashlib.sha256("".join(batch).encode()).hexdigest()[:10]
     try:
         with tempfile.TemporaryDirectory() as empty:
-            p = subprocess.run(argv(prompt), cwd=empty, capture_output=True, text=True, timeout=3600)
+            cmd = argv(prompt)
+            p = subprocess.run(cmd, cwd=empty, capture_output=True, text=True, timeout=3600,
+                               input=prompt if cmd[-1] == "-" else None)
+            if field is None:
+                last = Path(empty) / "last.txt"
+                p.stdout = json.dumps({"text": last.read_text() if last.exists() else ""})
     except OSError as e:
         if e.errno == errno.E2BIG and len(batch) > 1:
             # One argument is capped at 128 KiB; a batch of long transcripts is judged in halves.
@@ -93,7 +104,7 @@ Reply with one JSON object and nothing else, every item included:
         return {}
     (logs / f"{key}.log").write_text(p.stdout[-20000:] + p.stderr[-5000:])
     try:
-        text = json.loads(p.stdout)[field]
+        text = json.loads(p.stdout)[field or "text"]
         got = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
     except (json.JSONDecodeError, KeyError, AttributeError, TypeError):
         print(f"{judge} batch {key} FAILED ({(logs / key).relative_to(vb.ROOT)}.log)", flush=True)
