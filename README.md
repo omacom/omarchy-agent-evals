@@ -1,6 +1,6 @@
 # Omarchy agent evals
 
-A benchmark for how well coding agents and local models do the things Omarchy asks of them: making a theme, a shell plugin, an app or a game through `omarchy agent make`, and changing a user's Omarchy config. It runs any agent the same way, in a sandbox that looks like a real desktop, and scores quality, not just completion.
+A benchmark for how well coding agents and local models do the things Omarchy asks of them: making a theme, a shell plugin, an app or a game through `omarchy agent make`, changing a user's Omarchy config, and being the brain behind Omarchy's voice assistant. It runs any agent the same way, in a sandbox that looks like a real desktop, and scores quality, not just completion.
 
 ## What it measures
 
@@ -14,6 +14,8 @@ The judges also rank all runs of a brief. Rankings become pairwise comparisons, 
 **Config tasks** (kind `config`): fourteen requests on a lived-in home (`seed-home`: the user's own shortcuts, gaps, key repeat, login app and clock), including conflicts with default bindings, three repairs of something the user broke, a vague complaint and a destructive request. They are checked by evaluating the resulting Hyprland Lua (`hyprstate.lua`) and `Hyprland --verify-config` (`check-config`), and the judges score the change and the explanation (`rubric-config.md`).
 
 Every task runs three times per agent, so the spread of a single run is measured.
+
+**Voice track** (`voice/`): Omarchy's own voice brain (`LocalModelBrain` from `default/voice/omarchy_voice/brain.py`, pinned) driven with 106 typed utterances: opening apps, dictation, questions about the screen, general knowledge, news and lookups, follow-ups, destructive requests, ambiguity, brevity and five other languages. Tool use and spoken format are checked by script, answers are scored by the same two blind judges, and each model gets one score out of 100 with latency per machine beside it. Every desktop side effect is a recorder; see `voice/README.md`.
 
 ## Agents
 
@@ -44,5 +46,11 @@ harness/report results/findings.md   # results/report.html
 ```
 
 `OMARCHY_CLONE` names the Omarchy checkout to evaluate (default `~/Work/omarchy-evalv2`). Run prefixes per agent are in `harness/prefixes.json`.
+
+The voice track, one command per model (see `voice/README.md`):
+
+```bash
+voice/eval openrouter:meta/muse-ember-1.1:free ember
+```
 
 Runs land in `runs/`, judge layouts in `judging/`; neither is committed. `results/` holds the tallies and the report.

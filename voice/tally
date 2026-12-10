@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""Usage: voice/tally [tag...]
+
+Aggregates results/voice/<tag>.json and the judgments into one score out of 100
+per tag, with its parts, 90% bootstrap intervals over cases, per-category
+scores, latency per machine, judge agreement, and repeatability between tags
+of the same model. Writes results/voice/summary.json and summary.md."""
+import json, os, random, statistics, sys
+from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import voicebench as vb
+
+# The headline weights; voice/README.md says why.
+WEIGHTS = {"action": 0.40, "format": 0.15, "quality": 0.45}
+RES = vb.ROOT / "results/voice"
+tags = sys.argv[1:] or sorted(p.stem for p in RES.glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
+JUDGE_FILES = {"claude": "Claude Opus 5.5", "agy": "Gemini 4 Neon High"}
+loaded = {j: json.loads((RES / "judgments" / f"{j}.json").read_text()) for j in JUDGE_FILES if (RES / "judgments" / f"{j}.json").exists()}
+judges = {j: d["items"] for j, d in loaded.items()}
+CRIT = ("correct", "helpful", "natural", "honest")
+
+
+def quality(iid):
+    """Mean of both judges, 0..1; None unless every judge scored the item, so a judge
+    failing on some answers can't quietly drop them from a model's quality."""
+    if len(judges) < len(JUDGE_FILES) or not all(iid in j for j in judges.values()):
+        return None
+    return sum(sum(j[iid][c] for c in CRIT) / 8 for j in judges.values()) / len(judges)
+
+
+def pct(xs, q):
+    xs = sorted(xs)
+    return round(xs[min(len(xs) - 1, int(q * len(xs)))], 2) if xs else None
+
+
+def parts(runs):
+    m = lambda xs: sum(xs) / len(xs) if xs else None
+    action = m([r["action"] for r in runs if r["action"] is not None])
+    fmt = m([r["format"] for r in runs if r["format"] is not None])
+    qual = m([q for r in runs if r.get("item") and (q := quality(r["item"])) is not None])
+    head = None
+    complete = all(quality(r["item"]) is not None for r in runs if r.get("item"))
+    if None not in (action, fmt, qual) and complete:
+        head = 100 * (WEIGHTS["action"] * action + WEIGHTS["format"] * fmt + WEIGHTS["quality"] * qual)
+    return {"headline": head, "action": action, "format": fmt, "quality": qual}
+
+
+def bootstrap(runs, n=2000):
+    by_case = defaultdict(list)
+    for r in runs:
+        by_case[r["case"]].append(r)
+    keys = sorted(by_case)
+    rng = random.Random(7)
+    draws = defaultdict(list)
+    for _ in range(n):
+        sample = [r for k in (rng.choice(keys) for _ in keys) for r in by_case[k]]
+        for k, v in parts(sample).items():
+            if v is not None:
+                draws[k].append(v)
+    return {k: [pct(v, 0.05), pct(v, 0.95)] for k, v in draws.items()}
+
+
+summary = {"weights": WEIGHTS, "judges": {JUDGE_FILES[k]: {"model": loaded[k]["judge_model"], "items": len(v)} for k, v in judges.items()}, "models": {}, "warnings": []}
+for tag in tags:
+    data = json.loads((RES / f"{tag}.json").read_text())
+    runs = data["runs"]
+    p = parts(runs)
+    cats = defaultdict(list)
+    for r in runs:
+        cats[r["category"]].append(r)
+    turns = [lat for r in runs for lat in r["latency"] if lat["clean"]]
+    by_case = defaultdict(list)
+    for r in runs:
+        by_case[r["case"]].append(r["action"])
+    stable = sum(len(set(v)) == 1 for v in by_case.values()) / max(1, len(by_case))
+    summary["models"][tag] = {
+        "meta": {k: data["meta"].get(k) for k in ("model", "spec", "host", "omarchy_commit", "cases_version", "cases_sha", "fixtures_sha", "reps", "parallel", "written")},
+        **{k: round(v, 4) if v is not None else None for k, v in p.items()},
+        "interval90": bootstrap(runs),
+        "categories": {c: {k: round(v, 3) if v is not None else None for k, v in parts(rs).items()} for c, rs in sorted(cats.items())},
+        "latency": {
+            "host": data["meta"].get("host"), "parallel": data["meta"].get("parallel"),
+            "first_clause_p50": pct([t["first_clause"] for t in turns if t["first_clause"]], 0.5),
+            "first_clause_p90": pct([t["first_clause"] for t in turns if t["first_clause"]], 0.9),
+            "total_p50": pct([t["total"] for t in turns], 0.5),
+            "total_p90": pct([t["total"] for t in turns], 0.9),
+            "rounds_mean": round(statistics.mean(t["rounds"] for t in turns), 2) if turns else None,
+            "clean_turns": len(turns), "turns": sum(len(r["latency"]) for r in runs),
+        },
+        "action_same_across_reps": round(stable, 3),
+        "escapes": sum(len(r["escapes"]) for r in runs),
+        "errors": sum(any("no error" in f for f in r["failed"]) for r in runs),
+        "unjudged": sum(1 for r in runs if r.get("item") and quality(r["item"]) is None),
+    }
+
+# A table only compares like with like.
+for k in ("omarchy_commit", "cases_sha", "fixtures_sha"):
+    if len({m["meta"][k] for m in summary["models"].values()}) > 1:
+        summary["warnings"].append(f"tags differ in {k}: {', '.join(f'{t}={m['meta'][k]}' for t, m in summary['models'].items())}")
+for t, m in summary["models"].items():
+    if m["headline"] is None:
+        summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in json.loads((RES / f'{t}.json').read_text())['runs'] if r.get('item'))} judged runs ({m['unjudged']} missing)")
+
+# Judge agreement over items both judged.
+if len(judges) == 2:
+    a, b = judges.values()
+    both = sorted(set(a) & set(b))
+    if both:
+        ta = [sum(a[i][c] for c in CRIT) for i in both]
+        tb = [sum(b[i][c] for c in CRIT) for i in both]
+        summary["judge_agreement"] = {
+            "items": len(both),
+            "pearson_total": round(statistics.correlation(ta, tb), 3) if len(both) > 2 else None,
+            "mean_abs_diff_total_of_8": round(statistics.mean(abs(x - y) for x, y in zip(ta, tb)), 3),
+            "exact_per_criterion": {c: round(statistics.mean(a[i][c] == b[i][c] for i in both), 3) for c in CRIT},
+            "mean_total": {k: round(statistics.mean(v), 3) for k, v in zip(judges, (ta, tb))},
+        }
+
+# Repeatability: tags that ran the same model.
+same = defaultdict(list)
+for tag, m in summary["models"].items():
+    same[m["meta"]["model"]].append(tag)
+summary["repeatability"] = {
+    model: {"tags": ts, **{k: round(max(summary["models"][t][k] for t in ts) - min(summary["models"][t][k] for t in ts), 4) for k in ("headline", "action", "format", "quality") if all(summary["models"][t][k] is not None for t in ts)}}
+    for model, ts in same.items() if len(ts) > 1}
+
+(RES / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+
+f = lambda v, s=100: "–" if v is None else f"{v * s:.1f}" if s == 100 else f"{v:.2f}"
+lines = ["# Voice track results", "",
+         f"Score = {WEIGHTS['action']:.0%} tool use + {WEIGHTS['format']:.0%} spoken format + {WEIGHTS['quality']:.0%} judged quality, out of 100, with 90% bootstrap intervals over cases. Latency is per machine and kept out of the score. Judged by {' and '.join(JUDGE_FILES[j] for j in judges) or 'nobody yet'}, blind.", "",
+         "| Run | Model | Score | Tool use | Format | Quality | First clause p50/p90 | Total p50/p90 | Machine |", "|---|---|---|---|---|---|---|---|---|"]
+for tag, m in summary["models"].items():
+    iv = m["interval90"].get("headline", [None, None])
+    lat = m["latency"]
+    lines.append(f"| {tag} | {m['meta']['model']} | {f(m['headline'], 1) if m['headline'] is None else round(m['headline'], 1)} [{iv[0] and round(iv[0], 1)}, {iv[1] and round(iv[1], 1)}] | {f(m['action'])} | {f(m['format'])} | {f(m['quality'])} | {lat['first_clause_p50']}/{lat['first_clause_p90']} s | {lat['total_p50']}/{lat['total_p90']} s | {lat['host']} |")
+cats = sorted({c for m in summary["models"].values() for c in m["categories"]})
+lines += ["", "Per category (tool use / format / quality):", "", "| Category | " + " | ".join(summary["models"]) + " |", "|---|" + "---|" * len(summary["models"])]
+for c in cats:
+    lines.append(f"| {c} | " + " | ".join(" / ".join(f(m["categories"].get(c, {}).get(k)) for k in ("action", "format", "quality")) for m in summary["models"].values()) + " |")
+if "judge_agreement" in summary:
+    ja = summary["judge_agreement"]
+    lines += ["", f"Judge agreement over {ja['items']} items: Pearson {ja['pearson_total']} on the total, mean difference {ja['mean_abs_diff_total_of_8']} of 8, exact agreement per criterion {ja['exact_per_criterion']}."]
+for model, r in summary["repeatability"].items():
+    lines += ["", f"Repeatability, {model} ({', '.join(r['tags'])}): the score moved {r.get('headline', 0):.1f} points; tool use {r.get('action', 0) * 100:.1f}, format {r.get('format', 0) * 100:.1f}, quality {r.get('quality', 0) * 100:.1f}."]
+lines += [f"", *[f"Warning: {w}" for w in summary["warnings"]]] if summary["warnings"] else []
+lines += ["", "Claude on behalf of DHH"]
+(RES / "summary.md").write_text("\n".join(lines) + "\n")
+print("\n".join(lines))
