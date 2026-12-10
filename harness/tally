@@ -54,11 +54,13 @@ def judgments(kind, task, label):
 rows = []
 # What API runs that never finished cost (their last attempt, and any made
 # again): spend all the same, so it is counted per agent beside the rows.
-discarded = collections.defaultdict(float)
+discarded, discarded_agent = collections.defaultdict(float), {}
 for l in read(f"{DATA}/spend-discarded.log").splitlines():
     f = l.split()
-    if len(f) == 3 and f[0] == CAMPAIGN:
+    if len(f) >= 3 and f[0] == CAMPAIGN:
         discarded[f[1]] += float(f[2])
+        if len(f) > 3:
+            discarded_agent[f[1]] = f[3]
 unfinished = collections.defaultdict(float)
 for d in sorted(glob.glob(f"{RUNS}/*")):
     run = os.path.basename(d)
@@ -169,6 +171,10 @@ if len(agents) > 1:
         p = {a: v / g for a, v in new.items()}
     ranking = {"note": "relative: only among the runs judged together in this campaign", "comparisons": len(comps),
                "bradley_terry": {a: round(1500 + 400 * math.log10(p[a])) for a in sorted(agents, key=lambda a: -p[a])}}
+
+# Attempts discarded and never made again (a cap reached, say) cost all the same.
+for run, usd in discarded.items():
+    unfinished[discarded_agent.get(run, "unknown")] += usd
 
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.

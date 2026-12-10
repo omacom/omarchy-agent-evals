@@ -17,7 +17,7 @@ mkdir -p "$RUNS_DIR"
 discard() {
   [[ -e $1 ]] || return 0
   local c; c=$("$here/spend" --run "$1")
-  awk -v c="$c" 'BEGIN {exit !(c > 0)}' && echo "$CAMPAIGN $(basename "$1") $c" >> "$EVAL_DATA/spend-discarded.log"
+  awk -v c="$c" 'BEGIN {exit !(c > 0)}' && echo "$CAMPAIGN $(basename "$1") $c $(cat "$1/agent" 2>/dev/null)" >> "$EVAL_DATA/spend-discarded.log"
   rm -rf "$1"
 }
 one() {

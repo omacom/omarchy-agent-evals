@@ -14,19 +14,20 @@ mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
 # run blanks a leaked API key as each run ends; this catches anything since.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
-# A run not checked as it ended (marked key-scrubbed) passes only when every key
-# its campaign's API routes use is set here, so the scrub above covered it.
-need=(); missing=()
+# A run passes when every key its campaign's API routes use was checked for:
+# here (set now, so the scrub above covered it) or as it ended (key-scrubbed).
+need=()
 for d in "$RUNS_DIR"/*/; do
   case $(cat "$d/agent" 2>/dev/null) in openrouter:*) need+=(EVAL_OPENROUTER_KEY) ;; fireworks:*) need+=(EVAL_FIREWORKS_KEY) ;; esac
 done
-for v in $(printf '%s\n' "${need[@]}" | sort -u); do [[ -n ${!v:-} ]] || missing+=("$v"); done
-if (( ${#missing[@]} )); then
-  for d in "$RUNS_DIR"/*/; do
-    [[ -d $d && ! -e $d/key-scrubbed ]] || continue
-    echo "$(basename "$d") wasn't checked for a leaked key, and ${missing[*]} isn't set here to check it: not archiving" >&2; exit 1
+missing=(); for v in $(printf '%s\n' "${need[@]}" | sort -u); do [[ -n ${!v:-} ]] || missing+=("$v"); done
+for d in "$RUNS_DIR"/*/; do
+  [[ -d $d ]] || continue
+  for v in "${missing[@]}"; do
+    grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && continue
+    echo "$(basename "$d") wasn't checked for $v, and it isn't set here: not archiving" >&2; exit 1
   done
-fi
+done
 # The local model key and the account record each run home holds stay out too.
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
   --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"

@@ -151,6 +151,8 @@ for agent in sorted({r["who"] for r in rows}):
         A["minutes_median"][host] = {k: r1(statistics.median([r["minutes"] for r in hr if r["kind"] == k])) if any(r["kind"] == k for r in hr) else None
                                      for k in ("make", "config")}
     out["agents"][agent] = A
+# Spend on API models with no finished run (a broken route, say) still counts.
+out["api_usd_without_runs"] = {a: r1(v) for a, v in UNFINISHED.items() if a not in out["agents"] and v}
 os.makedirs(RESULTS, exist_ok=True)
 json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
@@ -189,6 +191,8 @@ for i, a in enumerate(order, 1):
     A = out["agents"][a]
     iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""
     lb.append(f"| {i} | {A['name']} | {A['route'] or a} | {fmt(A['overall'])}{iv}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(A['dev'])} | {fmt(A['heldout'])} | {A['runs']} | {fmt(A['api_usd']) if A['api_usd'] else '–'} |")
+if out["api_usd_without_runs"]:
+    lb += ["", "API spend on models with no finished run: " + ", ".join(f"{ROSTER.get(a, {}).get('name', a)} ${v:g}" for a, v in out["api_usd_without_runs"].items()) + "."]
 lb += ["", "\\* incomplete: not every task has a scored run.", "", "## Speed (median minutes per run, per machine)", "", "| Model | Machine | Make | Config |", "|---|---|---|---|"]
 for a in order:
     for host, v in out["agents"][a]["minutes_median"].items():

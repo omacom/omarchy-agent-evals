@@ -34,6 +34,11 @@ kind=$(jq -r .kind <<<"$spec")
 H="$run/home"
 mkdir -p "$H/.local/share" "$H/.local/state/omarchy" "$H/.cache" "$H/Work" "$H/Games/vibes" "$run/session"
 run=$(realpath "$run")
+# A leaked API key is blanked however the run ends (a limit or a failed setup
+# included), before anything measures, lays out or archives it, for every agent:
+# any agent in a campaign holding a key can reach it. key-scrubbed names the
+# keys it was checked for.
+trap '"$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && echo "$v"; done > "$run/key-scrubbed"' EXIT
 
 # A fresh install's home, made the way the installer makes it: its configs,
 # English, a neutral git identity, Omarchy's skills and pi extension linked,
@@ -146,10 +151,6 @@ turn() {
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
 made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
 
-# A leaked API key is blanked however the run ends (a limit included), before
-# anything measures, lays out or archives it; key-scrubbed records that it was.
-# Every agent's run: any agent in a campaign holding a key can reach it.
-trap '"$here/scrub-key" "$run" && touch "$run/key-scrubbed"' EXIT
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
