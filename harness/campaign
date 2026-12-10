@@ -32,6 +32,10 @@ if [[ -n $keys ]]; then
   }
   record_span live || exit 1
   trap 'record_span "$(date +%s)"' EXIT
+  # Dates the span if this invocation is killed before its trap runs: the beat
+  # stops within a minute of the process.
+  beat="$EVAL_DATA/keyed-beats/$$-${fields[19]}-$boot"; mkdir -p "${beat%/*}"
+  ( while kill -0 $$ 2>/dev/null; do touch "$beat"; sleep 30; done ) </dev/null >/dev/null 2>&1 &
 fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }

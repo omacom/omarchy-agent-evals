@@ -69,11 +69,16 @@ for path, machine_wide in ((data / "keyed-spans", True), (directory / "keyed-spa
 for (owner, start, keys, process), end in invocations.items():
     if end == "live":
         end = now
-        # Killed without its trap: it ended by the reboot, if there was one. On this
-        # boot when it died is unknown, so it counts as holding the key until now.
+        # Killed without its trap: it ended by the reboot, if there was one, or
+        # within a minute of its last beat. Without either it holds the key until now.
+        beat = data / "keyed-beats" / "-".join(process)
         if len(process) == 3 and process[2] != boot:
             end = booted
-        elif not (len(process) == 3 and running(*process)):
+        elif len(process) == 3 and running(*process):
+            pass
+        elif len(process) == 3 and beat.exists():
+            end = min(now, mtime(beat, now) + 60)
+        else:
             stale.append(f"{owner} {start}")
     for v in set(keys.split(",")) & keyed.keys():
         keyed[v].append((start, int(end)))
