@@ -129,6 +129,14 @@ for t in tasks:
                 src = fm.replace(HOME, f"{d}/home", 1)
                 if os.path.isdir(src):
                     shutil.copytree(src, f"{j}/final/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
+            # A link the agent made is shown as where it points, never followed:
+            # the judge reads only what is in the layout.
+            for root, dirs, files in os.walk(j):
+                for n in dirs + files:
+                    p = os.path.join(root, n)
+                    if os.path.islink(p):
+                        t = os.readlink(p); os.unlink(p)
+                        open(p + ".link.txt", "w").write(f"a symbolic link to {t}\n")
             open(f"{j}/pre/final-message.txt", "w").write(last_text(d, fb) if fb else last_text(d))
             open(f"{j}/final/final-message.txt", "w").write(last_text(d) if fb else "(no feedback round)")
             scrub_tree(j)

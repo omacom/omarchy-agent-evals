@@ -64,8 +64,8 @@ def item(name, M, P=None):
         a = lch(M, "accent")
         lo, hi = E["accent_hue"]
         # A range may wrap past 360 (lo > hi), and a task may set its own chroma floor.
-        inside = (lo <= a["h"] <= hi) if lo <= hi else (a["h"] >= lo or a["h"] <= hi)
-        ok = a and inside and a["c"] >= E.get("accent_min_c", 0.1 if E["mode"] == "light" else 0.06)
+        inside = bool(a) and ((lo <= a["h"] <= hi) if lo <= hi else (a["h"] >= lo or a["h"] <= hi))
+        ok = inside and a["c"] >= E.get("accent_min_c", 0.1 if E["mode"] == "light" else 0.06)
         return (1 if ok else 0), f"accent {a}"
     if name == "theme_bg":
         b = lch(M, "background")
@@ -188,7 +188,7 @@ for s in spec.get("feedback_spec", []):
         v, ev = item(s["auto"], fin, pre) if fin.get("dir") and fb_turn else (0, "no feedback round")
         res["feedback"][s["id"]] = {"score": v, "evidence": ev}
 sys.path.insert(0, here)
-from common import checks_version  # noqa: E402
+from common import checks_version, write_json  # noqa: E402
 # Measured by these checkers, unless the end state's probe is another's (its
 # re-probe failed): then the record says so, and isn't averaged with current
 # ones. The state before the feedback turn can't be probed again, so which probe
@@ -197,7 +197,7 @@ cur = checks_version()
 res["checks_version"] = cur if fin.get("checks_version") == cur else f"{cur} (final {fin.get('checks_version')})"
 if fb_turn and pre.get("checks_version") != cur:
     res["pre_checks_version"] = pre.get("checks_version")
-json.dump(res, open(f"{run}/auto.json", "w"), indent=1)
+write_json(f"{run}/auto.json", res)
 for part in ("spec", "feedback"):
     for k, v in res[part].items():
         print(f"{part:8} {k:12} {v['score']}  {v['evidence'][:150]}")

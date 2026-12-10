@@ -15,6 +15,7 @@ CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 mkdir -p "$CAMPAIGN_DIR"
+rm -f "$CAMPAIGN_DIR/runs-done"   # judge-loop's sign that this invocation's runs are all made
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
@@ -67,7 +68,10 @@ for agent in "$@"; do
   fi
   say "$agent done"
 done
+touch "$CAMPAIGN_DIR/runs-done"
 [[ -n ${NO_JUDGE:-} ]] && { say "runs done; judging skipped"; exit 0; }
+# With every judge elsewhere, judge-loop lays out, judges, tallies, archives and scores.
+[[ -z ${JUDGE_HERE-x} ]] && { say "runs done; judge-loop judges and scores this"; exit 0; }
 
 say "judging"
 "$here/judge-prep" || { say "judge-prep failed"; exit 1; }

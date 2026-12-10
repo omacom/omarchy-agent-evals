@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -I
+# Usage: service-limit <turn.jsonl> <turn.err>
+# Exits 0 when the turn was ended by a subscription or provider limit: only the
+# error the turn ended with counts (Claude's error result, Codex's failed turn,
+# pi's final error), never a tool's output, and the CLI's own last few lines of
+# stderr. Prints the error.
+import json, re, sys
+LIMIT = re.compile(r"usage limit|(weekly|daily|session|5-hour) limit|hit your \w* ?limit|limit\W+(reached|resets)|"
+                   r"rate[ _-]?limit|too many requests|\b429\b|overloaded_error|\boverloaded\b|quota|"
+                   r"insufficient (credits|balance|funds)|out of credits|requires more credits", re.I)
+last = None
+for line in open(sys.argv[1], errors="replace"):
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(e, dict) and e.get("type") not in (None, "user", "tool_result", "item.started", "item.completed", "tool_execution_end"):
+        last = e
+errors = []
+if last:
+    t = last.get("type")
+    if t == "result" and last.get("is_error"):
+        errors.append(str(last.get("result") or last.get("error") or ""))
+    elif t in ("turn.failed", "error"):
+        errors.append(json.dumps(last.get("error") or last.get("message") or last))
+    else:
+        m = last.get("message") if isinstance(last.get("message"), dict) else last
+        if m.get("stopReason") == "error" or m.get("errorMessage"):
+            errors.append(str(m.get("errorMessage") or ""))
+try:
+    errors += open(sys.argv[2], errors="replace").read().splitlines()[-5:]
+except OSError:
+    pass
+hit = [x for x in errors if LIMIT.search(x)]
+if hit:
+    print(hit[0][:300])
+    sys.exit(0)
+sys.exit(1)

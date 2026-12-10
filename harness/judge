@@ -46,6 +46,7 @@ one() {
   local base sess
   base=$(mktemp -d "$EVAL_DATA/judge-sessions/XXXXXXXX")
   for l in $labels; do cp -a "$dir/$l" "$base/$l"; done
+  find "$base" -type l -delete   # judge-prep replaced links; none is followed out of the copy
   sess=$base; [[ $kind != rank ]] && sess="$base/$unit"
   out=answer.json
   if [[ $kind == rank ]]; then
@@ -85,19 +86,28 @@ $(answer_how "$judge")"
   bwrap --die-with-parent --dev-bind / / "${home[@]}" --tmpfs "$EVAL_ROOT" --tmpfs "$EVAL_DATA" --tmpfs "$CAMPAIGN_DIR" --tmpfs "$JUDGING_DIR" \
     --tmpfs "$HOME/.claude/projects" --tmpfs "$HOME/.gemini/antigravity-cli/conversations" \
     --bind "$base" "$base" --chdir "$sess" \
-    --unsetenv CAMPAIGN --unsetenv CAMPAIGN_DIR --unsetenv JUDGING_DIR --unsetenv RUNS_DIR \
+    --unshare-pid --proc /proc --clearenv --setenv HOME "$HOME" --setenv PATH "$PATH" --setenv USER "$USER" \
+    --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM dumb ${XDG_RUNTIME_DIR:+--setenv XDG_RUNTIME_DIR "$XDG_RUNTIME_DIR"} \
     timeout 5400 "${cmd[@]}" > "$log" 2> "$log.err" </dev/null
   python3 -I - "$log" "$sess/$out" <<'PY'
 import json, sys
-# The reply (Claude's "result", agy's "response"): the first JSON object in it.
+# The reply (Claude's "result", agy's "response"): the first JSON object in it,
+# past any stray brace before it.
 try:
     o = json.load(open(sys.argv[1]))
     text = o.get("result") or o.get("response") or ""
-    i = text.index("{")
-    obj, _ = json.JSONDecoder().raw_decode(text[i:])
-    json.dump(obj, open(sys.argv[2], "w"))
 except (OSError, ValueError, AttributeError):
-    pass
+    text = ""
+i = text.find("{")
+while i >= 0:
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[i:])
+        if isinstance(obj, dict):
+            json.dump(obj, open(sys.argv[2], "w"))
+            break
+    except ValueError:
+        pass
+    i = text.find("{", i + 1)
 PY
   local why
   if why=$("$here/judge-valid" "$kind" "$task" "$sess/$out" $labels 2>&1); then

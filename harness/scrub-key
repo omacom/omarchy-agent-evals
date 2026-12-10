@@ -1,0 +1,14 @@
+#!/bin/bash
+# Usage: scrub-key <dir>
+# An API key handed to the agents stays in memory, but an agent can write what
+# it finds in its environment into a file: any copy under <dir> is blanked.
+# The key is matched from a pipe, never put on a command line.
+set -uo pipefail
+for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do
+  [[ -n ${!v:-} ]] || continue
+  grep -rlF -f <(printf '%s\n' "${!v}") -- "$1" 2>/dev/null | while read -r f; do
+    K=${!v} python3 -c 'import os, sys; p = sys.argv[1]; b = open(p, "rb").read(); open(p, "wb").write(b.replace(os.environ["K"].encode(), b"[api key removed]"))' "$f"
+    echo "removed the $v value from $f" >&2
+  done
+done
+exit 0
