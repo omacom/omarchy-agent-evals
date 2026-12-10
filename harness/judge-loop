@@ -24,8 +24,9 @@ while :; do
   [[ -n $ok ]] && { there harness/tally | tail -1; (( PIPESTATUS[0] == 0 )) || ok=; }
   if [[ -z $ok ]]; then
     fails=$(( ${fails:-0} + 1 )); echo "$(date +%T) round failed ($fails)"
-    (( fails < ${EVAL_JUDGE_TRIES:-6} )) || { echo "judging of $c stopped: $fails rounds in a row failed" >&2; exit 1; }
-    sleep 120; continue
+    # A judge's usage limit lasts hours: keep trying, slowly, for most of a day.
+    (( fails < ${EVAL_JUDGE_TRIES:-100} )) || { echo "judging of $c stopped: $fails rounds in a row failed" >&2; exit 1; }
+    sleep "${EVAL_JUDGE_RETRY:-600}"; continue
   fi
   fails=0
   [[ $last == yes ]] && break
