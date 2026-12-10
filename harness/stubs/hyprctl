@@ -5,27 +5,32 @@
 # off so the look tools draw offscreen. Other questions go to the live
 # compositor; anything that could change it (keyword, dispatch, eval, repl…)
 # is recorded instead.
+# Also bound over its real path in the sandbox: the real one, and the harness,
+# are under the home's .cache (found from passwd, since env -i drops the rest).
+E0=$(getent passwd "$(id -u)" | cut -d: -f6)/.cache
+real=${EVAL_REAL:-$E0/eval-real}/hyprctl
+[[ -x $real && ! $real -ef ${BASH_SOURCE[0]} ]] || { echo "hyprctl: the real one isn't reachable here" >&2; exit 1; }
+h=$E0/eval-harness
 log() { echo "$(date +%T) hyprctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; }
 args=("$@"); while [[ ${args[0]:-} == -* ]]; do args=("${args[@]:1}"); done
 case ${args[0]:-} in
-  monitors) /usr/bin/hyprctl "$@" | jq '(if type == "array" then map(.dpmsStatus = false) else . end)' 2>/dev/null || /usr/bin/hyprctl "$@" ;;
+  monitors) "$real" "$@" | jq '(if type == "array" then map(.dpmsStatus = false) else . end)' 2>/dev/null || "$real" "$@" ;;
   reload) log "$@"; echo ok ;;
   configerrors)
     out=$(timeout 30 Hyprland --verify-config -c "$HOME/.config/hypr/hyprland.lua" 2>&1 | sed -n '/Config parsing result/,$p' | tail -n +2 | sed '/^\s*$/d')
     [[ $out == "config ok" ]] || echo "$out" ;;
   getoption)
     opt=${args[1]:-}
-    v=$(lua "$(dirname "$(realpath "$0")")/../hyprstate.lua" "$HOME" | jq -c --arg p "$opt" '.config | getpath($p | split(":")) // empty' 2>/dev/null)
-    if [[ -z $v ]]; then exec /usr/bin/hyprctl "$@"; fi
+    v=$(lua "$h/hyprstate.lua" "$HOME" | jq -c --arg p "$opt" '.config | getpath($p | split(":")) // empty' 2>/dev/null)
+    if [[ -z $v ]]; then exec "$real" "$@"; fi
     case $v in true|false) echo "bool: $v" ;; \"*) echo "str: $(jq -r . <<<"$v")" ;; *[.]*) echo "float: $v" ;; *) echo "int: $v" ;; esac
     echo "set: true" ;;
   binds)
     # The run's own bindings: Omarchy's defaults with the user's files on top,
     # as the running Hyprland would have them after a reload.
-    h=$(dirname "$(realpath "$0")")/..
     lua "$h/hyprstate.lua" "$HOME" binds | "$h/hyprbinds.py" "$@" ;;
   clients|devices|version|activewindow|activeworkspace|workspaces|workspacerules|layers|systeminfo|splash|globalshortcuts|instances|rollinglog|animations|cursorpos|decorations|layouts|descriptions|getprop|"")
-    exec /usr/bin/hyprctl "$@" ;;
+    exec "$real" "$@" ;;
   *) log "$@"; echo ok ;;
 esac
 exit 0

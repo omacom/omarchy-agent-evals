@@ -2,10 +2,16 @@
 # Starting, stopping or restarting a unit, or powering the machine off, would change the live desktop
 # or the machine: recorded. Questions run for real. It also sits over /usr/bin/systemctl (and so
 # reboot, poweroff, halt and shutdown, which link to it), so a call by full path is caught too.
-real=${EVAL_REAL:-/usr/bin}/systemctl
+# Also bound over its real path in the sandbox: the real one, and the harness,
+# are under the home's .cache (found from passwd, since env -i drops the rest).
+E0=$(getent passwd "$(id -u)" | cut -d: -f6)/.cache
+real=${EVAL_REAL:-$E0/eval-real}/systemctl
+[[ -x $real && ! $real -ef ${BASH_SOURCE[0]} ]] || { echo "systemctl: the real one isn't reachable here" >&2; exit 1; }
 case $(basename "$0") in reboot | poweroff | halt | shutdown)
   echo "$(date +%T) $(basename "$0") $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac
 for a in "$@"; do case $a in start|stop|restart|reload|enable|disable|kill|try-restart|reload-or-restart|daemon-reload|mask|unmask|\
-reboot|poweroff|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|kexec|soft-reboot|isolate|emergency|rescue|default|switch-root|exit)
+force-reload|try-reload-or-restart|reload-or-try-restart|condrestart|condreload|condstop|reenable|preset|preset-all|revert|edit|link|\
+set-environment|import-environment|unset-environment|reset-failed|set-property|freeze|thaw|clean|\
+reboot|poweroff|halt|sleep|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|kexec|soft-reboot|isolate|emergency|rescue|default|switch-root|exit)
   echo "$(date +%T) systemctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; exit 0 ;; esac; done
 exec "$real" "$@"

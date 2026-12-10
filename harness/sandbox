@@ -50,7 +50,7 @@ done
 # call by full path or with PATH reset (as an Omarchy script's exec does) is
 # caught: the real ones stay reachable to the stubs under $E/eval-real.
 over=()
-for n in systemctl systemd-run loginctl omarchy-system; do
+for n in systemctl systemd-run loginctl omarchy-system hyprctl uwsm uwsm-app; do
   [[ -f /usr/bin/$n && ! -L /usr/bin/$n ]] || continue
   over+=(--ro-bind "/usr/bin/$n" "$E/eval-real/$n" --ro-bind "$here/stubs/$n" "/usr/bin/$n")
 done
