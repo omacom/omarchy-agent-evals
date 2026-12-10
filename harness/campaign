@@ -17,6 +17,14 @@ source "$here/common.sh"
 mkdir -p "$CAMPAIGN_DIR"
 # judge-loop's signs: this invocation is running (its PID), and its runs are all made.
 rm -f "$CAMPAIGN_DIR/runs-done"; echo $$ > "$CAMPAIGN_DIR/campaign.pid"
+# An invocation holding an API key puts it within reach of every run on the
+# machine while it lives, between its runs too: archive compares runs with these spans.
+keys=$(for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && printf '%s,' "$v"; done)
+if [[ -n $keys ]]; then
+  started=$(date +%s)
+  echo "$started live $keys $$" >> "$CAMPAIGN_DIR/keyed-spans"
+  trap 'sed -i "s/^$started live $keys $$\$/$started $(date +%s) $keys $$/" "$CAMPAIGN_DIR/keyed-spans"' EXIT
+fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }

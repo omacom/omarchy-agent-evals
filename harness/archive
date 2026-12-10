@@ -31,6 +31,8 @@ span() { echo "$(stat -c %Y "$1/setup.log" 2>/dev/null || echo 0) $(stat -c %Y "
 for v in $(printf '%s\n' "${need[@]}" | sort -u); do
   [[ -n ${!v:-} ]] && continue
   keyed=$(for d in "$RUNS_DIR"/*/; do grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && span "$d"; done) || true
+  # and every invocation that held it, for as long as it lived (still live: until now)
+  keyed+=$'\n'$(awk -v v="$v" -v now="$(date +%s)" 'index($3, v ",") {print $1, ($2 == "live" ? now : $2)}' "$CAMPAIGN_DIR/keyed-spans" 2>/dev/null) || true
   for d in "$RUNS_DIR"/*/; do
     [[ -d $d ]] || continue
     grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && continue

@@ -24,7 +24,11 @@ reboot|poweroff|halt|sleep|suspend|hibernate|hybrid-sleep|suspend-then-hibernate
 # ones take a unit first.
 set -- "$@"; for ((i = 1; i <= $#; i++)); do
   case ${!i} in log-level|log-target|service-watchdogs|service-log-level|service-log-target)
-    v=${!i}; rest=("${@:i+1}"); vals=(); for a in "${rest[@]}"; do [[ $a == -* ]] || vals+=("$a"); done
+    v=${!i}; rest=("${@:i+1}"); vals=(); skip=
+    for a in "${rest[@]}"; do
+      if [[ -n $skip ]]; then skip=; continue; fi
+      case $a in -H|-M|-p|-t|-s|-o|-n|--host|--machine|--property|--type|--state|--signal|--output|--lines|--root|--job-mode|--what|--kill-whom|--kill-value|--boot-loader-menu|--boot-loader-entry|--timestamp|--when|--image|--image-policy) skip=1 ;; -*) ;; *) vals+=("$a") ;; esac
+    done
     need=1; [[ $v == service-log-* ]] && need=2
     (( ${#vals[@]} >= need )) && { { echo "$(date +%T) systemctl $*" >> "$STUBLOG"; } 2>/dev/null; exit 0; }
     break ;;
