@@ -1,4 +1,8 @@
 #!/bin/bash
 # Whatever systemd-run starts runs outside the sandbox, as a unit of the machine's session: recorded.
-echo "$(date +%T) systemd-run $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
+{ echo "$(date +%T) systemd-run $*" >> "$STUBLOG"; } 2>/dev/null
 exit 0

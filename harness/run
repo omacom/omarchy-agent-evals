@@ -37,8 +37,8 @@ run=$(realpath "$run")
 # A leaked API key is blanked however the run ends (a limit or a failed setup
 # included), before anything measures, lays out or archives it, for every agent:
 # any agent in a campaign holding a key can reach it. key-scrubbed names the
-# keys it was checked for.
-trap '"$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && echo "$v"; done > "$run/key-scrubbed"' EXIT
+# keys it was checked for, or says none was within its reach.
+trap '"$here/scrub-key" "$run" && { for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do [[ -n ${!v:-} ]] && echo "$v"; done; [[ -z ${EVAL_OPENROUTER_KEY:-}${EVAL_FIREWORKS_KEY:-} ]] && echo none; } > "$run/key-scrubbed"' EXIT
 
 # A fresh install's home, made the way the installer makes it: its configs,
 # English, a neutral git identity, Omarchy's skills and pi extension linked,

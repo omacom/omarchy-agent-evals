@@ -7,11 +7,15 @@
 # is recorded instead.
 # Also bound over its real path in the sandbox: the real one, and the harness,
 # are under the home's .cache (found from passwd, since env -i drops the rest).
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 E0=$(getent passwd "$(id -u)" | cut -d: -f6)/.cache
 real=${EVAL_REAL:-$E0/eval-real}/hyprctl
 [[ -x $real && ! $real -ef ${BASH_SOURCE[0]} ]] || { echo "hyprctl: the real one isn't reachable here" >&2; exit 1; }
 h=$E0/eval-harness
-log() { echo "$(date +%T) hyprctl $*" >> "${EVAL_STUB_LOG:-/dev/null}"; }
+log() { { echo "$(date +%T) hyprctl $*" >> "$STUBLOG"; } 2>/dev/null; }
 args=("$@"); while [[ ${args[0]:-} == -* ]]; do args=("${args[@]:1}"); done
 case ${args[0]:-} in
   monitors) "$real" "$@" | jq '(if type == "array" then map(.dpmsStatus = false) else . end)' 2>/dev/null || "$real" "$@" ;;

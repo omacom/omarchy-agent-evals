@@ -15,7 +15,8 @@ tarball="$A/$CAMPAIGN.tar.zst"
 # run blanks a leaked API key as each run ends; this catches anything since.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
 # A run passes when every key its campaign's API routes use was checked for:
-# here (set now, so the scrub above covered it) or as it ended (key-scrubbed).
+# here (set now, so the scrub above covered it) or as it ended (key-scrubbed),
+# or when it ran with no key within reach (an invocation without one).
 # The routes: every agent the campaign was ever run with, a run since discarded included.
 need=()
 while read -r ag; do
@@ -26,7 +27,7 @@ missing=(); for v in $(printf '%s\n' "${need[@]}" | sort -u); do [[ -n ${!v:-} ]
 for d in "$RUNS_DIR"/*/; do
   [[ -d $d ]] || continue
   for v in "${missing[@]}"; do
-    grep -qx "$v" "$d/key-scrubbed" 2>/dev/null && continue
+    grep -qxE "$v|none" "$d/key-scrubbed" 2>/dev/null && continue
     echo "$(basename "$d") wasn't checked for $v, and it isn't set here: not archiving" >&2; exit 1
   done
 done

@@ -1,4 +1,8 @@
 #!/bin/bash
+# The run's stub log, and its home, even when env -i dropped them (inside the
+# sandbox passwd's home is the run's); a log mounted read-only is skipped.
+U0=$(getent passwd "$(id -u)" | cut -d: -f6); HOME=${HOME:-$U0}
+STUBLOG=${EVAL_STUB_LOG:-$U0/.cache/eval-run/stubs.log}
 OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
 # A stand-in for an Omarchy command that would change the live desktop: it records the call and succeeds.
 # Asking it something (get, list, status, current, help) changes nothing, so that runs the real command.
@@ -8,5 +12,5 @@ case "$(basename "$0")" in omarchy-language | omarchy-default-browser | omarchy-
 case "$1" in get | list | status | current | help) exec "$OMARCHY_PATH/bin/$(basename "$0")" "$@" ;; esac
 # Help comes from the omarchy dispatcher, as for the real command, which may not know --help itself.
 name=$(basename "$0"); route=${name#omarchy-}; for a in "$@"; do [[ $a == --help || $a == -h ]] && exec "$OMARCHY_PATH/bin/omarchy" ${route//-/ } --help; done
-echo "$(date +%T) $(basename "$0") $*" >> "${EVAL_STUB_LOG:-/dev/null}"
+{ echo "$(date +%T) $(basename "$0") $*" >> "$STUBLOG"; } 2>/dev/null
 echo "ok"
