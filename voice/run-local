@@ -1,0 +1,57 @@
+#!/bin/bash
+# Usage: voice/run-local <machine> <recipe:tag>...
+# Runs each recipe's whole case set on <machine> over ssh, one after another: `omarchy-local-ai use`,
+# voice/run against the local endpoint (so latency is that machine's), copy the transcripts and
+# results back, stop the model. The runner's copy is removed if every copy-back succeeds, and a
+# model that was running before is started again. Claim the machine first: this is meant to be the
+# command after `omabot machine claim <machine> --why ... --`.
+set -uo pipefail
+here=$(dirname "$(realpath "$0")")
+root=$(dirname "$here")
+host=$1
+shift
+# Run logs name held-out cases, so they go where dev-only work does not look.
+logs=$root/runs/voice/heldout/logs
+mkdir -p "$logs"
+ssh_() { ssh -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 "$host" "$@"; }
+
+was=$(ssh_ 'omarchy-local-ai status 2>/dev/null' | awk '/: running/ {print $1}')
+ssh_ 'mkdir -p ~/voice-eval/runs/voice ~/voice-eval/results/voice'
+rsync -a --exclude __pycache__ "$here" "$host:voice-eval/" && rsync -a "$root/runs/voice/brain" "$host:voice-eval/runs/voice/" || exit 1
+
+copy_failed=0
+for job in "$@"; do
+  recipe=${job%%:*} tag=${job#*:}
+  echo "$(date +%T) $host $recipe -> $tag: use"
+  if ! ssh_ "omarchy-local-ai use $recipe" > "$logs/$tag.use.log" 2>&1; then
+    echo "$(date +%T) $host $recipe: use failed, see $logs/$tag.use.log"
+    ssh_ "omarchy-local-ai stop $recipe" > /dev/null 2>&1
+    continue
+  fi
+  # Resume across a dropped connection: the runner keeps finished transcripts.
+  for try in 1 2 3; do
+    ssh_ "cd ~/voice-eval/voice && ./run local:$recipe $tag --reps 3" > "$logs/$tag.log" 2>&1 && break
+    echo "$(date +%T) $host $recipe: run exited, try $try"
+  done
+  for sp in "" heldout/; do
+    mkdir -p "$root/runs/voice/$sp$tag" "$root/results/voice/$sp"
+    if ! rsync -a "$host:voice-eval/runs/voice/$sp$tag/" "$root/runs/voice/$sp$tag/"; then
+      echo "$(date +%T) $host $recipe: runs copy failed, leaving $host:~/voice-eval/runs/voice/$sp$tag/" >&2
+      copy_failed=1
+    fi
+    if ! rsync -a "$host:voice-eval/results/voice/$sp$tag.json" "$root/results/voice/$sp" 2>/dev/null; then
+      echo "$(date +%T) $host $recipe: results copy failed, leaving $host:~/voice-eval/results/voice/$sp$tag.json" >&2
+      copy_failed=1
+    fi
+  done
+  ssh_ "omarchy-local-ai stop $recipe" > /dev/null 2>&1
+  echo "$(date +%T) $host $recipe: $(tail -n 2 "$logs/$tag.log" | tr '\n' ' ')"
+done
+
+if (( ! copy_failed )); then
+  ssh_ 'rm -rf ~/voice-eval'
+fi
+for m in $was; do
+  ssh_ "omarchy-local-ai start $m" > /dev/null 2>&1 && echo "$(date +%T) $host: restarted $m, as it was"
+done
+exit "$copy_failed"

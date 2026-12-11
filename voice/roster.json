@@ -1,0 +1,507 @@
+{
+ "about": "Every model the voice track runs. API rows reach the model through OpenRouter's OpenAI-compatible endpoint; for a model Omarchy also ships locally, the API score is a proxy for quality only (provider, quantisation and latency differ). Local rows run omarchy-local-ai's recipe on the named machine under an omabot machine claim, one machine at a time, one user at a time, so their latency is what that machine's user would see.",
+ "api": [
+  {
+   "tag": "fable",
+   "name": "Claude Fable 5.2",
+   "spec": "openrouter:anthropic/claude-fable-5.2",
+   "reps": 3,
+   "role": "anchor",
+   "openrouter_provider": "anthropic",
+   "ships_locally": null,
+   "why": "Calibration anchor: Anthropic's largest model.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "opus",
+   "name": "Claude Opus 5.5",
+   "spec": "openrouter:anthropic/claude-opus-5.5",
+   "reps": 3,
+   "role": "anchor",
+   "openrouter_provider": "anthropic",
+   "ships_locally": null,
+   "why": "Calibration anchor; also the Claude judge's model, so its quality score is the one most exposed to self-preference.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "gemini-neon",
+   "name": "Gemini 4 Neon",
+   "spec": "openrouter:google/gemini-4-neon",
+   "reps": 3,
+   "role": "anchor",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Calibration anchor: Google's flagship; also the agy judge's model.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "gpt-sol",
+   "name": "GPT-6.2 Sol",
+   "spec": "openrouter:openai/gpt-6.2-sol",
+   "reps": 3,
+   "role": "anchor",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Calibration anchor: OpenAI's current flagship.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "sonnet",
+   "name": "Claude Sonnet 5.5",
+   "spec": "openrouter:anthropic/claude-sonnet-5.5",
+   "reps": 1,
+   "role": "frontier",
+   "openrouter_provider": "anthropic",
+   "ships_locally": null,
+   "why": "Anthropic's mid tier.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "haiku",
+   "name": "Claude Haiku 5.5",
+   "spec": "openrouter:anthropic/claude-haiku-5.5",
+   "reps": 1,
+   "role": "frontier-fast",
+   "openrouter_provider": "anthropic",
+   "ships_locally": null,
+   "why": "Anthropic's small, fast model: the cloud latency floor for Claude.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "gpt-luna",
+   "name": "GPT-6 Luna",
+   "spec": "openrouter:openai/gpt-6-luna",
+   "reps": 1,
+   "role": "frontier-fast",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "OpenAI's current small, fast model (no 6.1 or 6.2 Luna is listed).",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "gemini-hydrogen",
+   "name": "Gemini 4 Hydrogen",
+   "spec": "openrouter:google/gemini-4-hydrogen",
+   "reps": 1,
+   "role": "frontier-fast",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Google's cheapest and fastest Gemini 4 tier on OpenRouter, standing in for its flash model.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "grok",
+   "name": "Grok 4.7",
+   "spec": "openrouter:x-ai/grok-4.7",
+   "reps": 1,
+   "role": "frontier",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "xAI's current flagship. OpenRouter lists no current fast Grok, so there is none here.",
+   "bucket": "closed-api"
+  },
+  {
+   "tag": "ember",
+   "name": "Muse Ember 1.1",
+   "spec": "openrouter:meta/muse-ember-1.1:free",
+   "reps": 3,
+   "role": "frontier-fast",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Meta's fast model, free on OpenRouter; run twice to measure repeatability (tags ember2-a, ember2-b).",
+   "tags": [
+    "ember2-a",
+    "ember2-b"
+   ],
+   "bucket": "closed-api"
+  },
+  {
+   "tag": "muse-wonder",
+   "name": "Muse Wonder",
+   "spec": "openrouter:meta/muse-wonder",
+   "reps": 1,
+   "role": "frontier",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Meta's flagship, reachable through OpenRouter's OpenAI-compatible route.",
+   "bucket": "closed-api"
+  },
+  {
+   "tag": "deepseek-flash",
+   "name": "DeepSeek V4.1 Flash",
+   "spec": "openrouter:deepseek/deepseek-v4.1-flash",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": "deepseek-v4.1-flash-tensorfold-pair (two DGX Sparks)",
+   "why": "Open-weights flash; Omarchy ships it on a Spark pair.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "deepseek-pro",
+   "name": "DeepSeek V4 Pro (0813)",
+   "spec": "openrouter:deepseek/deepseek-v4-pro-0813",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "DeepSeek's big model: there is no V4.1 Pro on OpenRouter or Fireworks, so this is the newest Pro. Text only.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "kimi",
+   "name": "Kimi K3.1 Pro",
+   "spec": "openrouter:moonshotai/kimi-k3.1-pro",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Moonshot's current flagship (supersedes K3).",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "glm",
+   "name": "GLM 5.3",
+   "spec": "openrouter:z-ai/glm-5.3",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Z.ai's previous flagship, named in the brief; GLM 5.4 is newer. Text only.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "glm-flash",
+   "name": "GLM 5.3 Flash",
+   "spec": "openrouter:z-ai/glm-5.3-flash",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": "glm-5.3-flash-tensorfold-pair (two DGX Sparks)",
+   "why": "Open-weights flash; Omarchy ships it on a Spark pair.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "minimax",
+   "name": "MiniMax M3",
+   "spec": "openrouter:minimax/minimax-m3",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "MiniMax's flagship as named in the brief (M4 is newer).",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "minimax-flash",
+   "name": "MiniMax M3.1 Flash",
+   "spec": "openrouter:minimax/minimax-m3.1-flash",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "MiniMax's flash.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "qwen4-max",
+   "name": "Qwen4 Max",
+   "spec": "openrouter:qwen/qwen4-max",
+   "reps": 1,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": "qwen4-35b-a3b recipes ship the small sibling, not Max",
+   "why": "Alibaba's flagship; the local Qwen4 35B-A3B is its small sibling. Max is Alibaba's closed tier, so it runs once.",
+   "bucket": "closed-api"
+  },
+  {
+   "tag": "inkling-small",
+   "name": "Inkling 2 Small",
+   "spec": "openrouter:thinkingmachines/inkling-2-small",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": "inkling-2-small-*-pair (two DGX Sparks)",
+   "why": "Open-weights; Omarchy ships it on a Spark pair.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "mistral-large",
+   "name": "Mistral Large 4",
+   "spec": "openrouter:mistralai/mistral-large-4-0",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Mistral's current flagship. Whether Large 4's weights are open is not confirmed here; it runs three times like the open-weights models.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "nemotron-ultra",
+   "name": "Nemotron 3 Ultra 550B",
+   "spec": "openrouter:nvidia/nemotron-3-ultra-550b-a55b",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "NVIDIA's flagship (paid route, not :free). Text only.",
+   "bucket": "open-weights"
+  },
+  {
+   "tag": "gpt-astra",
+   "name": "GPT-6.2 Astra",
+   "spec": "openrouter:openai/gpt-6.2-astra",
+   "reps": 1,
+   "role": "frontier",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "OpenAI's largest tier, above Sol; in the make track's roster.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "gpt-terra",
+   "name": "GPT-6.1 Terra",
+   "spec": "openrouter:openai/gpt-6.1-terra",
+   "reps": 1,
+   "role": "frontier",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "OpenAI's middle tier; in the make track's roster.",
+   "bucket": "frontier-subscription",
+   "superseded": "API route, superseded: frontier models are to run through their subscription CLI, not OpenRouter. Omarchy's DefaultAgentBrain cannot yet be driven that way (agy is not a voice agent at this commit, and claude and codex act through their own shell), so these OpenRouter runs are kept but not ranked."
+  },
+  {
+   "tag": "glm-5-4",
+   "name": "GLM 5.4",
+   "spec": "openrouter:z-ai/glm-5.4",
+   "reps": 3,
+   "role": "open",
+   "openrouter_provider": null,
+   "ships_locally": null,
+   "why": "Z.ai's flagship since 2026-12-02, as the make track has it; takes images, unlike GLM 5.3.",
+   "bucket": "open-weights"
+  }
+ ],
+ "local": [
+  {
+   "tag": "flash-next2",
+   "name": "Qwen3.8 Flash Next (Gufo)",
+   "spec": "local:qwen3.8-flash-next-gufo",
+   "recipe": "qwen3.8-flash-next-gufo",
+   "machine": "dhh-hp495-192",
+   "reps": 3,
+   "why": "best.toml's first pick for Strix Halo 128 GB and up."
+  },
+  {
+   "tag": "l-flash-next-spark",
+   "name": "Qwen3.8 Flash Next (TensorFold)",
+   "spec": "local:qwen3.8-flash-next-tensorfold",
+   "recipe": "qwen3.8-flash-next-tensorfold",
+   "machine": "cph-spark1",
+   "reps": 3,
+   "why": "best.toml's first pick for GB10/N1x 128 GB."
+  },
+  {
+   "tag": "l-hy4-flash-spark",
+   "name": "Hy4 Flash (llama.cpp)",
+   "spec": "local:hy4-flash-llamacpp-hy4",
+   "recipe": "hy4-flash-llamacpp-hy4",
+   "machine": "cph-spark1",
+   "reps": 3,
+   "why": "The only GB10 recipe for Hy4 Flash."
+  },
+  {
+   "tag": "l-inkling-mini-spark",
+   "name": "Inkling 2 Mini (TensorFold)",
+   "spec": "local:inkling-2-mini-tensorfold",
+   "recipe": "inkling-2-mini-tensorfold",
+   "machine": "cph-spark1",
+   "reps": 3,
+   "why": "best.toml's second pick for GB10 128 GB and first for 64 GB."
+  },
+  {
+   "tag": "l-qwen4-llama-5090",
+   "name": "Qwen4 35B-A3B (llama.cpp CUDA)",
+   "spec": "local:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+   "machine": "dhh-rm5090-128",
+   "reps": 3,
+   "why": "Qwen4 on the RTX 5090 Laptop through llama.cpp."
+  },
+  {
+   "tag": "l-qwen4-basalt-5090",
+   "name": "Qwen4 35B-A3B (Basalt)",
+   "spec": "local:qwen4-35b-a3b-basalt-cuda-x86",
+   "recipe": "qwen4-35b-a3b-basalt-cuda-x86",
+   "machine": "dhh-rm5090-128",
+   "reps": 3,
+   "why": "best.toml's first pick for the RTX 5090 Laptop."
+  },
+  {
+   "tag": "l-inkling-mini-5090",
+   "name": "Inkling 2 Mini (llama.cpp CUDA)",
+   "spec": "local:inkling-2-mini-llamacpp-cuda",
+   "recipe": "inkling-2-mini-llamacpp-cuda",
+   "machine": "dhh-rm5090-128",
+   "reps": 3,
+   "why": "best.toml's second pick for the RTX 5090 Laptop."
+  },
+  {
+   "tag": "l-inkling-mini-basalt-5090",
+   "name": "Inkling 2 Mini (Basalt)",
+   "spec": "local:inkling-2-mini-basalt-cuda-x86",
+   "recipe": "inkling-2-mini-basalt-cuda-x86",
+   "machine": "dhh-rm5090-128",
+   "reps": 3,
+   "why": "The other Inkling 2 Mini runtime on the 5090."
+  },
+  {
+   "tag": "l-qwen27b-spark",
+   "name": "Qwen3.8 27B (TensorFold)",
+   "spec": "local:qwen3.8-27b-tensorfold",
+   "recipe": "qwen3.8-27b-tensorfold",
+   "machine": "cph-spark1",
+   "reps": 3,
+   "why": "The dense 27B on the GB10."
+  },
+  {
+   "tag": "l-inkling-mini-gufo-hp",
+   "name": "Inkling 2 Mini (Gufo)",
+   "spec": "local:inkling-2-mini-gufo",
+   "recipe": "inkling-2-mini-gufo",
+   "machine": "dhh-hp495-192",
+   "reps": 3,
+   "why": "best.toml's first pick for Strix Halo 64 GB and second for 128 GB."
+  },
+  {
+   "tag": "l-qwen4-gufo-hp",
+   "name": "Qwen4 35B-A3B (Gufo)",
+   "spec": "local:qwen4-35b-a3b-gufo",
+   "recipe": "qwen4-35b-a3b-gufo",
+   "machine": "dhh-hp495-192",
+   "reps": 3,
+   "why": "best.toml's second pick for Strix Halo 64 GB."
+  },
+  {
+   "tag": "l-inkling-mini-vulkan-hp",
+   "name": "Inkling 2 Mini (llama.cpp Vulkan)",
+   "spec": "local:inkling-2-mini-llamacpp",
+   "recipe": "inkling-2-mini-llamacpp",
+   "machine": "dhh-hp495-192",
+   "reps": 3,
+   "why": "best.toml's pick for Strix Halo 32 GB, Strix Point and Arc; on Strix Halo it stands in for those smaller machines' model, not their speed."
+  },
+  {
+   "tag": "l-qwen27b-hp",
+   "name": "Qwen3.8 27B (Gufo)",
+   "spec": "local:qwen3.8-27b-gufo",
+   "recipe": "qwen3.8-27b-gufo",
+   "machine": "dhh-hp495-192",
+   "reps": 3,
+   "why": "The dense 27B on Strix Halo."
+  }
+ ],
+ "skipped": [
+  {
+   "what": "qwen3.6-35b-a3b-llamacpp",
+   "why": "Runs only on Intel Arc B390; the one such machine, dhh-dell-ptl-32, is out of service until its reinstall."
+  },
+  {
+   "what": "pair recipes (DeepSeek V4.1 Flash, GLM 5.3 Flash, Inkling 2 Small on two Sparks)",
+   "why": "Skipped for now by instruction; their models are in the API roster as quality proxies."
+  },
+  {
+   "what": "dhh-sim4090-24",
+   "why": "Did not answer ssh (connection timed out); no master recipe lists an Ada GPU either."
+  },
+  {
+   "what": "nemotron-3.5-bolt-tensorfold",
+   "why": "Runs only on the N1x, which went to the make track when the fleet was split; retired from best.toml in any case."
+  },
+  {
+   "what": "dhh-dell-n1x-64, cph-fd-64, dhh-a16-48",
+   "why": "Given to the make track. Their best.toml picks (Inkling 2 Mini and Qwen4 35B-A3B on TensorFold, llama.cpp and Gufo) run here on the GB10 and the Strix Halo instead, so the models are covered but not those machines' latency."
+  },
+  {
+   "what": "cph-spark2",
+   "why": "Offered as a second GB10, but it has no omarchy-local-ai installed, so it cannot run a recipe; the GB10 recipes queue on cph-spark1."
+  },
+  {
+   "what": "Qwen4 35B-A3B on the GB10 (cph-spark1)",
+   "why": "omarchy-local-ai on cph-spark1 has no Qwen4 recipe (qwen4-35b-a3b-llamacpp-cuda is unknown there; the CUDA llama.cpp image is x86 only). Qwen4 runs locally on the RTX 5090 laptop and the Strix Halo laptop."
+  }
+ ],
+ "buckets": {
+  "frontier-subscription": "Anthropic, OpenAI and Google: to run through claude, codex and agy rather than OpenRouter. Their OpenRouter results are kept as 'API route, superseded' and left out of the ranking.",
+  "open-weights": "Open-weights models through OpenRouter: three repetitions, no budget cap.",
+  "closed-api": "Closed models with no subscription CLI: one repetition through OpenRouter (Muse Ember has two runs of three, for repeatability)."
+ },
+ "agent": [
+  {
+   "tag": "a-fable",
+   "name": "Claude Fable 5.2",
+   "spec": "agent:claude:claude-fable-5-2",
+   "reps": 3,
+   "why": "Anthropic's largest model through Claude Code."
+  },
+  {
+   "tag": "a-opus",
+   "name": "Claude Opus 5.5",
+   "spec": "agent:claude:claude-opus-5-5",
+   "reps": 3,
+   "why": "Through Claude Code."
+  },
+  {
+   "tag": "a-sonnet",
+   "name": "Claude Sonnet 5.5",
+   "spec": "agent:claude:claude-sonnet-5-5",
+   "reps": 3,
+   "why": "Through Claude Code."
+  },
+  {
+   "tag": "a-haiku",
+   "name": "Claude Haiku 5.5",
+   "spec": "agent:claude:claude-haiku-5-5",
+   "reps": 3,
+   "why": "Through Claude Code."
+  },
+  {
+   "tag": "a-gpt-sol",
+   "name": "GPT-6.2 Sol",
+   "spec": "agent:codex:gpt-6.2-sol",
+   "reps": 3,
+   "why": "Through Codex; the codex default on this machine."
+  },
+  {
+   "tag": "a-gpt-astra",
+   "name": "GPT-6.2 Astra",
+   "spec": "agent:codex:gpt-6.2-astra",
+   "reps": 3,
+   "why": "Through Codex."
+  },
+  {
+   "tag": "a-gpt-terra",
+   "name": "GPT-6.1 Terra",
+   "spec": "agent:codex:gpt-6.1-terra",
+   "reps": 3,
+   "why": "Through Codex."
+  },
+  {
+   "tag": "a-gpt-luna",
+   "name": "GPT-6 Luna",
+   "spec": "agent:codex:gpt-6-luna",
+   "reps": 3,
+   "why": "Through Codex."
+  }
+ ],
+ "agent_about": "Voice through your subscription agent, read-only: Omarchy's DefaultAgentBrain(allow_desktop_actions=False) driving claude (plan mode, Read/Glob/Grep only) or codex (read-only sandbox), as a subscriber with no local model hears it, and as one who changed their default model would get it (ANTHROPIC_MODEL; codex -m with --ignore-user-config). Each CLI runs sealed in bwrap, in an empty home holding only its sign-in, with no MCP servers. Scored only on the 62 cases with no desktop action, screenshot or lookup, in a table of its own: it is a different brain from LocalModelBrain and never ranked with it. Gemini has no route: DefaultAgentBrain supports only claude and codex at this Omarchy commit (VOICE_AGENTS), so agy users get 'isn't available for voice replies yet'. That gap is Omarchy's."
+}

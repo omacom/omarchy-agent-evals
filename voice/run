@@ -71,9 +71,15 @@ if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
 ep = (old["endpoint"], old["model"], "", old["spec"]) if a.rescore else vb.endpoint(a.spec)
 want = set(filter(None, a.cases.split(",")))
 todo = [c for c in cases if not want or c["id"] in want]
-mode = "router" if a.router else "brain"
-rundir = vb.ROOT / "runs/voice" / (a.tag + ("-router" if a.router else ""))
-rundir.mkdir(parents=True, exist_ok=True)
+mode = "router" if a.router else "agent" if ep[0].startswith("agent:") else "brain"
+if mode == "agent":
+    # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
+    todo = [c for c in todo if vb.agent_case(c)]
+    cases = [c for c in cases if vb.agent_case(c)]
+rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in vb.SPLITS}
+for d in rundirs.values():
+    d.mkdir(parents=True, exist_ok=True)
+rundir = rundirs["dev"]
 suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
 meta = {
     "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else "local",
@@ -87,12 +93,13 @@ old = json.loads((rundir / "meta.json").read_text()) if (rundir / "meta.json").e
 same = ("omarchy_commit", "model", "mode", "router_compat", "openrouter_provider")
 if old and not a.rescore and any(old.get(k) != meta.get(k) for k in same):
     sys.exit(f"{rundir} holds runs made with other settings ({', '.join(f'{k}={old.get(k)}' for k in same if old.get(k) != meta.get(k))}): use a new tag")
-(rundir / "meta.json").write_text(json.dumps(meta, indent=1))
+for d in rundirs.values():
+    (d / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
 def one(job):
     case, rep = job
-    f = rundir / f"{case['id']}-r{rep}.json"
+    f = rundirs[vb.split_of(case)] / f"{case['id']}-r{rep}.json"
     if f.exists():
         old = json.loads(f.read_text())
         # Kept unless the case's inputs changed or the service failed it (vb.SERVICE_ERRORS); a model's own failure stays.
@@ -113,35 +120,47 @@ with ThreadPoolExecutor(a.parallel) as ex:
     list(ex.map(one, jobs))
 
 if a.router:
-    by_id = {c["id"]: c for c in cases}
-    rs = [json.loads(f.read_text()) for f in sorted(rundir.glob("*-r*.json"))]
-    ids = {c["id"] for c in todo}
-    rs = [r for r in rs if r["case"] in ids and r.get("rep", 1) <= a.reps and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
-    sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
-    missing = len(todo) * a.reps - len(sc)
-    lat = sorted(t["decision"]["t"] for r in rs for t in r["turns"] if (t.get("decision") or {}).get("tool"))
-    errors = sum(1 for r in rs for t in r["turns"] if "error" in (t.get("decision") or {}))
-    out = vb.ROOT / "results/voice" / f"{a.tag}-router.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    summary = {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not (missing or errors) else None, "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
-    out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
-    print(json.dumps(summary))
+    def router_summary(rs, sc, expected):
+        missing = expected - len(sc)
+        lat = sorted(t["decision"]["t"] for r in rs for t in r["turns"] if (t.get("decision") or {}).get("tool"))
+        errors = sum(1 for r in rs for t in r["turns"] if "error" in (t.get("decision") or {}))
+        return {"route_accuracy": round(sum(sc.values()) / max(1, len(sc)), 3) if not (missing or errors) else None,
+                "missing": missing, "errors": errors, "median_route_s": lat[len(lat) // 2] if lat else None}
+
+    all_rs, all_sc = [], {}
+    for sp, d in rundirs.items():
+        by_id = {c["id"]: c for c in todo if vb.split_of(c) == sp}
+        rs = [json.loads(f.read_text()) for f in sorted(d.glob("*-r*.json"))]
+        rs = [r for r in rs if r["case"] in by_id and r.get("rep", 1) <= a.reps
+              and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
+        sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
+        summary = router_summary(rs, sc, len(by_id) * a.reps)
+        out = vb.results_root(sp) / f"{a.tag}-router.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
+        all_rs.extend(rs)
+        all_sc.update(sc)
+    print(json.dumps(router_summary(all_rs, all_sc, len(todo) * a.reps)))
     sys.exit(0)
 
 # Deterministic scores and latency per run; judged quality is added by voice/tally.
-runs = []
+runs = {sp: [] for sp in vb.SPLITS}
 by_id = {c["id"]: c for c in cases}
-for f in sorted(rundir.glob("*-r*.json")):
-    rec = json.loads(f.read_text())
-    case = by_id.get(rec["case"])
-    if not case or rec.get("inputs") != vb.case_inputs(case) or rec["rep"] > a.reps:
-        continue
-    s = vb.score_run(case, rec)
-    lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
-    runs.append({"case": rec["case"], "category": case["category"], "tier": case.get("tier", "core"), "rep": rec["rep"], **s, "latency": lat,
-                 "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
-                 "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
-out = vb.ROOT / "results/voice" / f"{a.tag}.json"
-out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps({"meta": {**meta, "written": datetime.now(timezone.utc).isoformat(timespec="seconds")}, "runs": runs}, ensure_ascii=False, indent=1))
-print(f"wrote {out.relative_to(vb.ROOT)}: {len(runs)} runs")
+for sp, d in rundirs.items():
+    for f in sorted(d.glob("*-r*.json")):
+        rec = json.loads(f.read_text())
+        case = by_id.get(rec["case"])
+        # A transcript left in the other split's directory (the case moved) is stale, not this split's.
+        if not case or vb.split_of(case) != sp or rec.get("inputs") != vb.case_inputs(case) or rec["rep"] > a.reps:
+            continue
+        s = vb.score_run(case, rec)
+        lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
+        runs[sp].append({"case": rec["case"], "category": case["category"], "tier": case.get("tier", "core"), "split": sp, "rep": rec["rep"], **s, "latency": lat,
+                     "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
+                     "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
+written = datetime.now(timezone.utc).isoformat(timespec="seconds")
+for sp in vb.SPLITS:
+    out = vb.results_root(sp) / f"{a.tag}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"meta": {**meta, "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
+    print(f"wrote {out.relative_to(vb.ROOT)}: {len(runs[sp])} runs")

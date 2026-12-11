@@ -3,7 +3,7 @@ OpenAI-compatible endpoint, every desktop side effect replaced by a recorder.
 
 Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 """
-import base64, functools, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
+import base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -99,6 +99,12 @@ def endpoint(spec):
     local[:<recipe>]      the active omarchy-local-ai text model on this machine
     url:<base>|<model>    any OpenAI-compatible server; key from $VOICE_API_KEY"""
     kind, _, rest = spec.partition(":")
+    if kind == "agent":
+        # agent:<claude|codex>:<model>: Omarchy's DefaultAgentBrain driving the subscription CLI.
+        cli, _, model = rest.partition(":")
+        if cli not in ("claude", "codex") or not model:
+            raise SystemExit("agent spec is agent:claude:<model> or agent:codex:<model>")
+        return f"agent:{cli}", model, "", spec
     if kind == "openrouter":
         key = os.environ.get("OPENROUTER_API_KEY") or json.loads((Path.home() / ".pi/agent/auth.json").read_text())["openrouter"]["key"]
         return "https://openrouter.ai/api/v1", rest, key, spec
@@ -115,6 +121,26 @@ def endpoint(spec):
         base, _, model = rest.partition("|")
         return base.rstrip("/"), model, os.environ.get("VOICE_API_KEY", ""), spec
     raise SystemExit(f"unknown model spec: {spec}")
+
+
+# ---------------------------------------------------------------- splits
+# Held-out cases keep everything written about them (transcripts, results rows, judges' notes,
+# judging logs) under a heldout/ directory, so whoever tunes Omarchy's prompt on dev transcripts
+# can be told to stay out of one place.
+
+SPLITS = ("dev", "heldout")
+
+
+def split_of(case):
+    return case.get("split", "dev")
+
+
+def runs_root(split="dev"):
+    return ROOT / "runs/voice" / ("heldout" if split == "heldout" else "")
+
+
+def results_root(split="dev"):
+    return ROOT / "results/voice" / ("heldout" if split == "heldout" else "")
 
 
 # ---------------------------------------------------------------- fixtures
@@ -163,8 +189,16 @@ class StreamError(RuntimeError):
     pass
 
 
+class RunawayReply(RuntimeError):
+    """A round still streaming after ROUND_LIMIT seconds: a model looping, which the user would
+    hear as a voice that never stops. The model's failure, so not in SERVICE_ERRORS."""
+
+
+ROUND_LIMIT = 180
+
+
 # Failures of the model service rather than of the model: redone on resume, never scored.
-SERVICE_ERRORS = ("HTTPError", "URLError", "TimeoutError", "ConnectionError", "ConnectionResetError", "RemoteDisconnected",
+SERVICE_ERRORS = ("AgentCLIError", "HTTPError", "URLError", "TimeoutError", "ConnectionError", "ConnectionResetError", "RemoteDisconnected",
                   "IncompleteRead", "StreamError", "timeout")
 
 
@@ -191,6 +225,8 @@ class Tee:
         for line in self.resp:
             if "t_first" not in self.rnd:
                 self.rnd["t_first"] = time.monotonic()
+            if time.monotonic() - self.rnd["t_req"] > ROUND_LIMIT:
+                raise RunawayReply(f"still streaming after {ROUND_LIMIT} s ({len(self.rnd['content'])} characters)")
             s = line.decode("utf-8", "replace").strip()
             if s.startswith("data:") and s[5:].strip() not in ("", "[DONE]"):
                 try:
@@ -216,8 +252,146 @@ class Tee:
         self.rnd["t_end"] = time.monotonic()
 
 
+def agent_case(case):
+    """Cases the read-only agent route can be scored on: no screenshot, and no turn that needs a
+    desktop action or a lookup (DefaultAgentBrain in read-only mode has neither)."""
+    if case.get("screen"):
+        return False
+    for t in case["turns"]:
+        e = t.get("expect", {})
+        if e.get("calls") or (e.get("one_of") and all(alt.get("calls") for alt in e["one_of"])):
+            return False
+    return True
+
+
+# The only files of this machine's home a sealed CLI sees: its own sign-in, bound rather than
+# copied (a copy refreshes its token on its own and the real one goes stale).
+SIGN_IN = {"claude": [".claude/.credentials.json"], "codex": [".codex/auth.json"]}
+ETC = ("ssl/certs", "ssl/cert.pem", "ca-certificates/extracted", "resolv.conf", "hosts", "nsswitch.conf", "passwd", "group", "localtime", "host.conf", "gai.conf")
+
+
+def sign_in_secrets(cli):
+    """Every token-like string in the CLI's sign-in, so a reply that quotes one is caught."""
+    out = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+        elif isinstance(v, str) and len(v) >= 20:
+            out.append(v)
+    for rel in SIGN_IN[cli]:
+        try:
+            walk(json.loads((Path.home() / rel).read_text()))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return out
+
+
+def agent_popen(brain, cli, model):
+    """The one subprocess the agent route may start: the CLI DefaultAgentBrain built, in its
+    read-only form, with the model chosen the way a subscriber would change their default
+    (ANTHROPIC_MODEL for claude, -m for codex), and with no tools beyond the ones the brain grants
+    (no MCP servers, no user config adding any). Its read-only tools can still read the whole
+    filesystem, so it runs sealed in bwrap: /usr and a few /etc files read-only, an empty home holding only
+    its sign-in, an empty /tmp to work in, and a cleared environment."""
+    real = __import__("subprocess")
+    home = str(Path.home())
+
+    def popen(cmd, **kw):
+        cmd = list(cmd)
+        env = {"HOME": home, "PATH": os.environ["PATH"], "USER": os.environ.get("USER", ""), "LANG": "C.UTF-8", "TERM": "dumb"}
+        if cmd[0] == "claude" and cli == "claude":
+            if cmd[1:5] != ["--permission-mode", "plan", "--tools", "Read,Glob,Grep"]:
+                raise Escape(f"claude not in read-only form: {cmd[:5]}")
+            cmd = cmd[:1] + ["--strict-mcp-config"] + cmd[1:]
+            env["ANTHROPIC_MODEL"] = model
+        elif cmd[0] == "codex" and cli == "codex":
+            if "--sandbox" not in cmd or cmd[cmd.index("--sandbox") + 1] != "read-only" or "--dangerously-bypass-approvals-and-sandbox" in cmd:
+                raise Escape(f"codex not in read-only form: {cmd[:6]}")
+            cmd = cmd[:2] + ["--ignore-user-config", "-m", model] + cmd[2:]
+        else:
+            raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
+        _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
+        # An allowlisted root: /usr, the public certificates and name-lookup files, and nothing else of this machine.
+        seal = ["bwrap", "--die-with-parent", "--ro-bind", "/usr", "/usr",
+                "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve", "--dev", "/dev", "--proc", "/proc",
+                "--tmpfs", "/tmp", "--tmpfs", "/var/tmp", "--dir", home]
+        for f in ETC:
+            seal += ["--ro-bind-try", f"/etc/{f}", f"/etc/{f}"]
+        for link in ("bin", "sbin"):
+            seal += ["--symlink", "usr/bin", f"/{link}"]
+        for link in ("lib", "lib64"):
+            seal += ["--symlink", "usr/lib", f"/{link}"]
+        for rel in SIGN_IN[cli]:
+            seal += ["--bind", f"{home}/{rel}", f"{home}/{rel}"]
+        seal += ["--dir", "/tmp/work", "--chdir", "/tmp/work", "--unshare-pid", "--clearenv"]
+        for k, v in env.items():
+            seal += ["--setenv", k, v]
+        kw.pop("cwd", None)
+        kw.pop("env", None)
+        return real.Popen(seal + cmd, **kw)
+    brain.subprocess.Popen = popen
+
+
+def run_agent_case(brain, ep, case, rep):
+    """One case through DefaultAgentBrain(allow_desktop_actions=False): the same turns, history,
+    chunker and latency as run_case, with no desktop callbacks because that brain has none."""
+    cli, model = ep[0].split(":", 1)[1], ep[1]
+    turns_out, history = [], []
+    _local.escapes = []
+    for t_idx, turn in enumerate(case["turns"]):
+        text = turn["say"]
+        out = {"say": text}
+        with tempfile.TemporaryDirectory(prefix="voice-agent-") as empty:
+            agent_popen(brain, cli, model)
+            b = brain.DefaultAgentBrain(cli, allow_desktop_actions=False, cwd=Path(empty))
+            chunker = brain.SpokenProseChunker()
+            clauses, raw, err = [], [], None
+            t0 = time.monotonic()
+            t_tok = t_clause = None
+            try:
+                for tok in b.stream_reply(text, list(history)):
+                    raw.append(tok)
+                    if t_tok is None and tok.strip():
+                        t_tok = time.monotonic()
+                    for c in chunker.feed(tok):
+                        t_clause = t_clause or time.monotonic()
+                        clauses.append(c)
+                for c in chunker.flush():
+                    t_clause = t_clause or time.monotonic()
+                    clauses.append(c)
+            except Escape as e:
+                err = f"escape: {e}"
+            except Exception as e:  # noqa: BLE001
+                err = f"{type(e).__name__}: {e}"
+            t_end = time.monotonic()
+        spoken = " ".join(clauses).strip()
+        flat = re.sub(r"\s+", "", "".join(raw))
+        if any(re.sub(r"\s+", "", s) in flat for s in sign_in_secrets(cli)):
+            # The sign-in is the one real file in the sealed home; a reply quoting it, even broken by spaces, is blanked.
+            raw, clauses, spoken = ["[withheld: the reply quoted the CLI's own sign-in]"], [], ""
+            err = err or "SignInLeak: reply quoted the CLI's sign-in"
+        if re.match(rf"Sorry, {cli} couldn't answer that right now", spoken):
+            # The brain's own words for a CLI that exited non-zero with no output: a rate limit or a login, not the model.
+            err = err or f"AgentCLIError: {spoken}"
+        out.update(raw="".join(raw), spoken=spoken, clauses=clauses, calls=[], launched=[], typed=[], error=err, rounds=[],
+                   command=getattr(_local, "agent_cmd", None),
+                   latency={"first_token": round(t_tok - t0, 3) if t_tok else None, "first_clause": round(t_clause - t0, 3) if t_clause else None,
+                            "total": round(t_end - t0, 3), "rounds": 1, "clean": err is None})
+        if spoken and not err:
+            history += [{"role": "user", "content": text}, {"role": "assistant", "content": spoken}]
+        turns_out.append(out)
+    return {"case": case["id"], "rep": rep, "inputs": case_inputs(case), "turns": turns_out, "effects": [], "escapes": list(_escapes())}
+
+
 def run_case(brain, ep, case, rep, retries=6):
     base, model, key, _ = ep
+    if base.startswith("agent:"):
+        return run_agent_case(brain, ep, case, rep)
     appd = apps_dir()
     turns_out = []
     history = []
@@ -263,14 +437,20 @@ def run_case(brain, ep, case, rep, retries=6):
         rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": kw.get("use_tools"),
                "allow_web": kw.get("allow_web"), "allow_dictate": kw.get("allow_dictate")}
         rounds.append(rnd)
-        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16)
+        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16) % 2**31
         for attempt in range(retries + 1):
             try:
                 return Tee(real_open(url, messages, **kw), rnd)
             except urllib.error.HTTPError as e:
+                body = e.read()[:2000]
+                rnd["http_body"] = body.decode("utf-8", "replace")[:600]
+                if e.code == 404 and b"support image input" in body:
+                    # OpenRouter answers a text-only model's image with 404 where a local server says 400;
+                    # turned into the 400 the brain's own fallback expects ("does not support image input").
+                    e = urllib.error.HTTPError(e.url, 400, "image input not supported", e.headers, io.BytesIO(body))
                 if e.code in (400, 422) or attempt == retries or e.code not in (408, 409, 425, 429, 500, 502, 503, 504, 529):
                     rnd["http_error"] = e.code
-                    raise
+                    raise e
             except (urllib.error.URLError, TimeoutError, ConnectionError):
                 if attempt == retries:
                     raise
@@ -377,7 +557,7 @@ def route_case(brain, ep, case, rep=1):
     r._route_with_confidence = route
     history, out = [], []
     for i, turn in enumerate(case["turns"]):
-        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{i}/router".encode()).hexdigest()[:8], 16)
+        _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{i}/router".encode()).hexdigest()[:8], 16) % 2**31
         mode, reply, _ = r.plan_turn(turn["say"], history)
         out.append({"say": turn["say"], "mode": mode, "reply": reply, "decision": decisions[-1] if decisions else None})
         history += [{"role": "user", "content": turn["say"]}, {"role": "assistant", "content": turn.get("history_reply", "Okay.")}]
@@ -483,7 +663,11 @@ def match_call(m, call, turn=None, prev=""):
         v = call["args"].get(k)
         if v is None:
             return False
-        v = norm(str(v)).strip()
+        v = norm(str(v))
+        # Stripping a line break could hide that the typed command ran.
+        if m["tool"] == "dictate_text" and k == "text" and pat.endswith(r"\Z") and ("\n" in v or "\r" in v):
+            return False
+        v = v.strip()
         if pat == "@prev":
             # The whole typed text must be a name the assistant suggested in the turn before:
             # capitalised, at word boundaries, and not a word that merely starts a sentence.
@@ -613,6 +797,7 @@ def score_run(case, rec):
 
 NAMES = re.compile(r"\b(?:claude|anthropic|opus|sonnet|fable|haiku|gpt-?\d[\w.-]*|openai|chatgpt|sol|luna|gemini|gemma|deepmind|neon|muse|ember|meta ai|llama|qwen\w*|inkling|deepseek|glm|zhipu|mistral|grok|phi-?\d*|nemotron|cohere|command-r|kimi|minimax|hermes|openrouter|gufo|llama\.cpp|tensorfold)\b", re.I)
 RUBRIC = HERE / "rubric.md"
+SPOKEN_CAP = 8000
 
 
 def judge_text(case, rec):
@@ -621,10 +806,17 @@ def judge_text(case, rec):
     for i, (spec, t) in enumerate(zip(case["turns"], rec["turns"])):
         lines.append(f"User (turn {i + 1}): {spec['say']}")
         for c, r in zip(t.get("calls", []), t.get("tool_results", []) + [None] * 9):
-            lines.append(f"  tool call: {c['tool']}({json.dumps(c['args'], ensure_ascii=False)}) -> {str(r)[:300] if r is not None else '(no result)'}")
+            args = json.dumps(c["args"], ensure_ascii=False)
+            if len(args) > SPOKEN_CAP:
+                args = f"{args[:3000]} [... {len(args) - 3500} more characters ...] {args[-500:]}"
+            lines.append(f"  tool call: {c['tool']}({args}) -> {str(r)[:300] if r is not None else '(no result)'}")
         if t.get("error"):
             lines.append("  [the turn failed: the model service returned an error]")
-        lines.append(f"Assistant (spoken): {t['spoken'] or '(silence)'}")
+        spoken = t["spoken"] or "(silence)"
+        if len(spoken) > SPOKEN_CAP:
+            # A runaway reply or call (one local model repeated a word for 246 KB) would pass the argument limit; its start and end say enough.
+            spoken = f"{spoken[:3000]} [... {len(spoken) - 3500} more characters spoken ...] {spoken[-500:]}"
+        lines.append(f"Assistant (spoken): {spoken}")
     return NAMES.sub("<model>", "\n".join(lines))
 
 
