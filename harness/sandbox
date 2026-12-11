@@ -12,6 +12,13 @@ run=$(realpath "$1"); shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 CLONE=$OMARCHY_CLONE
+snapshot=$(dirname "$(dirname "$run")")/omarchy-worktree/tree
+if [[ -d $snapshot ]] || jq -e '.omarchy_worktree' "$run/provenance.json" >/dev/null 2>&1; then
+  if [[ ! -d $snapshot || $(realpath "$CLONE") != "$snapshot" ]]; then
+    echo "Set OMARCHY_CLONE to this run's frozen Omarchy tree at $snapshot" >&2
+    exit 2
+  fi
+fi
 H="$run/home"
 mkdir -p "$H/.cache/eval-harness" "$H/.cache/eval-run"
 # The run's home sits at the real home's path, as a user's machine has it.

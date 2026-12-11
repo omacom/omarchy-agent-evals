@@ -17,7 +17,7 @@ if ! $check && [[ -z ${OMARCHY_WORKTREE:-} && ! -d $CAMPAIGN_DIR/omarchy-worktre
   git -C "$OMARCHY_CLONE" fetch -q origin "$OMARCHY_REV" 2>/dev/null || git -C "$OMARCHY_CLONE" fetch -q origin
   git -C "$OMARCHY_CLONE" -c advice.detachedHead=false checkout -q --detach "$OMARCHY_REV"
 fi
-select_omarchy_source || exit 1
+select_omarchy_source check || exit 1
 
 for c in bwrap lua jq magick cmake node git python3 curl Hyprland hyprctl playwright-cli; do need "$c"; done
 need google-chrome-stable "Google Chrome, for the look tools and play-tests"

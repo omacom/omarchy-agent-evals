@@ -13,9 +13,13 @@ JUDGING_DIR=${JUDGING_DIR:-$CAMPAIGN_DIR/judging}
 export EVAL_ROOT EVAL_DATA OMARCHY_CLONE CAMPAIGN CAMPAIGN_DIR RUNS_DIR JUDGING_DIR
 
 select_omarchy_source() {
-  OMARCHY_SOURCE=$("$EVAL_HARNESS/omarchy-source" "$OMARCHY_REV" "$OMARCHY_CLONE" "$CAMPAIGN_DIR" "${OMARCHY_WORKTREE:-}") || return 1
+  OMARCHY_SOURCE=$("$EVAL_HARNESS/omarchy-source" "${1:-select}" "$OMARCHY_REV" "$OMARCHY_CLONE" "$CAMPAIGN_DIR" "${OMARCHY_WORKTREE:-}") || return 1
   if [[ $OMARCHY_SOURCE != "null" ]]; then
-    OMARCHY_CLONE=$CAMPAIGN_DIR/omarchy-worktree/tree
+    if [[ ${1:-} == "check" && ! -d $CAMPAIGN_DIR/omarchy-worktree/tree ]]; then
+      OMARCHY_CLONE=$OMARCHY_WORKTREE
+    else
+      OMARCHY_CLONE=$CAMPAIGN_DIR/omarchy-worktree/tree
+    fi
   fi
   export OMARCHY_SOURCE OMARCHY_CLONE
   unset OMARCHY_WORKTREE

@@ -105,8 +105,10 @@ PY
 # Scrub again in case a key was written after a run's mark.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
 # The local model key and the account record each run home holds stay out too.
-tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
-  --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"
+name=$(basename "$CAMPAIGN_DIR")
+tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude="$name/runs/*/home/.cache" --exclude="$name/runs/*/build/*" --exclude="$name/runs/*/node_modules" \
+  --exclude="$name/runs/*/.npm" --exclude="$name/runs/*/home/.config/omarchy/agent-local/key" --exclude="$name/runs/*/home/.claude.json" \
+  -I 'zstd -T0 -10' -cf "$tarball.tmp" "$name"
 mv "$tarball.tmp" "$tarball"
 jq -n --arg c "$CAMPAIGN" --arg file "$(basename "$tarball")" --arg sha "$(sha256sum "$tarball" | cut -d' ' -f1)" \
   --arg size "$(stat -c %s "$tarball")" --arg at "$(date -Is)" --arg host "${EVAL_MACHINE:-$(hostname)}" \

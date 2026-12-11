@@ -66,15 +66,17 @@ Variables (`harness/common.sh`): `EVAL_DATA` (default `./data`, untracked: campa
 
 ### Coaching the skills
 
-Start the Omarchy worktree at the commit in `harness/pins.json` so the skill edits are the only change from the pinned arm. On the test machine, pass the worktree root as `OMARCHY_WORKTREE` and select dev task IDs explicitly:
+Start the Omarchy worktree at the commit in `harness/pins.json` so the skill edits are the only change from the pinned arm. On the test machine, pass the worktree root as `OMARCHY_WORKTREE` and select the dev split:
 
 ```bash
-TASKS="$(jq -r 'map(.id) | join(" ")' harness/tasks.json)" REPS=1 \
+EVAL_TASK_SPLIT=dev REPS=1 \
   OMARCHY_WORKTREE=/path/to/omarchy-worktree JUDGE_HERE="" \
   harness/campaign skills-dev-candidate pi:inkling-2-mini-gufo
 ```
 
-The first invocation snapshots the checkout into the campaign, including staged, unstaged, and unignored new files. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of its Git diff are recorded in the manifest, run provenance, and benchmark version. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
+The first campaign invocation snapshots the checkout, including staged, unstaged, and unignored new files. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of its Git diff are recorded in the manifest, run provenance, and benchmark version. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
+
+Select `EVAL_TASK_SPLIT=heldout` for the final blind validation. An explicit `TASKS` list takes precedence over the split.
 
 ### Running the steps separately
 

@@ -8,7 +8,8 @@
 # again. Everything lands in $EVAL_DATA/campaigns/<name>/ and is logged to
 # campaign.log there. Resumable: rerun the same command and finished runs and
 # judgments are kept, and agents can be added to a campaign by running it again
-# with them. TASKS="id..." runs only those tasks (smoke tests). NO_JUDGE=1 stops
+# with them. TASKS="id..." runs only those tasks, or set EVAL_TASK_SPLIT to dev
+# or heldout. NO_JUDGE=1 stops
 # after the runs; NO_ARCHIVE=1 skips the archive.
 set -uo pipefail
 # A session of its own, so whatever it starts can be found after it's gone.
@@ -48,7 +49,6 @@ fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
-unset OMARCHY_WORKTREE # setup already froze or checked the campaign's source
 select_omarchy_source || exit 1
 
 # What this campaign is: what a reader needs to trust the numbers.
@@ -61,7 +61,7 @@ else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --argjson source "$OMARCHY_SOURCE" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-${EVAL_TASK_SPLIT:-all}}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
     pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}
     | if $source == null then . else . + {omarchy_worktree: $source} end' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
@@ -89,15 +89,17 @@ for agent in "$@"; do
     ready "$ep" "$model" || { say "$model never came up"; omarchy-models stop || true; continue; }
     mkdir -p "$CAMPAIGN_DIR/speed"
     "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-}
+    status=0
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-} || status=$?
     omarchy-models stop || true
+    (( status == 0 )) || exit "$status"
   else
     # Refreshed once here, so the sign-in every run mounts starts with a full token.
     case $agent in
       claude:*) (cd /tmp && timeout 120 claude -p --model "${agent#claude:}" "Reply with: ok" >/dev/null 2>&1) || say "claude sign-in check failed" ;;
       codex:*) (cd /tmp && timeout 120 codex exec --skip-git-repo-check -m "${agent#codex:}" "Reply with: ok" >/dev/null 2>&1) || say "codex sign-in check failed" ;;
     esac
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-}
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-} || exit $?
   fi
   say "$agent done"
 done

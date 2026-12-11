@@ -31,6 +31,8 @@ UNFINISHED = collections.defaultdict(float)   # API runs that never finished sti
 for f in files:
     C = json.load(open(f))
     v = dict(C.get("version") or {})
+    if (C.get("manifest") or {}).get("omarchy_worktree"):
+        v.setdefault("omarchy_worktree", C["manifest"]["omarchy_worktree"])
     for k in ("omarchy", "checks"):
         if v.get(k) == [current[k]]:
             v[k] = current[k]

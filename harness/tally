@@ -24,6 +24,10 @@ W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
 manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
+snapshot_source = load(f"{CAMPAIGN_DIR}/omarchy-worktree/source.json").get("identity")
+expected_source = manifest.get("omarchy_worktree", snapshot_source)
+if snapshot_source and expected_source != snapshot_source:
+    sys.exit("Campaign manifest and frozen Omarchy tree disagree")
 # A run is scored only once every judge the campaign used has answered for it.
 # A campaign started under an earlier judge pair is judged again by today's.
 required = set(manifest.get("judges") or PINS["judges"])
@@ -87,6 +91,10 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
          "discipline": task.split("-")[0] if t["kind"] == "make" else "config", "split": t["split"], "rep": rep,
          "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= PINS["turn_timeout"] - 10 for s in secs),
          "omarchy": read(f"{d}/omarchy-rev").strip(), "provenance": load(f"{d}/provenance.json"), "timing": timing, **tot}
+    if r["provenance"].get("omarchy_worktree") != expected_source:
+        sys.exit(f"{run} has different Omarchy provenance from the campaign")
+    if expected_source and r["omarchy"] != expected_source["commit"]:
+        sys.exit(f"{run} has a different Omarchy commit from the frozen source")
     if not r["agent"].startswith(("openrouter:", "fireworks:")):
         r.pop("cost_usd", None)  # a subscription's notional cost isn't spend
     else:
@@ -182,9 +190,8 @@ for run, usd in discarded.items():
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
-worktrees = {json.dumps(r["provenance"].get("omarchy_worktree"), sort_keys=True) for r in rows}
-if worktrees - {"null"}:
-    ver["omarchy_worktree"] = [json.loads(source) for source in sorted(worktrees)]
+if expected_source:
+    ver["omarchy_worktree"] = expected_source
 out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
        "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking,
        "unfinished_api_usd": {a: round(v, 4) for a, v in unfinished.items()}, "rows": rows}

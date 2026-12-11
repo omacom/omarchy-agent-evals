@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] bench <agent> <prefix> [task-id...]
+# Usage: [REPS=3] [PARALLEL=3] [EVAL_TASK_SPLIT=all] bench <agent> <prefix> [task-id...]
 # Runs every task in tasks.json (or the ones named) on one agent, REPS times
 # each, PARALLEL at a time, make tasks first, into the campaign's runs/
 # (CAMPAIGN, common.sh). Repetition 1 is <prefix>-<task>, repetition n is
@@ -12,7 +12,16 @@ source "$here/common.sh"
 select_omarchy_source || exit 1
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
-(( ${#tasks[@]} )) || mapfile -t tasks < <(jq -rs 'add | sort_by(.kind != "make") | .[].id' "$here/tasks.json" "$here/heldout/tasks.json")
+if (( ${#tasks[@]} == 0 )); then
+  case ${EVAL_TASK_SPLIT:-all} in
+    dev) specs=("$here/tasks.json") ;;
+    heldout) specs=("$here/heldout/tasks.json") ;;
+    all) specs=("$here/tasks.json" "$here/heldout/tasks.json") ;;
+    *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
+  esac
+  ids=$(jq -ers 'add | sort_by(.kind != "make") | .[].id' "${specs[@]}") || exit 2
+  mapfile -t tasks <<<"$ids"
+fi
 mkdir -p "$RUNS_DIR"
 # A run made again is deleted, but what it cost stays counted (spend reads this).
 discard() {
@@ -26,11 +35,14 @@ one() {
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
     echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
   fi
-  if [[ -s $r/provenance.json ]] && ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
+  local finished=false
+  [[ -f $r/log ]] && grep -q done "$r/log" && finished=true
+  if { [[ -s $r/provenance.json ]] || { $finished && [[ $OMARCHY_SOURCE != "null" ]]; }; } &&
+      ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
     echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
-    return
+    return 255
   fi
-  if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
+  if ! $finished; then
     discard "$r"
     local tries=0 status
     while :; do
@@ -82,5 +94,5 @@ export CHECKS
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
   for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
-done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"'
+done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"' || exit 1
 echo "$(date +%T) bench $prefix on $agent done"
