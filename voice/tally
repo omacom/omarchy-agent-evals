@@ -18,6 +18,7 @@ split = os.environ.get("VOICE_SPLIT")
 if split and split not in vb.SPLITS:
     sys.exit(f"unknown VOICE_SPLIT: {split}")
 splits = (split,) if split else vb.SPLITS
+OUT = vb.results_root(split) / "tally" if split else RES
 tags = sys.argv[1:] or sorted(p.stem for p in vb.results_root(splits[0]).glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
 JUDGE_FILES = {"codex": "GPT-6.2 Sol High", "agy": "Gemini 4 Neon High"}
 CROSS = {"claude": "Claude Opus 5.5"}
@@ -106,7 +107,7 @@ for tag in tags:
     if not datasets:
         sys.exit(f"no results for {tag}")
     data = datasets[0]
-    identity_keys = ("omarchy_commit", "brain_tree_diff_sha256", "model", "spec", "endpoint", "openrouter_provider", "cases_sha", "fixtures_sha", "reps")
+    identity_keys = (*vb.RUN_IDENTITY, "cases_sha", "fixtures_sha", "reps")
     if any(d["meta"].get(k) != data["meta"].get(k) for d in datasets[1:] for k in identity_keys):
         sys.exit(f"{tag} uses different run settings across splits")
     runs = [r for d in datasets for r in d["runs"]]
@@ -130,7 +131,7 @@ for tag in tags:
     all_runs[tag] = (runs, absent)
     split_runs = {sp: [r for r in runs if r.get("split", "dev") == sp] for sp in vb.SPLITS}
     summary["models"][tag] = {
-        "meta": {k: data["meta"].get(k) for k in (*identity_keys, "host", "cases_version", "parallel", "written")},
+        "meta": {k: data["meta"].get(k) for k in (*identity_keys, "cases_version", "written")},
         **{k: round(v, 4) if v is not None else None for k, v in p.items()},
         "interval90": {k: v for k, v in bootstrap(runs).items() if k != "headline" or p["headline"] is not None},
         "tiers": {t: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts(rs).items()} for t, rs in sorted(tiers.items())},
@@ -277,7 +278,8 @@ for tag, (runs, _) in all_runs.items():
                          "spoken": " / ".join(r["spoken"])[:220], "calls": "; ".join(", ".join(c) for c in r["calls"] if c)[:160],
                          "judge_note": notes[0][:200] if notes else ""})
     m["losses"] = {"points_by_category": {c: round(v, 2) for c, v in sorted(by_cat.items(), key=lambda kv: -kv[1]) if v >= 0.05}, "examples": examples}
-(RES / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
 
 f = lambda v, s=100: "–" if v is None else f"{v * s:.1f}" if s == 100 else f"{v:.1f}"
 span = lambda v: f"[{v[0]:.1f}, {v[1]:.1f}]" if v else ""
@@ -285,8 +287,8 @@ def where(tag, m):
     e = ENTRY.get(tag, {})
     if is_agent(tag):
         return f"{e['spec'].split(':')[1]} CLI on {m['latency']['host']}, {m['latency']['parallel']} at a time"
-    if e.get("machine"):
-        return f"{e['machine']}, local, one at a time"
+    if m["meta"]["spec"].startswith("local:"):
+        return f"{m['latency']['host']}, local, {m['latency']['parallel']} at a time"
     return f"OpenRouter{' (' + e['openrouter_provider'] + ')' if e.get('openrouter_provider') else ''} from {m['latency']['host']}, {m['latency']['parallel']} at a time"
 
 
@@ -389,5 +391,5 @@ for model, r in summary["repeatability"].items():
 lines += [f"", *[f"Warning: {w}" for w in summary["warnings"]]] if summary["warnings"] else []
 if (vb.ROOT / "results/voice/proposal.md").exists():
     lines += ["", "Why the anchors bunch, and what to change if anything: [proposal.md](proposal.md), not applied to this table."]
-(RES / "summary.md").write_text("\n".join(lines) + "\n")
+(OUT / "summary.md").write_text("\n".join(lines) + "\n")
 print("\n".join(lines))

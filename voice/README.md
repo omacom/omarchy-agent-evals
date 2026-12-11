@@ -137,7 +137,7 @@ voice/run --lint                                        # check the case set aga
 
 `run --brain-tree /path/to/omarchy` snapshots the voice package from that Git working tree, including edited tracked files and untracked files that Git does not ignore. Each transcript and result records its HEAD in `omarchy_commit` and a SHA-256 of changed package paths, Git modes, and blob IDs in `brain_tree_diff_sha256`. A clean working tree still has a tree diff hash, so it has distinct provenance from a pinned run. Use a new tag when that provenance changes. Without the option, `run` still verifies the pinned brain's blob IDs.
 
-Use `run --split dev` and set `VOICE_SPLIT=dev` for `judge` and `tally` to run and score dev on its own. For a final held-out evaluation, use `--split heldout` and `VOICE_SPLIT=heldout`. Split-only tallies include 90% bootstrap intervals for the selected split.
+Use `run --split dev` and set `VOICE_SPLIT=dev` for `judge` and `tally` to run and score dev on its own. For a final held-out evaluation, use `--split heldout` and `VOICE_SPLIT=heldout`. Split-only tallies include 90% bootstrap intervals and write `tally/summary.json` and `tally/summary.md` under the selected split's results directory.
 
 Set `OPENROUTER_BASE_URL` to use the OpenRouter route through a relay. Transcripts record each round's cost when OpenRouter returns it in the stream.
 

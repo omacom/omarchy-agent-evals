@@ -11,6 +11,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FIX = HERE / "fixtures"
 CASES = HERE / "cases.json"
+RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
+                "router_compat", "openrouter_provider", "host", "machine", "parallel")
 
 
 # ---------------------------------------------------------------- the brain
@@ -578,8 +580,8 @@ def route_case(brain, ep, case, rep=1):
     """One routing decision per turn from RoutedVoiceBrain.plan_turn, every tier and effect recorded.
     A follow-up is routed after the case's history_reply, a good first answer, since the
     router never produces one itself."""
-    base, model, key, _ = ep
-    _local.openrouter = base.startswith("https://openrouter.ai")
+    base, model, key, spec = ep
+    _local.openrouter = spec.startswith("openrouter:")
     effects, decisions = [], []
 
     class Tier:

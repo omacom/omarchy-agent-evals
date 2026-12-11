@@ -31,17 +31,18 @@ a = ap.parse_args()
 
 splits = (a.split,) if a.split else vb.SPLITS
 if a.rescore:
-    if a.brain_tree or a.lint:
-        ap.error("--rescore uses the brain provenance of the existing run")
+    if a.brain_tree or a.lint or a.router:
+        ap.error("--rescore cannot be combined with --brain-tree, --lint, or --router")
     a.tag = a.rescore
 if a.tag and not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
     ap.error("tag is lowercase letters, digits, dots, dashes")
+rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits} if a.tag else {}
+existing = {sp: json.loads((d / "meta.json").read_text()) for sp, d in rundirs.items() if (d / "meta.json").is_file()}
 if a.rescore:
-    splits = tuple(sp for sp in splits if (vb.runs_root(sp) / a.tag / "meta.json").is_file())
-    if not splits:
+    if not existing:
         ap.error(f"no transcripts to rescore for {a.tag}")
-    old = json.loads((vb.runs_root(splits[0]) / a.tag / "meta.json").read_text())
-    a.reps = old["reps"]
+    splits = tuple(existing)
+    rundirs = {sp: rundirs[sp] for sp in splits}
 
 suite = json.loads(vb.CASES.read_text())
 cases = [c for c in suite["cases"] if vb.split_of(c) in splits]
@@ -79,50 +80,60 @@ if a.lint:
 
 if not (a.spec and a.tag) and not a.rescore:
     ap.error("model spec and tag are required")
-ep = (old["endpoint"], old["model"], "", old["spec"]) if a.rescore else vb.endpoint(a.spec)
+ep = None if a.rescore else vb.endpoint(a.spec)
 want = set(filter(None, a.cases.split(",")))
 todo = [c for c in cases if not want or c["id"] in want]
-mode = "router" if a.router else "agent" if ep[0].startswith("agent:") else "brain"
+if a.rescore:
+    mode = existing[splits[0]]["mode"]
+elif a.router:
+    mode = "router"
+else:
+    mode = "agent" if ep[0].startswith("agent:") else "brain"
 if mode == "agent":
     # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
     todo = [c for c in todo if vb.agent_case(c)]
     cases = [c for c in cases if vb.agent_case(c)]
-rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits}
 suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
-meta = {
-    "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3],
-    "endpoint": "local" if ep[3].startswith("local:") and ep[0].startswith("http://127.") else ep[0],
-    "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
-    "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
-    "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
-}
+inputs = {"cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
 if a.rescore:
-    meta = {**old, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
+    metadata = {sp: {**m, **inputs} for sp, m in existing.items()}
 else:
-    meta.update(omarchy_commit=brain.EVAL_COMMIT, brain_tree_diff_sha256=brain.EVAL_TREE_DIFF)
-same = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode", "router_compat", "openrouter_provider")
-for d in rundirs.values():
-    if (d / "meta.json").exists():
-        current = json.loads((d / "meta.json").read_text())
-        mismatch = [f"{k}={current.get(k)}" for k in same if current.get(k) != meta.get(k)]
+    meta = {
+        "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3],
+        "endpoint": "local" if ep[3].startswith("local:") and ep[0].startswith("http://127.") else ep[0],
+        "omarchy_commit": brain.EVAL_COMMIT, "brain_tree_diff_sha256": brain.EVAL_TREE_DIFF,
+        "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
+        "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None,
+        "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+        **inputs,
+    }
+    metadata = dict.fromkeys(splits, meta)
+    for sp, current in existing.items():
+        mismatch = [f"{k}={current.get(k)}" for k in vb.RUN_IDENTITY if current.get(k) != meta.get(k)]
         if mismatch:
-            sys.exit(f"{d} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
-for d in rundirs.values():
+            sys.exit(f"{rundirs[sp]} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
+for sp, d in rundirs.items():
     d.mkdir(parents=True, exist_ok=True)
-    (d / "meta.json").write_text(json.dumps(meta, indent=1))
+    (d / "meta.json").write_text(json.dumps(metadata[sp], indent=1))
+
+
+def matches_run(rec, sp):
+    recorded = rec.get("meta", {})
+    return recorded.get("tag") == a.tag and all(recorded.get(k) == metadata[sp].get(k) for k in vb.RUN_IDENTITY)
 
 
 def one(job):
     case, rep = job
-    f = rundirs[vb.split_of(case)] / f"{case['id']}-r{rep}.json"
+    sp = vb.split_of(case)
+    f = rundirs[sp] / f"{case['id']}-r{rep}.json"
     if f.exists():
         old = json.loads(f.read_text())
         # Kept unless the case's inputs changed or the service failed it (vb.SERVICE_ERRORS); a model's own failure stays.
-        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
+        if matches_run(old, sp) and old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
             return
     t0 = time.monotonic()
     rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
-    rec.update(rep=rep, meta=meta, wall=round(time.monotonic() - t0, 2))
+    rec.update(rep=rep, meta=metadata[sp], wall=round(time.monotonic() - t0, 2))
     f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     if not a.router:
         s = vb.score_run(case, rec)
@@ -146,13 +157,13 @@ if a.router:
     for sp, d in rundirs.items():
         by_id = {c["id"]: c for c in todo if vb.split_of(c) == sp}
         rs = [json.loads(f.read_text()) for f in sorted(d.glob("*-r*.json"))]
-        rs = [r for r in rs if r["case"] in by_id and r.get("rep", 1) <= a.reps
+        rs = [r for r in rs if matches_run(r, sp) and r["case"] in by_id and r.get("rep", 1) <= a.reps
               and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
         sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
         summary = router_summary(rs, sc, len(by_id) * a.reps)
         out = vb.results_root(sp) / f"{a.tag}-router.json"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
+        out.write_text(json.dumps({"meta": metadata[sp], "summary": summary, "runs": sc}, indent=1))
         all_rs.extend(rs)
         all_sc.update(sc)
     print(json.dumps(router_summary(all_rs, all_sc, len(todo) * a.reps)))
@@ -166,7 +177,8 @@ for sp, d in rundirs.items():
         rec = json.loads(f.read_text())
         case = by_id.get(rec["case"])
         # A transcript left in the other split's directory (the case moved) is stale, not this split's.
-        if not case or vb.split_of(case) != sp or rec.get("inputs") != vb.case_inputs(case) or rec["rep"] > a.reps:
+        if (not case or vb.split_of(case) != sp or rec.get("inputs") != vb.case_inputs(case)
+                or rec["rep"] > metadata[sp]["reps"] or not matches_run(rec, sp)):
             continue
         s = vb.score_run(case, rec)
         lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
@@ -177,5 +189,5 @@ written = datetime.now(timezone.utc).isoformat(timespec="seconds")
 for sp in splits:
     out = vb.results_root(sp) / f"{a.tag}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"meta": {**meta, "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
+    out.write_text(json.dumps({"meta": {**metadata[sp], "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
     print(f"wrote {out.relative_to(vb.ROOT)}: {len(runs[sp])} runs")
