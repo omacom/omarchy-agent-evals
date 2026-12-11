@@ -193,6 +193,11 @@ def results_root(split="dev"):
     return ROOT / "results/voice" / ("heldout" if split == "heldout" else "")
 
 
+def result_tags(splits):
+    return sorted({p.stem for split in splits for p in results_root(split).glob("*.json")
+                   if p.stem != "summary" and not p.stem.endswith("-router")})
+
+
 # ---------------------------------------------------------------- fixtures
 
 def apps_dir():

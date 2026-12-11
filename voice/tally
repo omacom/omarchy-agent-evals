@@ -19,7 +19,7 @@ if split and split not in vb.SPLITS:
     sys.exit(f"unknown VOICE_SPLIT: {split}")
 splits = (split,) if split else vb.SPLITS
 OUT = vb.results_root(split) / "tally" if split else RES
-tags = sys.argv[1:] or sorted(p.stem for p in vb.results_root(splits[0]).glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
+tags = sys.argv[1:] or vb.result_tags(splits)
 JUDGE_FILES = {"codex": "GPT-6.2 Sol High", "agy": "Gemini 4 Neon High"}
 CROSS = {"claude": "Claude Opus 5.5"}
 
