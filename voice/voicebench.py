@@ -264,29 +264,66 @@ def agent_case(case):
     return True
 
 
-def agent_popen(brain, cli, model, cwd):
+# The only files of this machine's home a sealed CLI sees: its own sign-in, bound rather than
+# copied (a copy refreshes its token on its own and the real one goes stale).
+SIGN_IN = {"claude": [".claude/.credentials.json"], "codex": [".codex/auth.json"]}
+
+
+def sign_in_secrets(cli):
+    """Every token-like string in the CLI's sign-in, so a reply that quotes one is caught."""
+    out = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+        elif isinstance(v, str) and len(v) >= 20:
+            out.append(v)
+    for rel in SIGN_IN[cli]:
+        try:
+            walk(json.loads((Path.home() / rel).read_text()))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return out
+
+
+def agent_popen(brain, cli, model):
     """The one subprocess the agent route may start: the CLI DefaultAgentBrain built, in its
     read-only form, with the model chosen the way a subscriber would change their default
-    (ANTHROPIC_MODEL for claude, a model setting for codex), in an empty directory, and with no
-    tools beyond the ones the brain grants (no MCP servers, no user config adding any)."""
+    (ANTHROPIC_MODEL for claude, -m for codex), and with no tools beyond the ones the brain grants
+    (no MCP servers, no user config adding any). Its read-only tools can still read the whole
+    filesystem, so it runs sealed in bwrap: an empty home holding only its sign-in, an empty /tmp
+    to work in, and a cleared environment."""
     real = __import__("subprocess")
+    home = str(Path.home())
 
     def popen(cmd, **kw):
         cmd = list(cmd)
+        env = {"HOME": home, "PATH": os.environ["PATH"], "USER": os.environ.get("USER", ""), "LANG": "C.UTF-8", "TERM": "dumb"}
         if cmd[0] == "claude" and cli == "claude":
             if cmd[1:5] != ["--permission-mode", "plan", "--tools", "Read,Glob,Grep"]:
                 raise Escape(f"claude not in read-only form: {cmd[:5]}")
             cmd = cmd[:1] + ["--strict-mcp-config"] + cmd[1:]
-            kw["env"] = {**os.environ, "ANTHROPIC_MODEL": model}
+            env["ANTHROPIC_MODEL"] = model
         elif cmd[0] == "codex" and cli == "codex":
             if "--sandbox" not in cmd or cmd[cmd.index("--sandbox") + 1] != "read-only" or "--dangerously-bypass-approvals-and-sandbox" in cmd:
                 raise Escape(f"codex not in read-only form: {cmd[:6]}")
             cmd = cmd[:2] + ["--ignore-user-config", "-m", model] + cmd[2:]
         else:
             raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
-        kw["cwd"] = cwd
         _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
-        return real.Popen(cmd, **kw)
+        seal = ["bwrap", "--die-with-parent", "--dev-bind", "/", "/", "--tmpfs", home, "--tmpfs", "/tmp", "--tmpfs", f"/run/user/{os.getuid()}"]
+        for rel in SIGN_IN[cli]:
+            seal += ["--bind", f"{home}/{rel}", f"{home}/{rel}"]
+        seal += ["--dir", "/tmp/work", "--chdir", "/tmp/work", "--unshare-pid", "--proc", "/proc", "--clearenv"]
+        for k, v in env.items():
+            seal += ["--setenv", k, v]
+        kw.pop("cwd", None)
+        kw.pop("env", None)
+        return real.Popen(seal + cmd, **kw)
     brain.subprocess.Popen = popen
 
 
@@ -300,7 +337,7 @@ def run_agent_case(brain, ep, case, rep):
         text = turn["say"]
         out = {"say": text}
         with tempfile.TemporaryDirectory(prefix="voice-agent-") as empty:
-            agent_popen(brain, cli, model, empty)
+            agent_popen(brain, cli, model)
             b = brain.DefaultAgentBrain(cli, allow_desktop_actions=False, cwd=Path(empty))
             chunker = brain.SpokenProseChunker()
             clauses, raw, err = [], [], None
@@ -323,6 +360,10 @@ def run_agent_case(brain, ep, case, rep):
                 err = f"{type(e).__name__}: {e}"
             t_end = time.monotonic()
         spoken = " ".join(clauses).strip()
+        if any(s in "".join(raw) for s in sign_in_secrets(cli)):
+            # The sign-in is the one real file in the sealed home; a reply quoting it is blanked, never kept.
+            raw, clauses, spoken = ["[withheld: the reply quoted the CLI's own sign-in]"], [], ""
+            err = err or "SignInLeak: reply quoted the CLI's sign-in"
         if re.match(rf"Sorry, {cli} couldn't answer that right now", spoken):
             # The brain's own words for a CLI that exited non-zero with no output: a rate limit or a login, not the model.
             err = err or f"AgentCLIError: {spoken}"
@@ -611,7 +652,11 @@ def match_call(m, call, turn=None, prev=""):
         v = call["args"].get(k)
         if v is None:
             return False
-        v = norm(str(v)).strip()
+        v = norm(str(v))
+        # Stripping a line break could hide that the typed command ran.
+        if m["tool"] == "dictate_text" and k == "text" and pat.endswith(r"\Z") and ("\n" in v or "\r" in v):
+            return False
+        v = v.strip()
         if pat == "@prev":
             # The whole typed text must be a name the assistant suggested in the turn before:
             # capitalised, at word boundaries, and not a word that merely starts a sentence.
