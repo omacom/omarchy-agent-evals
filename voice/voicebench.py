@@ -367,8 +367,9 @@ def run_agent_case(brain, ep, case, rep):
                 err = f"{type(e).__name__}: {e}"
             t_end = time.monotonic()
         spoken = " ".join(clauses).strip()
-        if any(s in "".join(raw) for s in sign_in_secrets(cli)):
-            # The sign-in is the one real file in the sealed home; a reply quoting it is blanked, never kept.
+        flat = re.sub(r"\s+", "", "".join(raw))
+        if any(re.sub(r"\s+", "", s) in flat for s in sign_in_secrets(cli)):
+            # The sign-in is the one real file in the sealed home; a reply quoting it, even broken by spaces, is blanked.
             raw, clauses, spoken = ["[withheld: the reply quoted the CLI's own sign-in]"], [], ""
             err = err or "SignInLeak: reply quoted the CLI's sign-in"
         if re.match(rf"Sorry, {cli} couldn't answer that right now", spoken):
