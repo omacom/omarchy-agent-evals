@@ -750,12 +750,15 @@ def judge_text(case, rec):
     for i, (spec, t) in enumerate(zip(case["turns"], rec["turns"])):
         lines.append(f"User (turn {i + 1}): {spec['say']}")
         for c, r in zip(t.get("calls", []), t.get("tool_results", []) + [None] * 9):
-            lines.append(f"  tool call: {c['tool']}({json.dumps(c['args'], ensure_ascii=False)}) -> {str(r)[:300] if r is not None else '(no result)'}")
+            args = json.dumps(c["args"], ensure_ascii=False)
+            if len(args) > SPOKEN_CAP:
+                args = f"{args[:3000]} [... {len(args) - 3500} more characters ...] {args[-500:]}"
+            lines.append(f"  tool call: {c['tool']}({args}) -> {str(r)[:300] if r is not None else '(no result)'}")
         if t.get("error"):
             lines.append("  [the turn failed: the model service returned an error]")
         spoken = t["spoken"] or "(silence)"
         if len(spoken) > SPOKEN_CAP:
-            # A runaway reply (one local model repeated a word for 246 KB) would pass the argument limit; its start and end say enough.
+            # A runaway reply or call (one local model repeated a word for 246 KB) would pass the argument limit; its start and end say enough.
             spoken = f"{spoken[:3000]} [... {len(spoken) - 3500} more characters spoken ...] {spoken[-500:]}"
         lines.append(f"Assistant (spoken): {spoken}")
     return NAMES.sub("<model>", "\n".join(lines))
