@@ -35,22 +35,28 @@ def snapshot_brain(tree):
     for entry in git("ls-tree", "-rz", commit, "--", str(package)).split(b"\0"):
         if entry:
             info, name = entry.split(b"\t", 1)
-            before[os.fsdecode(name)] = info.split()[-1].decode()
+            mode, _, blob = info.decode().split()
+            before[os.fsdecode(name)] = (mode, blob)
     files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", str(package))
     path = Path(tempfile.mkdtemp(prefix="voice-brain-"))
     atexit.register(shutil.rmtree, path)
     after = {}
-    for name in sorted(set(map(os.fsdecode, files.split(b"\0"))) - {""}):
+    for name in sorted(set(before) | (set(map(os.fsdecode, files.split(b"\0"))) - {""})):
         src = tree / name
+        if "__pycache__" in Path(name).parts or src.suffix in {".pyc", ".pyo"}:
+            continue
         if src.is_symlink():
             raise SystemExit(f"Brain working tree contains a symlink: {src}")
-        if not src.exists():
+        if not src.is_file():
             continue
         data = src.read_bytes()
         dest = path / Path(name).relative_to(package.parent)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
-        after[name] = git_blob(data)
+        executable = bool(src.stat().st_mode & 0o111)
+        if executable:
+            dest.chmod(0o755)
+        after[name] = ("100755" if executable else "100644", git_blob(data))
     if not (path / "omarchy_voice/brain.py").is_file():
         raise SystemExit(f"No voice brain in Omarchy working tree {tree}")
     changes = [(name, before.get(name), after.get(name)) for name in sorted(before.keys() | after.keys())

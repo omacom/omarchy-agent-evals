@@ -106,7 +106,7 @@ for tag in tags:
     if not datasets:
         sys.exit(f"no results for {tag}")
     data = datasets[0]
-    identity_keys = ("omarchy_commit", "brain_tree_diff_sha256", "model", "cases_sha", "fixtures_sha", "reps")
+    identity_keys = ("omarchy_commit", "brain_tree_diff_sha256", "model", "spec", "endpoint", "openrouter_provider", "cases_sha", "fixtures_sha", "reps")
     if any(d["meta"].get(k) != data["meta"].get(k) for d in datasets[1:] for k in identity_keys):
         sys.exit(f"{tag} uses different run settings across splits")
     runs = [r for d in datasets for r in d["runs"]]
@@ -130,7 +130,7 @@ for tag in tags:
     all_runs[tag] = (runs, absent)
     split_runs = {sp: [r for r in runs if r.get("split", "dev") == sp] for sp in vb.SPLITS}
     summary["models"][tag] = {
-        "meta": {k: data["meta"].get(k) for k in ("model", "spec", "host", *identity_keys, "cases_version", "parallel", "written")},
+        "meta": {k: data["meta"].get(k) for k in (*identity_keys, "host", "cases_version", "parallel", "written")},
         **{k: round(v, 4) if v is not None else None for k, v in p.items()},
         "interval90": {k: v for k, v in bootstrap(runs).items() if k != "headline" or p["headline"] is not None},
         "tiers": {t: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts(rs).items()} for t, rs in sorted(tiers.items())},
