@@ -3,7 +3,7 @@ OpenAI-compatible endpoint, every desktop side effect replaced by a recorder.
 
 Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 """
-import base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
+import atexit, base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -19,20 +19,62 @@ class Escape(RuntimeError):
     """A code path that would have touched the real desktop or the network."""
 
 
-def load_brain(commit=None):
-    commit = commit or (HERE / "brain.commit").read_text().strip()
-    path = subprocess.run([str(HERE / "fetch-brain"), commit], check=True, capture_output=True, text=True).stdout.strip()
-    # The extracted files must still be what git archived: a stale or edited copy is not the pinned commit.
-    for line in (Path(path) / "MANIFEST").read_text().split("\n"):
-        if line:
+def git_blob(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def snapshot_brain(tree):
+    tree = Path(tree).resolve()
+    package = Path("default/voice/omarchy_voice")
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(tree), *args])
+
+    commit = git("rev-parse", "HEAD").decode().strip()
+    before = {}
+    for entry in git("ls-tree", "-rz", commit, "--", str(package)).split(b"\0"):
+        if entry:
+            info, name = entry.split(b"\t", 1)
+            before[os.fsdecode(name)] = info.split()[-1].decode()
+    files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", str(package))
+    path = Path(tempfile.mkdtemp(prefix="voice-brain-"))
+    atexit.register(shutil.rmtree, path)
+    after = {}
+    for name in sorted(set(map(os.fsdecode, files.split(b"\0"))) - {""}):
+        src = tree / name
+        if src.is_symlink():
+            raise SystemExit(f"Brain working tree contains a symlink: {src}")
+        if not src.exists():
+            continue
+        data = src.read_bytes()
+        dest = path / Path(name).relative_to(package.parent)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        after[name] = git_blob(data)
+    if not (path / "omarchy_voice/brain.py").is_file():
+        raise SystemExit(f"No voice brain in Omarchy working tree {tree}")
+    changes = [(name, before.get(name), after.get(name)) for name in sorted(before.keys() | after.keys())
+               if before.get(name) != after.get(name)]
+    return path, commit, hashlib.sha256(json.dumps(changes).encode()).hexdigest()
+
+
+def load_brain(commit=None, *, tree=None):
+    diff = None
+    if tree is not None:
+        path, commit, diff = snapshot_brain(tree)
+    else:
+        commit = commit or (HERE / "brain.commit").read_text().strip()
+        path = Path(subprocess.run([str(HERE / "fetch-brain"), commit], check=True, capture_output=True, text=True).stdout.strip())
+        # The extracted files must still be what git archived.
+        for line in (path / "MANIFEST").read_text().splitlines():
             blob, name = line.split("  ", 1)
-            data = (Path(path) / name).read_bytes()
-            if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob:
+            if git_blob((path / name).read_bytes()) != blob:
                 raise SystemExit(f"{path}/{name} differs from {commit}: delete {path} and fetch again")
-    sys.path.insert(0, path)
+    sys.path.insert(0, str(path))
     import omarchy_voice.brain as brain
     fence(brain)
     brain.EVAL_COMMIT = commit
+    brain.EVAL_TREE_DIFF = diff
     return brain
 
 
@@ -107,7 +149,7 @@ def endpoint(spec):
         return f"agent:{cli}", model, "", spec
     if kind == "openrouter":
         key = os.environ.get("OPENROUTER_API_KEY") or json.loads((Path.home() / ".pi/agent/auth.json").read_text())["openrouter"]["key"]
-        return "https://openrouter.ai/api/v1", rest, key, spec
+        return os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/"), rest, key, spec
     if kind == "local":
         cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "omarchy/agent-local"
         state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "omarchy/agent-local"
@@ -239,6 +281,8 @@ class Tee:
                     raise StreamError(json.dumps(obj["error"])[:200])
                 if obj.get("provider"):
                     self.rnd["provider"] = obj["provider"]
+                if isinstance(obj.get("usage"), dict) and isinstance(obj["usage"].get("cost"), (int, float)):
+                    self.rnd["cost_usd"] = obj["usage"]["cost"]
                 d = ch.get("delta") or {}
                 if isinstance(d.get("content"), str):
                     self.rnd["content"] += d["content"]
@@ -389,7 +433,7 @@ def run_agent_case(brain, ep, case, rep):
 
 
 def run_case(brain, ep, case, rep, retries=6):
-    base, model, key, _ = ep
+    base, model, key, spec = ep
     if base.startswith("agent:"):
         return run_agent_case(brain, ep, case, rep)
     appd = apps_dir()
@@ -397,7 +441,7 @@ def run_case(brain, ep, case, rep, retries=6):
     history = []
     effects = []
     _local.escapes = []
-    _local.openrouter = base.startswith("https://openrouter.ai")
+    _local.openrouter = spec.startswith("openrouter:")
     rec = lambda effect, **kw: effects.append({"turn": len(turns_out), "effect": effect, **kw})
     web = case.get("web", {})
 

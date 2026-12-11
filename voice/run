@@ -22,14 +22,19 @@ ap.add_argument("tag", nargs="?")
 ap.add_argument("--reps", type=int, default=int(os.environ.get("REPS", 3)))
 ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL", 1)))
 ap.add_argument("--cases", default="")
+ap.add_argument("--split", choices=vb.SPLITS)
+ap.add_argument("--brain-tree", metavar="PATH", help="load Omarchy's voice package from this working tree")
 ap.add_argument("--router", action="store_true")
 ap.add_argument("--lint", action="store_true")
 ap.add_argument("--rescore", metavar="TAG")
 a = ap.parse_args()
 
 suite = json.loads(vb.CASES.read_text())
-cases = suite["cases"]
-brain = vb.load_brain()
+splits = (a.split,) if a.split else vb.SPLITS
+cases = [c for c in suite["cases"] if vb.split_of(c) in splits]
+if a.rescore and a.brain_tree:
+    ap.error("--rescore uses the brain provenance of the existing run")
+brain = None if a.rescore else vb.load_brain(tree=a.brain_tree)
 
 if a.lint:
     bad = []
@@ -62,7 +67,8 @@ if a.lint:
     sys.exit(1 if bad else 0)
 
 if a.rescore:
-    a.tag, old = a.rescore, json.loads((vb.ROOT / "runs/voice" / a.rescore / "meta.json").read_text())
+    a.tag = a.rescore
+    old = json.loads((vb.runs_root(splits[0]) / a.tag / "meta.json").read_text())
     a.reps = old["reps"]
 if not (a.spec and a.tag) and not a.rescore:
     ap.error("model spec and tag are required")
@@ -76,24 +82,27 @@ if mode == "agent":
     # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
     todo = [c for c in todo if vb.agent_case(c)]
     cases = [c for c in cases if vb.agent_case(c)]
-rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in vb.SPLITS}
-for d in rundirs.values():
-    d.mkdir(parents=True, exist_ok=True)
-rundir = rundirs["dev"]
+rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits}
 suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
 meta = {
-    "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else "local",
-    "omarchy_commit": brain.EVAL_COMMIT, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
+    "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else ep[3].split(":", 1)[0],
+    "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
     "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
     "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
 }
 if a.rescore:
     meta = {**old, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
-old = json.loads((rundir / "meta.json").read_text()) if (rundir / "meta.json").exists() else None
-same = ("omarchy_commit", "model", "mode", "router_compat", "openrouter_provider")
-if old and not a.rescore and any(old.get(k) != meta.get(k) for k in same):
-    sys.exit(f"{rundir} holds runs made with other settings ({', '.join(f'{k}={old.get(k)}' for k in same if old.get(k) != meta.get(k))}): use a new tag")
+else:
+    meta.update(omarchy_commit=brain.EVAL_COMMIT, brain_tree_diff_sha256=brain.EVAL_TREE_DIFF)
+same = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "model", "mode", "router_compat", "openrouter_provider")
 for d in rundirs.values():
+    if (d / "meta.json").exists():
+        current = json.loads((d / "meta.json").read_text())
+        mismatch = [f"{k}={current.get(k)}" for k in same if current.get(k) != meta.get(k)]
+        if mismatch:
+            sys.exit(f"{d} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
+for d in rundirs.values():
+    d.mkdir(parents=True, exist_ok=True)
     (d / "meta.json").write_text(json.dumps(meta, indent=1))
 
 
@@ -144,7 +153,7 @@ if a.router:
     sys.exit(0)
 
 # Deterministic scores and latency per run; judged quality is added by voice/tally.
-runs = {sp: [] for sp in vb.SPLITS}
+runs = {sp: [] for sp in splits}
 by_id = {c["id"]: c for c in cases}
 for sp, d in rundirs.items():
     for f in sorted(d.glob("*-r*.json")):
@@ -159,7 +168,7 @@ for sp, d in rundirs.items():
                      "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
                      "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 written = datetime.now(timezone.utc).isoformat(timespec="seconds")
-for sp in vb.SPLITS:
+for sp in splits:
     out = vb.results_root(sp) / f"{a.tag}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"meta": {**meta, "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
