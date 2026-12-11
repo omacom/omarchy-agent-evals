@@ -1,0 +1,72 @@
+#!/usr/bin/python3
+# Freeze a Git working tree for one campaign and print its identity, or null for the pin.
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def git(root, *args, env=None):
+    return subprocess.check_output(["git", "-C", root, *args], env=env)
+
+
+def freeze(source, campaign, snapshot):
+    source = Path(source).resolve()
+    if Path(os.fsdecode(git(source, "rev-parse", "--show-toplevel").rstrip(b"\n"))) != source:
+        raise ValueError("OMARCHY_WORKTREE must be the root of an Omarchy working tree")
+    commit = git(source, "rev-parse", "HEAD").decode().strip()
+    with tempfile.TemporaryDirectory(prefix=".omarchy-source-", dir=campaign) as temp:
+        temp = Path(temp)
+        objects = temp / "objects"
+        objects.mkdir()
+        env = dict(os.environ, GIT_INDEX_FILE=str(temp / "index"), GIT_OBJECT_DIRECTORY=str(objects),
+                   GIT_ALTERNATE_OBJECT_DIRECTORIES=os.fsdecode(git(
+                       source, "rev-parse", "--path-format=absolute", "--git-path", "objects").rstrip(b"\n")))
+        git(source, "read-tree", commit, env=env)
+        git(source, "add", "--all", "--", ".", env=env)
+        diff = git(source, "-c", "core.quotePath=true", "diff", "--cached", "--binary", "--full-index",
+                   "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color",
+                   "--src-prefix=a/", "--dst-prefix=b/", commit, "--", env=env)
+        identity = {"commit": commit, "diff_sha256": hashlib.sha256(diff).hexdigest()}
+        if snapshot.exists():
+            if identity != json.loads((snapshot / "source.json").read_text()):
+                raise ValueError("Omarchy worktree changed. Use a new campaign for this version")
+            return identity
+        if (campaign / "manifest.json").exists() or any((campaign / "runs").glob("*")):
+            raise ValueError("Campaign already has runs or a manifest. Use a new campaign for worktree mode")
+        staging = temp / "snapshot"
+        tree = staging / "tree"
+        tree.mkdir(parents=True)
+        git(source, "checkout-index", "--all", f"--prefix={tree}/", env=env)
+        if not (tree / "default/agents/skills/omarchy/SKILL.md").is_file() or not (tree / "bin/omarchy").is_file():
+            raise ValueError("OMARCHY_WORKTREE does not contain a complete Omarchy checkout")
+        (staging / "source.json").write_text(json.dumps(identity) + "\n")
+        staging.rename(snapshot)
+        return identity
+
+
+def main(pin, clone, campaign, worktree):
+    campaign = Path(campaign).resolve()
+    snapshot = campaign / "omarchy-worktree"
+    if worktree:
+        campaign.mkdir(parents=True, exist_ok=True)
+        with (campaign / ".omarchy-source.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return freeze(worktree, campaign, snapshot)
+    if snapshot.exists():
+        return json.loads((snapshot / "source.json").read_text())
+    if not Path(clone).is_dir() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
+        raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
+    if git(clone, "status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError(f"Pinned Omarchy checkout is dirty at {clone}. Use OMARCHY_WORKTREE to measure changes")
+    return None
+
+
+try:
+    print(json.dumps(main(*sys.argv[1:])))
+except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    sys.exit(f"Omarchy source: {exc}")

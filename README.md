@@ -64,6 +64,20 @@ Agents are `claude:<model>` (Claude Code), `codex:<model>`, `agy:<model>` (Antig
 
 Variables (`harness/common.sh`): `EVAL_DATA` (default `./data`, untracked: campaigns, the pinned Omarchy clone, quality answers, archives), `OMARCHY_CLONE`, `EVAL_MACHINE` (the machine's name in results; default its hostname), `REPS` (3), `PARALLEL`, `JUDGES` ("codex agy"), `TASKS` (a subset, for smoke tests), `NO_JUDGE`, `NO_ARCHIVE`, `EVAL_ARCHIVE`, `EVAL_ARCHIVE_RSYNC`. A campaign is resumable: run the same command again and finished runs and judgments are kept; run it with more agents and they join it.
 
+### Coaching the skills
+
+Start the Omarchy worktree at the commit in `harness/pins.json` so the skill edits are the only change from the pinned arm. On the test machine, pass the worktree root as `OMARCHY_WORKTREE` and select dev task IDs explicitly:
+
+```bash
+TASKS="$(jq -r 'map(.id) | join(" ")' harness/tasks.json)" REPS=1 \
+  OMARCHY_WORKTREE=/path/to/omarchy-worktree JUDGE_HERE="" \
+  harness/campaign skills-dev-candidate pi:inkling-2-mini-gufo
+```
+
+The first invocation snapshots the checkout into the campaign, including staged, unstaged, and unignored new files. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of its Git diff are recorded in the manifest, run provenance, and benchmark version. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
+
+### Running the steps separately
+
 The steps, each usable alone with `CAMPAIGN=<name>`: `bench <agent> <prefix> [task...]` (`run` each task in the sandbox, then `probe` and `check-make`, or `check-config`), `judge-prep` (lays each run out blind, under a label that stays the same however many runs join it), `judge codex` and `judge agy` (one session per run, in a copy holding only that run, with the rest of the campaign hidden by bwrap, so no judge sees the key or another judge's answer), `tally` (the campaign's record), `archive`, `scores`.
 
 Judging doesn't have to wait for a campaign, or happen on its machine. Codex judges with approvals off and a home that holds only its bind-mounted `auth.json`, under a permission profile that lets its commands read everything but that home, and write and reach nothing. Should a reply or log still contain a token from that file, the token is blanked and the session fails. Agy judges in plan mode in its own sandbox with its own sign-in. So the judging can run on a machine that holds credentials and never runs what the models wrote: start the campaign with `JUDGE_HERE=""`, and on the judging machine `harness/judge-loop <host> <campaign>` lays out, every 15 minutes (`EVAL_JUDGE_EVERY`), the runs measured so far there, judges them here (`judge-from`, which copies the layout without keys or logs and sends back only the judgments) and tallies there, until the campaign is done. Codex judge sessions share a usage limit with whatever else runs on the judging machine: with `EVAL_CODEX_JUDGE_SEM` naming a directory, at most `EVAL_CODEX_JUDGE_MAX` (8) run at once across every loop using it.

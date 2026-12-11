@@ -48,6 +48,8 @@ fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
+unset OMARCHY_WORKTREE # setup already froze or checked the campaign's source
+select_omarchy_source || exit 1
 
 # What this campaign is: what a reader needs to trust the numbers.
 if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
@@ -56,10 +58,12 @@ if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
     && jq -e .campaign "$CAMPAIGN_DIR/manifest.tmp" >/dev/null && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json" \
     || { say "can't update $CAMPAIGN_DIR/manifest.json"; exit 1; }
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
+  --argjson source "$OMARCHY_SOURCE" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
-    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
+  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
+    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}
+    | if $source == null then . else . + {omarchy_worktree: $source} end' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
 
 key=$(cat "$HOME/.config/omarchy/agent-local/key" 2>/dev/null)

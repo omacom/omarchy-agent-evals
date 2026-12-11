@@ -21,8 +21,10 @@ fi
 gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
 [[ -n $gpu ]] || gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | sed 's/^.*: //')
 jq -n --arg agent "$agent" --arg family "$family" --arg model "$model" --arg cli "${cli:-}" --argjson local "$local_model" \
+  --argjson source "${OMARCHY_SOURCE:-null}" \
   --arg host "${EVAL_MACHINE:-$(hostname)}" --arg cpu "$(lscpu 2>/dev/null | sed -n 's/^Model name: *//p' | head -1)" --arg gpu "$gpu" \
   --arg mem "$(free -g | awk 'NR==2{print $2}')" --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD 2>/dev/null)" \
   --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness 2>/dev/null | head -1)" \
   '{agent: $agent, family: $family, model: $model, cli: $cli, recipe: ($local.recipe // null), image: ($local.image // null), local: $local,
-    host: $host, machine: {cpu: $cpu, gpu: $gpu, mem_gib: ($mem | tonumber? // null)}, harness: $harness, harness_dirty: ($dirty != "")}'
+    host: $host, machine: {cpu: $cpu, gpu: $gpu, mem_gib: ($mem | tonumber? // null)}, harness: $harness, harness_dirty: ($dirty != "")}
+  | if $source == null then . else . + {omarchy_worktree: $source} end'

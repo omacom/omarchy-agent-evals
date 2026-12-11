@@ -182,6 +182,9 @@ for run, usd in discarded.items():
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
+worktrees = {json.dumps(r["provenance"].get("omarchy_worktree"), sort_keys=True) for r in rows}
+if worktrees - {"null"}:
+    ver["omarchy_worktree"] = [json.loads(source) for source in sorted(worktrees)]
 out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),
        "rubric": version, "weights": W, "judges": PINS["judges"], "stale_judgments": dict(stale), "ranking": ranking,
        "unfinished_api_usd": {a: round(v, 4) for a, v in unfinished.items()}, "rows": rows}

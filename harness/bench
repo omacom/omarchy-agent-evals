@@ -9,6 +9,7 @@
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+select_omarchy_source || exit 1
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
 (( ${#tasks[@]} )) || mapfile -t tasks < <(jq -rs 'add | sort_by(.kind != "make") | .[].id' "$here/tasks.json" "$here/heldout/tasks.json")
@@ -24,6 +25,10 @@ one() {
   local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
     echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
+  fi
+  if [[ -s $r/provenance.json ]] && ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
+    echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
+    return
   fi
   if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
     discard "$r"

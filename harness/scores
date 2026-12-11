@@ -35,7 +35,7 @@ for f in files:
         if v.get(k) == [current[k]]:
             v[k] = current[k]
     if v != current:
-        skipped.append(C["campaign"] + " (" + ", ".join(k for k in current if v.get(k) != current[k]) + ")")
+        skipped.append(C["campaign"] + " (" + ", ".join(k for k in sorted(current.keys() | v.keys()) if v.get(k) != current.get(k)) + ")")
         continue
     used.append(C["campaign"])
     for ag, usd in (C.get("unfinished_api_usd") or {}).items():
