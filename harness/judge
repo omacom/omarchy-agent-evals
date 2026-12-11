@@ -29,6 +29,8 @@ answer_how() {
   case $1 in
     # Codex reads through commands, which its sandbox lets read and nothing else.
     codex) echo "Read the files here with read-only commands (ls, cat, rg) and look at the screenshots with your image viewer; you can't write files or reach the network. Reply with your answer only: one JSON object and nothing else." ;;
+    # agy otherwise sometimes stops at a denied listing command and answers nothing.
+    agy) echo "Read the files here with your file tools (list a directory, view a file, view an image); shell commands are denied and you can't write files. Reply with your answer only: one JSON object and nothing else." ;;
     *) echo "Read the files here; you can't run commands or write files. Reply with your answer only: one JSON object and nothing else." ;;
   esac
 }

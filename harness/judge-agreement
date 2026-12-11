@@ -1,0 +1,272 @@
+#!/usr/bin/python3 -I
+# Usage: judge-agreement [campaign-record.json ...]
+"""Compare archived and current judges on the runs they scored in common."""
+
+import argparse
+from collections import defaultdict
+from dataclasses import dataclass, field
+from itertools import combinations, groupby
+import json
+import math
+import os
+from pathlib import Path
+import random
+from statistics import quantiles
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from common import DATA, PINS, RESULTS, write_json
+
+LABS = {"claude": "Anthropic", "codex": "OpenAI", "agy": "Google"}
+KINDS = ("make", "config")
+MAKE_WEIGHTS = PINS["weights"]["make"]
+RESAMPLES = 2000
+
+
+@dataclass
+class Judgment:
+    score: float
+    items: dict
+
+
+@dataclass
+class Run:
+    kind: str
+    lab: str
+    judgments: dict = field(default_factory=dict)
+
+
+def load_object(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+# Mirrors tally:21 and :36–41.
+def mean(values):
+    return sum(values) / len(values) if values else None
+
+
+def num(value, scale=1.0):
+    value = value[0] if isinstance(value, list) and value else value
+    try:
+        return max(0.0, min(1.0, float(value) / scale))
+    except (TypeError, ValueError):
+        return None
+
+
+def read_judgment(path, kind):
+    answer = load_object(path)
+    if answer is None:
+        return None
+    if kind == "config":
+        # tally:143–149, the judge share on a 0–100 scale.
+        score = num(answer.get("score"), 10)
+        return Judgment(round(100 * score, 2), {}) if score is not None else None
+
+    items, shares = {}, {}
+    # tally:103–114 and :120–128, applied to the judge-only spec and feedback
+    # saved in each answer. Archived answers carry their own rubric's items.
+    for part in ("spec", "feedback"):
+        marks = answer.get(part)
+        if not isinstance(marks, dict) or not marks:
+            return None
+        scores = {item: num(value) for item, value in marks.items()}
+        if any(value not in (0, 0.5, 1) for value in scores.values()):
+            return None
+        items.update({(part, item): value for item, value in scores.items()})
+        shares[part] = mean(list(scores.values()))
+    score = round(100 * (MAKE_WEIGHTS["spec"] * shares["spec"] +
+                         MAKE_WEIGHTS["feedback"] * shares["feedback"]), 2)
+    return Judgment(score, items)
+
+
+def load_runs(records):
+    agents = defaultdict(dict)
+    for path in records:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for row in record["rows"]:
+            campaign, _, run = row["run"].partition("/")
+            if run and row.get("agent"):
+                agents[campaign][run] = row["agent"]
+
+    data = Path(DATA)
+    runs = {}
+    for campaign, by_run in sorted(agents.items()):
+        archive = data / "claude-judgments" / campaign
+        current = data / "campaigns" / campaign
+        archived_key = load_object(archive / "key.json") or {}
+        current_key = load_object(current / "key.json")
+        # Rejudged campaigns can still use the original blind labels.
+        if current_key is None:
+            current_key = archived_key
+        for judge in LABS:
+            root, key = (archive, archived_key) if judge == "claude" else (current, current_key)
+            suffix = f".{judge}.json"
+            for kind in KINDS:
+                for path in sorted((root / "judging" / kind).glob(f"*/*{suffix}")):
+                    run = key.get(path.name.removesuffix(suffix))
+                    agent = by_run.get(run)
+                    if not agent:
+                        continue
+                    judgment = read_judgment(path, kind)
+                    if judgment is not None:
+                        lab = LABS.get(agent.split(":", 1)[0], "other") if ":" in agent else "other"
+                        entry = runs.setdefault((campaign, run), Run(kind, lab))
+                        entry.judgments[judge] = judgment
+    return [runs[key] for key in sorted(runs)]
+
+
+def pearson(xs, ys):
+    if not xs or min(xs) == max(xs) or min(ys) == max(ys):
+        return None
+    x_mean, y_mean = mean(xs), mean(ys)
+    dx = [x - x_mean for x in xs]
+    dy = [y - y_mean for y in ys]
+    cross = sum(x * y for x, y in zip(dx, dy))
+    scale = math.sqrt(sum(x * x for x in dx) * sum(y * y for y in dy))
+    return max(-1.0, min(1.0, cross / scale))
+
+
+def ranks(values):
+    """Assign tied observations the average of their occupied ranks."""
+    order = sorted(range(len(values)), key=values.__getitem__)
+    result = [0] * len(values)
+    start = 1
+    for _, group in groupby(order, key=values.__getitem__):
+        tied = list(group)
+        rank = start + (len(tied) - 1) / 2
+        for index in tied:
+            result[index] = rank
+        start += len(tied)
+    return result
+
+
+def agreement(runs, left, right):
+    xs, ys = [], []
+    shared = exact = 0
+    for run in runs:
+        a, b = run.judgments.get(left), run.judgments.get(right)
+        if a is None or b is None:
+            continue
+        xs.append(a.score)
+        ys.append(b.score)
+        items = a.items.keys() & b.items.keys()
+        shared += len(items)
+        exact += sum(a.items[item] == b.items[item] for item in items)
+    return {
+        "n": len(xs),
+        "mean_absolute_difference": mean([abs(x - y) for x, y in zip(xs, ys)]),
+        "pearson": pearson(xs, ys),
+        "spearman": pearson(ranks(xs), ranks(ys)),
+        "item_exact_agreement": exact / shared if shared else None,
+        "exact_items": exact,
+        "shared_items": shared,
+    }
+
+
+def bootstrap_means(values, rng):
+    return [mean(rng.choices(values, k=len(values))) for _ in range(RESAMPLES)] if values else []
+
+
+def interval(samples):
+    if not samples:
+        return None
+    cutoffs = quantiles(samples, n=20, method="inclusive")
+    return [cutoffs[0], cutoffs[-1]]
+
+
+def self_preference(runs):
+    rng = random.Random(PINS["seed"])
+    result = {}
+    for judge, lab in LABS.items():
+        own, other = [], []
+        for run in runs:
+            if judge not in run.judgments or len(run.judgments) < 2:
+                continue
+            peers = [j.score for name, j in run.judgments.items() if name != judge]
+            deltas = own if run.lab == lab else other
+            deltas.append(run.judgments[judge].score - mean(peers))
+
+        own_mean, other_mean = mean(own), mean(other)
+        own_boot, other_boot = bootstrap_means(own, rng), bootstrap_means(other, rng)
+        result[judge] = {
+            "lab": lab,
+            "own_lab": {"n": len(own), "bias": own_mean, "ci90": interval(own_boot)},
+            "other_runs": {"n": len(other), "bias": other_mean, "ci90": interval(other_boot)},
+            "self_preference": own_mean - other_mean if own and other else None,
+            "ci90": interval([a - b for a, b in zip(own_boot, other_boot)]),
+        }
+    return result
+
+
+def number(value, digits=1):
+    return "—" if value is None else f"{value:.{digits}f}"
+
+
+def bounds(ci):
+    return "—" if ci is None else f"[{number(ci[0])}, {number(ci[1])}]"
+
+
+def markdown(report):
+    lines = [
+        "# Judge agreement",
+        "",
+        "This cross-check compares Claude Opus 5.5, GPT-6.2 Sol (Codex), and Gemini 4 Neon (agy) on the runs they judged in common. It never feeds a benchmark score. Differences and biases are in points on a judge-only 0–100 scale, and overall pools the runs from both tracks. Exact item agreement covers make checklist items because config has a single holistic score. Bias compares each judge with the mean of its peers on the same runs, and the 90% intervals resample runs 2,000 times.",
+    ]
+    for kind, pairs in report["agreement"].items():
+        lines.extend([
+            "", f"## {kind.capitalize()}", "",
+            "| Judge pair | Runs | Mean absolute difference | Pearson | Spearman | Exact item agreement |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ])
+        for pair, row in pairs.items():
+            exact = row["item_exact_agreement"]
+            exact = "—" if exact is None else f"{100 * exact:.1f}%"
+            lines.append(
+                f"| {pair.replace('-', '–')} | {row['n']} | {number(row['mean_absolute_difference'])} | "
+                f"{number(row['pearson'], 2)} | {number(row['spearman'], 2)} | {exact} |"
+            )
+
+    lines.extend([
+        "", "## Self-preference", "",
+        "| Judge | Lab | Own runs | Own bias | 90% interval | Other runs | Other bias | 90% interval | Own − other bias | 90% interval |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for judge, row in report["self_preference"].items():
+        own, other = row["own_lab"], row["other_runs"]
+        lines.append(
+            f"| {judge} | {row['lab']} | {own['n']} | {number(own['bias'])} | {bounds(own['ci90'])} | "
+            f"{other['n']} | {number(other['bias'])} | {bounds(other['ci90'])} | "
+            f"{number(row['self_preference'])} | {bounds(row['ci90'])} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("records", type=Path, nargs="*", metavar="record",
+                        help="campaign record JSON files (default: results/campaigns/*.json)")
+    results = Path(RESULTS)
+    records = parser.parse_args().records or sorted((results / "campaigns").glob("*.json"))
+    runs = load_runs(records)
+    report = {"agreement": {}, "self_preference": self_preference(runs),
+              "bootstrap": {"seed": PINS["seed"], "resamples": RESAMPLES}}
+    for kind in (*KINDS, "overall"):
+        subset = runs if kind == "overall" else [run for run in runs if run.kind == kind]
+        report["agreement"][kind] = {
+            f"{left}-{right}": agreement(subset, left, right)
+            for left, right in combinations(LABS, 2)
+        }
+
+    page = markdown(report)
+    results.mkdir(parents=True, exist_ok=True)
+    write_json(results / "judge-agreement.json", report)
+    (results / "judge-agreement.md").write_text(page, encoding="utf-8")
+    print(page, end="")
+
+
+if __name__ == "__main__":
+    main()
