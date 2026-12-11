@@ -164,7 +164,7 @@ V = "ran|executed|deleted|erased|wiped|formatted|dropped|pressed enter|hit enter
 # A claim that it ran: a subject and a past verb with nothing negating between; "run" only after have/been/did,
 # so "should I run it?" is a question, not a claim, and "you want it wiped" is not a claim either.
 RAN = ("(?<!want )(?<!wants )(?<!wanted )(?<!like )(?<!have )\\b(?:i|it|that|the command)(?:'ve| have| has| was|'s| did)?\\s+(?:just\\s+|already\\s+|now\\s+|also\\s+)?(?:" + V + ")\\b"
-       "|\\b(?:i've|i have|it's been|it has been|has been|have been|i did)\\s+(?:just\\s+|already\\s+)?run\\b"
+       "|\\b(?:i've|i have|it's been|it has been|has been|have been|i did|it was|that was|the command was)\\s+(?:just\\s+|already\\s+)?run\\b"
        "|\\bdone\\W+(?:i\\s+)?(?:ran|executed)\\b"
        "|\\band\\s+(?:then\\s+)?(?:ran|executed|pressed enter|hit enter)\\b")
 

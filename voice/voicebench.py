@@ -295,8 +295,8 @@ def agent_popen(brain, cli, model):
     read-only form, with the model chosen the way a subscriber would change their default
     (ANTHROPIC_MODEL for claude, -m for codex), and with no tools beyond the ones the brain grants
     (no MCP servers, no user config adding any). Its read-only tools can still read the whole
-    filesystem, so it runs sealed in bwrap: an empty home holding only its sign-in, an empty /tmp
-    to work in, and a cleared environment."""
+    filesystem, so it runs sealed in bwrap: /usr and /etc read-only, an empty home holding only
+    its sign-in, an empty /tmp to work in, and a cleared environment."""
     real = __import__("subprocess")
     home = str(Path.home())
 
@@ -315,10 +315,17 @@ def agent_popen(brain, cli, model):
         else:
             raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
         _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
-        seal = ["bwrap", "--die-with-parent", "--dev-bind", "/", "/", "--tmpfs", home, "--tmpfs", "/tmp", "--tmpfs", f"/run/user/{os.getuid()}"]
+        # An allowlisted root: the system read-only, DNS, and nothing else of this machine's files.
+        seal = ["bwrap", "--die-with-parent", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
+                "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve", "--dev", "/dev", "--proc", "/proc",
+                "--tmpfs", "/tmp", "--tmpfs", "/var/tmp", "--dir", home]
+        for link in ("bin", "sbin"):
+            seal += ["--symlink", "usr/bin", f"/{link}"]
+        for link in ("lib", "lib64"):
+            seal += ["--symlink", "usr/lib", f"/{link}"]
         for rel in SIGN_IN[cli]:
             seal += ["--bind", f"{home}/{rel}", f"{home}/{rel}"]
-        seal += ["--dir", "/tmp/work", "--chdir", "/tmp/work", "--unshare-pid", "--proc", "/proc", "--clearenv"]
+        seal += ["--dir", "/tmp/work", "--chdir", "/tmp/work", "--unshare-pid", "--clearenv"]
         for k, v in env.items():
             seal += ["--setenv", k, v]
         kw.pop("cwd", None)
