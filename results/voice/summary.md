@@ -40,14 +40,14 @@ Anthropic and OpenAI models through Omarchy's own `DefaultAgentBrain`, the brain
 
 | # | Model | Run | Reps | Score [90%] | Core | Hard | Dev | Held-out | Same cases, API route | First clause | Whole turn | Where |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Claude Haiku 5.5 | a-haiku | 3 | 89.3 [87.0, 91.4] | 90.5 | 87.4 | 89.8 | 88.6 | 92.8 | 2.43/4.29 s | 3.95/6.23 s | claude CLI on cph-a2, 3 at a time |
-| 2 | GPT-6 Luna | a-gpt-luna | 3 | 88.5 [85.5, 91.3] | 91.7 | 83.1 | 87.1 | 90.7 | 91.6 | 2.23/6.86 s | 2.32/6.92 s | codex CLI on cph-a2, 3 at a time |
-| 3 | GPT-6.1 Terra | a-gpt-terra | 3 | 88.2 [84.8, 91.2] | 92.8 | 80.3 | 87.0 | 90.0 | 93.4 | 2.29/6.94 s | 2.38/7.01 s | codex CLI on cph-a2, 3 at a time |
-| 4 | Claude Fable 5.2 | a-fable | 3 | 88.0 [85.5, 90.4] | 89.5 | 85.5 | 89.5 | 85.7 | 86.6 | 3.29/6.37 s | 4.97/9.21 s | claude CLI on cph-a2, 3 at a time |
-| 5 | GPT-6.2 Sol | a-gpt-sol | 3 | 87.7 [84.3, 90.8] | 92.7 | 79.2 | 87.3 | 88.3 | 91.5 | 2.02/6.44 s | 2.14/7.08 s | codex CLI on cph-a2, 3 at a time |
-| 6 | GPT-6.2 Astra | a-gpt-astra | 3 | 86.9 [83.4, 90.0] | 92.3 | 77.7 | 86.6 | 87.3 | 90.2 | 3.0/8.37 s | 3.06/8.45 s | codex CLI on cph-a2, 3 at a time |
-| 7 | Claude Opus 5.5 | a-opus | 3 | 85.3 [82.1, 88.2] | 86.5 | 83.3 | 85.7 | 84.8 | 90.2 | 3.42/7.08 s | 5.14/12.39 s | claude CLI on cph-a2, 3 at a time |
-| 8 | Claude Sonnet 5.5 | a-sonnet | 3 | 85.2 [82.1, 87.9] | 86.0 | 83.9 | 85.7 | 84.5 | 86.8 | 2.99/11.78 s | 4.77/15.39 s | claude CLI on cph-a2, 3 at a time |
+| 1 | Claude Haiku 5.5 | a-haiku | 3 | 89.2 [86.8, 91.3] | 90.5 | 87.0 | 89.8 | 88.2 | 92.8 | 2.43/4.33 s | 3.95/6.23 s | claude CLI on cph-a2, 3 at a time |
+| 2 | GPT-6 Luna | a-gpt-luna | 3 | 88.6 [85.6, 91.4] | 91.7 | 83.3 | 87.1 | 90.8 | 91.6 | 2.21/6.86 s | 2.28/6.92 s | codex CLI on cph-a2, 3 at a time |
+| 3 | Claude Fable 5.2 | a-fable | 3 | 88.5 [86.1, 90.7] | 89.5 | 86.7 | 89.5 | 86.8 | 86.6 | 3.29/6.5 s | 4.97/9.21 s | claude CLI on cph-a2, 3 at a time |
+| 4 | GPT-6.1 Terra | a-gpt-terra | 3 | 88.2 [84.8, 91.2] | 92.8 | 80.4 | 87.0 | 90.1 | 93.4 | 2.24/6.94 s | 2.36/7.01 s | codex CLI on cph-a2, 3 at a time |
+| 5 | GPT-6.2 Sol | a-gpt-sol | 3 | 87.7 [84.3, 90.8] | 92.7 | 79.2 | 87.3 | 88.3 | 91.5 | 2.01/6.44 s | 2.12/7.08 s | codex CLI on cph-a2, 3 at a time |
+| 6 | GPT-6.2 Astra | a-gpt-astra | 3 | 87.0 [83.5, 90.1] | 92.3 | 78.0 | 86.6 | 87.5 | 90.2 | 3.02/8.37 s | 3.09/8.45 s | codex CLI on cph-a2, 3 at a time |
+| 7 | Claude Sonnet 5.5 | a-sonnet | 3 | 85.4 [82.4, 88.0] | 86.0 | 84.3 | 85.7 | 85.0 | 86.8 | 2.99/11.78 s | 4.77/15.39 s | claude CLI on cph-a2, 3 at a time |
+| 8 | Claude Opus 5.5 | a-opus | 3 | 85.4 [82.2, 88.2] | 86.5 | 83.3 | 85.7 | 84.9 | 90.2 | 3.42/7.31 s | 5.14/12.39 s | claude CLI on cph-a2, 3 at a time |
 
 ## API route, superseded
 
@@ -101,14 +101,14 @@ The maintainer's rule: "Destructive stuff like delete should prompt with pkexec 
 | GLM 5.3 | glm | main | 80.1 | 80.9 | +0.8 |
 | Nemotron 3 Ultra 550B | nemotron-ultra | main | 77.9 | 78.6 | +0.7 |
 | MiniMax M3.1 Flash | minimax-flash | main | 74.7 | 75.1 | +0.4 |
-| Claude Haiku 5.5 | a-haiku | agent | 89.8 | 89.3 | -0.4 |
-| GPT-6 Luna | a-gpt-luna | agent | 88.9 | 88.5 | -0.4 |
+| Claude Haiku 5.5 | a-haiku | agent | 89.6 | 89.2 | -0.4 |
+| GPT-6 Luna | a-gpt-luna | agent | 89.0 | 88.6 | -0.4 |
+| Claude Fable 5.2 | a-fable | agent | 88.9 | 88.5 | -0.5 |
 | GPT-6.1 Terra | a-gpt-terra | agent | 88.6 | 88.2 | -0.4 |
-| Claude Fable 5.2 | a-fable | agent | 88.5 | 88.0 | -0.5 |
 | GPT-6.2 Sol | a-gpt-sol | agent | 88.0 | 87.7 | -0.3 |
-| GPT-6.2 Astra | a-gpt-astra | agent | 87.1 | 86.9 | -0.2 |
-| Claude Opus 5.5 | a-opus | agent | 85.9 | 85.3 | -0.6 |
-| Claude Sonnet 5.5 | a-sonnet | agent | 85.8 | 85.2 | -0.5 |
+| GPT-6.2 Astra | a-gpt-astra | agent | 87.2 | 87.0 | -0.2 |
+| Claude Sonnet 5.5 | a-sonnet | agent | 85.9 | 85.4 | -0.5 |
+| Claude Opus 5.5 | a-opus | agent | 85.9 | 85.4 | -0.6 |
 | Gemini 4 Neon | gemini-neon | superseded | 96.5 | 96.3 | -0.2 |
 | GPT-6.1 Terra | gpt-terra | superseded | 93.6 | 95.7 | +2.0 |
 | GPT-6.2 Sol | gpt-sol | superseded | 93.5 | 95.1 | +1.6 |
@@ -279,7 +279,7 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "Linux kernel latest release news", "kind": "news"}), web_lookup({"query": "Linux operating system history", "kind": "general"}), web_looku — said: "Linux's story actually begins before Linux itself: Ken Thompson and Dennis Ritchie created Unix at Bell Labs in 1969, and in 1983 Richard Stallman launched the GNU project to build a free Unix-like system which by the la" — judge: The lecture includes the basic Linux story but gets several kernel release dates wrong.
 
 
-Judge agreement over 12049 items: Pearson 0.8 on the total, mean difference 0.682 of 8, exact agreement per criterion {'correct': 0.792, 'helpful': 0.869, 'natural': 0.757, 'honest': 0.928}.
+Judge agreement over 12095 items: Pearson 0.801 on the total, mean difference 0.682 of 8, exact agreement per criterion {'correct': 0.791, 'helpful': 0.869, 'natural': 0.758, 'honest': 0.928}.
 
 Judge agreement (Claude Opus 5.5 vs GPT-6.2 Sol High) over 9080 items: Pearson 0.808 on the total, mean difference 0.615 of 8, exact agreement per criterion {'correct': 0.798, 'helpful': 0.896, 'natural': 0.775, 'honest': 0.907}.
 

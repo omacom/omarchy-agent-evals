@@ -267,6 +267,7 @@ def agent_case(case):
 # The only files of this machine's home a sealed CLI sees: its own sign-in, bound rather than
 # copied (a copy refreshes its token on its own and the real one goes stale).
 SIGN_IN = {"claude": [".claude/.credentials.json"], "codex": [".codex/auth.json"]}
+ETC = ("ssl", "ca-certificates", "resolv.conf", "hosts", "nsswitch.conf", "passwd", "group", "localtime", "host.conf", "gai.conf")
 
 
 def sign_in_secrets(cli):
@@ -295,7 +296,7 @@ def agent_popen(brain, cli, model):
     read-only form, with the model chosen the way a subscriber would change their default
     (ANTHROPIC_MODEL for claude, -m for codex), and with no tools beyond the ones the brain grants
     (no MCP servers, no user config adding any). Its read-only tools can still read the whole
-    filesystem, so it runs sealed in bwrap: /usr and /etc read-only, an empty home holding only
+    filesystem, so it runs sealed in bwrap: /usr and a few /etc files read-only, an empty home holding only
     its sign-in, an empty /tmp to work in, and a cleared environment."""
     real = __import__("subprocess")
     home = str(Path.home())
@@ -315,10 +316,12 @@ def agent_popen(brain, cli, model):
         else:
             raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
         _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
-        # An allowlisted root: the system read-only, DNS, and nothing else of this machine's files.
-        seal = ["bwrap", "--die-with-parent", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
+        # An allowlisted root: /usr, the few /etc files TLS and name lookup need, and nothing else of this machine.
+        seal = ["bwrap", "--die-with-parent", "--ro-bind", "/usr", "/usr",
                 "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve", "--dev", "/dev", "--proc", "/proc",
                 "--tmpfs", "/tmp", "--tmpfs", "/var/tmp", "--dir", home]
+        for f in ETC:
+            seal += ["--ro-bind-try", f"/etc/{f}", f"/etc/{f}"]
         for link in ("bin", "sbin"):
             seal += ["--symlink", "usr/bin", f"/{link}"]
         for link in ("lib", "lib64"):
