@@ -41,6 +41,11 @@ existing = {sp: json.loads((d / "meta.json").read_text()) for sp, d in rundirs.i
 if a.rescore:
     if not existing:
         ap.error(f"no transcripts to rescore for {a.tag}")
+    modes = {m["mode"] for m in existing.values()}
+    if "router" in modes:
+        ap.error("--rescore is only supported for voice conversations")
+    if len(modes) != 1:
+        ap.error(f"{a.tag} uses different modes across splits; select one with --split")
     splits = tuple(existing)
     rundirs = {sp: rundirs[sp] for sp in splits}
 
