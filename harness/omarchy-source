@@ -98,6 +98,8 @@ def main(mode, pin, clone, campaign, worktree):
         return read_snapshot(snapshot)
     if (campaign / "manifest.json").is_file() and json.loads((campaign / "manifest.json").read_text()).get("omarchy_worktree"):
         raise ValueError(f"Campaign needs its frozen Omarchy tree at {snapshot}. Restore the original snapshot")
+    if mode == "verify":
+        return None
     if not (Path(clone) / "bin/omarchy").is_file() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
         raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
     if git(clone, "status", "--porcelain", "--untracked-files=normal", "--ignored"):

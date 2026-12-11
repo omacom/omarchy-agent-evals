@@ -24,3 +24,7 @@ select_omarchy_source() {
   export OMARCHY_SOURCE OMARCHY_CLONE
   unset OMARCHY_WORKTREE
 }
+
+verify_frozen_omarchy_source() {
+  "$EVAL_HARNESS/omarchy-source" verify "$OMARCHY_REV" "$OMARCHY_CLONE" "${1:-$CAMPAIGN_DIR}" "" >/dev/null
+}

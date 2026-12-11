@@ -14,5 +14,6 @@ top=$(tar -I zstd -tf "$tarball" | cut -d/ -f1 | sort -u)
 [[ ! -e $EVAL_DATA/campaigns/$name ]] || { echo "$EVAL_DATA/campaigns/$name exists; move it aside first" >&2; exit 1; }
 mkdir -p "$EVAL_DATA/campaigns"
 tar -C "$EVAL_DATA/campaigns" -I zstd -xf "$tarball"
+verify_frozen_omarchy_source "$EVAL_DATA/campaigns/$name"
 cp "$manifest" "$EVAL_DATA/campaigns/$name/archive.json"
 echo "restored into $EVAL_DATA/campaigns/$name"

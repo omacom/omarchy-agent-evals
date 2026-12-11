@@ -24,7 +24,11 @@ W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
 manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
-snapshot_source = load(f"{CAMPAIGN_DIR}/omarchy-worktree/source.json").get("identity")
+verified = subprocess.run([f"{HARNESS}/omarchy-source", "verify", PINS["omarchy"]["rev"], "", CAMPAIGN_DIR, ""],
+                          capture_output=True, text=True)
+if verified.returncode:
+    sys.exit(verified.stderr.strip())
+snapshot_source = json.loads(verified.stdout)
 expected_source = manifest.get("omarchy_worktree", snapshot_source)
 if snapshot_source and expected_source != snapshot_source:
     sys.exit("Campaign manifest and frozen Omarchy tree disagree")

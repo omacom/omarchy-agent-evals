@@ -104,6 +104,7 @@ for run, mark, start, end in runs:
 PY
 # Scrub again in case a key was written after a run's mark.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
+verify_frozen_omarchy_source
 # The local model key and the account record each run home holds stay out too.
 name=$(basename "$CAMPAIGN_DIR")
 tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude="$name/runs/*/home/.cache" --exclude="$name/runs/*/build/*" --exclude="$name/runs/*/node_modules" \

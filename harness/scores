@@ -44,6 +44,10 @@ for f in files:
         UNFINISHED[ag] += usd
     rows += [dict(r, campaign=C["campaign"], who=who(r["agent"], r["provenance"].get("host"))) for r in C["rows"]]
 
+if skipped and not used:
+    print("No campaigns match the pinned benchmark version. Left out " + ", ".join(skipped))
+    sys.exit(0)
+
 
 def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
