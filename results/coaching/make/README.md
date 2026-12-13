@@ -30,3 +30,27 @@ For make runs, the estimates sum points lost on relevant items under the existin
 The first targeted worktree smoke run passed all objective checks. It also showed that a model reading a fixed number of lines could miss the backup and undo guidance, which now appears near the start of the config skill. That smoke run is excluded from the before/after comparison.
 
 Spark 1's Codex sign-in returned an expired-token error. The affected Luna and Sol attempts are excluded because they did not produce model output. December campaign scores remain evidence for diagnosing those models, with their original source and machine provenance.
+
+### Initial config backup and undo guidance
+
+The paired API dev comparison used five config tasks (`cfg-bind`, `cfg-keyboard`, `cfg-monitor`, `fix-bindings`, and `fix-bar`) with three repetitions per task and model on the HP ZBook. Both judges scored all 60 runs. The control used Omarchy `70a1063c4f0184e467b6dc121ae8bf58cebb4a40` and the candidate applied only the backup and undo skill diff, SHA-256 `8e00185b381baa68573c0e5258aef416d309f32562468294147e66d025dfbb79`. Both arms used checker `c8a454f6ea86` and config rubric `6c5efcc1c9fe`.
+
+| Model | Pinned / 100 | Revised / 100 | Change | Objective checks, pinned → revised | Central backups, pinned → revised |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nemotron 3 Ultra | 81.97 | 90.87 | +8.90 | 89.5% → 98.1% | 0/15 → 1/15 |
+| DeepSeek V4.1 Flash | 90.70 | 90.90 | +0.20 | 100% → 100% | 0/15 → 15/15 |
+
+DeepSeek left adjacent `.bak` files in four pinned runs and zero revised runs. Nemotron left none in either arm. A scan of the final replies for explicit undo, rollback, revert, or restore wording went from 0/15 to 13/15 for DeepSeek and 0/15 to 1/15 for Nemotron. Nemotron's score gain came mainly from passing more config checks. The paired API dev runs cost $0.43. [Omarchy backup and undo PR](https://github.com/omacom/omarchy/pull/23041)
+
+Qwen4 35B-A3B and Inkling 2 Mini on Gufo ran the same initial skill diff on three dev config tasks (`cfg-keyboard`, `cfg-monitor`, and `fix-bindings`), three repetitions each. Both judges scored all 36 runs on the HP.
+
+| Model | Pinned / 100 | Revised / 100 | Change | Objective checks, pinned → revised |
+| --- | ---: | ---: | ---: | ---: |
+| Inkling 2 Mini | 90.17 | 91.33 | +1.17 | 100% → 100% |
+| Qwen4 35B-A3B | 89.39 | 88.89 | −0.50 | 98.4% → 98.4% |
+
+Both local models used the central backup directory in all nine revised runs. The number of runs with adjacent Hyprland backups fell from six to zero for Inkling and from two to zero for Qwen4. The same scan of the final replies found explicit undo wording in 0/9 pinned runs and 7/9 revised runs for each model. Their small score changes came from the judges' assessment of the edits and replies.
+
+These measurements cover the initial backup and undo diff. A separate campaign measures the current PR's text, which also documents the exact restore target for symlinked configs and state changed by reset commands.
+
+Claude on behalf of DHH
