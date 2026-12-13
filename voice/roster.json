@@ -1,5 +1,5 @@
 {
- "about": "Every model the voice track runs. API rows reach the model through OpenRouter's OpenAI-compatible endpoint; for a model Omarchy also ships locally, the API score is a proxy for quality only (provider, quantisation and latency differ). Local rows run omarchy-local-ai's recipe on the named machine under an omabot machine claim, one machine at a time, one user at a time, so their latency is what that machine's user would see.",
+ "about": "Every model the voice track runs. API rows reach the model through OpenRouter's OpenAI-compatible endpoint; for a model Omarchy also ships locally, the API score is a proxy for quality only (provider, quantisation and latency differ). Local rows run an omarchy-local-ai recipe or a pinned serving manifest on the named machine under an omabot machine claim, one machine at a time, one user at a time, so their latency is what that machine's user would see.",
  "api": [
   {
    "tag": "fable",
@@ -336,6 +336,15 @@
    "machine": "dhh-rm5090-128",
    "reps": 3,
    "why": "Qwen4 on the RTX 5090 Laptop through llama.cpp."
+  },
+  {
+   "tag": "ada-qwen-iq4-offload-voice",
+   "name": "Qwen4 35B-A3B (llama.cpp, CPU expert offload)",
+   "spec": "url:http://127.0.0.1:18684/v1|ada-qwen-iq4-offload-voice",
+   "serving_manifest": "results/voice/serving/ada-qwen-iq4-offload-voice.json",
+   "machine": "cph-4090",
+   "reps": 3,
+   "why": "Measures the voice brain with 24 layers of experts in system RAM and a 64K context on a desktop RTX 4090."
   },
   {
    "tag": "l-qwen4-basalt-5090",

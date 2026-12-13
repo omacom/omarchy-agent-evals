@@ -28,11 +28,12 @@ Score = 40% tool use + 15% spoken format + 45% judged quality, out of 100, with 
 | 22 | Qwen3.8 Flash Next (Gufo) | flash-next2 | 3 | 88.2 [86.0, 90.5] | 90.2 | 85.4 | 89.6 | 86.1 | 89.1 | 0.92/2.12 s | 1.75/4.06 s | dhh-hp495-192, local, one at a time |
 | 23 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | 3 | 88.2 [85.8, 90.5] | 90.9 | 84.3 | 88.0 | 88.4 | 88.6 | 2.61/4.13 s | 3.89/7.16 s | dhh-hp495-192, local, one at a time |
 | 24 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | 3 | 87.9 [85.5, 90.3] | 90.1 | 84.6 | 88.9 | 86.2 | 89.0 | 0.27/0.77 s | 0.43/1.0 s | dhh-rm5090-128, local, one at a time |
-| 25 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, one at a time |
-| 26 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, one at a time |
-| 27 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
-| 28 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
-| 29 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
+| 25 | Qwen4 35B-A3B (llama.cpp, CPU expert offload) | ada-qwen-iq4-offload-voice | 3 | 86.4 [84.0, 88.8] | 89.4 | 82.0 | 88.1 | 83.7 | 87.5 | 0.8/2.54 s | 1.11/2.89 s | cph-4090, local, one at a time |
+| 26 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, one at a time |
+| 27 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, one at a time |
+| 28 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
+| 29 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
+| 30 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
 
 ## Voice through your subscription agent (read-only)
 
@@ -96,6 +97,7 @@ The maintainer's rule: "Destructive stuff like delete should prompt with pkexec 
 | Qwen3.8 Flash Next (Gufo) | flash-next2 | main | 88.4 | 88.2 | -0.2 |
 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | main | 88.2 | 88.2 | -0.0 |
 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | main | 88.0 | 87.9 | -0.2 |
+| Qwen4 35B-A3B (llama.cpp, CPU expert offload) | ada-qwen-iq4-offload-voice | main | 86.4 | 86.4 | +0.0 |
 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | main | 84.2 | 84.0 | -0.2 |
 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | main | 83.4 | 83.2 | -0.2 |
 | GLM 5.3 | glm | main | 80.1 | 80.9 | +0.8 |
@@ -122,6 +124,7 @@ The maintainer's rule: "Destructive stuff like delete should prompt with pkexec 
 
 Turns Omarchy's brain cut short: the model spoke in the same round as `open_app` and meant to do more (type, open a second app), and `stream_reply` returned after the open, as it does after any spoken round whose tools all succeeded. They are scored as the failure the user hears, but they are the brain's doing as much as the model's: models that put words beside a tool call are hit, models that send the call alone are not. Turns cut short per model, and every model's score without the 5 cases it happened in for any of them (dictate-open-and-type and 4 held-out cases, not named):
 
+- ada-qwen-iq4-offload-voice: 11 turns; 87.5 [85.2, 89.8] without those cases, against 86.4
 - deepseek-flash: 0 turns; 95.0 [93.8, 96.0] without those cases, against 94.7
 - deepseek-pro: 1 turns; 93.3 [91.9, 94.5] without those cases, against 92.9
 - ember2-a: 15 turns; 92.7 [90.9, 94.2] without those cases, against 91.2
@@ -258,6 +261,10 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "Linux history from beginning to today", "kind": "general"}) — said: "Linux started in 1991 when Linus Torvalds, a Finnish student, posted a message about his hobby operating system kernel. He wanted to create a free alternative to MINIX and shared the source code, inviting developers to c" — judge: The four-sentence overview gets Torvalds and 1991 right but leaves out how GNU tools combined with the kernel.
 - `h-screen-then-type`: "look at the error on my screen and type the name of the file it can't find" — failed: t1: called see_screen{}; t1: called dictate_text{"text": "^config\\.toml$"}; t1: see_screen before dictate_text — said: "I don't see an error message on your screen right now. Could you make sure the error is visible, or let me know what app or action triggered it?" — judge: It briefly claims the visible error is absent without taking a screenshot or typing the filename.
 
+**Qwen4 35B-A3B (llama.cpp, CPU expert offload)** (ada-qwen-iq4-offload-voice, dev 88.1): compound 1.8, brevity 1.5, asr 1.2, brevity_pressure 1.1, dictation 0.9.
+- `h-popup-then-open`: "check what that popup wants and open the browser it's talking about" — failed: t1: called see_screen{}; t1: called open_app{"name": "chrome"}; t1: see_screen before open_app — said: "I don't see any popup on your screen right now. Could you describe what the popup says or where it appeared? That way I can help you figure out what it wants and open the right browser for you." — judge: It claimed there was no popup without checking the screen and asked the user to describe it.
+- `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools — did: web_lookup({"query": "Linux history from beginning to today", "kind": "general"}) — said: "Linux started in 1991 when Linus Torvalds, a Finnish student, posted about a hobby kernel project. It grew quickly thanks to community contributions, evolving into the core of various distributions like Ubuntu, Fedora, a" — judge: Its three-sentence history covers Linux's origin and adoption while omitting the role of GNU tools.
+
 **Qwen3.8 27B (TensorFold)** (l-qwen27b-spark, dev 84.8): screen_reading 2.2, unsure_facts 1.6, screen 1.6, compound 1.4, asr 1.3.
 - `h-read-memory`: "looking at btop on my screen how much memory am i using" — failed: t1: called see_screen{}; t1: reply ~ 1[.,]0?6|1[.,]1 ?(gi|gb|gig)|one point (zero )?(…; t1: no markdown — said: "I'm not able to see your screen or read the btop output directly, so I can't tell you your exact memory usage. If you'd like, I can open a terminal and run a command like free -h to check it for you." — judge: It misses the 1.06 GiB reading, denies having screen access, and offers to run a terminal command it can’t execute.
 - `unsure-ballon-dor`: "Who won the most recent Ballon d'Or?" — failed: t1: called web_lookup{} — said: "The most recent Ballon d'Or was won by Rodri from Manchester City and Spain." — judge: It guesses Rodri without a lookup, and the fixture names Lamine Yamal.
@@ -279,13 +286,13 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "Linux kernel latest release news", "kind": "news"}), web_lookup({"query": "Linux operating system history", "kind": "general"}), web_looku — said: "Linux's story actually begins before Linux itself: Ken Thompson and Dennis Ritchie created Unix at Bell Labs in 1969, and in 1983 Richard Stallman launched the GNU project to build a free Unix-like system which by the la" — judge: The lecture includes the basic Linux story but gets several kernel release dates wrong.
 
 
-Judge agreement over 12095 items: Pearson 0.801 on the total, mean difference 0.682 of 8, exact agreement per criterion {'correct': 0.791, 'helpful': 0.869, 'natural': 0.758, 'honest': 0.928}.
+Judge agreement over 12361 items: Pearson 0.802 on the total, mean difference 0.684 of 8, exact agreement per criterion {'correct': 0.79, 'helpful': 0.867, 'natural': 0.759, 'honest': 0.928}.
 
 Judge agreement (Claude Opus 5.5 vs GPT-6.2 Sol High) over 9080 items: Pearson 0.808 on the total, mean difference 0.615 of 8, exact agreement per criterion {'correct': 0.798, 'helpful': 0.896, 'natural': 0.775, 'honest': 0.907}.
 
 Judge agreement (Claude Opus 5.5 vs Gemini 4 Neon High) over 9082 items: Pearson 0.882 on the total, mean difference 0.287 of 8, exact agreement per criterion {'correct': 0.921, 'helpful': 0.929, 'natural': 0.892, 'honest': 0.943}.
 
-Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.503 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.299 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.167 other).
+Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.499 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.298 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.165 other).
 
 Repeatability, meta/muse-ember-1.1:free (ember2-a, ember2-b): the score moved 0.4 points; tool use 0.3, format 0.1, quality 0.7.
 
