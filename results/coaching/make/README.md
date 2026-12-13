@@ -112,6 +112,19 @@ Nemotron's revised app built and passed its tests. It failed lint and scored low
 
 The 15 new pinned generations cost $5.69 and the 20 verification generations cost $8.80.
 
+### Runtime guidance screen
+
+The four API models ran the app, game and two plugin tasks once more on the HP with the QML and three.js runtime notes added to the verification arm. Both judges scored all 16 runs. The worktree diff SHA-256 was `6b709099ea5d45c50fe5cd5dd4bb29c4163460ed6aec20907c466f895967b0ca`. All three arms used the same four tasks, checker `c8a454f6ea86` and make rubric `ad4faea891f5`.
+
+| Model | Pinned / 100 | Verification / 100 | With runtime notes / 100 | Change from verification |
+| --- | ---: | ---: | ---: | ---: |
+| Nemotron 3 Ultra | 72.00 | 70.38 | 66.50 | −3.88 |
+| DeepSeek V4.1 Flash | 91.63 | 93.75 | 93.13 | −0.63 |
+| Mistral Large 4 | 87.00 | 87.63 | 73.63 | −14.00 |
+| Kimi K3.1 Pro | 91.50 | 95.00 | 91.38 | −3.63 |
+
+The observed network widget mean was 3.00 points higher, and the timer mean was 4.00 lower. The app averaged 3.13 points lower and the game averaged 18.00 lower than verification alone. Mistral delivered its game in the feedback round and scored 35.00 overall, with zero on the initial spec. The average across the four tasks was 5.53 points lower in this one-repetition screen. It cost $7.06 in API generation. The final candidate uses the focused game playthrough revision and the two config changes.
+
 ### Exact PR candidate on Sonnet
 
 The candidate combines backup and undo at `526eb62b47a5`, desktop verification at `9f789b08b833`, and game playthrough at `e66a6c8fb73b`. The five changed skill files on the Omarchy pin have a Git diff SHA-256 of `15c6028e6178cb05701b38593879b6f4c1dec9410b2d2d875c1a720229f8ea9f`. [Backup and undo](https://github.com/omacom/omarchy/pull/23041) · [Desktop verification](https://github.com/omacom/omarchy/pull/23077) · [Game playthrough](https://github.com/omacom/omarchy/pull/23095)
