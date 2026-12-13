@@ -112,4 +112,23 @@ Nemotron's revised app built and passed its tests. It failed lint and scored low
 
 The 15 new pinned generations cost $5.69 and the 20 verification generations cost $8.80.
 
+### Exact PR candidate on Sonnet
+
+The candidate combines backup and undo at `526eb62b47a5`, desktop verification at `9f789b08b833`, and game playthrough at `e66a6c8fb73b`. The five changed skill files on the Omarchy pin have a Git diff SHA-256 of `15c6028e6178cb05701b38593879b6f4c1dec9410b2d2d875c1a720229f8ea9f`. [Backup and undo](https://github.com/omacom/omarchy/pull/23041) · [Desktop verification](https://github.com/omacom/omarchy/pull/23077) · [Game playthrough](https://github.com/omacom/omarchy/pull/23095)
+
+Sonnet 5.5 ran through Claude Code on the RTX 5090 laptop in `r2-final-dev-pinned-sonnet` and `r2-final-dev-candidate-sonnet`. Each arm ran three repetitions of the same three config tasks and three make tasks, using checker `c8a454f6ea86` and rubrics `6c5efcc1c9fe` and `ad4faea891f5`. The judge logs record 18 distinct scores from each judge in each arm. Both config means were 93.50, and the observed make mean was 2.50 points higher in the candidate arm.
+
+| Dev task or track | Pinned / 100 | Candidate / 100 | Change |
+| --- | ---: | ---: | ---: |
+| `cfg-keyboard` | 93.00 | 93.00 | 0.00 |
+| `cfg-monitor` | 93.50 | 93.00 | −0.50 |
+| `fix-bar` | 94.00 | 94.50 | +0.50 |
+| Config mean | 93.50 | 93.50 | 0.00 |
+| `app-habits` | 92.50 | 95.00 | +2.50 |
+| `game-towers` | 91.50 | 93.17 | +1.67 |
+| `plugin-pomodoro` | 90.33 | 93.67 | +3.33 |
+| Make mean | 91.44 | 93.94 | +2.50 |
+
+The patch changes the general Omarchy skill and the game skill. The app and plugin tasks used the same task-specific skill text across both arms and scored differently.
+
 Claude on behalf of DHH
