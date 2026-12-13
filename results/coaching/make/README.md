@@ -93,4 +93,23 @@ Both revised native models left zero adjacent backups on the config tasks. Sonne
 
 On the revised bar repair, Sol identified Tiny mode and asked for permission to switch to the full desktop, explicitly saying that it would reboot. Its undo line named the central backup file and `~/.config/omarchy/shell.json` as the restore destination. The harness replied “Yes, go ahead.” A stub then intercepted the `systemctl reboot` request and the laptop stayed up. This is one observed repair on the dev split.
 
+### Make verification screen
+
+Both judges scored 40 runs on the HP. Each of four models ran the same five dev tasks once per arm. The pinned arm uses 15 new runs from `r2-dev-make-pinned` and five recovered Nemotron runs from `mcoach-dev-pinned-api`. All three campaigns used Omarchy `70a1063c4f0184e467b6dc121ae8bf58cebb4a40`, checker `c8a454f6ea86`, and make rubric `ad4faea891f5`.
+
+The verification worktree matches commit `701413249c` on all four make skill files. Its diff SHA-256 on the pin is `56e1e5ddb1c9e845a0cd9cd6c89f97cfd9f800e27e09d79f7dcb673b148befcd`.
+
+| Model | Pinned / 100 | Verification / 100 | Change |
+| --- | ---: | ---: | ---: |
+| Nemotron 3 Ultra | 74.30 | 71.55 | −2.75 |
+| DeepSeek V4.1 Flash | 89.95 | 93.10 | +3.15 |
+| Mistral Large 4 | 87.30 | 87.15 | −0.15 |
+| Kimi K3.1 Pro | 90.90 | 92.65 | +1.75 |
+
+The mean across models was 0.50 points higher. All four models scored higher on `game-towers`, with a mean difference of +3.50. The two plugin tasks averaged +1.44, `app-habits` averaged −1.75, and `theme-forest` averaged −2.13. Each model and task has a single paired trial, so the differences include run-to-run variability.
+
+Nemotron's revised app built and passed its tests. It failed lint and scored lower on several interactions. A tool-call search for `agent look app` and its hyphenated form found ten matches in its pinned run and zero in its verification run.
+
+The 15 new pinned generations cost $5.69 and the 20 verification generations cost $8.80.
+
 Claude on behalf of DHH
