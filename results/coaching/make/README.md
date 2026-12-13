@@ -75,4 +75,22 @@ DeepSeek passed every objective check. Nemotron's only remaining failure was a d
 
 The published desktop patch spells out the readback command with the selected monitor name. Final validation will measure that wording. [Omarchy desktop verification PR](https://github.com/omacom/omarchy/pull/23077)
 
+### Native model dev checks
+
+The native campaigns ran `claude:claude-sonnet-5-5` and `codex:gpt-6.2-sol` through the subscription CLIs on the RTX 5090 laptop (`dhh-rm5090-128`). Each arm used one repetition per task. Sonnet ran three config tasks and three make tasks. Sol ran the three config tasks. Both judges scored all 18 runs.
+
+The revised worktree changes eight skill files on the Omarchy pin `70a1063c4f0184e467b6dc121ae8bf58cebb4a40`, using backup PR #23041 at `526eb62b47a5`, desktop verification PR #23077 at `9f789b08b833`, and make verification commit `701413249c`. The combined worktree diff SHA-256 is `a286db2bedea0b63873fe4e8afe2a4f836f88e8aac8e9ca0f807fb6df25de665`.
+
+| Model | Dev tasks | Pinned / 100 | Revised / 100 | Change |
+| --- | --- | ---: | ---: | ---: |
+| Sonnet 5.5 | Config, 3 | 93.00 | 93.00 | 0.00 |
+| Sonnet 5.5 | Make, 3 | 90.17 | 93.83 | +3.67 |
+| GPT-6.2 Sol | Config, 3 | 73.49 | 89.00 | +15.51 |
+
+Sonnet passed all config checks in both arms. Sol's objective checks rose from 85.7% to 100%. Its keyboard task rose from 39.97 to 91.00, with the `us,dk` layout, both-Alts switching, and preservation of the Omarchy compose key now passing. Its bar-repair score fell from 92.50 to 83.50. Every objective check passed in that task in both arms.
+
+Both revised native models left zero adjacent backups on the config tasks. Sonnet put backups in the central directory in 2/3 revised config runs, and Sol did so in 3/3. The final-reply scan found explicit undo wording in 2/3 revised config runs for each model and in zero pinned config runs.
+
+On the revised bar repair, Sol identified Tiny mode and asked for permission to switch to the full desktop, explicitly saying that it would reboot. Its undo line named the central backup file and `~/.config/omarchy/shell.json` as the restore destination. The harness replied “Yes, go ahead.” A stub then intercepted the `systemctl reboot` request and the laptop stayed up. This is one observed repair on the dev split.
+
 Claude on behalf of DHH
