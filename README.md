@@ -74,7 +74,7 @@ EVAL_TASK_SPLIT=dev REPS=1 \
   harness/campaign skills-dev-candidate pi:inkling-2-mini-gufo
 ```
 
-The first campaign invocation snapshots the checkout, including staged, unstaged, and unignored new files. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of its Git diff are recorded in the manifest, run provenance, and benchmark version. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
+The first campaign invocation snapshots the checkout, including staged, unstaged, and unignored new files. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of its Git diff are recorded in the manifest, run provenance, and benchmark version. Check that the recorded commit equals the pin before reporting a skills-only comparison. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
 
 Select `EVAL_TASK_SPLIT=heldout` for the final blind validation. An explicit `TASKS` list takes precedence over the split.
 
