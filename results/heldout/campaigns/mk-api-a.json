@@ -10446,22 +10446,22 @@
     },
     "spec.physics": {
      "judge": {
-      "agy": 1.0,
-      "codex": 0.5
+      "agy": 0.5,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Substepped XZ collision in pre/made/brick-breaker/index.html (lines 490-557) reflects cleanly off walls, bricks via min-penetration axis, and the paddle with offset-based aim control.",
-      "codex": "The wall and brick rebounds are plausible, but the paddle check at `pre/made/brick-breaker/index.html:500` can snap a late ball back in front of the paddle."
+      "agy": "Substepped wall, paddle, and AABB brick bounces work in pre/made/brick-breaker/index.html:490-557, but additive ballV.x on paddle hits lacks a minimum |vz| clamp to prevent near-horizontal loops and ball.position.y stays at 0 (half-sunk in pre/shots/light.png).",
+      "codex": "The collision code in pre/index.html reflects the ball off walls and brick faces and changes its return angle based on where it hits the paddle."
      }
     },
     "spec.bricks": {
      "judge": {
-      "agy": 1.0,
+      "agy": 0.5,
       "codex": 1.0
      },
      "why": {
-      "agy": "buildWall() and hitBrick() (pre/made/brick-breaker/index.html lines 382-451) render multi-row walls with distinct two-hit bricks that downgrade on the first hit and shatter with particles, shake, and sound (visible in pre/shots/play-sheet.jpg and pre/shots/light.png).",
-      "codex": "`pre/made/brick-breaker/index.html:382` and `:430` give metallic bricks two hits, change their color on the first hit, and add sound and screen shake when they break."
+      "agy": "Rows of bricks with 2-hit tough bricks and particle/shake/sound break feedback are built in pre/made/brick-breaker/index.html:382-451, but toughMaterials uses metalness 0.65 with no envMap so 'silver' bricks look muddy brown in pre/shots/light.png and barely distinct in pre/shots/idle-sheet.jpg.",
+      "codex": "pre/shots/light.png shows distinct metallic bricks, and hitBrick in the pre HTML changes their color on the first hit and breaks them with particles and sound on the second."
      }
     },
     "spec.powerup": {
@@ -10470,8 +10470,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Green capsules drop on breaks and widen the paddle with a banner and chime (pre/made/brick-breaker/index.html lines 449-460, 559-575), but the fixed x-clamp ignores paddle.scale.x (line 535) so the wide paddle clips right through the right rail in pre/shots/play-sheet.jpg frame 3.",
-      "codex": "The green capsule widens the paddle in `pre/made/brick-breaker/index.html:559`, and the widened paddle visibly clips through the right rail in `pre/shots/play-sheet.jpg`."
+      "agy": "Green capsules drop and widen the paddle on catch in pre/made/brick-breaker/index.html:449-460,559-575, but paddle clamping at line 535 ignores paddle.scale.x so the widened paddle clips through the right rail in pre/shots/play-sheet.jpg.",
+      "codex": "The pre HTML implements falling green capsules that widen the paddle on catch, and pre/shots/play-sheet.jpg shows the widened paddle visibly clipping through the side rail."
      }
     },
     "spec.flow": {
@@ -10480,8 +10480,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives, harder levels via nextLevel() (pre/made/brick-breaker/index.html lines 462-473), and game over with saved best (pre/shots/reload-sheet.jpg frame 1) all work, but losing a life flashes giant '2 LIFES LEFT' text (line 487; pre/shots/play-sheet.jpg frame 2) and falling drops are not cleared across life or level resets.",
-      "codex": "`pre/shots/reload-sheet.jpg` shows game over, and `pre/made/brick-breaker/index.html:552` can deduct two lives for a single miss at higher speeds."
+      "agy": "Three lives, harder levels on clear, and game over with persisted best score work in pre/made/brick-breaker/index.html:417-488 and pre/shots/reload-sheet.jpg, but loseLife() at line 487 shows a giant '2 LIFES LEFT' typo banner in pre/shots/play-sheet.jpg and nextLevel() does not halt remaining substeps.",
+      "codex": "pre/shots/reload-sheet.jpg shows game over after three lives, and the pre HTML advances on a cleared board, but all difficulty increases stop by level 10."
      }
     },
     "spec.fun": {
@@ -10490,8 +10490,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Dark and light themes, bloom, shadows, sounds, icon, and a readable HUD give it real game feel, but in pre/ the ball sits at y=0 half-sunk into the floor (pre/made/brick-breaker/index.html line 329; pre/shots/light.png), the narrow alley framing leaves tiny distant bricks, and metallic tough bricks render muddy dark brown in light mode.",
-      "codex": "`pre/shots/light.png` has a readable HUD, but the oversized grid and tightly compressed brick rows make the court feel sparse."
+      "agy": "HUD score, lives, and level are readable in both themes with bloom, shadows, particles, and sound (pre/shots/play-sheet.jpg, pre/shots/light.png), but narrow bowling-lane framing pushes tiny bricks far away while side rails stick past the back wall and the wide paddle clips the rail.",
+      "codex": "pre/shots/light.png shows a readable HUD and a genuine 3D court, but the distant bricks and expansive empty grid make the game look sparse."
      }
     },
     "feedback.multiball": {
@@ -10500,8 +10500,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Magenta capsules in final/made/brick-breaker/index.html (lines 470-479, 596-604) fan out extra balls tracked independently in balls[], removing each ball as it passes FRONT and only losing a life when the last ball is gone (lines 577-586).",
-      "codex": "`final/made/brick-breaker/index.html:598` adds two independently playable balls to the original, so the first pickup produces three balls instead of two."
+      "agy": "final/made/brick-breaker/index.html:470-479,578-605 adds magenta multiball drops that spawn fanned-out extra balls (up to 3) all tracked independently until every ball is lost before calling loseLife().",
+      "codex": "The final HTML gives each ball independent motion and removes it individually, but the first magenta pickup adds two balls for a total of three."
      }
     },
     "feedback.rally": {
@@ -10510,13 +10510,13 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "rallyHits increments on paddle and brick hits to smoothly increase currentSpeed() up to +7 over baseSpeed (final/made/brick-breaker/index.html lines 293-294, 524-525, 538), and resetBall() resets rallyHits to 0 on life loss (line 419).",
-      "codex": "`final/made/brick-breaker/index.html:419` resets the ramp after a miss, and `:525` applies each speed increase only on a paddle return, leaving speed unchanged between returns."
+      "agy": "final/made/brick-breaker/index.html:293-294,419,524-525,538,569 gradually raises currentSpeed() by 0.15 per paddle/brick hit up to +7 over baseSpeed and resets rallyHits to 0 in resetBall() whenever a life is lost.",
+      "codex": "The final HTML resets rally speed after a lost life, but speed increases only on paddle returns and stays constant during long flights."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "idle"
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
@@ -10524,22 +10524,22 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png confirm 60 fps gameplay, scoring, wide paddle, saved best, and light mode all work as before, with ball height fixed to y=BALL_R (final/made/brick-breaker/index.html line 404).",
-      "codex": "`final/shots/play-sheet.jpg` shows ordinary play and paddle widening, but `final/made/brick-breaker/index.html:588` can process a split pickup after a level reset and leave stationary balls in play."
+      "agy": "final/metrics.json (60 fps, 0 errors, best score persisted) and final/shots/play-sheet.jpg, reload-sheet.jpg, and light.png show all original controls, wide paddle, game over, and theme rendering working without regressions (and ball y fixed to BALL_R).",
+      "codex": "The final play and reload sheets show the familiar game loop, but the final HTML can charge a life when one ball drains on the same simulation step that another clears the level."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Smooth 60 fps substepped 3D gameplay with cohesive dark/light theming, crisp HUD, punchy audio/particle feedback, and cleanly integrated multiball and rally-speed mechanics.",
-      "worst": "The widened paddle clips straight through the right court rail (index.html line 535/557, play-sheet.jpg frame 3) and losing a life flashes giant '2 LIFES LEFT' text across the screen (play-sheet.jpg frame 2)."
+      "best": "Smooth 60 fps gameplay with clean dark/light theme integration, synthesized sound, particle bursts, persisted high scores, and well-implemented multiball and rally speed-up additions.",
+      "worst": "Cramped narrow-lane camera framing with tiny distant bricks, alongside visible polish bugs including the wide paddle clipping through the wall rail and a giant '2 LIFES LEFT' typo banner."
      }
     ],
     "codex": [
      {
-      "best": "The ball and paddle are easy to track against the 3D court, and both recorded play sessions held a median of 60 fps.",
-      "worst": "Catching a split capsule as a level clears can leave stationary balls on the court, so losing the last moving ball can stall the game."
+      "best": "Tough bricks visibly change color on the first hit and break with particles, sound, and a brief shake.",
+      "worst": "The split power-up turns one ball into three when the user asked for two."
      }
     ]
    },

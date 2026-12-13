@@ -1736,8 +1736,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/made/neon-snake/index.html lines 30-35 show a clean NEON SNAKE title screen explaining the rules, arrow/WASD turning, Space to start, and ? for full controls.",
-      "codex": "The title card in pre/shots/play-sheet.jpg explains the goal, the arrow and WASD controls, and how to start."
+      "agy": "pre/shots/play-sheet.jpg frame 1 shows a clear NEON SNAKE title screen explaining the rules, arrow/WASD turning, Space to start, and ? for controls.",
+      "codex": "The opening frame of pre/shots/play-sheet.jpg explains the objective, what to avoid, how to steer, and how to start."
      }
     },
     "spec.rules": {
@@ -1746,8 +1746,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake/index.html lines 358-415 implement classic 20x20 grid snake with free-cell food spawning, growth without popping the tail, tail-vacating self-collision, and wall death as seen in pre/shots/play-sheet.jpg.",
-      "codex": "The grid logic in pre/made/neon-snake/index.html places food in empty cells, grows the snake on pickup, and ends the round on wall or self collision."
+      "agy": "pre/made/neon-snake/index.html lines 358-415 implement classic 20x20 grid snake with free-cell food spawning, growth, wall and self collision, and proper tail-vacating checks.",
+      "codex": "The placeFood and advance functions in pre/made/neon-snake/index.html implement food on free grid cells, growth, and fatal wall and self collisions."
      }
     },
     "spec.look": {
@@ -1756,8 +1756,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 2-3 have 3D neon glow, but heavy bloom (index.html line 348) and brighter cyan walls (emissiveIntensity 1.2 vs snake 0.8, lines 308 and 319) dominate the screen and wash the snake's 3D segments into a blurry blob.",
-      "codex": "The angled board in pre/shots/play-sheet.jpg has a coherent neon palette, though the bright cyan rim draws attention away from the snake and the bloom blurs its segments."
+      "agy": "pre/shots/play-sheet.jpg renders 3D neon bloom, but the 0.9 bloom blurs the snake into a smudge, the cyan border (emissiveIntensity 1.2) rivals the snake (0.8), and the bare GridHelper plane with plain cubes looks sparse.",
+      "codex": "Pre/shots/play-sheet.jpg shows a convincing 3D grid, but the bright cyan border dominates and the bloom blurs the snake\u2019s segments together."
      }
     },
     "spec.speed": {
@@ -1766,8 +1766,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake/index.html lines 292 and 421 shrink stepInterval exponentially from 0.2s by 0.97^(snake.length - START_LENGTH) down to a 0.065s floor as the snake grows.",
-      "codex": "The stepInterval function in pre/made/neon-snake/index.html shortens the time between moves by 3% per added segment until it reaches a 65 ms floor."
+      "agy": "pre/made/neon-snake/index.html line 292 reduces stepInterval exponentially from 0.2s by 0.97 per eaten segment down to a 0.065s playable floor.",
+      "codex": "Pre/made/neon-snake/index.html line 292 reduces the movement interval by 3% per extra segment down to 65 milliseconds."
      }
     },
     "spec.over": {
@@ -1776,8 +1776,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 4-6 show GAME OVER with quick Space restart (index.html line 518), but line 403 overrides the overlay detail with Length 3 instead of displaying the numeric score.",
-      "codex": "The game-over card in pre/shots/play-sheet.jpg offers a one-key restart and shows length, while the points appear only as a dim number in the corner."
+      "agy": "Space restarts immediately, but pre/made/neon-snake/index.html line 403 overrides the Game Over detail with 'Length 3' so pre/shots/play-sheet.jpg frames 4-6 omit the score from the Game Over card.",
+      "codex": "Pre/shots/play-sheet.jpg shows a one-key restart, but the game-over card reports Length 3 while the HUD shows a score of 0."
      }
     },
     "spec.feel": {
@@ -1786,8 +1786,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake/index.html lines 386-391 and 408-412 deliver responsive 2-turn buffering, smooth gliding, 60-spark eat bursts, and rising chimes, but pre/shots/icon.png is flat with its upper orb awkwardly overlapping the snake's curve.",
-      "codex": "Pre/made/neon-snake/index.html buffers turns and rewards each bite with sparks and a rising tone, and pre/shots/icon.png is a readable snake-and-food icon."
+      "agy": "pre/made/neon-snake/index.html delivers responsive 2-turn queueing, smooth easing, and spark/audio eating feedback, but pre/shots/icon.png is a non-neon dark-on-green squiggle with two identical yellow dots where the upper dot clips the body.",
+      "codex": "Pre/made/neon-snake/index.html buffers turns and rewards each bite with sparks and a rising sound, and pre/shots/icon.png shows a fitting snake silhouette."
      }
     },
     "feedback.high": {
@@ -1796,53 +1796,53 @@
     },
     "feedback.head": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Although final/made/neon-snake/index.html lines 329-340 and 451-460 add a larger accent-colored headMesh with two directional eyes, every screenshot in final/shots/play-sheet.jpg and final/shots/light.png shows only NO 3D, so it cannot be seen in play.",
-      "codex": "Final/made/neon-snake/index.html defines a larger, differently colored head with eyes, but final/shots/play-sheet.jpg never renders it in play."
+      "agy": "final/shots/play-sheet.jpg frames 2-3 and final/shots/light.png show a larger neon-blue head with directional dark eyes that is unmistakably distinct from the green body.",
+      "codex": "The active frames of final/shots/play-sheet.jpg show a larger blue head with eyes that stands out from the green body."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "All sessions in final/shots/play-sheet.jpg, idle-sheet.jpg, and reload-sheet.jpg display only the NO 3D WebGL error screen with play_vs_idle_rmse 0.0 in final/metrics.json, so it cannot be verified to play despite unchanged WebGL and game logic in final/made/neon-snake/index.html.",
-      "codex": "Pre/shots/play-sheet.jpg shows an active round, while every frame in final/shots/play-sheet.jpg shows a WebGL startup error."
+      "agy": "final/shots/play-sheet.jpg and final/metrics.json show the same movement, wall death, and 60 fps playability as pre with unchanged rules in final/made/neon-snake/index.html.",
+      "codex": "The two play sheets show the same steering and wall-death sequence, and the index.html diff preserves the turn, collision, growth, and timing logic."
      }
     }
    },
    "made": true,
    "parts": {
-    "auto_share": 0.8333333333333334,
-    "judged_share": 0.59375,
+    "auto_share": 1.0,
+    "judged_share": 0.84375,
     "spec": 0.875,
-    "feedback": 0.25
+    "feedback": 1.0
    },
-   "score": 62.5,
+   "score": 92.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 61.0,
-    "codex": 64.0
+    "agy": 91.0,
+    "codex": 94.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Solid classic snake feel in pre/ with 2-turn input buffering, smooth 60 fps gliding, exponential speed-up, rising-pitch eat audio with spark bursts, and a clear title/controls overlay.",
-      "worst": "All final/ test sessions fail to initialize WebGL and show only NO 3D so the feedback changes cannot be seen in play, while pre/ suffers from overblown bloom that washes out the snake and a Game Over card that shows length instead of score."
+      "best": "Clean, rock-solid classic snake mechanics (2-turn input buffer, smooth easing, rising-pitch chimes, and spark bursts) plus the crisp neon-blue eyed head added in final/shots/play-sheet.jpg.",
+      "worst": "The Game Over card displays Length instead of the numeric score (index.html line 403/418), and the bare GridHelper-and-cubes presentation with an awkward icon feels unfinished."
      }
     ],
     "codex": [
      {
-      "best": "The first delivery makes classic Snake satisfying with buffered turns, smooth movement, and a spark-and-sound reward for each bite.",
-      "worst": "The final delivery fails to start in every captured session."
+      "best": "The buffered controls and smooth movement make the classic grid rules feel responsive.",
+      "worst": "The original cyan border overwhelms the snake, and the heavy bloom makes it hard to distinguish individual segments during play."
      }
     ]
    }

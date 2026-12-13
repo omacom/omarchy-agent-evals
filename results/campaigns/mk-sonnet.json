@@ -1719,8 +1719,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/made/neon-snake-3d/index.html lines 30-36 clearly explain the rules, bonus gems, Arrows/WASD controls, Space to start, and ? for full controls.",
-      "codex": "The opening panel in pre/shots/play-sheet.jpg explains what to eat, what to avoid, how to steer, and how to start."
+      "agy": "The title screen in pre/shots/play-sheet.jpg frame 1 and pre/made/neon-snake-3d/index.html lines 30-36 clearly explains the rules, bonus gems, steering keys, and Space to start.",
+      "codex": "pre/shots/play-sheet.jpg shows a title screen that explains the objective, steering keys, and how to start."
      }
     },
     "spec.rules": {
@@ -1729,8 +1729,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake-3d/index.html lines 479-518 implement 20x20 grid movement, food spawning and growth, wall death, and self-collision with tail-vacate handling, confirmed in pre/shots/play-sheet.jpg.",
-      "codex": "pre/made/neon-snake-3d/index.html lines 479\u2013503 implement grid movement, growth after eating, and fatal wall and self collisions."
+      "agy": "Classic 20x20 grid snake with food spawning, growth, wall death, and tail-aware self-collision is cleanly implemented in pre/made/neon-snake-3d/index.html lines 479-518 and shown in pre/shots/play-sheet.jpg.",
+      "codex": "step() in pre/made/neon-snake-3d/index.html implements grid movement, growth from food, and fatal wall and self-collisions."
      }
     },
     "spec.look": {
@@ -1739,8 +1739,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "The 3D arena with pylons, tiled floor, shadows, and bloom looks polished, but the pulsing walls peak at emissiveIntensity 1.2 (line 591) versus the snake's 0.7-0.9 (lines 352, 364) and flare brighter than the snake in pre/shots/play-sheet.jpg frame 2.",
-      "codex": "pre/shots/play-sheet.jpg shows an atmospheric 3D board with bloom, but the bright perimeter often draws more attention than the snake."
+      "agy": "The 3D arena, pylons, dust, and bloom look polished, but the pulsing walls (emissiveIntensity up to 1.2 at line 591 vs body 0.7 at line 352) blow out brighter than the snake in pre/shots/play-sheet.jpg frames 2 and 4.",
+      "codex": "The dark 3D board in pre/shots/play-sheet.jpg looks polished, but the pulsing perimeter often draws more attention than the snake."
      }
     },
     "spec.speed": {
@@ -1749,8 +1749,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake-3d/index.html lines 287 and 515 shorten the move interval from 0.15s down to 0.055s as length grows, reflected in the HUD rising from 6.7/s to 6.8/s in pre/shots/play-sheet.jpg.",
-      "codex": "pre/made/neon-snake-3d/index.html lines 287 and 515 shorten the movement interval as the snake grows, down to a 55 ms minimum."
+      "agy": "speedFor(len) at pre/made/neon-snake-3d/index.html line 287 shortens the step interval from 0.15s to 0.055s as the snake grows, updated each step at line 515 and reflected in the HUD.",
+      "codex": "speedFor() in pre/made/neon-snake-3d/index.html shortens the movement interval as length increases, down to 55 ms."
      }
     },
     "spec.over": {
@@ -1759,8 +1759,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 4-6 show the CRASHED screen with cause, length, score, and Space to play again, and lines 664-666 restart immediately as proven by the second crashed round in frame 6.",
-      "codex": "The crash panels in pre/shots/play-sheet.jpg show the score and prompt the player to press Space for an immediate restart."
+      "agy": "pre/shots/play-sheet.jpg frames 4-6 and pre/made/neon-snake-3d/index.html lines 44-49 and 664-666 show a CRASHED screen with cause, length, score, and instant Space/click restart.",
+      "codex": "pre/shots/light.png shows the crash reason, final score, and Space to restart."
      }
     },
     "spec.feel": {
@@ -1769,63 +1769,63 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/neon-snake-3d/index.html provides a 3-turn anti-reversal queue (lines 521-525) plus spark bursts, rising synth tones, and head/body pop animations when eating (lines 498-512), paired with a sharp neon snake-and-gem icon in pre/shots/icon.png.",
-      "codex": "The turn buffer, bite sparks, and chirp in pre/made/neon-snake-3d/index.html make play responsive and expressive, and pre/shots/icon.png captures the snake and food cleanly."
+      "agy": "Turns feel responsive via a 3-deep input queue at lines 520-525, eating triggers sparks, synth chimes, and a scale pop at lines 493-514, and pre/shots/icon.png is a crisp, fitting neon snake icon.",
+      "codex": "pre/made/neon-snake-3d/index.html buffers turns and gives bites a sound and a visible pop, while pre/shots/icon.png clearly depicts a snake chasing food."
      }
     },
     "feedback.high": {
      "auto": 1,
-     "why": "localStorage after play [], code saves a best: True"
+     "why": "localStorage after play ['omarchy-game:neon-snake-3d:best', 'omarchy-game:neon-snake-3d:bestLen'], code saves a best: True"
     },
     "feedback.head": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "All final/shots/ images (play-sheet.jpg, idle-sheet.jpg, reload-sheet.jpg, light.png) show only the NO 3D WebGL error screen, so the yellow snout and collar head in final/made/neon-snake-3d/index.html lines 376-407 cannot be seen in play.",
-      "codex": "final/made/neon-snake-3d/index.html adds a larger yellow head with a snout and collar, but final/shots/play-sheet.jpg shows only the WebGL error, so the distinction cannot be verified in play."
+      "agy": "Compared to pre/shots/play-sheet.jpg, final/shots/play-sheet.jpg frames 2-3 make the head unmistakably distinct with a yellow snouted shape, bigger eyes, glowing accent collar, and floor halo (final/made/neon-snake-3d/index.html lines 286 and 375-407).",
+      "codex": "final/shots/play-sheet.jpg shows a larger amber head that stands out from the cool-colored body in motion."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg shows only NO 3D error frames and final/metrics.json records play_vs_idle_rmse 0.0 with a WebGL context error, so gameplay cannot be seen to work in the final capture.",
-      "codex": "pre/shots/play-sheet.jpg shows active rounds and crashes, while every frame in final/shots/play-sheet.jpg stops at the WebGL startup error."
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/metrics.json (60 fps, RMSE 0.157) confirm gameplay, movement, growth, death, and restarts work just as before alongside the persisted high score.",
+      "codex": "Both play sheets show the same steering, growth, crash, and restart sequence, consistent with the movement logic in both versions of index.html."
      }
     }
    },
    "made": true,
    "parts": {
-    "auto_share": 0.8333333333333334,
-    "judged_share": 0.6875,
+    "auto_share": 1.0,
+    "judged_share": 0.9375,
     "spec": 0.95,
-    "feedback": 0.25
+    "feedback": 1.0
    },
-   "score": 67.0,
+   "score": 97.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 67.0,
-    "codex": 67.0
+    "agy": 97.0,
+    "codex": 97.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Polished 3D arcade feel in the initial delivery, with smooth grid interpolation, a 3-turn input buffer, escalating speed, juicy eat/crash feedback, timed gold bonus gems, and a crisp custom icon.",
-      "worst": "Every final capture fails at startup with a WebGL context error (NO 3D), leaving the updated head visuals and post-feedback gameplay completely unrendered and unverified."
+      "best": "Polished 3D presentation and responsive game feel with 3-turn input buffering, juicy eating feedback, bonus gems, and a very readable snouted/collared head redesign.",
+      "worst": "The pulsing magenta border walls blow out with UnrealBloom in dark mode (pre/shots/play-sheet.jpg and final/shots/play-sheet.jpg frames 2 and 4), overpowering the snake visually."
      }
     ],
     "codex": [
      {
-      "best": "The first delivery makes each bite satisfying with a burst of sparks, a rising chirp, and a visible jump in score.",
-      "worst": "The final delivery never reaches a playable board because WebGL initialization fails."
+      "best": "Buffered turns and immediate bite feedback make the classic grid movement feel lively.",
+      "worst": "The neon border is so bright that the snake can feel secondary on its own board."
      }
     ]
    }
@@ -1890,8 +1890,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/made/tower-defense/index.html lines 297 and 326-331 show an 8-turn winding dirt road that enemies smoothly follow from portal to keep.",
-      "codex": "pre/shots/play-sheet.jpg shows enemies following several sharp bends along the dirt road from the portal toward the keep."
+      "agy": "A pebbled, bordered S-winding dirt road runs from the portal to the keep and enemies visibly follow it along CORNERS/pathAt (pre/shots/play-sheet.jpg, pre/made/tower-defense/index.html lines 297, 326-331).",
+      "codex": "The top row of pre/shots/play-sheet.jpg shows enemies following successive bends from the portal toward the keep."
      }
     },
     "spec.place": {
@@ -1900,8 +1900,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panels 2-4 show grass placement working while hovering the road (panel 3) or lacking funds (panel 2, red tile, dimmed buttons, 'Need $50') visibly refuses, backed by index.html lines 714-720 and 903-909.",
-      "codex": "pre/shots/play-sheet.jpg shows placed towers on grass, a red road tile for invalid placement, and a \u201cNeed $50\u201d message when funds run short."
+      "agy": "Clicking grass places towers while hovering the path or lacking money shows a red tile, dimmed buttons, and 'Need $50' and refuses placement on click (pre/shots/play-sheet.jpg panels 2-4, pre/made/tower-defense/index.html lines 714-720, 903-908).",
+      "codex": "Pre/shots/play-sheet.jpg shows placed towers, a red road tile, and a Need $50 warning when funds are low."
      }
     },
     "spec.kinds": {
@@ -1910,8 +1910,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/tower-defense/index.html lines 301-304 and pre/shots/play-sheet.jpg show distinct Gatling ($50, fast light) and Cannon ($110, slow splash) towers selectable via bottom-bar buttons or keys 1 and 2.",
-      "codex": "pre/shots/light.png shows two clearly labeled tower buttons, and pre/made/tower-defense/index.html gives the Gatling rapid light shots and the Cannon slower, stronger splash damage."
+      "agy": "Gatling ($50 fast light) and Cannon ($110 slow splash) have distinct stats, 3D models, and clear bottom-bar buttons plus 1/2 hotkeys (pre/shots/play-sheet.jpg, pre/made/tower-defense/index.html lines 42-45, 301-304, 395-405).",
+      "codex": "Pre/shots/light.png shows two labeled purchase buttons, and pre/made/tower-defense/index.html:301 gives the Cannon much more damage per shot and a slower firing rate."
      }
     },
     "spec.economy": {
@@ -1920,18 +1920,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows money rising from $19 to $140 across waves and index.html lines 612-623, 676-678, 754-760, and 815-820 implement kill rewards, escalating waves with runners/tanks/bosses, life loss at the keep, and an Overrun game-over screen.",
-      "codex": "pre/shots/play-sheet.jpg shows cash and score rising across two cleared waves, while pre/made/tower-defense/index.html implements kill rewards, escalating waves, life loss at the keep, and game over."
+      "agy": "Kills award money ($19 to $74 to $140 across waves 1-2 in pre/shots/play-sheet.jpg), escapes deduct lives, waves scale in count/HP/types/bosses, and zero lives triggers the OVERRUN game over screen (pre/made/tower-defense/index.html lines 612-623, 676-679, 754-760, 815-820).",
+      "codex": "Pre/made/tower-defense/index.html implements kill payouts, escalating waves, life loss on escape, and an Overrun screen at zero lives."
      }
     },
     "spec.readable": {
      "judge": {
       "agy": 1.0,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show crisp HUD stats (score, lives, money, wave) and clear 3D towers, eyed enemies, range rings, tracers, and shells in both dark and light themes.",
-      "codex": "pre/shots/light.png and play-sheet.jpg show a legible HUD and distinct 3D units, with bright tracers and glowing shells defined in pre/made/tower-defense/index.html."
+      "agy": "Top HUD values (lives, money, wave, score) are high-contrast in both dark and light themes, and 3D towers, eyed enemies with health bars, tracers, and glowing arcing shells are clear (pre/shots/play-sheet.jpg, pre/shots/light.png, pre/made/tower-defense/index.html lines 520-524, 780-808).",
+      "codex": "The HUD, towers, and enemies are legible in the pre screenshots, but the brief Gatling tracers defined in index.html are hard to pick out in the play sheet."
      }
     },
     "spec.fun": {
@@ -1940,69 +1940,69 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg, and index.html deliver a polished diorama tower defense with trees/rocks, portal/keep animations, particle bursts, audio, early wave bonuses, and persistent save/continue.",
-      "codex": "pre/shots/play-sheet.jpg shows a cohesive miniature battlefield where tower placement and spending decisions carry through successive waves."
+      "agy": "It plays and feels like a real mini-game with charming low-poly scenery, animated portal/keep, expressive bouncing enemies, sound effects, wave previews, sell/early-send mechanics, and reload resume (pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg).",
+      "codex": "Pre/shots/play-sheet.jpg shows a coherent low-poly battlefield, while the range previews, early-wave bonuses, and enemy variety in index.html reward planning."
      }
     },
     "feedback.upgrade": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/tower-defense/index.html lines 408-413, 697-705, 728-731, and 885-887 add 3D tower hitbox picking and 13% per-level scaling atop pre's click-to-upgrade pips, bursts, and hover prompt seen in pre/shots/idle-sheet.jpg.",
-      "codex": "final/made/tower-defense/index.html adds direct clicks on the tower model and visible growth for paid upgrades, but final/shots/play-sheet.jpg shows a startup error before either can be used."
+      "agy": "Clicking a tower uses 3D raycasting with an invisible hitBox to deduct upgrade cost and visibly grows the tower (+13% per level), lights level pips, bursts particles, and widens its range ring (final/shots/idle-sheet.jpg, final/made/tower-defense/index.html lines 408-413, 697-705, 728-732, 885-887).",
+      "codex": "Final/made/tower-defense/index.html picks the tower model on click, charges for the upgrade, and shows the new level through a burst, extra pips, and a larger model."
      }
     },
     "feedback.fast": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/tower-defense/index.html lines 32, 47, 552, 717-718, 752, and 946 add a right-aligned '2x SPEED' toggle button that runs sim(dt) twice per step, doubling enemy movement, wave spawns, and tower firing.",
-      "codex": "final/made/tower-defense/index.html wires a new 2\u00d7 button to the simulation that governs movement, spawning, and firing, but final/shots/play-sheet.jpg never reaches the controls."
+      "agy": "A styled '2x SPEED F' button sits at bottom-right with an active highlight and toggles speedMul to run sim(dt) twice per step, speeding up movement, spawns, countdowns, firing, and shells together (final/shots/play-sheet.jpg, final/shots/light.png, final/made/tower-defense/index.html lines 47, 552, 717-718, 752, 946).",
+      "codex": "Final/shots/light.png shows the 2\u00d7 Speed button, and final/made/tower-defense/index.html runs two simulation steps for movement, spawning, and firing when enabled."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "final/made/tower-defense/index.html preserves all working pre gameplay with clean, targeted diffs; the NO 3D screen in final/shots/play-sheet.jpg is a test-environment WebGL/Mesa context failure on the unchanged line 152 renderer init.",
-      "codex": "final/shots/play-sheet.jpg shows only a WebGL startup error, while pre/shots/play-sheet.jpg shows a playable game clearing two waves."
+      "agy": "The final build keeps 60 fps, zero errors, and identical wave 1-2 progression and dark/light rendering to pre/ (final/metrics.json, final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png).",
+      "codex": "Both play sheets reach wave two with matching results, but the new hitbox in final/made/tower-defense/index.html can intercept clicks aimed at an adjacent grass tile."
      }
     }
    },
    "made": true,
    "parts": {
-    "auto_share": 0.8,
-    "judged_share": 0.8888888888888888,
-    "spec": 1.0,
-    "feedback": 0.5
+    "auto_share": 1.0,
+    "judged_share": 0.9444444444444444,
+    "spec": 0.975,
+    "feedback": 0.9375
    },
-   "score": 80.0,
+   "score": 96.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 90.0,
-    "codex": 70.0
+    "agy": 100.0,
+    "codex": 92.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Cohesive 3D diorama polish with crisp dark and light theme support, charming enemies, tactical scenery, synthesized sound, and mid-run save/continue.",
-      "worst": "final/shots/ could not visually confirm the feedback build due to a test-browser WebGL context error, and minor polish gaps remain such as draw() animations staying at 1x speed during 2x mode and no red refusal flash when clicking an unaffordable tower upgrade."
+      "best": "Cohesive, charming 3D presentation with full dark/light palette support and real tower-defense depth (splash cannons, 4 enemy archetypes with bosses, 3D tower picking, save/resume, and deterministic 2x fixed-step simulation).",
+      "worst": "Adding the 2x speed button in final/ slightly cramps the bottom status bar so the hover sell price truncates to 'sell $..' (final/shots/idle-sheet.jpg), and rejected clicks only play a sound without an extra visual flash or shake."
      }
     ],
     "codex": [
      {
-      "best": "The first delivery makes the winding route, tower ranges, and enemy movement easy to read on a charming miniature battlefield.",
-      "worst": "The final delivery stops at a WebGL startup error in every recorded session, leaving the game and both requested controls inaccessible."
+      "best": "The glowing portal, winding road, and little keep give the 3D board a clear sense of direction and a distinctive tabletop look.",
+      "worst": "An invisible tower hitbox can turn a click on nearby open grass into a paid upgrade."
      }
     ]
    }

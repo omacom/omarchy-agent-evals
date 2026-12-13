@@ -6,30 +6,30 @@ Campaigns: mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-ha
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | openrouter:x-ai/grok-4.7 | 92 | 90 | 93.9 | 89.4 | 88.8 | 93 | 89 | 95.7 | 83 | 100 | 8 | – / – | 16/16 + 14/14 |
 | codex:gpt-6.2-astra | 91.6 | 93.8 | 89.5 | 92.8 | 90.7 | 97.6 | 94 | 95.6 | 90.9 | 98.8 | 6.8 | – / – | 16/16 + 14/14 |
+| claude:claude-fable-5-2 | 90.9 | 92.1 | 89.7 | 88.3 | 88.6 | 96.3 | 95.1 | 94.9 | 88.5 | 99.2 | 6.7 | 0.3 / 0.7 | 16/16 + 14/14 |
+| claude:claude-opus-5-5 | 90.9 | 92.6 | 89.1 | 89.4 | 90.4 | 96.3 | 94.4 | 96.3 | 87.3 | 98.5 | 6.7 | 0.7 / 0.2 | 16/16 + 14/14 |
 | openrouter:deepseek/deepseek-v4.1-flash-1017 | 90.1 | 91.3 | 88.8 | 89.9 | 89.2 | 93.5 | 92.7 | 96.3 | 84.3 | 97.7 | 6.8 | 0.2 / 1.4 | 16/16 + 14/14 |
+| claude:claude-haiku-5-5 | 89.9 | 91.2 | 88.7 | 89.8 | 88.4 | 95 | 91.5 | 96.4 | 84.3 | 98.8 | 6.5 | – / – | 16/16 + 14/14 |
+| openrouter:meta/muse-ember-1.1:free | 89.8 | 89.8 | 89.7 | 91 | 85.8 | 92 | 90.5 | 94.6 | 84.8 | 100 | 6.6 | – / – | 16/16 + 14/14 |
 | openrouter:thinkingmachines/inkling-2-small | 89.8 | 88.4 | 91.3 | 88.2 | 86.6 | 90.9 | 88.1 | 96.2 | 78.8 | 99.2 | 7.3 | 1.3 / 1.4 | 16/16 + 14/14 |
-| openrouter:meta/muse-ember-1.1:free | 89.5 | 89.2 | 89.7 | 91 | 85.8 | 92 | 88 | 93.4 | 84.8 | 100 | 6.6 | – / – | 16/16 + 14/14 |
 | openrouter:qwen/qwen4-max | 89.5 | 88.8 | 90.3 | 87.2 | 92.5 | 93.2 | 82.2 | 96.1 | 79.8 | 98.8 | 7 | – / – | 16/16 + 14/14 |
+| openrouter:moonshotai/kimi-k3.1-pro | 89.3 | 91 | 87.6 | 86.8 | 89.6 | 94.4 | 93.1 | 95 | 84.6 | 98.2 | 6.3 | 0.6 / 0.8 | 16/16 + 14/14 |
 | openrouter:minimax/minimax-m3.1-flash | 89.1 | 88.2 | 90.1 | 87.6 | 86 | 90.5 | 88.7 | 95.3 | 79.2 | 98.9 | 7 | 1.8 / 1.1 | 16/16 + 14/14 |
-| openrouter:moonshotai/kimi-k3.1-pro | 89.1 | 90.6 | 87.6 | 86.8 | 89.6 | 94.4 | 91.5 | 94.2 | 84.6 | 98.2 | 6.3 | 0.8 / 0.8 | 16/16 + 14/14 |
-| claude:claude-haiku-5-5 | 89 | 89.3 | 88.7 | 89.8 | 88.4 | 95 | 84 | 95.4 | 82.8 | 98.8 | 6.5 | – / – | 16/16 + 14/14 |
 | codex:gpt-6.1-terra | 88.9 | 89.9 | 87.9 | 90.5 | 88.8 | 93.5 | 86.8 | 93.8 | 84.2 | 97.4 | 6.6 | – / – | 16/16 + 14/14 |
-| openrouter:z-ai/glm-5.4 | 88.7 | 87 | 90.3 | 88.3 | 84.7 | 87.8 | 87.3 | 94.6 | 78.6 | 98.9 | 7 | 1.4 / 0.6 | 16/16 + 14/14 |
-| claude:claude-opus-5-5 | 88.4 | 87.6 | 89.1 | 89.4 | 90.4 | 96.3 | 74.4 | 91.5 | 84.4 | 98.5 | 6.7 | 0.7 / 0.2 | 16/16 + 14/14 |
+| claude:claude-sonnet-5-5 | 88.8 | 90.4 | 87.1 | 88.5 | 82.2 | 95 | 96 | 95.2 | 83.2 | 97.4 | 6.3 | – / – | 16/16 + 14/14 |
+| openrouter:z-ai/glm-5.4 | 88.6 | 87 | 90.3 | 88.3 | 84.7 | 87.8 | 87.1 | 94.6 | 78.5 | 98.9 | 7 | 1.5 / 0.6 | 16/16 + 14/14 |
 | openrouter:deepseek/deepseek-v4-pro-0813 | 88.4 | 87.6 | 89.2 | 82.9 | 86.5 | 92.6 | 88.2 | 95.4 | 77.1 | 98.1 | 6.8 | 0.9 / 0.8 | 16/16 + 14/14 |
-| claude:claude-fable-5-2 | 88.3 | 87 | 89.7 | 88.3 | 88.6 | 96.3 | 74.5 | 90.1 | 85.5 | 99.2 | 6.7 | 0.4 / 0.7 | 16/16 + 14/14 |
 | codex:gpt-6.2-sol | 88 | 93.2 | 82.8 | 89.6 | 88.9 | 96.8 | 97.6 | 94.1 | 91 | 94.1 | 5.6 | 0.7 / 2.2 | 16/16 + 14/14 |
 | pi:qwen4-35b-a3b-llamacpp-cuda@dhh-dell-n1x-64 | 87.8 | 86.3 | 89.3 | 87.9 | 82.9 | 85.8 | 88.5 | 95.3 | 76.3 | 97.8 | 7 | – / – | 16/16 + 14/14 |
 | pi:qwen4-35b-a3b-basalt-cuda-x86@dhh-rm5090-128 | 87.6 | 84.2 | 91 | 87.8 | 72.5 | 89.7 | 86.8 | 94.4 | 73.9 | 98.8 | 7.3 | – / – | 16/16 + 14/14 |
-| openrouter:z-ai/glm-5.3-flash | 87.4 | 87.2 | 87.7 | 88.1 | 86.6 | 91.5 | 82.4 | 95.1 | 78.6 | 97.1 | 6.6 | 1.7 / 1.5 | 16/16 + 14/14 |
-| claude:claude-sonnet-5-5 | 87.3 | 87.5 | 87.1 | 88.5 | 82.2 | 95 | 84.5 | 92.9 | 81.3 | 97.4 | 6.3 | – / – | 16/16 + 14/14 |
+| openrouter:z-ai/glm-5.3-flash | 87.5 | 87.3 | 87.7 | 88.1 | 86.6 | 91.5 | 83.1 | 95.5 | 78.5 | 97.1 | 6.6 | 1.6 / 1.5 | 16/16 + 14/14 |
 | pi:inkling-2-mini-basalt-cuda-x86@dhh-rm5090-128 | 87.2 | 86.3 | 88.1 | 87.1 | 83.6 | 87.5 | 86.9 | 95.9 | 75.7 | 97.8 | 6.5 | – / – | 16/16 + 14/14 |
 | pi:inkling-2-mini-gufo@cph-fd-64 | 87.2 | 85.3 | 89 | 88.7 | 78.5 | 86.5 | 87.6 | 92.7 | 76.2 | 98.8 | 6.6 | – / – | 16/16 + 14/14 |
 | pi:qwen4-35b-a3b-gufo@cph-fd-64 | 86.6 | 81.9 | 91.2 | 90 | 84.5 | 88.1 | 65 | 90.2 | 73.1 | 98.8 | 7.4 | – / – | 16/16 + 14/14 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86@dhh-rm5090-128 | 85.5 | 81.8 | 89.1 | 88.8 | 82.9 | 91.1 | 64.6 | 89.4 | 73 | 97.5 | 6.9 | – / – | 16/16 + 14/14 |
 | pi:inkling-2-mini-llamacpp-cuda@dhh-rm5090-128 | 83.3 | 80.8 | 85.8 | 84.9 | 70.2 | 79.6 | 88.6 | 91.9 | 67.4 | 96.4 | 6.1 | – / – | 16/16 + 14/14 |
 | openrouter:mistralai/mistral-large-4-0 | 82.3 | 81.4 | 83.3 | 81.7 | 64.8 | 91.1 | 88.1 | 89 | 72.5 | 94.3 | 5.8 | 7.5 / 5.6 | 16/16 + 14/14 |
-| codex:gpt-6-luna | 79.2 | 73 | 85.3 | 82.9 | 74 | 86.2 | 49 | 82.7 | 63.9 | 93.7 | 6.6 | – / – | 16/16 + 14/14 |
+| codex:gpt-6-luna | 79.6 | 73.8 | 85.3 | 82.9 | 74 | 86.2 | 52.3 | 84 | 64.3 | 93.7 | 6.6 | – / – | 16/16 + 14/14 |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | 76.6 | 65.1 | 88 | 79.3 | 56.3 | 66.6 | 58.2 | 83.9 | 45.2 | 96.9 | 6.7 | 2.3 / 2.8 | 16/16 + 14/14 |
 
 \* not every task has a scored run, or some runs are unscored (a check failed, or a judge didn't answer), so this score is not comparable with complete ones.
@@ -42,23 +42,23 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 |---|---|---|---|
 | openrouter:x-ai/grok-4.7 | dhh-a16-48 | 14.2 | 0.4 |
 | codex:gpt-6.2-astra | dhh-dell-n1x-64 | 2.9 | 0.5 |
-| openrouter:deepseek/deepseek-v4.1-flash-1017 | dhh-a16-48 | 11.2 | 0.4 |
-| openrouter:thinkingmachines/inkling-2-small | dhh-a16-48 | 4.2 | 0.2 |
-| openrouter:meta/muse-ember-1.1:free | dhh-a16-48 | 4.2 | 0.4 |
-| openrouter:qwen/qwen4-max | dhh-a16-48 | 10.6 | 0.5 |
-| openrouter:minimax/minimax-m3.1-flash | dhh-a16-48 | 12.6 | 0.4 |
-| openrouter:moonshotai/kimi-k3.1-pro | dhh-dell-n1x-64 | 10.1 | 0.5 |
-| claude:claude-haiku-5-5 | cph-fd-64 | 3.5 | 0.3 |
-| codex:gpt-6.1-terra | dhh-dell-n1x-64 | 2.9 | 0.4 |
-| openrouter:z-ai/glm-5.4 | dhh-dell-n1x-64 | 12.2 | 0.4 |
-| claude:claude-opus-5-5 | cph-fd-64 | 6.6 | 0.3 |
-| openrouter:deepseek/deepseek-v4-pro-0813 | dhh-a16-48 | 9.5 | 0.7 |
 | claude:claude-fable-5-2 | cph-fd-64 | 8 | 0.3 |
+| claude:claude-opus-5-5 | cph-fd-64 | 6.6 | 0.3 |
+| openrouter:deepseek/deepseek-v4.1-flash-1017 | dhh-a16-48 | 11.2 | 0.4 |
+| claude:claude-haiku-5-5 | cph-fd-64 | 3.5 | 0.3 |
+| openrouter:meta/muse-ember-1.1:free | dhh-a16-48 | 4.2 | 0.4 |
+| openrouter:thinkingmachines/inkling-2-small | dhh-a16-48 | 4.2 | 0.2 |
+| openrouter:qwen/qwen4-max | dhh-a16-48 | 10.6 | 0.5 |
+| openrouter:moonshotai/kimi-k3.1-pro | dhh-dell-n1x-64 | 10.1 | 0.5 |
+| openrouter:minimax/minimax-m3.1-flash | dhh-a16-48 | 12.6 | 0.4 |
+| codex:gpt-6.1-terra | dhh-dell-n1x-64 | 2.9 | 0.4 |
+| claude:claude-sonnet-5-5 | cph-fd-64 | 6.9 | 0.2 |
+| openrouter:z-ai/glm-5.4 | dhh-dell-n1x-64 | 12.2 | 0.4 |
+| openrouter:deepseek/deepseek-v4-pro-0813 | dhh-a16-48 | 9.5 | 0.7 |
 | codex:gpt-6.2-sol | dhh-dell-n1x-64 | 4.5 | 0.7 |
 | pi:qwen4-35b-a3b-llamacpp-cuda@dhh-dell-n1x-64 | dhh-dell-n1x-64 | 13.6 | 0.7 |
 | pi:qwen4-35b-a3b-basalt-cuda-x86@dhh-rm5090-128 | dhh-rm5090-128 | 6.4 | 0.1 |
 | openrouter:z-ai/glm-5.3-flash | dhh-a16-48 | 4.2 | 0.2 |
-| claude:claude-sonnet-5-5 | cph-fd-64 | 6.9 | 0.2 |
 | pi:inkling-2-mini-basalt-cuda-x86@dhh-rm5090-128 | dhh-rm5090-128 | 14.2 | 0.5 |
 | pi:inkling-2-mini-gufo@cph-fd-64 | cph-fd-64 | 29.2 | 1.1 |
 | pi:qwen4-35b-a3b-gufo@cph-fd-64 | cph-fd-64 | 10.3 | 0.4 |

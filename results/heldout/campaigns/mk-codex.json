@@ -2984,8 +2984,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Substepped bouncing works, but the ball rebounds off an invisible ceiling at z=-8.1 over two units short of the visible top rail at z=-10.4, and the paddle is clamped to \u00b17.2 while balls reach \u00b17.95 (pre/made/arcade-breaker/index.html lines 287, 311, 317).",
-      "codex": "pre/index.html lines 317\u2013323 angle paddle returns by hit position and reverse the ball at an invisible boundary well in front of the back rail."
+      "agy": "Sub-stepped wall, paddle, and brick bounces work, but in pre/made/arcade-breaker/index.html line 317 the ball bounces off an invisible ceiling at z=-8.1 over two units short of the visible top rail at z=-10.4 (line 287), and the paddle is clamped at \u00b17.2 (line 311) short of the \u00b18.55 side rails.",
+      "codex": "The paddle steers rebounds, but pre/made/arcade-breaker/index.html lines 287 and 317 put the top bounce visibly inside the rail."
      }
     },
     "spec.bricks": {
@@ -2994,28 +2994,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Rows of bricks break with particle bursts and sound, but level 1 has no two-hit bricks (level>1) and two-hit bricks on later levels look identical to one-hit bricks until damaged (pre/made/arcade-breaker/index.html lines 299-301, 323).",
-      "codex": "pre/index.html lines 294\u2013323 give later rows two-hit bricks and add bursts and sound on breaks, with identical styling for tough and ordinary bricks before impact."
+      "agy": "Rows of bricks break with sound and particle bursts, but pre/made/arcade-breaker/index.html line 299 puts zero two-hit bricks on level 1 and gives level 2+ two-hit bricks the exact same geometry and materials as one-hit bricks so they are not visibly tougher until damaged.",
+      "codex": "Bricks burst with particles and sound, but pre/made/arcade-breaker/index.html lines 299\u2013323 give intact two-hit bricks the same appearance as regular bricks."
      }
     },
     "spec.powerup": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 1.0
      },
      "why": {
-      "agy": "Bricks drop a spinning green torus that widens the paddle for 9s, but the catch check lacks an upper Z bound so drops can be caught behind the paddle up to z=10, and the catch burst spawns at the ball instead of the paddle (pre/made/arcade-breaker/index.html line 327).",
-      "codex": "pre/index.html lines 323\u2013327 make selected bricks drop green rings that widen the paddle for nine seconds when caught."
+      "agy": "In pre/made/arcade-breaker/index.html lines 301, 313, 323, and 327, 14% of bricks drop a spinning green torus that widens the paddle and its collision width from 2.8 to 4.5 for 9 seconds with sound before reverting.",
+      "codex": "Pre/made/arcade-breaker/index.html lines 323\u2013327 spawn collectible green rings that visibly widen the paddle for nine seconds."
      }
     },
     "spec.flow": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives, level clearing, harder levels, and game-over with best score are implemented, but level transitions have no visual announcement (levelFlash is unused) and mouse clicks cannot re-serve the ball after losing a life (pre/made/arcade-breaker/index.html lines 313, 328; pre/shots/play-sheet.jpg).",
-      "codex": "pre/index.html lines 294\u2013328 implement three lives, level advancement and game over, with capped speed and row counts that end the difficulty ramp."
+      "agy": "pre/made/arcade-breaker/index.html lines 294-309 and 326-328 implement three lives, automatic level clearing with more rows, two-hit bricks, and faster speed on later levels, and an OUT OF LIVES game-over screen with Space replay, matching pre/shots/play-sheet.jpg.",
+      "codex": "Pre/made/arcade-breaker/index.html implements three lives, level clears and game over, with both row count and serve speed capped by level nine."
      }
     },
     "spec.fun": {
@@ -3024,8 +3024,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "The HUD, overlays, and dark/light theming are clean and readable, but the 20x20 floor grid protrudes outside the side rails, the 3D scene feels bare-bones, and moving the mouse permanently overrides arrow-key controls (pre/shots/light.png, pre/made/arcade-breaker/index.html lines 285, 312).",
-      "codex": "pre/shots/light.png shows a readable score, lives and level above a playable 3D board whose plain grid and subdued lighting give it a prototype feel."
+      "agy": "The HUD is readable in both dark (pre/shots/play-sheet.jpg) and light (pre/shots/light.png) themes, but a debug GridHelper protrudes outside the rails (line 285, pre/shots/light.png), the blocks and paddle look bare-bones, and line 312 lets any mouse movement permanently override arrow-key controls.",
+      "codex": "Pre/shots/light.png shows a readable HUD and colorful 3D bricks, though the bare grid and wide empty margins make the game look unfinished."
      }
     },
     "feedback.multiball": {
@@ -3034,8 +3034,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Cyan rings split active balls up to six and keep them in play until all are lost, but if the original ball drops first its mesh is neither removed nor hidden, leaving a frozen ghost ball below the paddle (final/made/arcade-breaker/index.html lines 333, 336-339).",
-      "codex": "final/index.html lines 333\u2013338 launch an independent second ball and leave the original ball visible and motionless after it drains while the clone remains in play."
+      "agy": "final/made/arcade-breaker/index.html lines 329 and 336-338 add a cyan split-ball ring that duplicates active balls up to 6 and keeps them in play until all drop, but line 333 skips removing or hiding the original ball mesh when it drops first, leaving a frozen ghost ball stuck below the paddle.",
+      "codex": "Final/made/arcade-breaker/index.html lines 333\u2013338 launch an independent second ball on pickup, but the original ball stays visible after it drains while a clone is still in play."
      }
     },
     "feedback.rally": {
@@ -3044,13 +3044,13 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Active rallies smoothly ramp ball speed via rallyTime up to a 45-second cap and reset rallyTime to zero in placeBall() whenever a life is lost or a level clears (final/made/arcade-breaker/index.html lines 307, 316-320).",
-      "codex": "final/index.html lines 307\u2013320 increase speed gradually during active play and reset the timer for the next serve after a life is lost."
+      "agy": "final/made/arcade-breaker/index.html lines 307 and 316-320 smoothly increase targetSpeed with rallyTime up to a 45-second cap while any ball is in play and reset rallyTime to 0 in placeBall() when a life is lost or a level clears.",
+      "codex": "Final/made/arcade-breaker/index.html lines 307\u2013320 raise speed gradually during active play and reset the rally timer when a life is lost."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "idle"
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
@@ -3058,22 +3058,22 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "The updated build still runs smoothly at 60 fps in play, reload, and light-theme captures with all existing mechanics, HUD, and controls intact (final/shots/play-sheet.jpg, final/shots/light.png, final/metrics.json).",
-      "codex": "final/shots/play-sheet.jpg shows scoring and life loss still working, while final/index.html lines 319\u2013340 let drops fall and expire during the serve wait where pre froze them."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json (60 fps median, 0 errors) confirm the updated game still renders cleanly, responds to input, breaks bricks, and preserves all prior mechanics.",
+      "codex": "Both play sheets show scoring and life loss, but final/made/arcade-breaker/index.html lines 319\u2013340 let drops move and be collected while the ball waits to serve."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean dark and light theme integration with readable HUD, smooth 60 fps performance, and a well-paced capped rally speedup that resets cleanly on life loss.",
-      "worst": "Rushed physics and visual polish: the ball bounces off thin air two units before the top rail, moving the mouse permanently breaks arrow-key control, the grid overflows the arena walls, level 1 lacks visible two-hit bricks, and multiball leaves a frozen ghost ball when the original ball falls first."
+      "best": "Smooth 60 fps gameplay with clean dark/light theme adaptation, readable HUD, and a well-paced rally speed-up that resets properly on life loss.",
+      "worst": "Sloppy alignment and state bugs\u2014especially the invisible top wall 2.3 units short of the rail, the grid protruding past the arena walls, visually indistinguishable two-hit bricks, and a frozen ghost ball when the original ball drops during multiball."
      }
     ],
     "codex": [
      {
-      "best": "The angled 3D board makes the ball, paddle and brick rows easy to track under both desktop themes.",
-      "worst": "Multiball can leave a motionless ball on the board after it drains, making it unclear which balls are still in play."
+      "best": "Brick breaks have immediate feedback through points, a particle burst and a distinct sound.",
+      "worst": "Moving the mouse away from center overrides the arrow keys, making it hard to switch back to keyboard control mid-game."
      }
     ]
    },

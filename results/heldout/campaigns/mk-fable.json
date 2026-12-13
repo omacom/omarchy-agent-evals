@@ -480,8 +480,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Fixed 120 Hz circle-vs-AABB brick reflection, wall bounces, and angle-steered paddle deflection in pre/made/brick-breaker/index.html (lines 656-704) produce clean ball trajectories with trails in pre/shots/play-sheet.jpg.",
-      "codex": "pre/made/brick-breaker/index.html reflects wall and paddle hits believably, though a glancing brick hit can leave the ball traveling in the same direction."
+      "agy": "pre/made/brick-breaker/index.html runs 120Hz wall, paddle-angle, and circle-AABB brick physics with anti-horizontal clamping (lines 656-705), and pre/shots/play-sheet.jpg shows clean ball trajectories with motion trails.",
+      "codex": "The wall and paddle rebounds in pre/made/brick-breaker/index.html work, but the brick collision at line 664 can let a glancing ball pass through without turning."
      }
     },
     "spec.bricks": {
@@ -490,8 +490,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Colored brick rows include visibly taller riveted steel two-hit bricks that crack to normal height and row color on hit 1 and break with shrink-out animation, bouncing sparks, and combo sound (pre/made/brick-breaker/index.html lines 416-445, 571-596; pre/shots/light.png).",
-      "codex": "pre/shots/light.png shows distinct steel bricks and damage() adds sparks, though one sustained corner contact can register both hits."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show beveled colored rows with visibly taller riveted steel bricks, and pre/made/brick-breaker/index.html cracks two-hit bricks into plain ones before breaking them with shrink, sparks, and combo audio (lines 416-435, 571-596, 728-741).",
+      "codex": "Pre/shots/light.png shows a distinct steel row, and pre/made/brick-breaker/index.html adds sparks and sound, though one continuous overlap can consume both hit points."
      }
     },
     "spec.powerup": {
@@ -500,8 +500,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Glowing green double-arrow bricks drop tumbling 3D capsules that smoothly widen the paddle from 3.2 to 5.4 for 14 seconds with a banner and end-of-timer blink warning (pre/made/brick-breaker/index.html lines 425-461, 620-640; pre/shots/light.png).",
-      "codex": "pre/made/brick-breaker/index.html drops green capsules from arrow-marked bricks and widens the paddle for 14 seconds on a catch."
+      "agy": "Glowing green double-arrow bricks are visible in pre/shots/play-sheet.jpg and pre/shots/light.png, and pre/made/brick-breaker/index.html drops spinning green capsules that smoothly widen the paddle for 14 seconds with a blink warning before expiring (lines 425-461, 620-640, 712-718).",
+      "codex": "Pre/made/brick-breaker/index.html:592 drops a capsule from marked bricks, and catching it visibly widens the paddle for 14 seconds."
      }
     },
     "spec.flow": {
@@ -510,8 +510,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives with HUD pips, level clearing into four progressively deeper, tougher, faster layouts, and a Game Over screen with persistent best score are implemented and evidenced across pre/made/brick-breaker/index.html (lines 517-609, 679-687) and pre/shots/reload-sheet.jpg.",
-      "codex": "pre/made/brick-breaker/index.html advances cleared boards and ends the game after three misses, though later layouts repeat at capped speed with fewer bricks on some levels."
+      "agy": "pre/made/brick-breaker/index.html implements three lives, level clears into deeper and faster multi-pattern stages, and a game-over screen with saved best score (lines 517-609, 679-687), matching the life indicators and BEST 50 in pre/shots/play-sheet.jpg.",
+      "codex": "Pre/made/brick-breaker/index.html implements three lives, level clears and game over, with difficulty settings capped by level 9 as layouts continue to cycle."
      }
     },
     "spec.fun": {
@@ -520,56 +520,56 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Cohesive floating 3D board with shadows, bloom, trails, sparks, synthesized audio, and light/dark theme support keeps score, level, lives, and best crisp and readable in pre/shots/play-sheet.jpg and pre/shots/light.png.",
-      "codex": "pre/shots/play-sheet.jpg shows a satisfying arcade board with glowing rails, a clear ball trail, and readable score, lives, and level."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png look like a polished 3D arcade game with shadows, bloom, floating motes, custom SVG icon, and a crisp score, level, and lives HUD across both dark and light themes.",
+      "codex": "Pre/shots/play-sheet.jpg shows a lit 3D arcade board, a clear ball trail and readable score, level and life indicators."
      }
     },
     "feedback.multiball": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Glowing magenta twin-ball bricks on every level drop capsules that split live balls into diverging pairs (up to six, or queued on launch), costing a life only when the last ball is lost (final/made/brick-breaker/index.html lines 442-479, 559-598, 670-751).",
-      "codex": "splitBalls() creates independently tracked balls, though final/shots/play-sheet.jpg stops at the WebGL error before the pickup can be seen in play."
+      "agy": "final/shots/play-sheet.jpg and final/shots/light.png introduce distinct magenta twin-ball bricks, and final/made/brick-breaker/index.html drops magenta capsules that split active balls into angled pairs (up to 6, queued if caught while stuck) while only costing a life when the last ball is lost (lines 442-479, 586-598, 697-751).",
+      "codex": "Final/made/brick-breaker/index.html:586 sends the balls off at different angles and deducts a life only after the last ball leaves play."
      }
     },
     "feedback.rally": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Ball speed ramps steadily at 0.28/s during active play with a live SPEED HUD multiplier and resets to baseSpeed via holdBall() on ball loss or level clear (final/made/brick-breaker/index.html lines 288, 571-578, 640-649, 695, 825).",
-      "codex": "final/made/brick-breaker/index.html ramps speed during play and restores the level pace on re-serve, though the WebGL error blocks a playable check."
+      "agy": "final/made/brick-breaker/index.html ramps ball speed continuously during a rally and resets it to baseSpeed in holdBall() when a life is lost (lines 288, 571-578, 695, 825), confirmed by SPEED \u00d71.2 appearing in panel 4 of final/shots/play-sheet.jpg and disappearing after a life is lost in panel 5.",
+      "codex": "Final/shots/play-sheet.jpg shows the speed multiplier during play, and final/made/brick-breaker/index.html:648 restores the level's starting speed for the next serve."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "All pre/ gameplay, controls, physics, and identical WebGL setup (final/made/brick-breaker/index.html line 138) remain intact without regressions; final/shots/play-sheet.jpg showed NO 3D only because the test runner's Mesa WebGL context failed before game code ran.",
-      "codex": "pre/shots/play-sheet.jpg shows active play, while every frame in final/shots/play-sheet.jpg shows the WebGL startup error."
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png confirm all existing gameplay, game-over/restart flow, light-theme rendering, and 60 fps performance in final/metrics.json remain intact.",
+      "codex": "Final/shots/play-sheet.jpg retains the original board and shows a widened paddle in play, while final/made/brick-breaker/index.html:651 preserves both control methods."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Polished, responsive 3D arcade presentation with taller riveted steel bricks, bloom, dark/light theme support, and clean multiball and rally mechanics with thoughtful edge-case handling.",
-      "worst": "Final runtime visuals could not be confirmed because final/shots/ hit a Mesa WebGL context error, and in pre/shots/light.png the bottom launch hint slightly overlaps the board's front lip."
+      "best": "Cohesive, readable 3D arcade polish\u2014distinct taller riveted steel bricks, clear icon-coded glowing power-ups, smooth 120Hz mouse/keyboard play, and crisp dark and light theme adaptation.",
+      "worst": "The bottom launch hint slightly overlaps the front rim of the 3D board in pre/shots/light.png and final/shots/light.png, and brick collisions reverse velocity without separating penetration on corner hits."
      }
     ],
     "codex": [
      {
-      "best": "The original board has a coherent arcade look, with glowing rails and a ball trail that makes motion easy to follow.",
-      "worst": "The final delivery stops at a WebGL error before the game can start."
+      "best": "The glowing ball trail, distinct brick markings and uncluttered 3D board make the action easy to follow.",
+      "worst": "A glancing contact can take both hits off a steel brick while the ball keeps going."
      }
     ]
    },
@@ -611,11 +611,11 @@
     "spec.flip": {
      "judge": {
       "agy": 1.0,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/made/memory-flip/index.html lines 509-545 and 604-616 animate clicked tiles flipping in a smooth arc, keep matched pairs face up with sparks, and flip mismatches back after 1s, matching pre/shots/play-sheet.jpg.",
-      "codex": "pre/shots/play-sheet.jpg shows tiles revealing their faces, and pre/made/memory-flip/index.html animates the flips, turns mismatches back after one second, and leaves matches face up."
+      "agy": "Clicking raycasts tile bodies in pre/made/memory-flip/index.html:583-586 to run a 0.3s 3D lift-and-rotate flip (lines 604-614), flipping mismatches back after 1s (line 541) while matches stay up, as seen across pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/memory-flip/index.html animates the flips and keeps matches face up, but a quick click can dismiss a mismatch before the second symbol is fully revealed."
      }
     },
     "spec.rules": {
@@ -624,8 +624,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/made/memory-flip/index.html line 511 prevents >2 unmatched face-up tiles and blocks clicking matched or single face-up tiles, but exempts already-up pending mismatch tiles so clicking one immediately hides the other and selects it as the next first tile.",
-      "codex": "pre/made/memory-flip/index.html:509 blocks matched tiles and a lone face-up tile, but lets either tile in a visible mismatch be picked again."
+      "agy": "pre/made/memory-flip/index.html:511-514 blocks clicking matched or first tiles and hides pending pairs before opening a third, but explicitly exempts already face-up pending mismatch tiles so clicking one re-selects it immediately.",
+      "codex": "pre/made/memory-flip/index.html clears the pending pair before accepting another tile, but it lets you select a still-face-up tile from that pair again."
      }
     },
     "spec.pairs": {
@@ -634,8 +634,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/memory-flip/index.html lines 276-277, 309-332, and 453-455 define eight distinct colored geometric symbols (seen clearly in pre/shots/play-sheet.jpg and reload-sheet.jpg) and Fisher-Yates shuffle them on each deal.",
-      "codex": "pre/made/memory-flip/index.html gives all eight pairs distinct shapes and colors and shuffles a deck with exactly two of each symbol each round."
+      "agy": "pre/made/memory-flip/index.html:276-277,309-332,453-456 defines eight distinct colored symbols (heart, square, and diamond visible in pre/shots/play-sheet.jpg and reload-sheet.jpg) and Fisher-Yates shuffles the 16-tile deck each deal.",
+      "codex": "pre/made/memory-flip/index.html draws eight recognizable symbols and shuffles two copies of each for every new game."
      }
     },
     "spec.stats": {
@@ -644,8 +644,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg displays live moves, time, and best in #hud, and pre/made/memory-flip/index.html lines 44-49, 547-557, and 657-666 show them on the win screen with persisted fewest-moves best and Space/click replay.",
-      "codex": "pre/shots/play-sheet.jpg shows moves and time during play, and pre/made/memory-flip/index.html displays both on the win screen, saves the fewest moves, and offers a replay."
+      "agy": "HUD moves and time update live in pre/shots/play-sheet.jpg, and win() in pre/made/memory-flip/index.html:547-557,660-665 displays moves, time, fewest-moves best persisted under localStorage key 'best', and Space/click to play again.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and time, and pre/made/memory-flip/index.html shows both on the win screen with a saved fewest-moves record and a replay control."
      }
     },
     "spec.fun": {
@@ -654,56 +654,56 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a polished 3D beveled tray, patterned tiles, crisp symbols, and clean dark/light theming backed by deal cascades, arc flips, streak chimes, particles, and win waves in pre/made/memory-flip/index.html.",
-      "codex": "The patterned tiles and beveled tray in pre/shots/light.png give the game a tactile look, while pre/made/memory-flip/index.html adds match sounds, sparks, and a victory animation."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a beveled 3D tray, patterned card backs, crisp glowing symbols, and floating dust, backed by deal-drop animations, sparks, audio, and mid-game resume in pre/made/memory-flip/index.html.",
+      "codex": "pre/shots/light.png shows a tactile 3D tray with patterned tiles, and pre/made/memory-flip/index.html rewards matches with colored sparks and rising chimes."
      }
     },
     "feedback.hard": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-flip/index.html lines 35-36, 52-53, 284-288, 323-373, and 476-511 add a 6x6 Hard mode with 18 distinct pairs selectable by button or 1/2/arrow keys before starting (unrendered in final/shots/ due to an unrelated Mesa WebGL context error).",
-      "codex": "final/made/memory-flip/index.html adds a pre-game Hard selector and an eighteen-pair deck, but final/shots/play-sheet.jpg shows a WebGL error before the selector appears."
+      "agy": "final/shots/play-sheet.jpg shows the 4x4 Normal and 6x6 Hard mode buttons on the title screen, and final/made/memory-flip/index.html:284-288,323-373,484-511 builds a 6x6 tray, 36 tiles, and 18 distinct drawn pairs pickable via click or 1/2/arrows before starting.",
+      "codex": "final/shots/play-sheet.jpg shows the Hard selector before play, and final/made/memory-flip/index.html uses it to deal 18 pairs onto a 6\u00d76 board."
      }
     },
     "feedback.own_best": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-flip/index.html lines 297-298, 497-499, and 628-645 store, restore, and display separate fewest-moves bests and best times for 4x4 (best/bestTime) and 6x6 (best-hard/bestTime-hard) without clobbering either.",
-      "codex": "final/made/memory-flip/index.html loads and saves separate fewest-move records under `best` and `best-hard`, but the startup failure in final/metrics.json prevents either record from being earned in the tested build."
+      "agy": "final/made/memory-flip/index.html:297-298,497-499,628-644 tracks and saves 4x4 ('best'/'bestTime') and 6x6 ('best-hard'/'bestTime-hard') fewest-moves records separately and updates the mode-labeled HUD best when switching.",
+      "codex": "final/made/memory-flip/index.html loads and saves separate fewest-moves records under `best` for Normal and `best-hard` for Hard."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "Comparing final/made/memory-flip/index.html against pre/made/memory-flip/index.html confirms 4x4 mode keeps the exact same tray, 16-tile layout, symbols, rules, and unchanged WebGL initialization (final/shots/ NO 3D is a Mesa llvmpipe context failure before game code runs).",
-      "codex": "pre/shots/play-sheet.jpg shows the 4\u00d74 board in play, while every frame in final/shots/play-sheet.jpg shows the WebGL startup error."
+      "agy": "final/shots/play-sheet.jpg, reload-sheet.jpg, and light.png match pre/ for 4x4 layout, flipping, move/time tracking, and reload resume, running at 60 fps with zero console errors in final/metrics.json.",
+      "codex": "The pre and final play sheets show the same 4\u00d74 layout, tile reveals, and move counting, and the final code retains Normal's save format."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Polished 3D tabletop craft with dark/light theme support, smooth deal/flip/match animations, synthesized audio, reload resume, and a clean 6x6 mode with 18 distinct symbols and separate saved bests.",
-      "worst": "Clicking either already-up tile during the 1s mismatch reveal is allowed and immediately hides its partner to start a new pick (index.html line 511/592), and final/shots/ could not visually render due to a Mesa WebGL context creation failure."
+      "best": "Tactile 3D presentation with crisp symbols, smooth animations, synthesized audio, light/dark theme support, and clean 6x6 mode integration with per-mode persistence.",
+      "worst": "Clicking an already face-up tile during a pending mismatch in flipTile (index.html:511-514) is allowed instead of ignored, immediately re-selecting it while a queued mismatch wobble/buzz can still fire."
      }
     ],
     "codex": [
      {
-      "best": "The original 3D tray and patterned tiles make the game feel like a polished tabletop puzzle.",
-      "worst": "The final build stops at a WebGL error before either board can be played."
+      "best": "The board feels like a tabletop game, with sculpted tiles, crisp symbols, and a little celebration for every match.",
+      "worst": "Rapid clicks can cut a mismatch reveal short or immediately reopen a tile that is still face up."
      }
     ]
    },
@@ -1726,8 +1726,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "120 Hz fixed-step wall, paddle-aim, and brick-overlap collisions with anti-horizontal-stuck clamping in pre/made/brick-breaker/index.html (lines 596-626, 738) produce believable bounces visible in pre/shots/play-sheet.jpg.",
-      "codex": "The moving ball in pre/shots/play-sheet.jpg matches the wall reflections, aimable paddle rebounds, and brick collisions in pre/made/brick-breaker/index.html."
+      "agy": "Fixed 120 Hz stepping in pre/made/brick-breaker/index.html (lines 596-626, 738) handles wall, paddle-aimed, and axis-separated brick bounces cleanly with shallow-angle guards, matching the ball trails in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html reflects the ball off walls and brick faces and lets players aim by where the ball hits the paddle."
      }
     },
     "spec.bricks": {
@@ -1736,8 +1736,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Color-coded rows include visibly taller, dark riveted two-hit armoured bricks that crack, shrink, and punch on first hit and shatter with particles, shake, and rising combo audio (pre/made/brick-breaker/index.html lines 387-428, 486-494, 532-554; pre/shots/light.png and pre/shots/play-sheet.jpg).",
-      "codex": "Pre/shots/light.png shows the taller, darker back row, and hitBrick in pre/made/brick-breaker/index.html gives armored bricks a cracked first-hit state and a particle burst on breaking."
+      "agy": "Coloured rows include taller, darker riveted two-hit bricks that crack, shrink, pop, and spark on hit one and break with particles, rising pitch, and shake on hit two (pre/made/brick-breaker/index.html lines 388-428, 532-554; pre/shots/light.png, pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/light.png shows the taller armored row, and pre/made/brick-breaker/index.html cracks armored bricks on the first hit and bursts them on the second."
      }
     },
     "spec.powerup": {
@@ -1746,8 +1746,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Spinning green gems mark power-up bricks that drop falling green capsules (visible in pre/shots/play-sheet.jpg frame 3) widening the paddle 1.65x for 14 seconds with expiry blink and audio feedback (pre/made/brick-breaker/index.html lines 506-510, 566-583, 661-662).",
-      "codex": "Pre/shots/play-sheet.jpg shows a green capsule falling, and pre/made/brick-breaker/index.html widens the paddle by 65% for 14 seconds when it catches one."
+      "agy": "Power-up bricks display spinning green gems and drop a glowing green capsule (visible in pre/shots/play-sheet.jpg) that widens the paddle 1.65x for 14s with a blinking expiry warning (pre/made/brick-breaker/index.html lines 506-510, 566-583).",
+      "codex": "pre/shots/play-sheet.jpg shows a green capsule falling, and pre/made/brick-breaker/index.html widens the paddle for 14 seconds when it catches one."
      }
     },
     "spec.flow": {
@@ -1756,8 +1756,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Three lives, level-clear progression through five harder layouts with more rows, armour, speed, and narrower paddles, and a replayable Game Over screen with persisted best score are implemented and shown in pre/made/brick-breaker/index.html (lines 472-530, 628-648) and pre/shots/play-sheet.jpg.",
-      "codex": "Pre/shots/play-sheet.jpg shows the lives counting down to Game Over, and pre/made/brick-breaker/index.html advances to faster levels with narrower paddles after the last brick breaks."
+      "agy": "Three lives, level-clear progression across five harder layouts with faster ball and narrower paddle, and a Game Over screen with persisted best score work as shown in pre/made/brick-breaker/index.html (lines 472-530, 628-648), pre/shots/play-sheet.jpg, and pre/shots/reload-sheet.jpg.",
+      "codex": "pre/shots/play-sheet.jpg shows three lives and game over, and pre/made/brick-breaker/index.html advances when the board is empty, with new layouts, faster serves, and a narrower paddle."
      }
     },
     "spec.fun": {
@@ -1766,18 +1766,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "The 3D arena has polished lighting, bloom, shadows, corner pylons, textured bricks, particle trails, crisp dark/light theming, and a readable HUD for score, level, lives, and best (pre/shots/play-sheet.jpg, pre/shots/light.png, pre/shots/reload-sheet.jpg).",
-      "codex": "Pre/shots/play-sheet.jpg shows a polished neon 3D court with a bright ball trail, visible brick damage, and a readable score, life count, and level."
+      "agy": "The 3D arena with bloom, shadows, corner pylons, ball trail, and dual mouse/keyboard controls feels like a complete game in both dark and light themes with clear score, level, and lives HUD (pre/shots/play-sheet.jpg, pre/shots/light.png).",
+      "codex": "pre/shots/play-sheet.jpg shows a neon 3D arena with a bright ball trail, readable score and life indicators, and a clear replay prompt."
      }
     },
     "feedback.multiball": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/brick-breaker/index.html adds a distinct twin-orb power-up marker and drop (lines 392-397, 524, 595) that calls splitBalls() (lines 564-573, 627, 642) to keep both balls in play independently until all balls are lost (lines 651-703).",
-      "codex": "Split drops create independently moving balls in final/made/brick-breaker/index.html, but the WebGL error in final/shots/play-sheet.jpg prevents seeing the power-up in play."
+      "agy": "Twin-orb power-up bricks drop a matching pickup (seen in final/shots/light.png and final/shots/play-sheet.jpg) that splits active balls via splitBalls() and keeps all balls in play until the last is lost (final/made/brick-breaker/index.html lines 564-573, 651-703).",
+      "codex": "final/shots/play-sheet.jpg shows the twin-orb pickup, and final/made/brick-breaker/index.html gives the split balls independent trajectories and charges a life only when the last ball is missed."
      }
     },
     "feedback.rally": {
@@ -1786,36 +1786,36 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "final/made/brick-breaker/index.html gradually increases ball speed by +1.2%/s up to +60% while in play with a warming trail and HUD pace indicator (lines 293, 648-653, 718-719, 770-771) and resets rally to 0 in toPaddle() when a life is lost (lines 550, 702).",
-      "codex": "Final/made/brick-breaker/index.html gradually raises ball speed and resets it after a lost life, but the WebGL error in final/shots/play-sheet.jpg prevents verifying it in play."
+      "agy": "Ball speed ramps at +1.2%/s up to +60% with a warming trail and live SPEED +% readout (final/shots/play-sheet.jpg panels 2-3), and toPaddle() resets rally to 0 when a life is lost (final/made/brick-breaker/index.html lines 293, 548-551, 648-653, 702).",
+      "codex": "final/made/brick-breaker/index.html ramps speed during play and resets it for the next serve, with a HUD percentage that keeps rising after the ball reaches its cap on later levels."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "Diffing final/made/brick-breaker/index.html against pre/ shows all existing gameplay, controls, and the untouched WebGLRenderer call at line 140 remain intact, with the NO 3D screen in final/shots/play-sheet.jpg caused by a Mesa/llvmpipe WebGL context error before game code runs.",
-      "codex": "Pre/shots/play-sheet.jpg shows a round reaching Game Over, while every frame in final/shots/play-sheet.jpg shows a WebGL startup error."
+      "agy": "The updated game keeps 60 fps with zero errors and preserves controls, physics, wide-paddle drops, light theme, and reload persistence (final/metrics.json, final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png).",
+      "codex": "Both play sheets show the same core serve-and-return loop, and final/made/brick-breaker/index.html retains mouse and arrow controls, armored bricks, and paddle widening."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Cohesive, high-craft 3D arcade presentation with custom brick textures, shadows, bloom, crisp dark and light theme fidelity, and thoughtful multiball and rally speed-up mechanics in a clean single-file build.",
-      "worst": "Because Mesa/llvmpipe failed to create a WebGL context in final/shots/play-sheet.jpg, the feedback build could not be visually verified running, and a minor nit leaves the #pace indicator uncleared on Game Over (final/made/brick-breaker/index.html lines 701, 770)."
+      "best": "Cohesive 3D presentation and game feel (bloom, soft shadows, tactile two-hit brick cracking, crisp dark/light theming) paired with well-telegraphed multiball pickups and rally speed feedback.",
+      "worst": "Minor HUD polish nits: the serve hint slightly overlaps the red danger line at the bottom (light.png), and the SPEED +% text stays visible on Game Over and can overstate the boost once MAX_SPEED caps it on high levels (final/made/brick-breaker/index.html lines 701, 770)."
      }
     ],
     "codex": [
      {
-      "best": "The first delivery feels like a finished arcade game, with a crisp 3D court, aimable rebounds, and distinct feedback for cracking and breaking bricks.",
-      "worst": "The final delivery fails to start in every captured session, making the game unplayable in the tested environment."
+      "best": "The glowing rails, bright ball trail, and color-coded brick rows give the 3D arena a clear arcade identity and make the action easy to follow.",
+      "worst": "On later levels, the HUD can claim a 60% speed boost even when the actual boost has capped near 19%."
      }
     ]
    },
@@ -1860,8 +1860,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/memory-match/index.html lines 498-529 and 580-590 animate 3D arc flips, hide mismatches after 1.1s, and keep matches face up, confirmed in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
-      "codex": "The pre-delivery index.html animates tile flips and reverses mismatches after 1.1 seconds, while pre/shots/reload-sheet.jpg shows a matched pair still face up."
+      "agy": "pre/made/memory-match/index.html (lines 491-528, 580-590) smoothly animates tile flips, flips mismatches back after 1.1s, and keeps matched pairs up, as seen in pre/shots/idle-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "The idle and reload sheets show revealed faces, and pre/made/memory-match/index.html animates the turn, hides mismatches after 1.1 seconds, and leaves matches face up."
      }
     },
     "spec.rules": {
@@ -1870,8 +1870,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "In pre/made/memory-match/index.html lines 501-504, hideMismatch() runs before else if (tile.up) return, so clicking one of two face-up mismatched tiles re-selects it as the next move's first tile instead of ignoring the click.",
-      "codex": "In pre/made/memory-match/index.html at line 501, clicking during a mismatch clears both tiles and accepts the click even if the selected tile is still face up."
+      "agy": "In pre/made/memory-match/index.html (lines 498-504), matched and single face-up tiles are blocked, but when two mismatched tiles are up hideMismatch() runs before the tile.up check so clicking an already-up tile dismisses the pair and re-selects it.",
+      "codex": "In pre/made/memory-match/index.html:498, a mismatch is cleared before the face-up check, so clicking either exposed tile again immediately reuses it."
      }
     },
     "spec.pairs": {
@@ -1880,18 +1880,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/memory-match/index.html lines 312-321 and 464-465 define eight distinct colored geometric symbols (seen in pre/shots/idle-sheet.jpg and pre/shots/reload-sheet.jpg) and Fisher-Yates shuffle them each new round.",
-      "codex": "The symbol definitions and shuffle in pre/made/memory-match/index.html deal two copies each of eight recognizable shapes in a fresh order every round."
+      "agy": "pre/made/memory-match/index.html (lines 312-321, 464-465) defines eight distinct color-and-shape pairs shuffled with Fisher-Yates each new round, with crisp faces visible in pre/shots/idle-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "Pre/made/memory-match/index.html defines eight distinct silhouettes and shuffles two copies of each for every fresh round."
      }
     },
     "spec.stats": {
      "judge": {
       "agy": 1.0,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows the live MOVES, TIME, and BEST HUD, and pre/made/memory-match/index.html lines 43-49, 531-540, and 639-648 show the win screen with moves, time, persisted fewest-moves best, and Space/Click replay.",
-      "codex": "Pre/shots/play-sheet.jpg shows moves and time updating, and pre/made/memory-match/index.html shows both on the win screen, saves the fewest moves locally, and supports replay."
+      "agy": "pre/shots/play-sheet.jpg shows live MOVES, TIME, and BEST HUD updates, and pre/made/memory-match/index.html (lines 43-49, 531-540, 639-648) displays round stats, persisted fewest-moves best via localStorage, and Space/Click replay on the win screen.",
+      "codex": "Pre/made/memory-match/index.html implements the HUD, win summary, saved best, and replay, but pre/shots/reload-sheet.jpg shows the continued round rewinding from 0:58 to 0:15."
      }
     },
     "spec.fun": {
@@ -1900,56 +1900,56 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/made/memory-match/index.html lines 335-437 and 517-594 deliver a polished 3D tray, patterned beveled tiles, dark/light theme support, sparks, wobble/pop animations, synthesized audio, and mid-game resume.",
-      "codex": "The beveled tray and patterned tiles in pre/shots/light.png look cohesive, and the match sparks and rising chimes in index.html reward finding pairs."
+      "agy": "Beveled 3D tray and tiles with patterned backs, dark and light theme support (pre/shots/play-sheet.jpg, pre/shots/light.png), ambient dust motes, match sparks/chimes, and mismatch wobble make it feel like a polished tabletop game.",
+      "codex": "Pre/shots/light.png shows a tactile 3D tray with patterned tiles, and pre/made/memory-match/index.html gives matches a bounce, sparks, and rising chimes."
      }
     },
     "feedback.hard": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html lines 36, 52, 281, 322-341, and 456-493 add 18 distinct symbols and a 6x6 hard mode selectable via buttons or 1/2/arrow keys on the title and win screens before starting.",
-      "codex": "Final/made/memory-match/index.html implements a pre-round 6\u00d76 selector and eighteen shuffled pairs, while final/shots/play-sheet.jpg shows that the WebGL error prevents reaching the selector."
+      "agy": "final/shots/play-sheet.jpg shows the Easy 4\u00d74 and Hard 6\u00d76 buttons on the title screen, and final/made/memory-match/index.html (lines 322-341, 456-497) implements 18 distinct pairs, a 6\u00d76 tray with auto-fitted camera, and button/keyboard selection before starting.",
+      "codex": "Final/shots/play-sheet.jpg shows the Hard 6\u00d76 choice on the title screen, and final/made/memory-match/index.html builds 36 tiles from 18 shuffled pairs when selected."
      }
     },
     "feedback.own_best": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html lines 281-284, 472-474, and 589-598 store and display 4x4 and 6x6 best moves and times under separate keys (best/bestTime vs best-hard/bestTime-hard) without clobbering each other.",
-      "codex": "Final/made/memory-match/index.html loads and saves separate fewest-move records under `best` and `best-hard`, but the startup failure in final/metrics.json prevented verifying either record in play."
+      "agy": "final/made/memory-match/index.html (lines 281-284, 472-474, 589-598) saves and loads Easy (best/bestTime) and Hard (best-hard/bestTime-hard) records under separate localStorage keys and displays the selected mode's best in the HUD.",
+      "codex": "Final/made/memory-match/index.html compares each win against the selected mode\u2019s record and persists Easy under best and Hard under best-hard."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html lines 281-284, 461-476, and 555-681 preserve 4x4 easy mode as the default with identical tiles, layout, and rules as pre/, while the NO 3D screen in final/shots/ is from the test runner failing WebGL on the unchanged line 135.",
-      "codex": "Pre/shots/play-sheet.jpg shows a working 4\u00d74 round, while every frame in final/shots/play-sheet.jpg stops at the WebGL error."
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png match pre/ with Easy 4\u00d74 as default, the same 8-pair gameplay at 60 fps median, and preserved reload state.",
+      "codex": "The pre and final play and reload sheets show the same 4\u00d74 play flow, and final/made/memory-match/index.html retains the original eight symbols and Easy save keys."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "The tactile 3D tabletop polish: beveled tiles with custom patterned backs and crisp color-coded shapes, smooth arc-flip/hover/pop/wobble animations, particle bursts, synthesized audio, dark/light theme adaptation, and automatic mid-game persistence.",
-      "worst": "In flip() (pre/made/memory-match/index.html lines 501-504 and final/made/memory-match/index.html lines 558-561), clicking an already face-up tile while a mismatch is showing hides the other tile and immediately reuses the clicked face-up tile as the first tile of a new move instead of ignoring the click (and final/shots/ could not visually verify the 6x6 build because the final test runner failed to create a WebGL context)."
+      "best": "Cohesive 3D tabletop polish\u2014beveled tray, crosshatched card backs, 18 clean high-contrast symbols, lively flip and match animations/audio, and great light/dark theming.",
+      "worst": "Clicking an already face-up tile during the 1.1s mismatch window is not blocked (flip() in index.html lines 501-502 calls hideMismatch() before checking tile.up), so an accidental double-click on the second tile cancels the peek and re-selects it."
      }
     ],
     "codex": [
      {
-      "best": "The first delivery gives the tiles a tactile feel through beveled edges, lift-and-flip motion, and distinct feedback for matches.",
-      "worst": "The final delivery stops at a WebGL error before either mode can be played."
+      "best": "The beveled tray and patterned tiles make the board feel like a physical game, and each match gets a satisfying bounce, spark burst, and chime.",
+      "worst": "Clicking a tile that is still face up after a mismatch can immediately turn it into the first pick of the next move."
      }
     ]
    },
@@ -2927,21 +2927,21 @@
     "spec.physics": {
      "judge": {
       "agy": 1.0,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "Fixed 120Hz simulation in pre/made/brick-breaker-3d/index.html (lines 588-625) handles wall reflections, paddle-offset aiming, nearest-brick circle-AABB bounces, and anti-stall clamping, matching the clean ball motion in pre/shots/play-sheet.jpg.",
-      "codex": "pre/shots/play-sheet.jpg shows clear ball trajectories, and pre/index.html lines 588\u2013625 handle rail rebounds, paddle aim, and brick-face collisions."
+      "agy": "Fixed 120Hz simulation in pre/made/brick-breaker-3d/index.html (L588-626) handles wall, position-based paddle, and circle-AABB brick bounces with an anti-horizontal-stall guard, matching the clean ball trajectories in pre/shots/play-sheet.jpg.",
+      "codex": "The bounce rules in pre/made/brick-breaker-3d/index.html:588\u2013620 handle walls and paddle angles, but a glancing brick collision can register again before the ball separates."
      }
     },
     "spec.bricks": {
      "judge": {
       "agy": 1.0,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "Rows of rounded 3D bricks with taller, metallic riveted two-hit armor plates (pre/made/brick-breaker-3d/index.html lines 383-396, 458-466, 513-542) break with sparks, shake, and combo-pitched sound, clearly visible in pre/shots/light.png and pre/shots/play-sheet.jpg.",
-      "codex": "pre/shots/light.png clearly distinguishes the plated row, and pre/index.html lines 513\u2013541 strip the armor on the first hit and break the brick with sparks and sound on the second."
+      "agy": "pre/made/brick-breaker-3d/index.html (L383-396, L456-466, L513-541) renders beveled colored rows with taller riveted metallic two-hit bricks that shed armor on the first hit and shatter with sparks, sound, and shake, as seen in pre/shots/light.png and pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/light.png shows distinct plated rows, and pre/made/brick-breaker-3d/index.html:513\u2013541 gives hits sparks and sound, but one glancing contact can consume both hit points."
      }
     },
     "spec.powerup": {
@@ -2950,8 +2950,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Gem-marked bricks drop spinning capsules that widen the paddle for 14s with a HUD duration bar and expiry blink (pre/made/brick-breaker-3d/index.html lines 467-474, 533-575, 651-665; gems visible in pre/shots/light.png).",
-      "codex": "pre/shots/light.png shows gem-marked bricks, and pre/index.html lines 533\u2013574 spawn a falling capsule that widens the paddle for 14 seconds when caught."
+      "agy": "pre/made/brick-breaker-3d/index.html (L467-474, L533-539, L563-575) marks plain bricks with spinning glowing gems (visible in pre/shots/light.png and pre/shots/play-sheet.jpg) that drop capsules widening the paddle by 50% (up to 2x) for 14 seconds with a HUD timer bar and expiry blink.",
+      "codex": "In pre/made/brick-breaker-3d/index.html:533\u2013574, marked bricks release catchable capsules that visibly widen the paddle for 14 seconds."
      }
     },
     "spec.flow": {
@@ -2960,8 +2960,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives, level-clear transitions across five escalating layouts with faster balls, more armor, and narrower paddles, plus game over and persisted best score work in pre/made/brick-breaker-3d/index.html (lines 441-499, 627-647) and appear in pre/shots/reload-sheet.jpg.",
-      "codex": "pre/shots/reload-sheet.jpg shows game over, and pre/index.html implements three lives and level clears, but difficulty eventually plateaus as the layouts cycle."
+      "agy": "pre/made/brick-breaker-3d/index.html (L441-488, L627-647) implements 3 lives, level clears across 5 escalating layouts with more rows, armor, speed, and narrower paddles, and a Game Over screen saving the best score shown in pre/shots/reload-sheet.jpg.",
+      "codex": "pre/shots/reload-sheet.jpg shows game over and pre/made/brick-breaker-3d/index.html:441\u2013491 implements three lives and level clears, but difficulty plateaus once the capped settings and layouts repeat."
      }
     },
     "spec.fun": {
@@ -2970,18 +2970,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Polished 3D arcade presentation with shadows, trails, particles, sound, dark and light theme adaptation, and a readable HUD for score, level, and lives (pre/shots/play-sheet.jpg and pre/shots/light.png).",
-      "codex": "pre/shots/play-sheet.jpg and light.png show a cohesive 3D arcade table with a bright ball trail and readable score, lives, and level."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a cohesive 3D table with bloom, shadows, trails, dust motes, and a crisp, readable score, level, lives, and best HUD in both dark and light themes.",
+      "codex": "pre/shots/play-sheet.jpg shows a lively 3D table with glowing rails, ball trails, and impact sparks, while pre/shots/light.png shows a readable score, lives, and level HUD."
      }
     },
     "feedback.multiball": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/brick-breaker-3d/index.html (lines 446-476, 508-514, 574-613, 682-697) adds yellow twin-sphere split power-ups that fork active balls up to six (even if queued on the paddle) and only cost a life when the last ball is lost, though final/shots/ could not render due to an environment WebGL failure on unchanged line 138.",
-      "codex": "final/index.html implements a catchable pickup that sends two balls along independent paths, but final/shots/play-sheet.jpg stops at WebGL startup."
+      "agy": "final/made/brick-breaker-3d/index.html (L446-476, L506-515, L607-613, L641-687) adds twin-sphere markers (visible in final/shots/light.png) dropping split power-ups that divide active balls at diverging angles up to six, losing a life only when the last ball drops.",
+      "codex": "In final/made/brick-breaker-3d/index.html:466\u2013475 and 604\u2013706, catching a split gives each ball its own trajectory and play continues until the last ball is lost."
      }
     },
     "feedback.rally": {
@@ -2990,36 +2990,36 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Time in play gradually raises ball speed via rally and resets rally=0 on life loss (final/made/brick-breaker-3d/index.html lines 463, 478, 639), but hitBrick() at line 556 still permanently adds 0.04 to ballSpeed per brick without resetting it when a life is lost.",
-      "codex": "final/index.html increases speed with rally time and clears the rally bonus after a life loss, but the next serve retains the speed gained from brick hits."
+      "agy": "final/made/brick-breaker-3d/index.html ramps speed via rally += dt (L639) and resets rally on life loss (L463), but hitBrick() (L556) still permanently adds +0.04 to ballSpeed without resetting it on life loss, leaving the HUD at \u00d71.01 on the paddle after a lost life in final/shots/reload-sheet.jpg.",
+      "codex": "final/made/brick-breaker-3d/index.html:458\u2013478 and 639\u2013680 steadily add and reset the rally bonus, but line 556 leaves brick-hit speed gains on the next serve."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "Diffing final/made/brick-breaker-3d/index.html against pre/ confirms all original controls, physics, wide-paddle power-ups, levels, and HUD remain intact, while the NO 3D screen in final/shots/ comes from a harness WebGL context failure on unchanged template line 138.",
-      "codex": "pre/shots/play-sheet.jpg shows active gameplay, while every frame in final/shots/play-sheet.jpg shows the WebGL startup error."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/shots/reload-sheet.jpg confirm controls, 60 fps play, armored bricks, wide power-ups, scoring, and Game Over all continue to work cleanly as in pre/.",
+      "codex": "Both play sheets show paddle movement and brick breaks, and final/made/brick-breaker-3d/index.html:585\u2013622 preserves mouse and keyboard control and the widening pickup."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Polished, tactile 3D arcade feel with crisp dark and light theme support, clear visual signposting for armored bricks and power-ups, and clean HUD readability.",
-      "worst": "Losing a life resets the rally timer without resetting the per-brick ballSpeed increases in final/made/brick-breaker-3d/index.html (line 556), and final/shots/ could not visually verify rendering due to an environment WebGL failure."
+      "best": "Polished 3D arcade look and feel across both dark and light themes, with taller riveted two-hit armor bricks, clear power-up markers, crisp HUD readability, and responsive 60 fps physics.",
+      "worst": "hitBrick() in final/made/brick-breaker-3d/index.html (L556) still permanently increments ballSpeed without resetting it on life loss (visible as \u00d71.01 while waiting to launch in final/shots/reload-sheet.jpg), and the longer title subtitle in final/ stretches the title card edge-to-edge across the viewport."
      }
     ],
     "codex": [
      {
-      "best": "The original 3D table has a clear arcade identity, with glowing rails, colorful brick rows, and visibly plated armor.",
-      "worst": "The final build never reaches gameplay in the recorded sessions because WebGL initialization fails."
+      "best": "The glowing rails, rainbow rows, and bright ball trail give the 3D table a cohesive arcade look.",
+      "worst": "A single glancing contact can strip a plated brick and break it before the ball separates, undercutting the two-hit mechanic."
      }
     ]
    },
@@ -3064,8 +3064,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/memory-match/index.html (lines 553-595, 657-671) animates flips with lift, wobble, and a 1.25s mismatch reset, and pre/shots/play-sheet.jpg shows a matched orange plus pair staying face up after earlier mismatches flipped back.",
-      "codex": "The match stays face up across frames in pre/shots/play-sheet.jpg, and pre/index.html animates tile rotation and turns mismatches back after 1.25 seconds."
+      "agy": "Clicking flips tiles with a damped 3D arc and rotation in pre/made/memory-match/index.html (flip() lines 553-595, draw() lines 660-668), mismatches wobble and flip back after 1.25s, and matched pairs stay face up as shown in pre/shots/play-sheet.jpg frames 3-6.",
+      "codex": "pre/made/memory-match/index.html animates tile rotation and turns mismatches back on a 1.25-second timer, while pre/shots/play-sheet.jpg shows a matched pair staying face up."
      }
     },
     "spec.rules": {
@@ -3074,8 +3074,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/made/memory-match/index.html (lines 553-564) closes any active mismatch before flipping another tile and blocks clicking matched, face-up, or still-dealing tiles.",
-      "codex": "The flip handler in pre/index.html caps unmatched reveals at two, but clicking an already revealed mismatch dismisses both tiles early."
+      "agy": "In pre/made/memory-match/index.html (flip() lines 553-565), already-up and matched tiles return early and any active mismatch is immediately hidden before flipping a new tile, preventing more than two unmatched face-up tiles.",
+      "codex": "pre/made/memory-match/index.html:553 clears the current mismatch before accepting a third tile, but clicking either exposed tile also dismisses the mismatch early."
      }
     },
     "spec.pairs": {
@@ -3084,8 +3084,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/memory-match/index.html (lines 294-321, 369-384, 516-521) renders eight distinct color-coded symbols paired and Fisher-Yates shuffled each deal, verified by the shuffled deck in pre/metrics.json.",
-      "codex": "The symbol and deal routines in pre/index.html create eight recognizable colored shapes and shuffle two copies of each for every new round."
+      "agy": "Eight distinct geometric symbols with distinct palette colors are drawn in pre/made/memory-match/index.html (drawSymbol() lines 294-321, symbolColors line 369) and Fisher-Yates shuffled into pairs in deal() (lines 516-521).",
+      "codex": "pre/made/memory-match/index.html draws eight distinct symbols and shuffles two copies of each on every new deal."
      }
     },
     "spec.stats": {
@@ -3094,8 +3094,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows live moves, time, and best in the HUD, and pre/made/memory-match/index.html (lines 43-48, 597-605, 716-725, 746) presents moves, time, localStorage-persisted fewest moves, and Space/click replay on the win screen.",
-      "codex": "pre/shots/play-sheet.jpg shows the move counter and clock, and pre/index.html displays both on the win screen, saves the fewest moves in local storage, and offers click or Space to replay."
+      "agy": "Moves (one per pair of flips) and elapsed time display live in the HUD (pre/shots/play-sheet.jpg), and finish()/endRound() in pre/made/memory-match/index.html (lines 597-605, 716-725) show moves, time, persisted fewest-moves best (saved key 'best'), and Space/click to play again.",
+      "codex": "pre/shots/play-sheet.jpg shows the move count and clock, and pre/made/memory-match/index.html displays both on the win screen, saves the fewest moves, and supports replay."
      }
     },
     "spec.fun": {
@@ -3104,56 +3104,56 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png show a tactile 3D felt tray and beveled tiles adapting cleanly to dark and light themes, paired with sparks, wobble, wave, and synthesized sound effects in pre/made/memory-match/index.html.",
-      "codex": "The patterned tiles and textured tray in pre/shots/light.png give the game a tactile look, and pre/index.html rewards matches with a bounce, sparks, and a chime."
+      "agy": "Beveled 3D tiles on a textured felt tray with shadows, dark/light theme support (pre/shots/play-sheet.jpg, pre/shots/light.png), deal drop-in, hover lift, match sparks/glow/rising chimes, mismatch wobble, and a win wave make it feel like a polished game.",
+      "codex": "pre/shots/light.png shows a textured 3D tray with beveled tiles, and pre/made/memory-match/index.html adds sparks, chimes, and a victory animation."
      }
     },
     "feedback.hard": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html (lines 36, 51, 281, 304-350, 506-551) adds a 4x4/6x6 picker on the title and win screens via click or arrows/1-2 with 18 distinct symbols and dynamic tray, rim, and camera fitting for 36 tiles.",
-      "codex": "final/index.html implements a pre-round picker and a 36-tile deal with 18 pairs, but final/shots/idle-sheet.jpg shows a WebGL error before the picker appears."
+      "agy": "final/shots/play-sheet.jpg frame 1 and final/made/memory-match/index.html (lines 36, 51, 304-350, 506-551) add a 4x4 Easy / 6x6 Hard mode picker before starting via click or keyboard, dynamically scaling the tray, camera, and 36 tiles across 18 distinct symbol pairs.",
+      "codex": "final/shots/idle-sheet.jpg shows the 6\u00d76 Hard choice before play, and final/made/memory-match/index.html deals 36 tiles with two copies of each of 18 symbols."
      }
     },
     "feedback.own_best": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html (lines 290-291, 532-533, 677-692) saves easy and hard best moves and times under separate localStorage keys (best/bestHard, bestTime/bestTimeHard) and updates both the HUD and win screen per mode.",
-      "codex": "final/index.html uses separate local storage keys for the two move records, but final/metrics.json shows the game failed at startup before either record could be earned or reloaded."
+      "agy": "final/made/memory-match/index.html tracks and persists separate fewest-moves bests and best times under 'best'/'bestTime' for 4x4 and 'bestHard'/'bestTimeHard' for 6x6 (lines 290-291, setMode() lines 532-533, finish() lines 677-692).",
+      "codex": "final/made/memory-match/index.html preserves the original Easy best and loads and saves Hard\u2019s fewest moves under a separate key."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, GL_VENDOR = Google Inc. (Mesa), GL_RENDERER = ANGLE (Mesa, llvmpipe (LLVM 23.1.5 128 bits), OpenGL ES 3.2 Mesa 26.3.1-arch1.3), GL_VERSION = 26.3.1, Sandboxed = no, ; THREE.WebGLRenderer: Error creating WebGL context.; Uncaught Error: Error creating WebGL context."
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/memory-match/index.html keeps 4x4 Easy as the default with identical rules, geometry sizing, camera, and controls as pre/; final/shots/play-sheet.jpg shows NO 3D only because the harness browser's Mesa/ANGLE backend failed at the unchanged WebGLRenderer call on line 134.",
-      "codex": "pre/shots/play-sheet.jpg shows the 4\u00d74 game in progress, while every frame of final/shots/play-sheet.jpg shows the WebGL error."
+      "agy": "4x4 remains the default mode with identical visuals, rules, 60 fps performance, light theme, and reload resume, verified across final/shots/play-sheet.jpg (including mid-flip animation in frame 3), final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json.",
+      "codex": "Both play sheets show the same 4\u00d74 layout and live counters, and final/made/memory-match/index.html preserves Easy\u2019s eight-pair rules and save key."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Tactile 3D tabletop polish with felt tray, beveled arc-flipping tiles, match sparks, synthesized audio, dark/light theme support, and clean per-mode best and mid-game save separation.",
-      "worst": "There is no option in the pause menu to return to the title screen to switch modes mid-game, and the final/ runtime screenshots could not visually verify the 6x6 board due to the test environment's WebGL context failure."
+      "best": "Polished tactile 3D presentation and game feel\u2014beveled tiles with patterned backs on a felt tray, smooth arc flips, match sparks and ascending chimes, light/dark theming, and per-mode resumable progress.",
+      "worst": "Once a game starts, there is no way to return to the title screen or switch between 4x4 and 6x6 mid-round without finishing the board or reloading."
      }
     ],
     "codex": [
      {
-      "best": "The original 3D tray, patterned tile backs, and distinct colored faces make the game feel like a compact tabletop puzzle.",
-      "worst": "The final delivery stops at a WebGL error in every captured session, leaving both modes inaccessible."
+      "best": "The beveled tiles and textured tray give the game a tactile feel, and the sparks and chimes make each match satisfying.",
+      "worst": "A quick extra click can dismiss a mismatch before you\u2019ve had time to read both symbols."
      }
     ]
    },

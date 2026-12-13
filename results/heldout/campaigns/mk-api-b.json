@@ -1722,8 +1722,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Wall bounces, angled paddle returns, and substepping work well, but brickGeometry (ExtrudeGeometry at pre/made/brick-breaker/index.html:299) is never centered in Z while stepBall (line 523) collides against -BRICK_D/2..+BRICK_D/2, shifting brick hitboxes ~0.6 units behind their meshes.",
-      "codex": "In the pre-delivery index.html, stepBall() reflects off walls and brick faces and varies the paddle rebound with the point of impact."
+      "agy": "Substepped wall, angled paddle, and brick bounces work in pre/made/brick-breaker/index.html (lines 515-549), but brickGeometry (line 299) is an uncentered ExtrudeGeometry shifted +0.60 units in Z from its hitbox (visible in the extra top-wall gap in pre/shots/light.png), making the ball sink into brick fronts before bouncing.",
+      "codex": "The play sheet shows the ball breaking through the front row, and pre/made/brick-breaker/index.html:515 implements wall and brick reflections plus paddle angles that depend on where the ball lands."
      }
     },
     "spec.bricks": {
@@ -1732,8 +1732,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Rows of beveled bricks break with particles, shake, and audio, but buildLevel() (pre/made/brick-breaker/index.html:421) puts zero two-hit bricks on Level 1 (confirmed in pre/shots/light.png) and on later levels only tweaks metalness/emissive without an envMap or distinct markings.",
-      "codex": "The pre play sheet shows bricks disappearing, and buildLevel() and hitBrick() give steel bricks a metallic finish, visible first-hit damage, and a particle burst when broken."
+      "agy": "Colorful beveled rows break with particles, shake, and rising-pitch audio in pre/made/brick-breaker/index.html (lines 484-506), but buildLevel (line 421) spawns zero two-hit bricks on level 1 (seen in pre/shots/light.png and pre/shots/play-sheet.jpg) and later steel bricks only tweak material roughness/metalness with the same row color.",
+      "codex": "In pre/made/brick-breaker/index.html, steel bricks from level two have a metallic finish, darken and shrink on the first hit, and burst with particles and sound on the second."
      }
     },
     "spec.powerup": {
@@ -1742,8 +1742,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/brick-breaker/index.html (lines 373-376, 499, 565-573) drops a rotating green wide-bar capsule on brick breaks that smoothly widens the paddle from 2.6 to 4.3 for 14s with banner, flash, and chime when caught.",
-      "codex": "The pre-delivery index.html drops green capsules from broken bricks and widens the paddle for 14 seconds on a catch, with a banner and chime."
+      "agy": "Broken bricks drop a distinct green capsule-with-bar power-up in pre/made/brick-breaker/index.html (lines 373-376, 499) that smoothly widens the paddle from 2.6 to 4.3 for 14 seconds with banner, flash, and chime feedback (lines 561-573).",
+      "codex": "In pre/made/brick-breaker/index.html, broken bricks can drop a green capsule that widens the paddle for 14 seconds when caught."
      }
     },
     "spec.flow": {
@@ -1752,18 +1752,18 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives with HUD pips, Game Over with saved best score (pre/shots/play-sheet.jpg, pre/metrics.json), level-clear progression on empty bricks, and harder subsequent levels (more rows, faster speed, steel patterns) all work cleanly in pre/made/brick-breaker/index.html.",
-      "codex": "The pre-delivery index.html implements three lives, level clears, and game over, but once speed caps, some later levels have fewer tough bricks than the preceding level."
+      "agy": "Three lives with HUD pips, level clearing with bonus points, harder subsequent levels (faster speed, more rows, tough brick patterns), Game Over, and best-score persistence all work in pre/made/brick-breaker/index.html (lines 406-442, 500-513, 664-673) and pre/shots/play-sheet.jpg.",
+      "codex": "Pre/made/brick-breaker/index.html implements three lives, level clears and game over, but later levels share a speed cap and level 11 has fewer steel bricks than level 10."
      }
     },
     "spec.fun": {
      "judge": {
-      "agy": 1.0,
+      "agy": 0.5,
       "codex": 1.0
      },
      "why": {
-      "agy": "Polished 3D tabletop presentation with beveled bricks, shadows, bloom, ball trail, particle bursts, audio, clean light/dark themes, and clearly readable score, level, and lives HUD (pre/shots/play-sheet.jpg, pre/shots/light.png).",
-      "codex": "The pre play and light screenshots show a crisp 3D table, a glowing ball in dark mode, and a readable score, level, and three life indicators."
+      "agy": "The 3D arena, lighting, bloom, audio, light/dark theme support, and readable HUD look great in play (pre/shots/light.png, pre/shots/play-sheet.jpg frames 2-6), but setPaddleWidth is never called before update() so the title screen shows a deformed tiny square paddle with no ball on it (pre/shots/play-sheet.jpg frame 1, pre/shots/idle-sheet.jpg frame 2).",
+      "codex": "Pre/shots/light.png and pre/shots/play-sheet.jpg show a crisp 3D table, a glowing ball in dark mode, and readable score, lives and level during play."
      }
     },
     "feedback.multiball": {
@@ -1772,8 +1772,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "final/made/brick-breaker/index.html adds a magenta two-dot split power-up and multi-ball array, but when speed > 14.4 (steps >= 2), update() (line 630) keeps stepping a lost ball and calls loseBall() twice so balls.splice(-1, 1) (line 539) deletes the surviving ball and loses a life.",
-      "codex": "The final index.html adds a separately moving ball on a split catch, but a lost ball can be processed twice in one update and remove a survivor."
+      "agy": "final/made/brick-breaker/index.html adds a magenta two-dot capsule and splitBall() (lines 375-382, 501-511), but the substep loop in update() (lines 628-632) keeps stepping a lost ball when speed > 14.4, calling loseBall() twice so balls.splice(-1, 1) deletes a still-active ball and costs a life.",
+      "codex": "The magenta capsule adds an independently moving ball, but final/made/brick-breaker/index.html:628 can step a ball again after removing it and wrongly remove a surviving ball."
      }
     },
     "feedback.rally": {
@@ -1782,13 +1782,13 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/made/brick-breaker/index.html (line 627) gradually ramps speed up to 1.5x during play (+0.35/s, visibly shown as SPEED x1.1 in final/shots/play-sheet.jpg) and resets speed to baseSpeed via resetBalls() when a life is lost (line 548).",
-      "codex": "The final play sheet shows the speed multiplier, and update() ramps ball speed gradually while resetBalls() restores the level's base speed for the next serve."
+      "agy": "final/made/brick-breaker/index.html smoothly ramps speed up to 1.5x baseSpeed during play (line 627), shows the multiplier in the HUD (SPEED x1.1 in final/shots/play-sheet.jpg frames 2-3), and resets speed to baseSpeed via resetBalls() whenever a life is lost (lines 421, 548).",
+      "codex": "Final/shots/play-sheet.jpg shows the speed multiplier, and final/made/brick-breaker/index.html ramps speed during play and restores the level's base speed for the next serve."
      }
     },
     "feedback.still_clean": {
      "auto": 0,
-     "why": "TypeError: Cannot read properties of undefined (reading 'mesh'); idle"
+     "why": "TypeError: Cannot read properties of undefined (reading 'mesh')"
     },
     "feedback.still_plays": {
      "judge": {
@@ -1796,22 +1796,22 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Active play and best-score persistence still work at 60 fps (final/shots/play-sheet.jpg, final/metrics.json), but Game Over returns before resetBalls() (line 547), leaving balls empty so draw() crashes on balls[0].mesh (line 639) every frame and freezes the 3D scene and stale SPEED badge.",
-      "codex": "Both play sheets show working rallies, but the final run stalls at Game Over where draw() tries to read the missing last ball."
+      "agy": "Active play still runs at 60 fps and looks clean (final/shots/play-sheet.jpg frames 2-3, final/shots/light.png), but loseLife() returns on Game Over while balls is empty so draw() throws TypeError on balls[0].mesh every frame (line 639), freezing 3D rendering and leaving SPEED x1.1 stuck on the Game Over screen (final/shots/play-sheet.jpg frames 4-6, final/shots/reload-sheet.jpg frame 1).",
+      "codex": "The final play sheet still shows paddle movement and brick hits, but losing the last ball leaves the renderer reading an empty ball list, matching the error in final/metrics.json."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Cohesive, tactile 3D arcade presentation with beveled bricks, bloom, shadows, ball trail, particles, synthesized audio, and crisp dark and light theme support.",
-      "worst": "The multi-ball refactor in final/made/brick-breaker/index.html crashes every frame on Game Over (balls[0].mesh is undefined in draw(), freezing the canvas and HUD) and can kill the surviving ball during multiball via balls.splice(-1, 1) at higher rally speeds."
+      "best": "Polished 3D tabletop arcade feel with beveled rainbow bricks, ball trail and bloom, synthesized sound effects, smooth 60 fps performance, and clean adaptation to both dark and light themes.",
+      "worst": "The final update crashes every frame on Game Over at balls[0].mesh (freezing rendering and HUD updates) and has a substep bug in multiball that can delete a live ball when another is lost at high rally speed."
      }
     ],
     "codex": [
      {
-      "best": "The beveled bricks, lit rails, and glowing ball trail give the 3D table a clear arcade look.",
-      "worst": "Losing the last ball breaks the animation loop at Game Over and leaves the replay prompt unusable."
+      "best": "The 3D table gives the game a clear arcade look, and the ball trail makes fast play easy to follow.",
+      "worst": "The multiball update breaks rendering at game over, just as the player is prompted to restart."
      }
     ]
    },
@@ -4344,18 +4344,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows mid-flip 3D animation (frame 3) and matched sun pairs staying up (frames 4-6), backed by damp rotation and the 0.85s resolveTimer in pre/made/prism-pairs/index.html (lines 482-549).",
-      "codex": "The play sheet shows a flip in progress and a sun pair staying face up, and pre/index.html sets a 0.85-second delay before turning mismatches back over."
+      "agy": "Clicking raycasts tileGroups and smoothly damps rotation.x in pre/made/prism-pairs/index.html (lines 526-544), mismatching tiles flip back after 0.85s (lines 497, 531-537), and matched suns stay face up in pre/shots/play-sheet.jpg frames 3-6.",
+      "codex": "pre/shots/play-sheet.jpg shows tiles mid-flip and a sun pair staying open, while pre/made/prism-pairs/index.html sets a 0.85-second mismatch delay."
      }
     },
     "spec.rules": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "selectTile in pre/made/prism-pairs/index.html (line 484) rejects input during resolveTimer/winDelay or on matched/selected tiles with a wobble, enforcing at most two unmatched tiles face up.",
-      "codex": "pre/index.html:484 rejects repeat picks, but line 531 unlocks input while the mismatched faces are still rotating out of view."
+      "agy": "selectTile in pre/made/prism-pairs/index.html (line 484) blocks clicks while resolveTimer > 0 or winDelay > 0 and rejects already-matched or already-selected tiles with a wobble.",
+      "codex": "pre/made/prism-pairs/index.html:482\u2013498 rejects already-open tiles and blocks further flips while a mismatch resolves."
      }
     },
     "spec.pairs": {
@@ -4364,8 +4364,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "symbolTexture (lines 308-351) draws eight distinct icons and reset (lines 425-426) Fisher-Yates shuffles two of each per round, with crisp wave, sun, and crescent tiles visible in pre/shots/play-sheet.jpg.",
-      "codex": "The symbol drawings and shuffle in pre/index.html:324 and :423 give each new board two copies of eight distinct shapes."
+      "agy": "pre/made/prism-pairs/index.html defines eight distinct colored symbols in symbolTexture (lines 308-351) and Fisher-Yates shuffles two of each every new round (lines 425-426), clearly legible in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/prism-pairs/index.html draws eight recognizable symbols and shuffles two of each for every fresh round."
      }
     },
     "spec.stats": {
@@ -4374,8 +4374,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows live MOVES, TIME, and BEST in the HUD, and completeRound/endRound in pre/made/prism-pairs/index.html (lines 504-512, 591-600) persist fewest moves in localStorage and show them on the win screen with Space or click to replay.",
-      "codex": "The play sheet shows moves and time, and pre/index.html implements a win summary and replay, but reloading during the final-pair animation can strand the completed board before the best is saved."
+      "agy": "HUD displays moves, time, and best in pre/shots/play-sheet.jpg and pre/shots/light.png, while completeRound/endRound (lines 504-512, 591-600, 621) show moves, time, persistent fewest-moves best, and Space/click to play again.",
+      "codex": "pre/made/prism-pairs/index.html shows moves, time, best and replay, but reloading during the final-pair animation can strand a cleared board before the best is saved."
      }
     },
     "spec.fun": {
@@ -4384,18 +4384,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a polished 3D bevelled board, crisp themed tile art, match particle bursts, ambient dust, and synthesized sound effects that play like a finished game.",
-      "codex": "pre/shots/light.png shows a cohesive beveled board, and pre/index.html:469 gives successful matches a burst, a bounce, and a chime."
+      "agy": "Beveled 3D tray with glowing studs, crisp card backs and symbols, bloom, shadows, dust, match bursts, synth audio, keyboard/mouse controls, and clean light/dark styling in pre/shots/play-sheet.jpg and pre/shots/light.png make it feel like a polished game.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive, readable 3D board, and pre/made/prism-pairs/index.html rewards matches with sound, pulses and particles."
      }
     },
     "feedback.hard": {
      "judge": {
-      "agy": 1.0,
+      "agy": 0.5,
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg shows 4x4 Classic and 6x6 Hard mode buttons on the title screen, and final/made/prism-pairs/index.html adds 18 distinct symbols (lines 325-395) and a scaled 36-tile layout and input handling (lines 470-530).",
-      "codex": "The final play sheet shows a 6 \u00d7 6 Hard choice on the title screen, and final/index.html:470 builds its 36 tiles from 18 pairs."
+      "agy": "Title buttons and arrow keys in final/made/prism-pairs/index.html (lines 44-47, 499-527) and final/shots/play-sheet.jpg let you pick 6x6 with 18 pairs initially, but setMode only works on the title screen with no way back from #over or #paused without reloading, and symbol 13's hourglass (line 376) omits one diagonal.",
+      "codex": "final/shots/play-sheet.jpg shows the 6\u00d76 choice on the title screen, and final/made/prism-pairs/index.html builds and shuffles 18 pairs for it."
      }
     },
     "feedback.own_best": {
@@ -4404,13 +4404,13 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/made/prism-pairs/index.html separates storage via bestKey ('best' vs 'best-6', line 92), reloads each mode's best on setMode (lines 499-515), and saves/labels Classic and Hard bests independently (lines 573-582, 667).",
-      "codex": "final/index.html:92 keeps Classic on the original best-score key and gives Hard its own, and line 667 saves only a winning score that improves the selected mode's record."
+      "agy": "final/made/prism-pairs/index.html stores Classic and Hard bests under separate keys ('best' vs 'best-6', lines 92, 502, 667) and updates the HUD, title screen, and win screen independently per mode (lines 514-515, 579-580).",
+      "codex": "final/made/prism-pairs/index.html loads and saves winning move counts under separate `best` and `best-6` keys and only replaces a record with a lower count."
      }
     },
     "feedback.still_clean": {
-     "auto": 0,
-     "why": "idle"
+     "auto": 1,
+     "why": ""
     },
     "feedback.still_plays": {
      "judge": {
@@ -4418,22 +4418,22 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png match pre/ in 4x4 gameplay, saved-state reload, and light theme at 60 fps with zero play errors in final/metrics.json.",
-      "codex": "The pre and final play and reload sheets show the same 4 \u00d7 4 layout, move counting, persistent matches, and round resumption."
+      "agy": "4x4 remains the default mode in final/made/prism-pairs/index.html (lines 91, 470-497) and plays identically across final/shots/play-sheet.jpg, reload-sheet.jpg, light.png, and final/metrics.json (60 fps, 0 errors).",
+      "codex": "The pre and final play sheets show the same 4\u00d74 play flow, and final/made/prism-pairs/index.html retains Classic's existing save keys and match rules."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Tactile 3D board and crisp custom vector tile art with theme-aware dark/light styling, particle bursts, audio cues, and clean Classic/Hard mode separation.",
-      "worst": "Once a round starts, neither the pause screen nor the win screen offers a way to return to the title screen to switch between 4x4 and 6x6 modes without reloading."
+      "best": "Cohesive, tactile 3D presentation with crisp symbols, smooth 60fps feedback (wobble, particle bursts, audio, light/dark theme support), and clean separate mid-round resume and best tracking.",
+      "worst": "After starting or winning a round there is no way to switch between 4x4 and 6x6 without reloading, and flipping tiles stay at fixed y=0.58 so they visibly clip through the tray mid-rotation (seen in play-sheet.jpg frame 3)."
      }
     ],
     "codex": [
      {
-      "best": "The beveled 3D tray and animated, color-coded tiles give the game a tactile tabletop feel.",
-      "worst": "Reloading during the final-pair animation can leave every tile matched with no win screen and no saved record for that round."
+      "best": "The beveled 3D tiles and distinct symbols make the board feel like a finished tabletop game.",
+      "worst": "Closing or reloading during the final match animation can leave a cleared board stuck and cost the player their record."
      }
     ]
    },
