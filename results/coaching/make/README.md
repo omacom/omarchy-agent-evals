@@ -51,6 +51,28 @@ Qwen4 35B-A3B and Inkling 2 Mini on Gufo ran the same initial skill diff on thre
 
 Both local models used the central backup directory in all nine revised runs. The number of runs with adjacent Hyprland backups fell from six to zero for Inkling and from two to zero for Qwen4. The same scan of the final replies found explicit undo wording in 0/9 pinned runs and 7/9 revised runs for each model. Their small score changes came from the judges' assessment of the edits and replies.
 
-These measurements cover the initial backup and undo diff. A separate campaign measures the current PR's text, which also documents the exact restore target for symlinked configs and state changed by reset commands.
+### Current backup and undo guidance
+
+The current PR's skill file adds the exact restore target for symlinked configs and documents state changed by reset commands. A byte-identical copy on the pin has worktree diff SHA-256 `df0cfdc5d41fda8d05cc06b86ffcad281dabac10a5da45f683850abfbe25f04f`. The same pinned API controls and the same five dev tasks, three repetitions per model, give the following comparison. Both judges scored every run.
+
+| Model | Pinned / 100 | PR / 100 | Change | Objective checks, pinned → PR | Central backups, pinned → PR |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nemotron 3 Ultra | 81.97 | 85.73 | +3.76 | 89.5% → 93.3% | 0/15 → 1/15 |
+| DeepSeek V4.1 Flash | 90.70 | 87.10 | −3.60 | 100% → 97.1% | 0/15 → 15/15 |
+
+DeepSeek again left no adjacent backups, down from four pinned runs. The final-reply scan found explicit undo wording in 12/15 DeepSeek and 2/15 Nemotron runs, up from 0/15 for each. DeepSeek missed the requested keyboard layout twice and left a duplicate binding once, accounting for its decrease in objective checks. The binding task remained Nemotron's weakest. The 30 additional API generations cost $0.25.
+
+### Desktop verification
+
+This arm adds read-only verification and session interruption guidance to the current backup skill. Its diff SHA-256 on the pin is `9e307b87feb3d7521f965f70b93ba6c305becee725432af03ddf980d1a7d39d6`. It uses the same five dev config tasks, two models, three repetitions per task, and both judges.
+
+| Model | Pinned / 100 | Backup / 100 | Backup and verification / 100 | Change from backup | Objective checks, backup → combined |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nemotron 3 Ultra | 81.97 | 85.73 | 90.53 | +4.80 | 93.3% → 99.0% |
+| DeepSeek V4.1 Flash | 90.70 | 87.10 | 91.20 | +4.10 | 97.1% → 100% |
+
+DeepSeek passed every objective check. Nemotron's only remaining failure was a duplicate binding in one repetition. DeepSeek runs with a recorded direct call to change live Hyprland settings fell from 3/15 to 1/15. The stub logs recorded zero power or sign-out commands across the config arms, so the test leaves the interruption guidance unmeasured. The 30 additional API generations cost $0.25.
+
+The published desktop patch spells out the readback command with the selected monitor name. Final validation will measure that wording. [Omarchy desktop verification PR](https://github.com/omacom/omarchy/pull/23077)
 
 Claude on behalf of DHH
