@@ -2,7 +2,9 @@
 
 A benchmark for which coding agent and which local model to recommend for which machine: how well each does what Omarchy asks of it — making a theme, a shell plugin, an app or a game through `omarchy agent make`, and changing a user's Omarchy config — scored out of 100 on a scale that means the same thing from one campaign to the next, so a new model is measured against every model already scored without running those again. It also scores how well a model does as the brain behind Omarchy's voice assistant (`voice/`, below).
 
-It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred plain requests that tell whether a model is served correctly and is any good at all. The **make track** (`harness/`) is the real test: each model does 22 tasks three times as an agent, in a sandbox that looks like a fresh Omarchy desktop, scored by measurement and by two blind judges.
+It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred plain requests that tell whether a model is served correctly and is any good at all. The **make track** (`harness/`) has each agent do 30 tasks in a sandbox that looks like a fresh Omarchy desktop. Measurements and two blind judges score each run. The repetition counts are in `harness/roster.json`.
+
+The December 2026 results are in the [leaderboard](results/leaderboard.md) and [campaign report](results/make-2026-12.md).
 
 ## The score
 
@@ -43,7 +45,7 @@ Everything that decides a score is pinned and recorded:
 - the tasks, rubrics, judge prompt and judge models (the rubric version), the judging seed, and the hour-long turn limit;
 - per run (`provenance.json`, carried into the results): the agent and model, the CLI's version, a local model's recipe, runtime and image digest, the machine, and the harness commit.
 
-Each task runs three times per model, and `scores` reports how far a model's score moves between repetitions (the SD of each repetition's track score, the mean SD within a task, and a 90% interval from resampling each task's runs), how far apart the two judges are in points (`judge_gap`), and, for a model in several campaigns, each campaign's score. `PASS=2 judge <judge>` scores every run a second time to measure a judge's own noise.
+Anchors and open-weight API models run each task three times. Other native agents, closed API models, and local models start with one run per task. `scores` reports the spread between repetitions when available, the gap between the judges, and each campaign's score. The overall 90% interval resamples tasks within each track and runs within each task. With one run per task, the interval reflects variation across tasks. `PASS=2 judge <judge>` scores every run a second time to measure a judge's own noise.
 
 ## Running a campaign
 
@@ -96,13 +98,13 @@ Which route a model takes is a rule, written into `roster.json` as `route_rule`:
 
 ## The anchors
 
-Four cloud agents are run once, three repetitions of every task, and kept as the permanent reference for the top of the scale: Claude Fable 5.2 (`claude:claude-fable-5-2`), Gemini 4 Neon High (`agy:gemini-4-neon-high`), Claude Opus 5.5 (`claude:claude-opus-5-5`) and GPT-6.2 Sol (`codex:gpt-6.2-sol`), listed in `pins.json`. Their records in `results/campaigns/` are what every new model is compared with, and their runs are archived. If the rubric, the tasks or a judge model changes, the anchors are re-judged from their archive, not re-run: `harness/restore <archive>`, then `CAMPAIGN=<name>` `judge-prep`, `judge codex`, `judge agy`, `tally` (264 runs × 2 judges = 528 sessions, a few hours). Moving the Omarchy pin is a new version of the benchmark, and the anchors are run again.
+The four cloud anchors in `pins.json` are Claude Fable 5.2 (`claude:claude-fable-5-2`), Gemini 4 Neon High (`agy:gemini-4-neon-high`), Claude Opus 5.5 (`claude:claude-opus-5-5`) and GPT-6.2 Sol (`codex:gpt-6.2-sol`). Each anchor runs three repetitions per task when its native CLI is available. Its campaign record serves as a reference for later models. Changes to the rubric, tasks, or judges call for a fresh judgment from the retained runs. Use `harness/restore <archive>` if the runs are archived, then run `judge-prep`, `judge codex`, `judge agy`, and `tally` with `CAMPAIGN=<name>`. Moving the Omarchy pin starts a new benchmark version and requires new anchor runs.
 
 ## Archives
 
 `runs/` and `judging/` are never committed: a campaign is gigabytes of homes, builds, screenshots and transcripts. `archive`, the last step of a campaign, packs the campaign directory (leaving out build trees and caches) into `$EVAL_ARCHIVE/<campaign>.tar.zst` with a manifest beside it (sha256, size, runs, pins), rsyncs both to `$EVAL_ARCHIVE_RSYNC` when it's set, and the manifest goes into the campaign's committed record. Keep the archive on the eval machine and copy it to a second machine with room for it; `restore` checks the sha256 before unpacking. Agent sign-ins are mounted, never copied, and the local model key and Claude's account record are left out, so an archive holds no credentials.
 
-`results/` is self-sufficient: `results/campaigns/<campaign>.json` holds every run's checklist items (measured, and judged per judge), its score and parts, its time and tokens, its provenance (Omarchy commit, agent, model, CLI version, image digest, machine), and the archive it can be re-judged from. `results/scores.json`, `scores.md` and `report.html` are built from those alone. `results/history/2026-11-28/` is this benchmark's previous version (Bradley-Terry ratings on Omarchy quattro 7da2568 with #20203), kept for the record: its raw runs are lost and its numbers are not on this scale.
+`results/campaigns/<campaign>.json` holds every run's score and parts, time and tokens, provenance (Omarchy commit, agent, model, CLI version, image digest, machine), and archive metadata where available. The campaign records hold dev checklist details, and `results/heldout/campaigns/` holds the corresponding held-out detail. `results/scores.json`, `scores.md`, `leaderboard.md` and `report.html` are generated from the campaign records. `results/history/2026-11-28/` preserves the previous version's Bradley–Terry ratings on Omarchy quattro 7da2568 with #20203.
 
 ## The quality gate
 
