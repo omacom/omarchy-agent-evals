@@ -44,11 +44,6 @@ for f in files:
         UNFINISHED[ag] += usd
     rows += [dict(r, campaign=C["campaign"], who=who(r["agent"], r["provenance"].get("host"))) for r in C["rows"]]
 
-if skipped and not used:
-    print("No campaigns match the pinned benchmark version. Left out " + ", ".join(skipped))
-    sys.exit(0)
-
-
 def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
     per = collections.defaultdict(dict)
@@ -192,8 +187,10 @@ open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
 # The leaderboard: the score with its interval, dev beside held-out, speed per
 # machine, and for each model where it loses points on the dev tasks.
 lb = ["# Omarchy agent evals: leaderboard", "",
-      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", "",
-      "| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
+      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", ""]
+if skipped:
+    lb += [f"Campaigns excluded due to benchmark version: {', '.join(skipped)}.", ""]
+lb += ["| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
 for i, a in enumerate(order, 1):
     A = out["agents"][a]
     iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""
