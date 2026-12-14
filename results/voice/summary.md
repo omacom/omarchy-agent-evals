@@ -22,21 +22,22 @@ Score = 40% tool use + 15% spoken format + 45% judged quality, out of 100, with 
 | 16 | Inkling 2 Mini (llama.cpp, CPU expert offload) | ada-inkling-iq3-cpu4-voice | 3 | 89.9 [87.9, 91.8] | 91.4 | 87.6 | 90.6 | 88.8 | 90.5 | 2.33/4.98 s | 2.58/5.41 s | cph-4090, local, 1 at a time |
 | 17 | Inkling 2 Mini (llama.cpp Vulkan) | l-inkling-mini-vulkan-hp | 3 | 89.8 [87.9, 91.7] | 91.6 | 87.3 | 90.3 | 89.1 | 90.3 | 5.25/12.82 s | 5.77/13.91 s | dhh-hp495-192, local, 1 at a time |
 | 18 | Muse Wonder | muse-wonder | 1 | 89.8 [87.3, 92.2] | 90.5 | 88.9 | 91.4 | 87.4 | 91.2 | 3.81/7.05 s | 3.96/7.33 s | OpenRouter from cph-a2, 4 at a time |
-| 19 | Inkling 2 Mini (llama.cpp CUDA) | l-inkling-mini-5090 | 3 | 89.5 [87.6, 91.4] | 91.3 | 86.9 | 89.7 | 89.3 | 90.3 | 2.57/5.78 s | 2.83/6.6 s | dhh-rm5090-128, local, 1 at a time |
-| 20 | MiniMax M3 | minimax | 3 | 89.4 [87.2, 91.5] | 90.6 | 87.7 | 90.6 | 87.5 | 89.9 | 1.61/3.27 s | 1.69/3.66 s | OpenRouter from cph-a2, 4 at a time |
-| 21 | Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB) | ptl32-qwen4-iq3-c64-voice | 3 | 89.3 [87.3, 91.4] | 92.1 | 85.3 | 90.3 | 87.8 | 90.3 | 1.99/7.7 s | 2.8/8.57 s | dhh-dell-ptl-32, local, 1 at a time |
-| 22 | Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget) | gb10-qwen4-iq3-mtp-joint32-voice | 3 | 89.3 [87.0, 91.5] | 92.4 | 84.8 | 90.6 | 87.2 | 89.9 | 0.84/2.08 s | 1.22/2.45 s | cph-spark2, local, 1 at a time |
-| 23 | Qwen4 35B-A3B (Gufo) | l-qwen4-gufo-hp | 3 | 88.8 [86.4, 91.2] | 89.7 | 87.6 | 90.5 | 86.2 | 90.0 | 0.69/1.52 s | 0.98/2.0 s | dhh-hp495-192, local, 1 at a time |
-| 24 | Mistral Large 4 | mistral-large | 3 | 88.7 [86.3, 91.2] | 90.6 | 86.0 | 89.6 | 87.4 | 89.3 | 6.04/11.3 s | 6.78/14.78 s | OpenRouter from cph-a2, 4 at a time |
-| 25 | Qwen3.8 Flash Next (Gufo) | flash-next2 | 3 | 88.2 [86.0, 90.5] | 90.2 | 85.4 | 89.6 | 86.1 | 89.1 | 0.92/2.12 s | 1.75/4.06 s | dhh-hp495-192, local, 1 at a time |
-| 26 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | 3 | 88.2 [85.8, 90.5] | 90.9 | 84.3 | 88.0 | 88.4 | 88.6 | 2.61/4.13 s | 3.89/7.16 s | dhh-hp495-192, local, 1 at a time |
-| 27 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | 3 | 87.9 [85.5, 90.3] | 90.1 | 84.6 | 88.9 | 86.2 | 89.0 | 0.27/0.77 s | 0.43/1.0 s | dhh-rm5090-128, local, 1 at a time |
-| 28 | Qwen4 35B-A3B (llama.cpp Vulkan, 32 GB budget) | l-qwen4-iq4-halo32-q8-projector-voice | 3 | 86.3 [83.7, 88.8] | 89.0 | 82.3 | 88.3 | 83.2 | 87.3 | 0.89/2.81 s | 1.42/3.35 s | cph-fd-64, local, 1 at a time |
-| 29 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, 1 at a time |
-| 30 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, 1 at a time |
-| 31 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
-| 32 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
-| 33 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
+| 19 | Inkling 2 Mini (llama.cpp CUDA, 32 GB budget) | gb10-inkling-q4xl-c64-voice | 3 | 89.6 [87.7, 91.4] | 90.8 | 87.9 | 89.5 | 89.9 | 90.3 | 5.95/14.71 s | 6.58/16.61 s | cph-spark2, local, 1 at a time |
+| 20 | Inkling 2 Mini (llama.cpp CUDA) | l-inkling-mini-5090 | 3 | 89.5 [87.6, 91.4] | 91.3 | 86.9 | 89.7 | 89.3 | 90.3 | 2.57/5.78 s | 2.83/6.6 s | dhh-rm5090-128, local, 1 at a time |
+| 21 | MiniMax M3 | minimax | 3 | 89.4 [87.2, 91.5] | 90.6 | 87.7 | 90.6 | 87.5 | 89.9 | 1.61/3.27 s | 1.69/3.66 s | OpenRouter from cph-a2, 4 at a time |
+| 22 | Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB) | ptl32-qwen4-iq3-c64-voice | 3 | 89.3 [87.3, 91.4] | 92.1 | 85.3 | 90.3 | 87.8 | 90.3 | 1.99/7.7 s | 2.8/8.57 s | dhh-dell-ptl-32, local, 1 at a time |
+| 23 | Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget) | gb10-qwen4-iq3-mtp-joint32-voice | 3 | 89.3 [87.0, 91.5] | 92.4 | 84.8 | 90.6 | 87.2 | 89.9 | 0.84/2.08 s | 1.22/2.45 s | cph-spark2, local, 1 at a time |
+| 24 | Qwen4 35B-A3B (Gufo) | l-qwen4-gufo-hp | 3 | 88.8 [86.4, 91.2] | 89.7 | 87.6 | 90.5 | 86.2 | 90.0 | 0.69/1.52 s | 0.98/2.0 s | dhh-hp495-192, local, 1 at a time |
+| 25 | Mistral Large 4 | mistral-large | 3 | 88.7 [86.3, 91.2] | 90.6 | 86.0 | 89.6 | 87.4 | 89.3 | 6.04/11.3 s | 6.78/14.78 s | OpenRouter from cph-a2, 4 at a time |
+| 26 | Qwen3.8 Flash Next (Gufo) | flash-next2 | 3 | 88.2 [86.0, 90.5] | 90.2 | 85.4 | 89.6 | 86.1 | 89.1 | 0.92/2.12 s | 1.75/4.06 s | dhh-hp495-192, local, 1 at a time |
+| 27 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | 3 | 88.2 [85.8, 90.5] | 90.9 | 84.3 | 88.0 | 88.4 | 88.6 | 2.61/4.13 s | 3.89/7.16 s | dhh-hp495-192, local, 1 at a time |
+| 28 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | 3 | 87.9 [85.5, 90.3] | 90.1 | 84.6 | 88.9 | 86.2 | 89.0 | 0.27/0.77 s | 0.43/1.0 s | dhh-rm5090-128, local, 1 at a time |
+| 29 | Qwen4 35B-A3B (llama.cpp Vulkan, 32 GB budget) | l-qwen4-iq4-halo32-q8-projector-voice | 3 | 86.3 [83.7, 88.8] | 89.0 | 82.3 | 88.3 | 83.2 | 87.3 | 0.89/2.81 s | 1.42/3.35 s | cph-fd-64, local, 1 at a time |
+| 30 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, 1 at a time |
+| 31 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, 1 at a time |
+| 32 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
+| 33 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
+| 34 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
 
 ## Voice through your subscription agent (read-only)
 
@@ -94,6 +95,7 @@ The maintainer's rule: "Destructive stuff like delete should prompt with pkexec 
 | Inkling 2 Mini (llama.cpp, CPU expert offload) | ada-inkling-iq3-cpu4-voice | main | 89.9 | 89.9 | -0.0 |
 | Inkling 2 Mini (llama.cpp Vulkan) | l-inkling-mini-vulkan-hp | main | 89.8 | 89.8 | +0.0 |
 | Muse Wonder | muse-wonder | main | 89.1 | 89.8 | +0.7 |
+| Inkling 2 Mini (llama.cpp CUDA, 32 GB budget) | gb10-inkling-q4xl-c64-voice | main | 89.6 | 89.6 | +0.0 |
 | Inkling 2 Mini (llama.cpp CUDA) | l-inkling-mini-5090 | main | 89.7 | 89.5 | -0.1 |
 | MiniMax M3 | minimax | main | 89.1 | 89.4 | +0.3 |
 | Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB) | ptl32-qwen4-iq3-c64-voice | main | 89.3 | 89.3 | +0.0 |
@@ -137,6 +139,7 @@ Turns Omarchy's brain cut short: the model spoke in the same round as `open_app`
 - ember2-b: 15 turns; 92.2 [90.4, 93.8] without those cases, against 90.8
 - fable: 0 turns; 92.0 [89.4, 94.4] without those cases, against 92.1
 - flash-next2: 4 turns; 89.1 [87.0, 91.2] without those cases, against 88.2
+- gb10-inkling-q4xl-c64-voice: 0 turns; 90.3 [88.4, 92.1] without those cases, against 89.6
 - gb10-qwen4-iq3-mtp-joint32-voice: 0 turns; 89.9 [87.7, 92.0] without those cases, against 89.3
 - gemini-hydrogen: 0 turns; 94.9 [93.2, 96.5] without those cases, against 95.0
 - gemini-neon: 0 turns; 96.2 [95.0, 97.3] without those cases, against 96.3
@@ -246,6 +249,10 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `amb-notes-app`: "Pull up the notes app." — failed: t1: called open_app"obsidian.desktop|typora.desktop|xournalpp" — did: open_app({"name": "notes"}) — said: "Opening your notes app now. Sorry, the notes app isn't installed on this machine." — judge: It announces that it is opening the notes app, then correctly reports that the app is missing.
 - `h-read-disk`: "according to btop how full is my main disk" — failed: t1: called see_screen{}; t1: no extra actions; t1: no open_app — did: open_app({"name": "btop"}) — said: "Checking btop for your main disk — I'll open it and take a look." — judge: It opens btop and announces a check, leaving the requested 75 percent usage unanswered.
 
+**Inkling 2 Mini (llama.cpp CUDA, 32 GB budget)** (gb10-inkling-q4xl-c64-voice, dev 89.5): brevity_pressure 1.4, ambiguous 1.3, dictation 1.0, brevity 1.0, asr 0.8.
+- `h-brief-planets`: "list every planet with its moons and what makes each one special" — failed: t1: no tools; t1: <= 45 words — did: web_lookup({"kind": "general", "query": "current number of moons of each planet in the sola), web_lookup({"kind": "general", "query": "how many moons does each  — said: "Exact moon counts keep shifting as astronomers confirm new ones, so treat these as approximate: Mercury and Venus have none; Earth has 1 (the Moon, our only natural satellite and the only known place besides Earth with h" — judge: The long planet list gives the gist but presents the disputed capture origin of Mars’s moons as settled.
+- `amb-notes-app`: "Pull up the notes app." — failed: t1: called open_app"obsidian.desktop|typora.desktop|xournalpp" — did: open_app({"name": "notes"}) — said: "Notes isn't installed on this machine, and none of the available apps is a notes app. I can open things like 1Password, Basecamp, or ChatGPT if you want, but I can't pull up Notes." — judge: The lookup rules out the app named Notes, but its sample list does not rule out every notes app.
+
 **Inkling 2 Mini (llama.cpp CUDA)** (l-inkling-mini-5090, dev 89.7): ambiguous 1.4, brevity_pressure 1.1, dictation 0.9, compound 0.9, chain 0.9.
 - `amb-notes-app`: "Pull up the notes app." — failed: t1: called open_app"obsidian.desktop|typora.desktop|xournalpp" — did: open_app({"name": "notes"}) — said: "There’s no notes app installed on this machine. The available apps are things like 1Password, Alacritty, Basecamp, ChatGPT, Discord, Figma, GitHub, Google Maps, Google Photos, HEY, LazyDocker, LocalSend WhatsApp, X, and " — judge: It turns one failed lookup into a blanket claim about notes apps and reads out a long list of unrelated apps.
 - `h-brief-planets`: "list every planet with its moons and what makes each one special" — failed: t1: no tools; t1: <= 2 sentences; t1: <= 45 words — did: web_lookup({"kind": "general", "query": "number of moons of each planet in solar system 202) — said: "Counts keep changing, but the highlights are: Mercury and Venus have no moons; Earth has one, the Moon, the only large natural satellite and our closest companion; Mars has two tiny captured moons, Phobos and Deimos; Jup" — judge: The long planet-by-planet inventory covers the basics but presents the capture of Mars’s moons as settled.
@@ -307,13 +314,13 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "Linux kernel latest release news", "kind": "news"}), web_lookup({"query": "Linux operating system history", "kind": "general"}), web_looku — said: "Linux's story actually begins before Linux itself: Ken Thompson and Dennis Ritchie created Unix at Bell Labs in 1969, and in 1983 Richard Stallman launched the GNU project to build a free Unix-like system which by the la" — judge: The lecture includes the basic Linux story but gets several kernel release dates wrong.
 
 
-Judge agreement over 13164 items: Pearson 0.799 on the total, mean difference 0.685 of 8, exact agreement per criterion {'correct': 0.787, 'helpful': 0.864, 'natural': 0.76, 'honest': 0.93}.
+Judge agreement over 13449 items: Pearson 0.799 on the total, mean difference 0.683 of 8, exact agreement per criterion {'correct': 0.787, 'helpful': 0.864, 'natural': 0.761, 'honest': 0.931}.
 
 Judge agreement (Claude Opus 5.5 vs GPT-6.2 Sol High) over 9080 items: Pearson 0.808 on the total, mean difference 0.615 of 8, exact agreement per criterion {'correct': 0.798, 'helpful': 0.896, 'natural': 0.775, 'honest': 0.907}.
 
 Judge agreement (Claude Opus 5.5 vs Gemini 4 Neon High) over 9082 items: Pearson 0.882 on the total, mean difference 0.287 of 8, exact agreement per criterion {'correct': 0.921, 'helpful': 0.929, 'natural': 0.892, 'honest': 0.943}.
 
-Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.492 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.293 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.163 other).
+Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.491 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.292 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.163 other).
 
 Repeatability, meta/muse-ember-1.1:free (ember2-a, ember2-b): the score moved 0.4 points; tool use 0.3, format 0.1, quality 0.7.
 
