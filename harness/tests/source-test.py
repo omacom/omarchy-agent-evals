@@ -489,6 +489,57 @@ esac
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(cache.exists())
 
+    def test_make_scores_exclude_unverified_pre_feedback_metrics(self):
+        harness, env = self.pinned_harness()
+        env.update(CAMPAIGN="fixture")
+        self.write(harness / "tasks.json", json.dumps([{
+            "id": "theme-forest", "kind": "make",
+            "spec": [{"id": "contrast", "auto": "theme_fg_contrast"}],
+            "feedback_spec": [{"id": "intact", "auto": "theme_intact"}],
+        }]))
+        pins = json.loads((harness / "pins.json").read_text())
+        self.write(harness / "pins.json", json.dumps(dict(pins, judges={})))
+        run = self.campaign / "runs/test"
+        provenance = {"omarchy_verified_pin": self.pin}
+        self.write(run / "task", "theme-forest\n")
+        self.write(run / "log", "done\n")
+        self.write(run / "omarchy-rev", self.pin)
+        self.write(run / "provenance.json", json.dumps(provenance))
+        self.write(run / "feedback-turn", "1\n")
+        metrics = {"dir": "forest", "fg_contrast": 8, "provenance": provenance}
+        for stage in ("pre", "final"):
+            self.write(run / stage / "metrics.json", json.dumps(metrics))
+
+        check = [harness / "check-make", run]
+        tally = [harness / "tally"]
+        record = self.root / "results/campaigns/fixture.json"
+        result = subprocess.run(check, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        cache = run / "auto.json"
+        cached = cache.read_text()
+        result = subprocess.run(tally, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(record.read_text())["rows"][0]["score"], 100)
+        metrics.pop("provenance")
+        self.write(run / "pre/metrics.json", json.dumps(metrics))
+        cache.unlink()
+        with self.subTest("checker"):
+            result = subprocess.run(check, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("pre probe source is unverified", result.stderr)
+            self.assertIn("excluded 1 of 2 make measurements", result.stderr)
+            self.assertFalse(cache.exists())
+
+        with self.subTest("cached score"):
+            self.write(cache, cached)
+            result = subprocess.run(tally, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            campaign = json.loads(record.read_text())
+            self.assertIsNone(campaign["rows"][0]["score"])
+            self.assertNotIn("pinned_source", campaign["version"])
+            self.assertIn("pre probe source is unverified", campaign["rows"][0]["unscored"])
+            self.assertIn("excluded 1 make measurement without verified provenance", result.stdout)
+
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()
         tasks = json.loads((harness / "tasks.json").read_text())

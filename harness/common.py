@@ -65,6 +65,24 @@ def check_provenance(worktree):
     return {"omarchy_verified_pin": PINS["omarchy"]["rev"]}
 
 
+def load_make_measurements(run, provenance):
+    measurements = {}
+    unverified = []
+    for stage in ("pre", "final"):
+        try:
+            with open(f"{run}/{stage}/metrics.json") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            continue
+        except (json.JSONDecodeError, UnicodeError):
+            data = None
+        if not isinstance(data, dict) or data.get("provenance") != provenance:
+            unverified.append(stage)
+        measurements[stage] = data
+    missing = "final" not in measurements or ("pre" not in measurements and os.path.exists(f"{run}/feedback-turn"))
+    return measurements, unverified, missing
+
+
 def verified_check_source(run, git_checkout=None):
     """Verify the frozen tree or a private copy of the pin used for a check."""
     import atexit, shutil, subprocess

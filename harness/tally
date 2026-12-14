@@ -14,7 +14,7 @@
 import collections, glob, itertools, json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, check_provenance, load_tasks, rubric_version
+from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, check_provenance, load_make_measurements, load_tasks, rubric_version
 
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 load = lambda p: json.loads(read(p) or "{}")
@@ -74,6 +74,7 @@ def judgments(kind, task, label):
 
 
 rows = []
+excluded_make_measurements = 0
 # What API runs that never finished cost (their last attempt, and any made
 # again): spend all the same, so it is counted per agent beside the rows.
 discarded, discarded_agent = collections.defaultdict(float), {}
@@ -121,8 +122,16 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     check_name = "auto" if t["kind"] == "make" else "check"
     cached = load(f"{d}/{check_name}.json")
     check_verified = cached.get("provenance") == expected_check_provenance
-    r["checks_provenance"] = expected_check_provenance if check_verified else None
     unverified = "cached check source is unverified" if cached and not check_verified else None
+    if t["kind"] == "make":
+        _, stages, missing = load_make_measurements(d, expected_check_provenance)
+        excluded_make_measurements += len(stages)
+        if stages:
+            unverified = f"{', '.join(stages)} probe source is unverified"
+        elif missing:
+            unverified = "probe results missing"
+        check_verified = check_verified and not stages and not missing
+    r["checks_provenance"] = expected_check_provenance if check_verified else None
     if t["kind"] == "make":
         auto = cached if check_verified else {}
         measured = bool(auto)
@@ -228,5 +237,7 @@ out["rows"] = [{k: v for k, v in r.items() if r["split"] != "heldout" or k not i
 json.dump(out, open(f"{RESULTS}/campaigns/{CAMPAIGN}.json", "w"), indent=1)
 os.makedirs(f"{RESULTS}/heldout/campaigns", exist_ok=True)
 json.dump({"campaign": CAMPAIGN, "rows": hidden}, open(f"{RESULTS}/heldout/campaigns/{CAMPAIGN}.json", "w"), indent=1)
+measurement = "measurement" if excluded_make_measurements == 1 else "measurements"
 print(f"{CAMPAIGN}: {len(rows)} runs, {sum(r['score'] is not None for r in rows)} scored, "
-      f"{sum(stale.values())} stale judgments -> results/campaigns/{CAMPAIGN}.json")
+      f"{sum(stale.values())} stale judgments, excluded {excluded_make_measurements} make {measurement} "
+      f"without verified provenance -> results/campaigns/{CAMPAIGN}.json")
