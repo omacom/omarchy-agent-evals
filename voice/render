@@ -8,6 +8,7 @@ import io
 import json
 import math
 from pathlib import Path
+import tempfile
 import time
 from urllib.request import Request
 import wave
@@ -21,9 +22,14 @@ MAX_WAV = 32 * 1024 * 1024
 
 
 def atomic_write(path, data):
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_bytes(data)
-    temporary.replace(path)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".render-", delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            handle.write(data)
+            handle.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def wav_duration(audio):
