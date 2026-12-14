@@ -19,7 +19,7 @@ if len(sys.argv) > 2:
     # Bench already made this private copy. The checkout supplies only Git objects.
     mode, checkout, source_dir = "verify-copy", sys.argv[2], CLONE
 else:
-    mode, checkout = "select", CLONE
+    mode, checkout = "remeasure", CLONE
     source_dir = subprocess.check_output(
         ["bash", "-c", 'source "$1/common.sh"; new_source_dir', "check-config", here], text=True).strip()
     atexit.register(shutil.rmtree, source_dir, ignore_errors=True)

@@ -91,7 +91,7 @@ def read_snapshot(snapshot, mode):
     record = json.loads(metadata.read_text())
     identity = record["identity"]
     legacy = "tree_sha256" not in identity
-    if mode != "verify" and legacy:
+    if mode not in ("verify", "remeasure") and legacy:
         raise ValueError("This older snapshot can be rejudged. Use a new campaign to run more tasks")
     if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")

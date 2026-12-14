@@ -368,7 +368,7 @@ cat "$OMARCHY_CLONE/config/omarchy/settings" > "$1/$2/metrics.json"
         self.assertTrue((self.root / "archive-called").exists())
         self.assertTrue((self.root / "scores-called").exists())
 
-    def test_standalone_check_config_cannot_overwrite_cache_from_dirty_checkout(self):
+    def test_standalone_check_config_requires_verified_source(self):
         defaults = self.checkout / "config/omarchy/shell.json"
         self.write(defaults, "{}\n")
         self.git("add", ".")
@@ -397,6 +397,28 @@ esac
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("checkout differs at config/omarchy/shell.json", result.stderr)
         self.assertFalse(cache.exists())
+
+        legacy = self.root / "legacy"
+        snapshot = legacy / "omarchy-worktree"
+        files = {"bin/omarchy": "stock\n", "config/omarchy/shell.json": "{}\n",
+                 "default/agents/skills/omarchy/SKILL.md": "stock\n"}
+        digest = hashlib.sha256()
+        for name, content in sorted(files.items()):
+            self.write(snapshot / "tree" / name, content)
+            digest.update(json.dumps([name, "file", hashlib.sha256(content.encode()).hexdigest()]).encode())
+        identity = {"commit": self.pin}
+        self.write(snapshot / "source.json", json.dumps({"identity": identity, "tree_sha256": digest.hexdigest()}))
+        legacy_run = legacy / "runs/test"
+        shutil.copytree(run, legacy_run)
+        self.write(legacy_run / "provenance.json", json.dumps({"omarchy_worktree": identity}))
+        result = subprocess.run([harness / "check-config", legacy_run], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((legacy_run / "check.json").exists())
+        (legacy_run / "check.json").unlink()
+        self.write(snapshot / "tree/config/omarchy/shell.json", '{"bar": {}}\n')
+        result = subprocess.run([harness / "check-config", legacy_run], env=env, capture_output=True, text=True)
+        self.assertIn("Frozen Omarchy tree changed", result.stderr)
+        self.assertFalse((legacy_run / "check.json").exists())
 
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()
