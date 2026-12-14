@@ -40,12 +40,18 @@ def transcribe(base, key_file, language, audio):
             return None
 
     opener = build_opener(ProxyHandler({}), NoRedirect())
-    endpoint = base.rstrip("/") + "/audio/transcriptions?" + urlencode({"language": language})
+    base = base.rstrip("/")
+    auth = {"Authorization": f"Bearer {key}"}
+    with opener.open(Request(base + "/models", headers=auth), timeout=30) as response:
+        models = sorted(model["id"] for model in json.load(response)["data"])
+    if not models:
+        raise ValueError("the speech endpoint listed no model")
+    endpoint = base + "/audio/transcriptions?" + urlencode({"language": language})
 
     def one(body):
         request = Request(endpoint, data=body,
-                          headers={"Content-Type": "audio/wav", "Authorization": f"Bearer {key}"})
+                          headers={**auth, "Content-Type": "audio/wav"})
         with opener.open(request, timeout=30) as response:
             return str(json.load(response)["text"]).strip()
 
-    return {case_id: [one(clip) for clip in clips] for case_id, clips in audio.items()}
+    return models, {case_id: [one(clip) for clip in clips] for case_id, clips in audio.items()}

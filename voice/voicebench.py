@@ -3,7 +3,7 @@ OpenAI-compatible endpoint, every desktop side effect replaced by a recorder.
 
 Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 """
-import atexit, base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
+import atexit, base64, functools, hashlib, inspect, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +15,8 @@ TRACK_LANGUAGE = os.environ.get("VOICE_LANGUAGE", "en")
 if TRACK_LANGUAGE not in ("en", "da"):
     raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
 RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
-                "router_compat", "openrouter_provider", "host", "machine", "parallel", "audio_sha", "asr")
+                "router_compat", "openrouter_provider", "host", "machine", "parallel", "audio_sha", "asr",
+                "asr_models", "asr_transcripts_sha")
 
 
 def load_suite():
@@ -510,18 +511,20 @@ def run_case(brain, ep, case, rep, retries=6, transcripts=None):
         focus_waiter=lambda app, prev: (rec("focus_wait", app=app), True)[1],
     )
     real_open = b._open_stream
+    open_signature = inspect.signature(real_open)
     rounds = []
     last_messages = []
 
-    def open_stream(url, messages, **kw):
+    def open_stream(url, messages, *args, **kw):
+        options = open_signature.bind(url, messages, *args, **kw).arguments
         last_messages[:] = [messages]
-        rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": kw.get("use_tools"),
-               "allow_web": kw.get("allow_web"), "allow_dictate": kw.get("allow_dictate")}
+        rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": options.get("use_tools"),
+               "allow_web": options.get("allow_web"), "allow_dictate": options.get("allow_dictate")}
         rounds.append(rnd)
         _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16) % 2**31
         for attempt in range(retries + 1):
             try:
-                return Tee(real_open(url, messages, **kw), rnd)
+                return Tee(real_open(url, messages, *args, **kw), rnd)
             except urllib.error.HTTPError as e:
                 body = e.read()[:2000]
                 rnd["http_body"] = body.decode("utf-8", "replace")[:600]

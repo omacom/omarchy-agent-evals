@@ -121,11 +121,13 @@ suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
 if vb.TRACK_LANGUAGE != "en":
     suite_hash = hashlib.sha256(json.dumps(suite, sort_keys=True).encode()).hexdigest()[:12]
 inputs = {"cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
-audio = transcripts = None
+transcripts = None
 if a.audio_dir:
-    fixtures, source, digest = audio_inputs.load(a.audio_dir, suite["cases"])
-    audio = {case["id"]: fixtures[case["id"]] for case in todo}
-    inputs.update(audio_sha=digest, audio_source=source, asr=a.asr_url)
+    audio, source, digest = audio_inputs.load(a.audio_dir, todo)
+    models, transcripts = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
+    recognized = hashlib.sha256(json.dumps(transcripts, sort_keys=True).encode()).hexdigest()
+    inputs.update(audio_sha=digest, audio_source=source, asr=a.asr_url,
+                  asr_models=models, asr_transcripts_sha=recognized)
 if a.rescore:
     metadata = {sp: {**m, **inputs} for sp, m in existing.items()}
 else:
@@ -143,8 +145,6 @@ else:
         mismatch = [f"{k}={current.get(k)}" for k in vb.RUN_IDENTITY if current.get(k) != meta.get(k)]
         if mismatch:
             sys.exit(f"{rundirs[sp]} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
-if audio is not None:
-    transcripts = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
 for sp, d in rundirs.items():
     d.mkdir(parents=True, exist_ok=True)
     (d / "meta.json").write_text(json.dumps(metadata[sp], indent=1))
