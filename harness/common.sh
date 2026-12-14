@@ -90,6 +90,21 @@ make_task_ids() {
   jq -ers 'add | sort_by(.kind != "make") | .[].id' "${specs[@]}"
 }
 
+same_task_ids() {
+  [[ $(sort -u <<<"$1") == "$(sort -u <<<"$2")" ]]
+}
+
+validate_task_ids() {
+  local available task
+  available=$(make_task_ids all) || return 2
+  while IFS= read -r task; do
+    if ! grep -Fxq -- "$task" <<<"$available"; then
+      echo "Unknown task '$task'" >&2
+      return 2
+    fi
+  done <<<"$1"
+}
+
 require_campaign_tasks() {
   local allowed=$1 task
   shift

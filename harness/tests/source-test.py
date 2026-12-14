@@ -45,6 +45,20 @@ class SourceTests(unittest.TestCase):
         self.skill.write_text("edited\n")
         self.assertNotEqual(self.source().returncode, 0)
 
+    def test_pin_uses_the_original_git_object(self):
+        self.skill.write_text("changed\n")
+        self.git("add", str(self.skill.relative_to(self.checkout)))
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-qm", "Replacement")
+        replacement = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("update-ref", "HEAD", self.pin)
+        self.git("replace", self.pin, replacement)
+        self.assertIn("Pinned Omarchy checkout differs", self.source().stderr)
+
+    def test_pinned_campaign_cannot_switch_revisions(self):
+        self.write(self.campaign / "manifest.json", json.dumps({"omarchy": "a" * 40}))
+        self.assertIn("uses a different Omarchy pin", self.source().stderr)
+        self.assertEqual(self.source("verify").returncode, 0)
+
     def test_worktree_freezes_exact_bytes(self):
         self.git("config", "core.autocrlf", "true")
         self.skill.write_bytes(b"edited\n")
@@ -97,6 +111,14 @@ class SourceTests(unittest.TestCase):
         result = self.source("verify")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("needs its frozen Omarchy tree", result.stderr)
+
+    def test_snapshot_metadata_requires_a_regular_file(self):
+        result = self.source(worktree=self.checkout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        metadata = self.campaign / "omarchy-worktree/source.json"
+        metadata.unlink()
+        metadata.mkdir()
+        self.assertIn("Expected a local Omarchy snapshot", self.source("verify").stderr)
 
     def test_archive_keeps_run_results_and_excludes_private_home_files(self):
         name = "sample[dev]"
@@ -152,6 +174,8 @@ class SourceTests(unittest.TestCase):
         for name in ("campaign", "common.sh", "pins.json", "prefixes.json", "tasks.json"):
             harness.mkdir(exist_ok=True)
             shutil.copy2(HARNESS / name, harness / name)
+        (harness / "heldout").mkdir()
+        shutil.copy2(HARNESS / "heldout/tasks.json", harness / "heldout/tasks.json")
         self.write(harness / "setup", "#!/bin/bash\nexit 0\n")
         self.write(harness / "omarchy-source", "#!/bin/bash\necho null\n")
         self.write(harness / "bench", '#!/bin/bash\nprintf "%s\\n" "${EVAL_TASK_SPLIT:-all}" > "$CAMPAIGN_DIR/selection"\n')
@@ -197,6 +221,18 @@ class SourceTests(unittest.TestCase):
                                 env=env, capture_output=True, text=True)
         self.assertIn("outside the campaign's recorded selection", result.stderr)
         self.assertEqual((self.campaign / "task-ids").read_text(), recorded)
+
+    def test_bench_validates_ids_before_recording_and_rejects_subset(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        result = subprocess.run([harness / "bench", "mock", "fixture", "unknown-task"],
+                                env=env, capture_output=True, text=True)
+        self.assertIn("Unknown task 'unknown-task'", result.stderr)
+        self.assertFalse((self.campaign / "task-ids").exists())
+        subprocess.run([harness / "bench", "mock", "fixture"], env=dict(env, EVAL_TASK_SPLIT="dev"),
+                       capture_output=True, text=True)
+        result = subprocess.run([harness / "bench", "mock", "fixture", task], env=env, capture_output=True, text=True)
+        self.assertIn("Use the complete recorded task selection", result.stderr)
 
     def test_bench_cannot_reuse_a_legacy_unverified_pinned_run(self):
         harness, env = self.pinned_harness()

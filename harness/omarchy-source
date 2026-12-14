@@ -13,7 +13,7 @@ import tempfile
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", root, *args])
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", root, *args])
 
 
 def check_private_path(relative):
@@ -59,7 +59,7 @@ def recorded_sources(campaign, include_runs=False):
     if runs.is_symlink() or (runs.exists() and not runs.is_dir()):
         raise ValueError("Expected local campaign records")
     if manifest.exists():
-        yield json.loads(manifest.read_text()).get("omarchy_worktree")
+        yield "manifest", json.loads(manifest.read_text())
         if not include_runs:
             return
     for provenance in runs.glob("*/provenance.json"):
@@ -78,20 +78,21 @@ def recorded_sources(campaign, include_runs=False):
             if log.exists() and "done" in log.read_text(errors="replace"):
                 raise ValueError(f"Invalid provenance for completed run {provenance.parent.name}")
             continue
-        yield record.get("omarchy_worktree")
+        yield "run", record
 
 
 def read_snapshot(snapshot, mode):
-    if snapshot.is_symlink() or (snapshot / "source.json").is_symlink():
+    metadata = snapshot / "source.json"
+    if snapshot.is_symlink() or metadata.is_symlink() or not metadata.is_file():
         raise ValueError(f"Expected a local Omarchy snapshot at {snapshot}")
-    record = json.loads((snapshot / "source.json").read_text())
+    record = json.loads(metadata.read_text())
     identity = record["identity"]
     legacy = "tree_sha256" not in identity
     if mode != "verify" and legacy:
         raise ValueError("This older snapshot can be rejudged. Use a new campaign to run more tasks")
     if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")
-    if any(source != identity for source in recorded_sources(snapshot.parent)):
+    if any(record.get("omarchy_worktree") != identity for _, record in recorded_sources(snapshot.parent)):
         raise ValueError("Campaign manifest or run provenance and frozen Omarchy tree disagree")
     return identity
 
@@ -198,10 +199,14 @@ def main(mode, pin, clone, campaign, worktree):
             return freeze(worktree, campaign, snapshot, check=False)
     if snapshot.exists() or snapshot.is_symlink():
         return read_snapshot(snapshot, mode)
-    if any(recorded_sources(campaign, include_runs=True)):
+    records = list(recorded_sources(campaign, include_runs=True))
+    if any(record.get("omarchy_worktree") for _, record in records):
         raise ValueError(f"Campaign needs its frozen Omarchy tree at {snapshot}. Restore the original snapshot")
     if mode == "verify":
         return None
+    if any(record.get("omarchy") != pin if kind == "manifest" else
+           record.get("omarchy_verified_pin", pin) != pin for kind, record in records):
+        raise ValueError("This campaign uses a different Omarchy pin. Use a new campaign for this pin")
     if not (Path(clone) / "bin/omarchy").is_file() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
         raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
     verify_pin(Path(clone), pin)

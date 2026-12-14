@@ -21,13 +21,15 @@ if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
   label=$(task_selection_label "$selection") || exit 2
   if (( ${#tasks[@]} )); then
     require_campaign_tasks "$ids" "${tasks[@]}" || exit 2
+    requested=$(printf '%s\n' "${tasks[@]}")
+    same_task_ids "$requested" "$ids" || { echo "Use the complete recorded task selection when resuming this campaign" >&2; exit 2; }
   else
     if [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$label" ]]; then
       echo "The campaign already records a different task selection" >&2
       exit 2
     fi
-    mapfile -t tasks <<<"$ids"
   fi
+  mapfile -t tasks <<<"$ids"
 elif (( ${#tasks[@]} == 0 )); then
   selection=${EVAL_TASK_SPLIT:-all}
   case $selection in
@@ -40,6 +42,7 @@ else
   ids=$(printf '%s\n' "${tasks[@]}")
 fi
 label=$(task_selection_label "$selection") || exit 2
+validate_task_ids "$ids" || exit 2
 record_task_ids "$label" "$ids" || exit 2
 mkdir -p "$RUNS_DIR"
 # A run made again is deleted, but what it cost stays counted (spend reads this).
