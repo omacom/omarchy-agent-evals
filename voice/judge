@@ -45,7 +45,7 @@ if split not in vb.SPLITS:
         subprocess.run([os.path.realpath(__file__), *sys.argv[1:]], env={**os.environ, "VOICE_SPLIT": sp}, check=True)
     sys.exit(0)
 tags = sys.argv[2:] or vb.result_tags((split,))
-cases = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"] if vb.split_of(c) == split}
+cases = {c["id"]: c for c in vb.load_suite()["cases"] if vb.split_of(c) == split}
 store = vb.results_root(split) / "judgments" / f"{judge}.json"
 store.parent.mkdir(parents=True, exist_ok=True)
 data = json.loads(store.read_text()) if store.exists() else {"judge_model": model, "items": {}}

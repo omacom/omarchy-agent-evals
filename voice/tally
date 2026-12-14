@@ -13,7 +13,7 @@ import voicebench as vb
 
 # The headline weights; voice/README.md says why.
 WEIGHTS = {"action": 0.40, "format": 0.15, "quality": 0.45}
-RES = vb.ROOT / "results/voice"
+RES = vb.results_root()
 split = os.environ.get("VOICE_SPLIT")
 if split and split not in vb.SPLITS:
     sys.exit(f"unknown VOICE_SPLIT: {split}")
@@ -50,7 +50,7 @@ ENTRIES = ROSTER["api"] + ROSTER["local"] + ROSTER.get("agent", [])
 NAME = {t: e["name"] for e in ENTRIES for t in e.get("tags", [e["tag"]])}
 ENTRY = {t: e for e in ENTRIES for t in e.get("tags", [e["tag"]])}
 # Cases the read-only subscription-agent route is scored on (vb.agent_case).
-CASE = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"] if vb.split_of(c) in splits}
+CASE = {c["id"]: c for c in vb.load_suite()["cases"] if vb.split_of(c) in splits}
 AGENT_CASES = {cid for cid, c in CASE.items() if vb.agent_case(c)}
 
 
@@ -132,6 +132,10 @@ for tag in tags:
     split_runs = {sp: [r for r in runs if r.get("split", "dev") == sp] for sp in vb.SPLITS}
     summary["models"][tag] = {
         "meta": {k: data["meta"].get(k) for k in (*identity_keys, "cases_version", "written")},
+        **({"speech_inputs": {
+            d["runs"][0]["split"]: {k: d["meta"].get(k) for k in vb.SPLIT_AUDIO_IDENTITY}
+            for d in datasets if d["runs"]
+        }} if data["meta"].get("asr") else {}),
         **{k: round(v, 4) if v is not None else None for k, v in p.items()},
         "interval90": {k: v for k, v in bootstrap(runs).items() if k != "headline" or p["headline"] is not None},
         "tiers": {t: {k: round(v, 4) if v is not None and (k != "headline" or not absent) else None for k, v in parts(rs).items()} for t, rs in sorted(tiers.items())},
@@ -162,9 +166,16 @@ for tag in tags:
                                              "interval90": bootstrap(ac).get("headline") if h is not None else None}
 
 # A table only compares like with like.
-for k in ("omarchy_commit", "brain_tree_diff_sha256", "cases_sha", "fixtures_sha"):
-    if len({m["meta"][k] for m in summary["models"].values()}) > 1:
-        summary["warnings"].append(f"tags differ in {k}: {', '.join(f'{t}={m['meta'][k]}' for t, m in summary['models'].items())}")
+for k in ("omarchy_commit", "brain_tree_diff_sha256", "cases_sha", "fixtures_sha", "audio_source", "asr"):
+    if len({m["meta"].get(k) for m in summary["models"].values()}) > 1:
+        values = ", ".join(f"{tag}={model['meta'].get(k)}" for tag, model in summary["models"].items())
+        summary["warnings"].append(f"tags differ in {k}: {values}")
+for sp in splits:
+    for k in vb.SPLIT_AUDIO_IDENTITY:
+        values = {tag: m.get("speech_inputs", {}).get(sp, {}).get(k) for tag, m in summary["models"].items()}
+        if len(set(values.values())) > 1:
+            details = ", ".join(f"{tag}={value}" for tag, value in values.items())
+            summary["warnings"].append(f"tags differ in {sp} {k}: {details}")
 for t, m in summary["models"].items():
     if m["headline"] is None and m["unjudged"]:
         summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in all_runs[t][0] if r.get('item'))} judged runs ({m['unjudged']} missing)")

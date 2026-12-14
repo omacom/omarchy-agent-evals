@@ -1,0 +1,18 @@
+name: Voice cases
+
+on:
+  pull_request:
+    paths: ["voice/**", ".github/workflows/voice.yml"]
+  push:
+    branches: [main]
+    paths: ["voice/**", ".github/workflows/voice.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  danish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: VOICE_LANGUAGE=da voice/run --lint
