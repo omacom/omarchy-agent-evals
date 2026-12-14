@@ -103,10 +103,18 @@ for run, mark, start, end in runs:
             f" (keyed invocations that ended without closing their span: {', '.join(stale)}; archive with the key set)" if stale else ""))
 PY
 # Scrub again in case a key was written after a run's mark.
-"$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
+"$here/scrub-key" "$CAMPAIGN_DIR" "$CAMPAIGN_DIR/omarchy-worktree" ||
+  { echo "API key scrub failed: not archiving" >&2; exit 1; }
+verify_frozen_omarchy_source
 # The local model key and the account record each run home holds stay out too.
-tar -C "$(dirname "$CAMPAIGN_DIR")" --exclude='*/home/.cache' --exclude='*/build/*' --exclude='*/node_modules' \
-  --exclude='*/.npm' --exclude='*/home/.config/omarchy/agent-local/key' --exclude='*/home/.claude.json' -I 'zstd -T0 -10' -cf "$tarball.tmp" "$(basename "$CAMPAIGN_DIR")"
+name=$(basename "$CAMPAIGN_DIR")
+archive_root=$(printf '%s' "$name" | sed 's/[][?*\\]/\\&/g')
+tar -C "$(dirname "$CAMPAIGN_DIR")" --anchored --wildcards-match-slash \
+  --exclude="$archive_root/runs/*/home/.cache" \
+  --exclude="$archive_root/runs/*/home/.config/omarchy/agent-local/key" --exclude="$archive_root/runs/*/home/.claude.json" \
+  --exclude="$archive_root/runs/*/build/*" \
+  --exclude="$archive_root/runs/*/node_modules" --exclude="$archive_root/runs/*/.npm" \
+  -I 'zstd -T0 -10' -cf "$tarball.tmp" -- "$name"
 mv "$tarball.tmp" "$tarball"
 jq -n --arg c "$CAMPAIGN" --arg file "$(basename "$tarball")" --arg sha "$(sha256sum "$tarball" | cut -d' ' -f1)" \
   --arg size "$(stat -c %s "$tarball")" --arg at "$(date -Is)" --arg host "${EVAL_MACHINE:-$(hostname)}" \
@@ -120,5 +128,5 @@ if [[ -n ${EVAL_ARCHIVE_RSYNC:-} ]]; then
   jq --arg c "$EVAL_ARCHIVE_RSYNC" '.copied_to = $c' "$A/$CAMPAIGN.json" > "$A/$CAMPAIGN.json.tmp" && mv "$A/$CAMPAIGN.json.tmp" "$A/$CAMPAIGN.json"
   rsync -a "$A/$CAMPAIGN.json" "$EVAL_ARCHIVE_RSYNC/"
 fi
-cp "$A/$CAMPAIGN.json" "$CAMPAIGN_DIR/archive.json"
+cp -T --remove-destination -- "$A/$CAMPAIGN.json" "$CAMPAIGN_DIR/archive.json"
 echo "archived $CAMPAIGN: $tarball ($(du -h "$tarball" | cut -f1))${EVAL_ARCHIVE_RSYNC:+, copied to $EVAL_ARCHIVE_RSYNC}"

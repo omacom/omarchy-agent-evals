@@ -2,7 +2,7 @@
 """Usage: voice/judge <codex|agy|claude> [tag...]
 
 One blind judge over the voice runs. Every judged case's conversation, from
-every tag given (default: every tag in results/voice/), is deduplicated,
+every tag given (default: every tag in the selected split's results), is deduplicated,
 shuffled across models and split into batches, so a batch mixes models and
 nothing in it names one. The scoring pair is codex with GPT-6.2 Sol (high) and
 agy with Gemini 4 Neon (High), as the make track's; claude with Opus 5.5 is kept
@@ -37,7 +37,6 @@ judge = sys.argv[1] if len(sys.argv) > 1 else ""
 if judge not in JUDGES:
     sys.exit(__doc__)
 model, argv, field = JUDGES[judge]
-tags = sys.argv[2:] or sorted(p.stem for p in (vb.ROOT / "results/voice").glob("*.json") if not p.stem.endswith("-router") and p.stem != "summary")
 # One split at a time, in batches that never mix them, so dev and held-out each keep their
 # judges' notes and logs in their own place (vb.results_root, vb.runs_root).
 split = os.environ.get("VOICE_SPLIT")
@@ -45,7 +44,8 @@ if split not in vb.SPLITS:
     for sp in vb.SPLITS:
         subprocess.run([os.path.realpath(__file__), *sys.argv[1:]], env={**os.environ, "VOICE_SPLIT": sp}, check=True)
     sys.exit(0)
-cases = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"] if vb.split_of(c) == split}
+tags = sys.argv[2:] or vb.result_tags((split,))
+cases = {c["id"]: c for c in vb.load_suite()["cases"] if vb.split_of(c) == split}
 store = vb.results_root(split) / "judgments" / f"{judge}.json"
 store.parent.mkdir(parents=True, exist_ok=True)
 data = json.loads(store.read_text()) if store.exists() else {"judge_model": model, "items": {}}

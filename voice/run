@@ -9,12 +9,13 @@ runs/voice/<tag>/, deterministic scores and latency in results/voice/<tag>.json.
 A run is resumable: transcripts already written are kept.
 
 Model specs: openrouter:<id>, local[:<recipe>], url:<base>|<model> (see voicebench.endpoint)."""
-import argparse, hashlib, json, os, platform, re, socket, sys, time
+import argparse, hashlib, inspect, json, os, platform, re, socket, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import voicebench as vb
+import audio_inputs
 
 ap = argparse.ArgumentParser()
 ap.add_argument("spec", nargs="?")
@@ -22,14 +23,47 @@ ap.add_argument("tag", nargs="?")
 ap.add_argument("--reps", type=int, default=int(os.environ.get("REPS", 3)))
 ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL", 1)))
 ap.add_argument("--cases", default="")
+ap.add_argument("--split", choices=vb.SPLITS)
+ap.add_argument("--brain-tree", metavar="PATH", help="load Omarchy's voice package from this working tree")
 ap.add_argument("--router", action="store_true")
 ap.add_argument("--lint", action="store_true")
+ap.add_argument("--audio-dir", help="directory of WAV inputs named CASE-TURN.wav and source.txt")
+ap.add_argument("--asr-url", help="local speech endpoint ending in /v1")
+ap.add_argument("--asr-key-file", help="file containing the local speech endpoint key")
 ap.add_argument("--rescore", metavar="TAG")
 a = ap.parse_args()
 
-suite = json.loads(vb.CASES.read_text())
-cases = suite["cases"]
-brain = vb.load_brain()
+splits = (a.split,) if a.split else vb.SPLITS
+if a.rescore:
+    if a.brain_tree or a.lint or a.router:
+        ap.error("--rescore cannot be combined with --brain-tree, --lint, or --router")
+    a.tag = a.rescore
+if any((a.audio_dir, a.asr_url, a.asr_key_file)) and (
+        not all((a.audio_dir, a.asr_url, a.asr_key_file)) or a.lint or a.rescore or a.router):
+    ap.error("an audio run requires --audio-dir, --asr-url and --asr-key-file")
+if a.router and vb.TRACK_LANGUAGE != "en":
+    ap.error("localized cases bypass the English quick-command router")
+if a.tag and not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
+    ap.error("tag is lowercase letters, digits, dots, dashes")
+rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits} if a.tag else {}
+existing = {sp: json.loads((d / "meta.json").read_text()) for sp, d in rundirs.items() if (d / "meta.json").is_file()}
+if a.rescore:
+    if not existing:
+        ap.error(f"no transcripts to rescore for {a.tag}")
+    modes = {m["mode"] for m in existing.values()}
+    if "router" in modes:
+        ap.error("--rescore is only supported for voice conversations")
+    if len(modes) != 1:
+        ap.error(f"{a.tag} uses different modes across splits. Select one with --split")
+    splits = tuple(existing)
+    rundirs = {sp: rundirs[sp] for sp in splits}
+
+suite = vb.load_suite()
+cases = [c for c in suite["cases"] if vb.split_of(c) in splits]
+static_lint = a.lint and vb.TRACK_LANGUAGE != "en" and not a.brain_tree
+brain = None if a.rescore or static_lint else vb.load_brain(tree=a.brain_tree)
+if brain and vb.TRACK_LANGUAGE != "en" and "language" not in inspect.signature(brain.LocalModelBrain.stream_reply).parameters:
+    ap.error("the pinned brain does not take a speech language; use --brain-tree with the Omarchy Voice language changes")
 
 if a.lint:
     bad = []
@@ -43,7 +77,8 @@ if a.lint:
             bad.append(f"{c['id']}: no screen {c['screen']}")
         history = []
         for t in c["turns"]:
-            r = brain.try_local_reflex(t["say"], runner=lambda cmd: vb.subprocess.CompletedProcess(cmd, 0, "{}", ""), spawn=lambda cmd: None, app_dirs=[vb.apps_dir()], history=history)
+            language = c.get("voice_language", "")
+            r = None if language else brain.try_local_reflex(t["say"], runner=lambda cmd: vb.subprocess.CompletedProcess(cmd, 0, "{}", ""), spawn=lambda cmd: None, app_dirs=[vb.apps_dir()], history=history)
             if r is not None:
                 bad.append(f"{c['id']}: reflex answers {t['say']!r} without a model ({r!r})")
             for e in [t.get("expect", {})] + t.get("expect", {}).get("one_of", []):
@@ -53,7 +88,11 @@ if a.lint:
                             re.compile(p)
                 for k in ("reply", "reply_not"):
                     re.compile(e.get(k, ""))
-                if any(m["tool"] == "dictate_text" for m in e.get("calls", [])) and not brain._has_local_dictate_intent(t["say"]):
+                # A dictation alternative can decline on a risky or unclear request.
+                required = t.get("expect", {}) if language else e
+                if brain and any(m["tool"] == "dictate_text" for m in required.get("calls", [])) and not (
+                    brain.has_dictate_intent(t["say"], language) if language else brain._has_local_dictate_intent(t["say"])
+                ):
                     bad.append(f"{c['id']}: expects typing, but the brain's dictation gate hides dictate_text for {t['say']!r}")
             history += [{"role": "user", "content": t["say"]}, {"role": "assistant", "content": "Okay."}]
     from collections import Counter
@@ -61,53 +100,95 @@ if a.lint:
     print("\n".join(bad) or "lint ok")
     sys.exit(1 if bad else 0)
 
-if a.rescore:
-    a.tag, old = a.rescore, json.loads((vb.ROOT / "runs/voice" / a.rescore / "meta.json").read_text())
-    a.reps = old["reps"]
 if not (a.spec and a.tag) and not a.rescore:
     ap.error("model spec and tag are required")
-if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
-    ap.error("tag is lowercase letters, digits, dots, dashes")
-ep = (old["endpoint"], old["model"], "", old["spec"]) if a.rescore else vb.endpoint(a.spec)
+ep = None if a.rescore else vb.endpoint(a.spec)
 want = set(filter(None, a.cases.split(",")))
 todo = [c for c in cases if not want or c["id"] in want]
-mode = "router" if a.router else "agent" if ep[0].startswith("agent:") else "brain"
+if a.rescore:
+    mode = existing[splits[0]]["mode"]
+elif a.router:
+    mode = "router"
+else:
+    mode = "agent" if ep[0].startswith("agent:") else "brain"
 if mode == "agent":
+    if vb.TRACK_LANGUAGE != "en" or a.audio_dir:
+        ap.error("localized or audio runs need the OpenAI-compatible voice brain")
     # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
     todo = [c for c in todo if vb.agent_case(c)]
     cases = [c for c in cases if vb.agent_case(c)]
-rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in vb.SPLITS}
-for d in rundirs.values():
-    d.mkdir(parents=True, exist_ok=True)
-rundir = rundirs["dev"]
 suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
-meta = {
-    "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3], "endpoint": ep[0] if not ep[0].startswith("http://127.") else "local",
-    "omarchy_commit": brain.EVAL_COMMIT, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha(),
-    "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
-    "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None, "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
-}
+if vb.TRACK_LANGUAGE != "en":
+    suite_hash = hashlib.sha256(json.dumps(suite, sort_keys=True).encode()).hexdigest()[:12]
+inputs = {"cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
+transcripts = {}
+audio_identity = {}
+if a.audio_dir:
+    for sp in splits:
+        selected = [c for c in todo if vb.split_of(c) == sp]
+        if not selected:
+            continue
+        audio, source, digest = audio_inputs.load(a.audio_dir, selected)
+        models, recognized = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
+        speech = {"asr": a.asr_url, "asr_models": models, "audio_source": source}
+        if any(k in inputs and inputs[k] != value for k, value in speech.items()):
+            ap.error("the speech model changed between splits")
+        inputs.update(speech)
+        audio_identity[sp] = {
+            "audio_sha": digest,
+            "asr_transcripts_sha": hashlib.sha256(json.dumps(recognized, sort_keys=True).encode()).hexdigest(),
+        }
+        transcripts.update(recognized)
 if a.rescore:
-    meta = {**old, "cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
-old = json.loads((rundir / "meta.json").read_text()) if (rundir / "meta.json").exists() else None
-same = ("omarchy_commit", "model", "mode", "router_compat", "openrouter_provider")
-if old and not a.rescore and any(old.get(k) != meta.get(k) for k in same):
-    sys.exit(f"{rundir} holds runs made with other settings ({', '.join(f'{k}={old.get(k)}' for k in same if old.get(k) != meta.get(k))}): use a new tag")
-for d in rundirs.values():
-    (d / "meta.json").write_text(json.dumps(meta, indent=1))
+    metadata = {sp: {**m, **inputs} for sp, m in existing.items()}
+else:
+    meta = {
+        "tag": a.tag, "mode": mode, "model": ep[1], "spec": ep[3],
+        "endpoint": "local" if ep[3].startswith("local:") and ep[0].startswith("http://127.") else ep[0],
+        "omarchy_commit": brain.EVAL_COMMIT, "brain_tree_diff_sha256": brain.EVAL_TREE_DIFF,
+        "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
+        "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None,
+        "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+        **({"language": vb.TRACK_LANGUAGE} if vb.TRACK_LANGUAGE != "en" else {}),
+        **inputs,
+    }
+    if a.audio_dir:
+        splits = tuple(audio_identity)
+        if not splits:
+            ap.error("no matching audio cases")
+        rundirs = {sp: rundirs[sp] for sp in splits}
+    metadata = {sp: {**meta, **audio_identity.get(sp, {})} for sp in splits}
+    keys = (*vb.RUN_IDENTITY, *vb.SPLIT_AUDIO_IDENTITY)
+    for sp, current in existing.items():
+        if sp not in metadata:
+            continue
+        mismatch = [f"{k}={current.get(k)}" for k in keys if current.get(k) != metadata[sp].get(k)]
+        if mismatch:
+            sys.exit(f"{rundirs[sp]} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
+for sp, d in rundirs.items():
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "meta.json").write_text(json.dumps(metadata[sp], indent=1))
+
+
+def matches_run(rec, sp):
+    recorded = rec.get("meta", {})
+    keys = (*vb.RUN_IDENTITY, *vb.SPLIT_AUDIO_IDENTITY)
+    return recorded.get("tag") == a.tag and all(recorded.get(k) == metadata[sp].get(k) for k in keys)
 
 
 def one(job):
     case, rep = job
-    f = rundirs[vb.split_of(case)] / f"{case['id']}-r{rep}.json"
+    sp = vb.split_of(case)
+    f = rundirs[sp] / f"{case['id']}-r{rep}.json"
     if f.exists():
         old = json.loads(f.read_text())
         # Kept unless the case's inputs changed or the service failed it (vb.SERVICE_ERRORS); a model's own failure stays.
-        if old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
+        if matches_run(old, sp) and old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
             return
     t0 = time.monotonic()
-    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
-    rec.update(rep=rep, meta=meta, wall=round(time.monotonic() - t0, 2))
+    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(
+        brain, ep, case, rep, transcripts=transcripts.get(case["id"]))
+    rec.update(rep=rep, meta=metadata[sp], wall=round(time.monotonic() - t0, 2))
     f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     if not a.router:
         s = vb.score_run(case, rec)
@@ -131,27 +212,28 @@ if a.router:
     for sp, d in rundirs.items():
         by_id = {c["id"]: c for c in todo if vb.split_of(c) == sp}
         rs = [json.loads(f.read_text()) for f in sorted(d.glob("*-r*.json"))]
-        rs = [r for r in rs if r["case"] in by_id and r.get("rep", 1) <= a.reps
+        rs = [r for r in rs if matches_run(r, sp) and r["case"] in by_id and r.get("rep", 1) <= a.reps
               and r.get("inputs") == vb.case_inputs(by_id[r["case"]], router=True)]
         sc = {r["case"] + f"-r{r['rep']}": vb.score_route(by_id[r["case"]], r) for r in rs}
         summary = router_summary(rs, sc, len(by_id) * a.reps)
         out = vb.results_root(sp) / f"{a.tag}-router.json"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": sc}, indent=1))
+        out.write_text(json.dumps({"meta": metadata[sp], "summary": summary, "runs": sc}, indent=1))
         all_rs.extend(rs)
         all_sc.update(sc)
     print(json.dumps(router_summary(all_rs, all_sc, len(todo) * a.reps)))
     sys.exit(0)
 
 # Deterministic scores and latency per run; judged quality is added by voice/tally.
-runs = {sp: [] for sp in vb.SPLITS}
+runs = {sp: [] for sp in splits}
 by_id = {c["id"]: c for c in cases}
 for sp, d in rundirs.items():
     for f in sorted(d.glob("*-r*.json")):
         rec = json.loads(f.read_text())
         case = by_id.get(rec["case"])
         # A transcript left in the other split's directory (the case moved) is stale, not this split's.
-        if not case or vb.split_of(case) != sp or rec.get("inputs") != vb.case_inputs(case) or rec["rep"] > a.reps:
+        if (not case or vb.split_of(case) != sp or rec.get("inputs") != vb.case_inputs(case)
+                or rec["rep"] > metadata[sp]["reps"] or not matches_run(rec, sp)):
             continue
         s = vb.score_run(case, rec)
         lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
@@ -159,8 +241,8 @@ for sp, d in rundirs.items():
                      "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
                      "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 written = datetime.now(timezone.utc).isoformat(timespec="seconds")
-for sp in vb.SPLITS:
+for sp in splits:
     out = vb.results_root(sp) / f"{a.tag}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"meta": {**meta, "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
+    out.write_text(json.dumps({"meta": {**metadata[sp], "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
     print(f"wrote {out.relative_to(vb.ROOT)}: {len(runs[sp])} runs")

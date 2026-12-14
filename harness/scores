@@ -22,7 +22,7 @@ who = lambda agent, host: f"{agent}@{host}" if agent.startswith("pi:") else agen
 ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNESS}/roster.json"))["models"]}
 W = PINS["weights"]
 a, b = sorted(PINS["judges"])  # the pair whose gap is reported
-current = benchmark_version()
+current = dict(benchmark_version(), pinned_source="verified")
 names = sys.argv[1:]
 files = [f"{RESULTS}/campaigns/{n}.json" for n in names] if names else \
     [f for f in sorted(glob.glob(f"{RESULTS}/campaigns/*.json")) if not os.path.basename(f).startswith("smoke-")]
@@ -31,17 +31,18 @@ UNFINISHED = collections.defaultdict(float)   # API runs that never finished sti
 for f in files:
     C = json.load(open(f))
     v = dict(C.get("version") or {})
+    if (C.get("manifest") or {}).get("omarchy_worktree"):
+        v.setdefault("omarchy_worktree", C["manifest"]["omarchy_worktree"])
     for k in ("omarchy", "checks"):
         if v.get(k) == [current[k]]:
             v[k] = current[k]
     if v != current:
-        skipped.append(C["campaign"] + " (" + ", ".join(k for k in current if v.get(k) != current[k]) + ")")
+        skipped.append(C["campaign"] + " (" + ", ".join(k for k in sorted(current.keys() | v.keys()) if v.get(k) != current.get(k)) + ")")
         continue
     used.append(C["campaign"])
     for ag, usd in (C.get("unfinished_api_usd") or {}).items():
         UNFINISHED[ag] += usd
     rows += [dict(r, campaign=C["campaign"], who=who(r["agent"], r["provenance"].get("host"))) for r in C["rows"]]
-
 
 def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
@@ -186,8 +187,10 @@ open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
 # The leaderboard: the score with its interval, dev beside held-out, speed per
 # machine, and for each model where it loses points on the dev tasks.
 lb = ["# Omarchy agent evals: leaderboard", "",
-      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", "",
-      "| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
+      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", ""]
+if skipped:
+    lb += [f"Campaigns excluded due to benchmark version: {', '.join(skipped)}.", ""]
+lb += ["| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
 for i, a in enumerate(order, 1):
     A = out["agents"][a]
     iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""

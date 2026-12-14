@@ -1,0 +1,116 @@
+{
+ "tag": "gb10-qwen4-iq3-mtp-joint32-voice",
+ "evaluation_commit": "423a765199f1d3df6c7cc781f4d3af035337e4b5",
+ "runtime_image": "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda@sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088",
+ "weights": [
+  {
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+   "source": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+   "destination": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+   "sha256": "63ad2e3c3a7c34cc35d68f94e57a9de3b809831f869510fc2a31663874f21f74"
+  },
+  {
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+   "source": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00002-of-00002.gguf",
+   "destination": "UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00002-of-00002.gguf",
+   "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  },
+  {
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+   "source": "mmproj-BF16.gguf",
+   "destination": "mmproj-BF16.gguf",
+   "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"
+  }
+ ],
+ "argv": [
+  "llama-server",
+  "--api-key-file",
+  "/tmp/llama-api-key",
+  "--host",
+  "0.0.0.0",
+  "--port",
+  "8080",
+  "--offline",
+  "--no-webui",
+  "--gpu-layers",
+  "all",
+  "--model",
+  "/models/UD-IQ3_S/Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf",
+  "--ctx-size",
+  "65536",
+  "--alias",
+  "qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64",
+  "--temp",
+  "1",
+  "--top-p",
+  "0.95",
+  "--top-k",
+  "20",
+  "--parallel",
+  "1",
+  "--batch-size",
+  "512",
+  "--ubatch-size",
+  "512",
+  "--fit",
+  "off",
+  "--flash-attn",
+  "on",
+  "--jinja",
+  "--cache-ram",
+  "0",
+  "--lazy-mode",
+  "on",
+  "--cache-type-k",
+  "q8_0",
+  "--cache-type-v",
+  "q8_0",
+  "--mmproj",
+  "/models/mmproj-BF16.gguf",
+  "--spec-type",
+  "draft-mtp,ngram-mod",
+  "--spec-draft-n-max",
+  "2",
+  "--spec-draft-n-ubatch",
+  "64"
+ ],
+ "container": {
+  "listen": "127.0.0.1:11436",
+  "models_mount": "/models",
+  "read_only_root": true,
+  "read_only_models": true,
+  "outbound_network": false,
+  "memory_limit_mib": 4096,
+  "swap_limit_mib": 0
+ },
+ "host": {
+  "name": "cph-spark2",
+  "gpu": "NVIDIA GB10",
+  "physical_ram_class_gib": 128,
+  "desktop_running": true
+ },
+ "judgment_clock": "2026-12-10T10:00:00",
+ "model_budget": {
+  "method": "Combined NVIDIA per-process GPU memory and cgroup anonymous plus kernel memory sampled every half second. Reclaimable model file pages are excluded from the combined guard and remain within the separate no-swap cgroup.",
+  "combined_limit_gib": 23,
+  "sampled_cuda_limit_gib": 20.25,
+  "peak_combined_gib": 22.57,
+  "peak_cuda_gib": 19.78
+ },
+ "capacity_probe": {
+  "method": "Separate uncached greedy streaming probes, with thinking off, used the same quant, context and model arguments.",
+  "agent_prompt": {
+   "tokens": 4160,
+   "first_token_s": 2.404,
+   "decode_tok_s": 86.47
+  },
+  "near_context": {
+   "tokens": 64956,
+   "first_token_s": 40.128,
+   "decode_tok_s": 57.85
+  }
+ }
+}

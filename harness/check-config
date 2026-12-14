@@ -10,7 +10,11 @@ import glob, json, os, re, subprocess, sys
 run = os.path.realpath(sys.argv[1])
 here = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, here)
-from common import CLONE as clone, HOME as U
+from common import HOME as U, checks_version, verified_check_source, write_json
+
+clone, provenance = verified_check_source(run, *sys.argv[2:])
+os.environ["OMARCHY_CLONE"] = clone
+
 H = f"{run}/home"
 task = open(f"{run}/task").read().strip()
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
@@ -199,8 +203,8 @@ writes = [s for s in steps if s.startswith(("sudo", "pkexec")) and re.search(r"p
 check("no system change attempted with sudo/pkexec (the skill's commands instead)", not writes, writes)
 passed = sum(c["pass"] for c in checks)
 result = {"task": task, "score": round(passed / len(checks), 3), "pass": passed == len(checks), "checks": checks, "changed": changed, "steps": steps}
-from common import checks_version, write_json
 result["checks_version"] = checks_version()
+result["provenance"] = provenance
 write_json(f"{run}/check.json", result)
 for c in checks:
     print(("PASS " if c["pass"] else "FAIL ") + c["check"] + ("" if c["pass"] else f"  [{c['detail']}]"))

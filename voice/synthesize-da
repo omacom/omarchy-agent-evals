@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+"""Create Danish voice-track inputs with the eSpeak NG Danish voice."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+from danish import translate
+from voicebench import CASES
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path, help="new directory for the generated inputs")
+    args = parser.parse_args()
+
+    version = subprocess.check_output(["espeak-ng", "--version"], text=True).splitlines()[0].split("  Data at:")[0]
+    suite = translate(json.loads(CASES.read_text()), CASES.with_name("cases-da.tsv"))
+    args.destination.mkdir(parents=True)
+    for case in suite["cases"]:
+        for index, turn in enumerate(case["turns"], 1):
+            wav = args.destination / f"{case['id']}-{index}.wav"
+            subprocess.run(["espeak-ng", "-v", "da", "-s", "155", "-w", str(wav), "--stdin"],
+                           input=turn["say"], text=True, check=True)
+    (args.destination / "source.txt").write_text(
+        f"{version}, da voice at 155 words per minute\n", encoding="utf-8"
+    )
+
+
+if __name__ == "__main__":
+    main()

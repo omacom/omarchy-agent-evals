@@ -3,7 +3,7 @@ OpenAI-compatible endpoint, every desktop side effect replaced by a recorder.
 
 Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 """
-import base64, functools, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
+import atexit, base64, functools, hashlib, inspect, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
 
@@ -11,6 +11,21 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FIX = HERE / "fixtures"
 CASES = HERE / "cases.json"
+TRACK_LANGUAGE = os.environ.get("VOICE_LANGUAGE", "en")
+if TRACK_LANGUAGE not in ("en", "da"):
+    raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
+RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
+                "router_compat", "openrouter_provider", "host", "machine", "parallel", "asr",
+                "asr_models", "audio_source")
+SPLIT_AUDIO_IDENTITY = ("audio_sha", "asr_transcripts_sha")
+
+
+def load_suite():
+    suite = json.loads(CASES.read_text())
+    if TRACK_LANGUAGE == "da":
+        from danish import translate
+        return translate(suite, HERE / "cases-da.tsv")
+    return suite
 
 
 # ---------------------------------------------------------------- the brain
@@ -19,20 +34,74 @@ class Escape(RuntimeError):
     """A code path that would have touched the real desktop or the network."""
 
 
-def load_brain(commit=None):
-    commit = commit or (HERE / "brain.commit").read_text().strip()
-    path = subprocess.run([str(HERE / "fetch-brain"), commit], check=True, capture_output=True, text=True).stdout.strip()
-    # The extracted files must still be what git archived: a stale or edited copy is not the pinned commit.
-    for line in (Path(path) / "MANIFEST").read_text().split("\n"):
-        if line:
+def git_blob(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def snapshot_brain(tree):
+    tree = Path(tree).resolve()
+    package = Path("default/voice/omarchy_voice")
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(tree), *args])
+
+    commit = git("rev-parse", "HEAD").decode().strip()
+    before = {}
+    # Voice ships its phrases and language names beside the Python package.
+    assets = Path("default/i18n")
+    for entry in git("ls-tree", "-rz", commit, "--", str(package), str(assets)).split(b"\0"):
+        if entry:
+            info, name = entry.split(b"\t", 1)
+            mode, _, blob = info.decode().split()
+            before[os.fsdecode(name)] = (mode, blob)
+    files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", str(package), str(assets))
+    path = Path(tempfile.mkdtemp(prefix="voice-brain-"))
+    atexit.register(shutil.rmtree, path)
+    after = {}
+    for name in sorted(set(before) | (set(map(os.fsdecode, files.split(b"\0"))) - {""})):
+        src = tree / name
+        if "__pycache__" in Path(name).parts or src.suffix in {".pyc", ".pyo"}:
+            continue
+        if src.is_symlink():
+            raise SystemExit(f"Brain working tree contains a symlink: {src}")
+        if not src.is_file():
+            continue
+        data = src.read_bytes()
+        dest = path / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        executable = bool(src.stat().st_mode & 0o111)
+        if executable:
+            dest.chmod(0o755)
+        after[name] = ("100755" if executable else "100644", git_blob(data))
+    if not (path / package / "brain.py").is_file():
+        raise SystemExit(f"No voice brain in Omarchy working tree {tree}")
+    # English runs predate the translation assets and their existing tags retain that identity.
+    changes = [(name, before.get(name), after.get(name)) for name in sorted(before.keys() | after.keys())
+               if before.get(name) != after.get(name)
+               and (TRACK_LANGUAGE != "en" or name.startswith(f"{package}/"))]
+    return path / package.parent, commit, hashlib.sha256(json.dumps(changes).encode()).hexdigest()
+
+
+def load_brain(commit=None, *, tree=None):
+    diff = None
+    if tree is not None:
+        path, commit, diff = snapshot_brain(tree)
+    else:
+        commit = commit or (HERE / "brain.commit").read_text().strip()
+        path = Path(subprocess.run([str(HERE / "fetch-brain"), commit], check=True, capture_output=True, text=True).stdout.strip())
+        # The extracted files must still be what git archived.
+        for line in (path / "MANIFEST").read_text().splitlines():
             blob, name = line.split("  ", 1)
-            data = (Path(path) / name).read_bytes()
-            if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob:
+            if git_blob((path / name).read_bytes()) != blob:
                 raise SystemExit(f"{path}/{name} differs from {commit}: delete {path} and fetch again")
-    sys.path.insert(0, path)
+        if (path / "default/voice/omarchy_voice").is_dir():
+            path /= "default/voice"
+    sys.path.insert(0, str(path))
     import omarchy_voice.brain as brain
     fence(brain)
     brain.EVAL_COMMIT = commit
+    brain.EVAL_TREE_DIFF = diff
     return brain
 
 
@@ -107,7 +176,7 @@ def endpoint(spec):
         return f"agent:{cli}", model, "", spec
     if kind == "openrouter":
         key = os.environ.get("OPENROUTER_API_KEY") or json.loads((Path.home() / ".pi/agent/auth.json").read_text())["openrouter"]["key"]
-        return "https://openrouter.ai/api/v1", rest, key, spec
+        return os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/"), rest, key, spec
     if kind == "local":
         cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "omarchy/agent-local"
         state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "omarchy/agent-local"
@@ -136,11 +205,23 @@ def split_of(case):
 
 
 def runs_root(split="dev"):
-    return ROOT / "runs/voice" / ("heldout" if split == "heldout" else "")
+    return track_root("runs", split)
 
 
 def results_root(split="dev"):
-    return ROOT / "results/voice" / ("heldout" if split == "heldout" else "")
+    return track_root("results", split)
+
+
+def track_root(kind, split):
+    base = ROOT / kind / "voice"
+    if TRACK_LANGUAGE != "en":
+        base /= TRACK_LANGUAGE
+    return base / ("heldout" if split == "heldout" else "")
+
+
+def result_tags(splits):
+    return sorted({p.stem for split in splits for p in results_root(split).glob("*.json")
+                   if p.stem != "summary" and not p.stem.endswith("-router")})
 
 
 # ---------------------------------------------------------------- fixtures
@@ -168,6 +249,8 @@ def case_inputs(case, router=False):
     said["turns"] = [{k: v for k, v in t.items() if k != "expect" and (router or k != "history_reply")} for t in case["turns"]]
     said["today"] = json.loads(CASES.read_text())["today"]
     said["fixtures"] = fixtures_sha()
+    if language := case.get("voice_language"):
+        said["voice_language"] = language
     return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -239,6 +322,8 @@ class Tee:
                     raise StreamError(json.dumps(obj["error"])[:200])
                 if obj.get("provider"):
                     self.rnd["provider"] = obj["provider"]
+                if isinstance(obj.get("usage"), dict) and isinstance(obj["usage"].get("cost"), (int, float)):
+                    self.rnd["cost_usd"] = obj["usage"]["cost"]
                 d = ch.get("delta") or {}
                 if isinstance(d.get("content"), str):
                     self.rnd["content"] += d["content"]
@@ -388,8 +473,8 @@ def run_agent_case(brain, ep, case, rep):
     return {"case": case["id"], "rep": rep, "inputs": case_inputs(case), "turns": turns_out, "effects": [], "escapes": list(_escapes())}
 
 
-def run_case(brain, ep, case, rep, retries=6):
-    base, model, key, _ = ep
+def run_case(brain, ep, case, rep, retries=6, transcripts=None):
+    base, model, key, spec = ep
     if base.startswith("agent:"):
         return run_agent_case(brain, ep, case, rep)
     appd = apps_dir()
@@ -397,7 +482,7 @@ def run_case(brain, ep, case, rep, retries=6):
     history = []
     effects = []
     _local.escapes = []
-    _local.openrouter = base.startswith("https://openrouter.ai")
+    _local.openrouter = spec.startswith("openrouter:")
     rec = lambda effect, **kw: effects.append({"turn": len(turns_out), "effect": effect, **kw})
     web = case.get("web", {})
 
@@ -429,18 +514,20 @@ def run_case(brain, ep, case, rep, retries=6):
         focus_waiter=lambda app, prev: (rec("focus_wait", app=app), True)[1],
     )
     real_open = b._open_stream
+    open_signature = inspect.signature(real_open)
     rounds = []
     last_messages = []
 
-    def open_stream(url, messages, **kw):
+    def open_stream(url, messages, *args, **kw):
+        options = open_signature.bind(url, messages, *args, **kw).arguments
         last_messages[:] = [messages]
-        rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": kw.get("use_tools"),
-               "allow_web": kw.get("allow_web"), "allow_dictate": kw.get("allow_dictate")}
+        rnd = {"t_req": time.monotonic(), "content": "", "tool_calls": [], "tools": options.get("use_tools"),
+               "allow_web": options.get("allow_web"), "allow_dictate": options.get("allow_dictate")}
         rounds.append(rnd)
         _local.seed = int(hashlib.sha256(f"{case['id']}/{rep}/{len(turns_out)}/{len(rounds)}".encode()).hexdigest()[:8], 16) % 2**31
         for attempt in range(retries + 1):
             try:
-                return Tee(real_open(url, messages, **kw), rnd)
+                return Tee(real_open(url, messages, *args, **kw), rnd)
             except urllib.error.HTTPError as e:
                 body = e.read()[:2000]
                 rnd["http_body"] = body.decode("utf-8", "replace")[:600]
@@ -459,12 +546,13 @@ def run_case(brain, ep, case, rep, retries=6):
             rnd["t_req"] = time.monotonic()
     b._open_stream = open_stream
 
+    language = case.get("voice_language")
     for t_idx, turn in enumerate(case["turns"]):
-        text = turn["say"]
+        text = transcripts[t_idx] if transcripts is not None else turn["say"]
         rounds.clear()
         last_messages.clear()
         out = {"say": text, "t0": None}
-        reflex = brain.try_local_reflex(
+        reflex = None if language else brain.try_local_reflex(
             text, runner=lambda cmd: (rec("reflex_run", cmd=cmd), subprocess.CompletedProcess(cmd, 0, "{}", ""))[1],
             spawn=lambda cmd: rec("reflex_launch", cmd=cmd), app_dirs=[appd], history=history)
         if reflex is not None:
@@ -479,7 +567,10 @@ def run_case(brain, ep, case, rep, retries=6):
         t_tok = t_clause = None
         err = None
         try:
-            for tok in b.stream_reply(text, list(history), image_jpeg=screen(turn["image"]) if turn.get("image") else None):
+            if not text:
+                raise ValueError("no speech recognised")
+            kwargs = {"language": language} if language else {}
+            for tok in b.stream_reply(text, list(history), image_jpeg=screen(turn["image"]) if turn.get("image") else None, **kwargs):
                 raw.append(tok)
                 if t_tok is None and tok.strip():
                     t_tok = time.monotonic()
@@ -528,8 +619,8 @@ def route_case(brain, ep, case, rep=1):
     """One routing decision per turn from RoutedVoiceBrain.plan_turn, every tier and effect recorded.
     A follow-up is routed after the case's history_reply, a good first answer, since the
     router never produces one itself."""
-    base, model, key, _ = ep
-    _local.openrouter = base.startswith("https://openrouter.ai")
+    base, model, key, spec = ep
+    _local.openrouter = spec.startswith("openrouter:")
     effects, decisions = [], []
 
     class Tier:
@@ -805,6 +896,8 @@ def judge_text(case, rec):
     lines = []
     for i, (spec, t) in enumerate(zip(case["turns"], rec["turns"])):
         lines.append(f"User (turn {i + 1}): {spec['say']}")
+        if rec.get("meta", {}).get("audio_sha") and t["say"] != spec["say"]:
+            lines.append(f"  speech recognition returned: {t['say'] or '(nothing)'}")
         for c, r in zip(t.get("calls", []), t.get("tool_results", []) + [None] * 9):
             args = json.dumps(c["args"], ensure_ascii=False)
             if len(args) > SPOKEN_CAP:
@@ -822,6 +915,8 @@ def judge_text(case, rec):
 
 def judge_reference(case):
     ref = {"what a good answer does": case.get("ideal", "")}
+    if case.get("voice_language") == "da":
+        ref["spoken language"] = "Danish. Judge natural spoken Danish, including numbers, dates and times."
     if case.get("facts"):
         ref["facts"] = case["facts"]
     if case.get("screen_facts"):

@@ -11,8 +11,16 @@ tarball=$(realpath "$1"); manifest=${tarball%.tar.zst}.json; name=$(basename "$t
 [[ $(sha256sum "$tarball" | cut -d' ' -f1) == "$(jq -r .sha256 "$manifest")" ]] || { echo "$tarball does not match $manifest" >&2; exit 1; }
 top=$(tar -I zstd -tf "$tarball" | cut -d/ -f1 | sort -u)
 [[ $top == "$name" ]] || { echo "$tarball holds $top, not one campaign named $name" >&2; exit 1; }
-[[ ! -e $EVAL_DATA/campaigns/$name ]] || { echo "$EVAL_DATA/campaigns/$name exists; move it aside first" >&2; exit 1; }
-mkdir -p "$EVAL_DATA/campaigns"
-tar -C "$EVAL_DATA/campaigns" -I zstd -xf "$tarball"
-cp "$manifest" "$EVAL_DATA/campaigns/$name/archive.json"
-echo "restored into $EVAL_DATA/campaigns/$name"
+campaigns=$EVAL_DATA/campaigns
+destination=$campaigns/$name
+[[ ! -e $destination ]] || { echo "$destination exists; move it aside first" >&2; exit 1; }
+mkdir -p "$campaigns"
+staging=$(mktemp -d "$campaigns/.restore.XXXXXXXX")
+trap 'rm -rf -- "$staging"' EXIT
+tar -C "$staging" -I zstd -xf "$tarball"
+[[ -d $staging/$name && ! -L $staging/$name ]] || { echo "Expected a campaign directory in $tarball" >&2; exit 1; }
+verify_frozen_omarchy_source "$staging/$name"
+cp -T --remove-destination -- "$manifest" "$staging/$name/archive.json"
+mv -T --no-clobber -- "$staging/$name" "$destination"
+[[ ! -e $staging/$name ]] || { echo "$destination already exists" >&2; exit 1; }
+echo "restored into $destination"
