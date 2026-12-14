@@ -145,14 +145,14 @@ def clients(env):
     return json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], env=env, timeout=5))
 
 
-def ready(title, env, already_open):
-    deadline = time.monotonic() + 20
+def ready(query, env, already_open, timeout=20):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         for window in clients(env):
-            if window["address"] not in already_open and title.casefold() in (window["class"] + " " + window["title"]).casefold():
+            if window["address"] not in already_open and query.casefold() in (window["class"] + " " + window["title"]).casefold():
                 return {"pid": window["pid"], "address": window["address"]}
         time.sleep(.25)
-    raise RuntimeError("Desktop did not open " + title)
+    raise RuntimeError("Desktop did not open " + query)
 
 
 def disk_state(env):
@@ -180,8 +180,9 @@ def desktop(stack, run, task, env, events, disks=None):
         "--method", "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", "IsEnabled", "<true>",
     ], check=True, env=env, stdout=subprocess.DEVNULL)
     if kind == "disks":
+        subprocess.run(["udisksctl", "status"], env=env, check=True, timeout=30, stdout=subprocess.DEVNULL)
         launch(stack, run, env, ["gnome-disks", f"--block-device={disks['partition']}"])
-        windows.append(ready("Disks", env, already_open))
+        windows.append(ready("org.gnome.DiskUtility", env, already_open, timeout=45))
     elif kind in ("calc", "write"):
         app = "omacalc" if kind == "calc" else "omawrite"
         launch(stack, run, env, [app])
@@ -258,7 +259,10 @@ def check(task, events, answer, env, calls=None, disks=None):
                 rf"\b(?:{re.escape(filesystem)}|btrfs|ext[234]|fat32|vfat|xfs|ntfs|zfs|f2fs)\b", answer, re.I)}
             return paths == {partition} and filesystems == {filesystem.casefold()}
         capacity = disks["capacity_bytes"] / 1_000_000_000
-        displayed = {float(value) for value in re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*GB\b", answer, re.I)}
+        size = r"(?<![\d.])(\d+(?:\.\d+)?)\s*GB\b"
+        label = r"\b(?:total\s+(?:disk\s+)?(?:capacity|size)|disk\s+(?:capacity|size))[^\d\n]{0,32}"
+        stated_total = re.findall(label + size, answer, re.I)
+        displayed = {float(value) for value in stated_total or re.findall(size, answer, re.I)}
         return displayed == {round(capacity)}
     if kind == "write":
         file = Path.home() / "Documents" / task["filename"]
