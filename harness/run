@@ -22,6 +22,11 @@ agent=$1 task=$2 id=$3
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 select_omarchy_source || exit 2
+if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+  selection=$(campaign_task_selection) || exit 2
+  ids=$(make_task_ids "$selection") || exit 2
+  require_campaign_tasks "$ids" "$task" || exit 2
+fi
 CLONE=$OMARCHY_CLONE
 TURN_TIMEOUT=${TURN_TIMEOUT:-$(jq -r .turn_timeout "$EVAL_PINS")}
 run="$RUNS_DIR/$id"

@@ -12,14 +12,24 @@ source "$here/common.sh"
 select_omarchy_source || exit 1
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
-if (( ${#tasks[@]} == 0 )); then
+if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+  selection=$(campaign_task_selection) || exit 2
+  ids=$(make_task_ids "$selection") || exit 2
+  if (( ${#tasks[@]} )); then
+    require_campaign_tasks "$ids" "${tasks[@]}" || exit 2
+  else
+    if [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$selection" ]]; then
+      echo "This campaign uses task selection '$selection'. Use a new campaign for '$EVAL_TASK_SPLIT'" >&2
+      exit 2
+    fi
+    mapfile -t tasks <<<"$ids"
+  fi
+elif (( ${#tasks[@]} == 0 )); then
   case ${EVAL_TASK_SPLIT:-all} in
-    dev) specs=("$here/tasks.json") ;;
-    heldout) specs=("$here/heldout/tasks.json") ;;
-    all) specs=("$here/tasks.json" "$here/heldout/tasks.json") ;;
+    dev|heldout|all) ;;
     *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
   esac
-  ids=$(jq -ers 'add | sort_by(.kind != "make") | .[].id' "${specs[@]}") || exit 2
+  ids=$(make_task_ids "${EVAL_TASK_SPLIT:-all}") || exit 2
   mapfile -t tasks <<<"$ids"
 fi
 mkdir -p "$RUNS_DIR"

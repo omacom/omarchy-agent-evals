@@ -26,7 +26,7 @@ if [[ -z ${TASKS:-} ]]; then
 fi
 selection=${TASKS:-${EVAL_TASK_SPLIT:-all}}
 if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
-  previous=$(jq -er '.tasks | strings | select(length > 0)' "$CAMPAIGN_DIR/manifest.json") || exit 2
+  previous=$(campaign_task_selection) || exit 2
   if [[ $selection != "$previous" && -n ${TASKS:-${EVAL_TASK_SPLIT:-}} ]]; then
     echo "This campaign uses task selection '$previous'. Use a new campaign for '$selection'" >&2
     exit 2

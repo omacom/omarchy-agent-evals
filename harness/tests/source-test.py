@@ -116,6 +116,24 @@ class SourceTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_separate_steps_enforce_campaign_selection(self):
+        frozen = self.source(worktree=self.checkout)
+        self.assertEqual(frozen.returncode, 0, frozen.stderr)
+        self.write(self.campaign / "manifest.json", json.dumps({
+            "omarchy_worktree": json.loads(frozen.stdout), "tasks": "dev",
+        }))
+        task = json.loads((HARNESS / "heldout/tasks.json").read_text())[0]["id"]
+        self.write(self.campaign / "runs/fixture/task", task)
+        self.write(self.campaign / "runs/fixture/log", "done\n")
+        env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN="fixture", CAMPAIGN_DIR=str(self.campaign),
+                   PARALLEL="invalid")
+        for script, args in (("bench", ("mock", "fixture", task)), ("run", ("mock", task, "fixture")),
+                             ("tally", ())):
+            with self.subTest(script=script):
+                result = subprocess.run([HARNESS / script, *args], env=env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("outside the campaign's recorded selection", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

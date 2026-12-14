@@ -24,6 +24,13 @@ W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
 manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
+selection = manifest.get("tasks") or "all"
+if selection in ("dev", "heldout"):
+    allowed_tasks = {t for t, spec in tasks.items() if spec["split"] == selection}
+elif selection == "all":
+    allowed_tasks = tasks.keys()
+else:
+    allowed_tasks = set(selection.split())
 verified = subprocess.run([f"{HARNESS}/omarchy-source", "verify", PINS["omarchy"]["rev"], "", CAMPAIGN_DIR, ""],
                           capture_output=True, text=True)
 if verified.returncode:
@@ -84,6 +91,8 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     task = read(f"{d}/task").strip()
     if task not in tasks:
         continue
+    if task not in allowed_tasks:
+        sys.exit(f"{run}: task {task!r} is outside the campaign's recorded selection")
     t = tasks[task]
     m = re.fullmatch(r"(.*?)(\d*)-" + re.escape(task), run)
     rep = int(read(f"{d}/rep").strip() or (m.group(2) if m and m.group(2) else 1))

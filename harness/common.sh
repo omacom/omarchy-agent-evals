@@ -28,3 +28,34 @@ select_omarchy_source() {
 verify_frozen_omarchy_source() {
   "$EVAL_HARNESS/omarchy-source" verify "$OMARCHY_REV" "$OMARCHY_CLONE" "${1:-$CAMPAIGN_DIR}" "" >/dev/null
 }
+
+campaign_task_selection() {
+  jq -er '.tasks | strings | select(length > 0)' "$CAMPAIGN_DIR/manifest.json"
+}
+
+make_task_ids() {
+  local selection=$1 specs ids
+  case $selection in
+    dev) specs=("$EVAL_HARNESS/tasks.json") ;;
+    heldout) specs=("$EVAL_HARNESS/heldout/tasks.json") ;;
+    all) specs=("$EVAL_HARNESS/tasks.json" "$EVAL_HARNESS/heldout/tasks.json") ;;
+    *)
+      read -r -d '' -a ids < <(printf '%s\0' "$selection")
+      (( ${#ids[@]} )) || return 2
+      printf '%s\n' "${ids[@]}"
+      return
+      ;;
+  esac
+  jq -ers 'add | sort_by(.kind != "make") | .[].id' "${specs[@]}"
+}
+
+require_campaign_tasks() {
+  local allowed=$1 task
+  shift
+  for task in "$@"; do
+    if ! grep -Fxq -- "$task" <<<"$allowed"; then
+      echo "Task '$task' is outside the campaign's recorded selection" >&2
+      return 2
+    fi
+  done
+}
