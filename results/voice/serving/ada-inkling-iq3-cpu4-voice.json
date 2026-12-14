@@ -1,0 +1,117 @@
+{
+ "tag": "ada-inkling-iq3-cpu4-voice",
+ "evaluation_commit": "423a765199f1d3df6c7cc781f4d3af035337e4b5",
+ "runtime_image": "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda-x86@sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+ "weights": [
+  {
+   "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+   "revision": "f0da1097633dd7c2f5733e4077cff861be122245",
+   "source": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+   "destination": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+   "sha256": "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb"
+  },
+  {
+   "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+   "revision": "f0da1097633dd7c2f5733e4077cff861be122245",
+   "source": "mmproj-Inkling-2-Mini-BF16.gguf",
+   "destination": "mmproj-Inkling-2-Mini-BF16.gguf",
+   "sha256": "4f8608d079a581c585b502b456630d935066e2382c53aa4b2aef0a231505b4ba"
+  },
+  {
+   "repo": "na0x2c6/Inkling-2-Mini-DFlash2-GGUF",
+   "revision": "e12c9c89cf07a2e063a7a95cc753165c662976d1",
+   "source": "Inkling-2-Mini-DFlash2-Q4_K_M.gguf",
+   "destination": "Inkling-2-Mini-DFlash2-Q4_K_M.gguf",
+   "sha256": "f98480a6cbfedb7e10edf4821e380b5764ab53951858ea685c69533f782df21a"
+  }
+ ],
+ "argv": [
+  "llama-server",
+  "--api-key-file",
+  "/tmp/llama-api-key",
+  "--host",
+  "0.0.0.0",
+  "--port",
+  "8080",
+  "--offline",
+  "--no-webui",
+  "--fit",
+  "off",
+  "--model",
+  "/models/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "--alias",
+  "ada-inkling-iq3-cpu4-voice",
+  "--ctx-size",
+  "65536",
+  "--parallel",
+  "1",
+  "--flash-attn",
+  "on",
+  "--jinja",
+  "--cache-ram",
+  "0",
+  "--batch-size",
+  "512",
+  "--ubatch-size",
+  "512",
+  "--cache-type-k",
+  "q8_0",
+  "--cache-type-v",
+  "q8_0",
+  "--gpu-layers",
+  "all",
+  "--mmproj",
+  "/models/mmproj-Inkling-2-Mini-BF16.gguf",
+  "--model-draft",
+  "/models/Inkling-2-Mini-DFlash2-Q4_K_M.gguf",
+  "--spec-type",
+  "draft-dflash2",
+  "--spec-draft-n-max",
+  "2",
+  "--n-cpu-moe",
+  "4",
+  "--no-op-offload"
+ ],
+ "container": {
+  "listen": "127.0.0.1:18684",
+  "models_mount": "/models",
+  "read_only_root": true,
+  "read_only_models": true,
+  "outbound_network": false,
+  "memory_limit_mib": 22528,
+  "swap_limit_mib": 0
+ },
+ "host": {
+  "name": "cph-4090",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "physical_vram_gib": 24,
+  "desktop_running": true
+ },
+ "judgment_clock": "2026-12-10T10:00:00",
+ "voice_peak": {
+  "method": "NVIDIA per-process and whole-card usage sampled every half second during the voice run. Host cgroup peak includes reclaimable file pages.",
+  "peak_model_vram_gib": 13.09,
+  "peak_card_vram_gib": 14.96,
+  "peak_host_cgroup_gib": 3.44
+ },
+ "capacity_probe": {
+  "method": "Three uncached streaming prompts with the same model arguments and a separate probe alias. Thinking was off and sampling was greedy.",
+  "agent_prompts": [
+   {
+    "tokens": 5280,
+    "first_token_s": 3.524,
+    "decode_tok_s": 148.19
+   },
+   {
+    "tokens": 4042,
+    "first_token_s": 2.762,
+    "decode_tok_s": 138.39
+   },
+   {
+    "tokens": 4603,
+    "first_token_s": 3.118,
+    "decode_tok_s": 122.60
+   }
+  ]
+ }
+}
