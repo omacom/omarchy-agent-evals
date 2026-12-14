@@ -71,14 +71,18 @@ def messages(path):
     return failures
 
 
-def summarize(paths):
+def summarize(paths, selected):
     groups = defaultdict(list)
     cohorts = defaultdict(list)
     infrastructure = Counter()
+    recorded = set()
     for path in paths:
         if not path.stat().st_size:
             continue
         result = json.loads(path.read_text())
+        if selected and result["task"] not in selected:
+            continue
+        recorded.add(result["task"])
         key = (result["split"], result.get("round", "pilot"), result["model"], result["model_host"], result["variant"])
         if result.get("provider_error") or result.get("checker_error") or result.get("infrastructure_error"):
             infrastructure[key] += 1
@@ -93,6 +97,8 @@ def summarize(paths):
         results = [row[0] for row in rows]
         taskfile = HERE / ("heldout/tasks.json" if split == "heldout" else "tasks.json")
         tasks = [task["id"] for task in json.loads(taskfile.read_text())]
+        if selected:
+            tasks = [task for task in tasks if task in selected]
         seen = Counter((r["task"], r["repetition"]) for r in results)
         expected = {(task, rep) for task in tasks for rep in range(1, 4)}
         provenance = ("runner_sha256", "overlay_sha256", "pi", "provider", "harness_rev")
@@ -130,10 +136,22 @@ def summarize(paths):
             "call_metrics": dict(metrics),
             "error_messages": errors.most_common(12),
         }))
+    return recorded
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--task", action="append", default=[], help="restrict the cohort to the named task (repeatable)")
     args = parser.parse_args()
-    summarize(sorted(args.evidence.rglob("result.json")))
+    selected = set(args.task)
+    if selected:
+        known = {task["id"] for path in (HERE / "tasks.json", HERE / "heldout/tasks.json")
+                 for task in json.loads(path.read_text())}
+        if selected - known:
+            parser.error("unknown tasks: " + ", ".join(sorted(selected - known)))
+    recorded = summarize(sorted(args.evidence.rglob("result.json")), selected)
+    if selected - recorded:
+        parser.error("no run records for: " + ", ".join(sorted(selected - recorded)))
+    if not recorded:
+        parser.error("no run records for the selection")

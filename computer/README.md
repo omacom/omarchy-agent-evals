@@ -17,7 +17,7 @@ computer/run --task search --split dev --variant baseline --rep 1 \
   --harness-rev "$EVALS_REV" --out ~/computer-result
 ```
 
-The runner mounts a fresh home using the shared sandbox and connects to this worker's visible Hyprland. The pi bash tool passes one parsed command directly to `omarchy computer` without shell evaluation. The gate limits input to task windows and the native Save File chooser. The read tool opens the skill or a screenshot. Browser fixtures are served outside the sandbox and record trusted UI events. The worker's Chromium policy limits browsing to the fixture and disables developer tools. Checkers use the event record, files created by the target app, calculator state and the model's final answer as appropriate.
+The runner mounts a fresh home using the shared sandbox and connects to this worker's visible Hyprland. The pi bash tool passes one parsed command directly to `omarchy computer` without shell evaluation. The gate limits input to task windows and the native Save File chooser. The read tool opens the skill or a screenshot. Browser fixtures are served outside the sandbox and record trusted UI events. The worker's Chromium policy limits browsing to the fixture and disables developer tools. Checkers use the event record, files created by the target app, calculator state, disk metadata and the model's final answer as appropriate.
 
 ## Comparison
 
@@ -37,6 +37,6 @@ Use the same task and budget in every arm. Take three repetitions per task and a
 
 A provider limit returns status 3 before a result is written. Wait and rerun it on a fresh worker. A provider or setup error is an infrastructure result. A run that reaches its task budget can still pass if the deterministic checker verifies the requested outcome.
 
-Keep `result.json`, `calls.jsonl`, `events.json`, and sample `turn.jsonl` files outside Git. Run `computer/tally EVIDENCE` on a credential-free worker. Read transcripts around exit 3 and refusals to check actual recovery. The tally's recovery field counts a successful same-verb retry within three calls and cannot tell whether an action affected the intended control. Call timings measure a QEMU guest. Pair comparisons on identical workers and report laptop runtime separately.
+Keep `result.json`, `calls.jsonl`, `events.json`, and sample `turn.jsonl` files outside Git. Run `computer/tally EVIDENCE` on a credential-free worker. Repeat `--task ID` to report a planned subset. Read transcripts around exit 3 and refusals to check actual recovery. The tally's recovery field counts a successful same-verb retry within three calls and cannot tell whether an action affected the intended control. Call timings measure a QEMU guest. Pair comparisons on identical workers and report laptop runtime separately.
 
 Claude on behalf of DHH
