@@ -33,6 +33,47 @@ campaign_task_selection() {
   jq -er '.tasks | strings | select(length > 0)' "$CAMPAIGN_DIR/manifest.json"
 }
 
+recorded_task_ids() {
+  if [[ -L $CAMPAIGN_DIR/task-ids ]]; then
+    echo "Expected a local task selection" >&2
+    return 2
+  fi
+  if [[ -s $CAMPAIGN_DIR/task-ids ]]; then
+    tail -n +2 "$CAMPAIGN_DIR/task-ids"
+  else
+    local selection
+    selection=$(campaign_task_selection) || return 2
+    case $selection in
+      dev|heldout|all) echo "Legacy campaign has no task IDs. Freezing '$selection' from the current catalog" >&2 ;;
+    esac
+    make_task_ids "$selection"
+  fi
+}
+
+task_selection_label() {
+  if [[ -s $CAMPAIGN_DIR/task-ids ]]; then
+    head -n 1 "$CAMPAIGN_DIR/task-ids"
+  else
+    case $1 in dev|heldout|all) printf '%s\n' "$1" ;; *) printf 'explicit\n' ;; esac
+  fi
+}
+
+record_task_ids() {
+  local label=$1 ids=$2 temporary
+  mkdir -p "$CAMPAIGN_DIR" || return 2
+  temporary=$(mktemp "$CAMPAIGN_DIR/.task-ids.XXXXXXXX") || return 2
+  if printf '%s\n%s\n' "$label" "$ids" > "$temporary" &&
+      { ln -T -- "$temporary" "$CAMPAIGN_DIR/task-ids" 2>/dev/null ||
+        { [[ -f $CAMPAIGN_DIR/task-ids && ! -L $CAMPAIGN_DIR/task-ids ]] &&
+          cmp -s -- "$temporary" "$CAMPAIGN_DIR/task-ids"; }; }; then
+    rm -- "$temporary"
+  else
+    rm -- "$temporary"
+    echo "The campaign already records a different task selection" >&2
+    return 2
+  fi
+}
+
 make_task_ids() {
   local selection=$1 specs ids
   case $selection in

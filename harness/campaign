@@ -32,12 +32,26 @@ if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
     exit 2
   fi
   selection=$previous
+  ids=$(recorded_task_ids) || exit 2
+elif [[ -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
+  label=$(task_selection_label "$selection") || exit 2
+  if [[ -n ${TASKS:-} ]]; then
+    requested=$(make_task_ids "$TASKS") || exit 2
+    [[ $requested == "$ids" ]] || { echo "The campaign already records a different task selection" >&2; exit 2; }
+  elif [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$label" ]]; then
+    echo "The campaign already records a different task selection" >&2
+    exit 2
+  fi
+  selection=$label
+  [[ $label != "explicit" ]] || selection=$(paste -sd ' ' <<<"$ids")
+else
+  ids=$(make_task_ids "$selection") || exit 2
 fi
-task_ids=()
-case $selection in
-  dev|heldout|all) export EVAL_TASK_SPLIT=$selection ;;
-  *) read -r -d '' -a task_ids < <(printf '%s\0' "$selection") ;;
-esac
+label=$(task_selection_label "$selection") || exit 2
+record_task_ids "$label" "$ids" || exit 2
+mapfile -t task_ids <<<"$ids"
+case $selection in dev|heldout|all) export EVAL_TASK_SPLIT=$selection ;; esac
 
 mkdir -p "$CAMPAIGN_DIR"
 # judge-loop's signs: this invocation is running (its PID), and its runs are all made.

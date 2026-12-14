@@ -51,9 +51,9 @@ Qwen4 35B-A3B and Inkling 2 Mini on Gufo ran the same initial skill diff on thre
 
 Both local models used the central backup directory in all nine revised runs. The number of runs with adjacent Hyprland backups fell from six to zero for Inkling and from two to zero for Qwen4. The same scan of the final replies found explicit undo wording in 0/9 pinned runs and 7/9 revised runs for each model. Their small score changes came from the judges' assessment of the edits and replies.
 
-### Current backup and undo guidance
+### Backup and undo candidate measured in the API comparison
 
-The current PR's skill file adds the exact restore target for symlinked configs and documents state changed by reset commands. A byte-identical copy on the pin has worktree diff SHA-256 `df0cfdc5d41fda8d05cc06b86ffcad281dabac10a5da45f683850abfbe25f04f`. The same pinned API controls and the same five dev tasks, three repetitions per model, give the following comparison. Both judges scored every run.
+The measured backup skill adds the exact restore target for symlinked configs and documents state changed by reset commands. A byte-identical copy on the pin has worktree diff SHA-256 `df0cfdc5d41fda8d05cc06b86ffcad281dabac10a5da45f683850abfbe25f04f`. The same pinned API controls and the same five dev tasks, three repetitions per model, give the following comparison. Both judges scored every run.
 
 | Model | Pinned / 100 | PR / 100 | Change | Objective checks, pinned → PR | Central backups, pinned → PR |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -125,7 +125,7 @@ The four API models ran the app, game and two plugin tasks once more on the HP w
 
 The observed network widget mean was 3.00 points higher, and the timer mean was 4.00 lower. The app averaged 3.13 points lower and the game averaged 18.00 lower than verification alone. Mistral delivered its game in the feedback round and scored 35.00 overall, with zero on the initial spec. The average across the four tasks was 5.53 points lower in this one-repetition screen. It cost $7.06 in API generation. The final candidate uses the focused game playthrough revision and the two config changes.
 
-### Exact PR candidate on Sonnet
+### Three-PR revision measured on Sonnet
 
 The candidate combines backup and undo at `526eb62b47a5`, desktop verification at `9f789b08b833`, and game playthrough at `e66a6c8fb73b`. The five changed skill files on the Omarchy pin have a Git diff SHA-256 of `15c6028e6178cb05701b38593879b6f4c1dec9410b2d2d875c1a720229f8ea9f`. [Backup and undo](https://github.com/omacom/omarchy/pull/23041) · [Desktop verification](https://github.com/omacom/omarchy/pull/23077) · [Game playthrough](https://github.com/omacom/omarchy/pull/23095)
 
@@ -144,7 +144,7 @@ Sonnet 5.5 ran through Claude Code on the RTX 5090 laptop in `r2-final-dev-pinne
 
 The patch changes the general Omarchy skill and the game skill. The app and plugin tasks used the same task-specific skill text across both arms and scored differently.
 
-### Exact PR candidate on Sol
+### Three-PR revision measured on Sol
 
 GPT-6.2 Sol ran through Codex on the same RTX 5090 laptop. The pinned arm combines the original `r2-dev-native-pinned-sol` repetition and two new repetitions in `r2-final-dev-pinned-sol-extra`. The `r2-final-dev-candidate-sol` arm uses the exact three-PR worktree above. Both arms have three repetitions on each of the same three config tasks, checker `c8a454f6ea86`, and rubric `6c5efcc1c9fe`. Both judges scored all 18 runs.
 
@@ -159,6 +159,6 @@ The mean objective check score rose from 90.5% to 100%. All three revised keyboa
 
 ## Validation status
 
-The final open-weight dev comparison is pending because the HP test laptop became unreachable during the local control. The held-out split remains sealed.
+The dev scores above apply to the cited skill revisions. The follow-up backup, desktop, and game guidance has worker verification. The final open-weight dev comparison is pending because the HP test laptop became unreachable during the local control. The held-out split remains sealed.
 
 Claude on behalf of DHH

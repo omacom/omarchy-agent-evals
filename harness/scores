@@ -22,7 +22,7 @@ who = lambda agent, host: f"{agent}@{host}" if agent.startswith("pi:") else agen
 ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNESS}/roster.json"))["models"]}
 W = PINS["weights"]
 a, b = sorted(PINS["judges"])  # the pair whose gap is reported
-current = benchmark_version()
+current = dict(benchmark_version(), pinned_source="verified")
 names = sys.argv[1:]
 files = [f"{RESULTS}/campaigns/{n}.json" for n in names] if names else \
     [f for f in sorted(glob.glob(f"{RESULTS}/campaigns/*.json")) if not os.path.basename(f).startswith("smoke-")]

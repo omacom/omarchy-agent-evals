@@ -19,12 +19,15 @@
 set -uo pipefail
 
 agent=$1 task=$2 id=$3
+if [[ -z $id || $id == "." || $id == ".." || $id == */* ]]; then
+  echo "Run ID must be a single path component" >&2
+  exit 2
+fi
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
 select_omarchy_source || exit 2
-if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
-  selection=$(campaign_task_selection) || exit 2
-  ids=$(make_task_ids "$selection") || exit 2
+if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
   require_campaign_tasks "$ids" "$task" || exit 2
 fi
 CLONE=$OMARCHY_CLONE
@@ -112,7 +115,8 @@ answer=$(jq -r '.brief // empty' <<<"$spec")
 printf '%s\n' "$task" > "$run/task"; printf '%s\n' "$kind" > "$run/kind"; printf '%s\n' "$agent" > "$run/agent"
 printf '%s\n' "$prompt" > "$run/prompt"; printf '%s\n' "$answer" > "$run/answer"
 jq -r --arg pin "$OMARCHY_REV" '.commit // $pin' <<<"$OMARCHY_SOURCE" > "$run/omarchy-rev"
-"$here/provenance" "$agent" > "$run/provenance.json" || exit 2
+"$here/provenance" "$agent" > "$run/.provenance.tmp" &&
+  mv -- "$run/.provenance.tmp" "$run/provenance.json" || exit 2
 
 turn() {
   local n=$1 text=$2 cont=() cmd

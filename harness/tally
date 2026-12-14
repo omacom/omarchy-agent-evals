@@ -23,19 +23,22 @@ tasks = {t["id"]: t for t in load_tasks()}
 W = PINS["weights"]
 version = {k: rubric_version(k) for k in ("make", "config", "rank")}
 key = load(f"{CAMPAIGN_DIR}/key.json")
-manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
-selection = manifest.get("tasks") or "all"
-if selection in ("dev", "heldout"):
-    allowed_tasks = {t for t, spec in tasks.items() if spec["split"] == selection}
-elif selection == "all":
-    allowed_tasks = tasks.keys()
-else:
-    allowed_tasks = set(selection.split())
 verified = subprocess.run([f"{HARNESS}/omarchy-source", "verify", PINS["omarchy"]["rev"], "", CAMPAIGN_DIR, ""],
                           capture_output=True, text=True)
 if verified.returncode:
     sys.exit(verified.stderr.strip())
 snapshot_source = json.loads(verified.stdout)
+manifest = load(f"{CAMPAIGN_DIR}/manifest.json")
+selection = manifest.get("tasks") or "all"
+task_ids = read(f"{CAMPAIGN_DIR}/task-ids").splitlines()[1:]
+if task_ids:
+    allowed_tasks = set(task_ids)
+elif selection in ("dev", "heldout"):
+    allowed_tasks = {t for t, spec in tasks.items() if spec["split"] == selection}
+elif selection == "all":
+    allowed_tasks = tasks.keys()
+else:
+    allowed_tasks = set(selection.split())
 expected_source = manifest.get("omarchy_worktree", snapshot_source)
 if snapshot_source and expected_source != snapshot_source:
     sys.exit("Campaign manifest and frozen Omarchy tree disagree")
@@ -203,6 +206,8 @@ for run, usd in discarded.items():
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
+if rows and all(r["provenance"].get("omarchy_verified_pin") == PINS["omarchy"]["rev"] for r in rows):
+    ver["pinned_source"] = "verified"
 if expected_source:
     ver["omarchy_worktree"] = expected_source
 out = {"campaign": CAMPAIGN, "version": ver, "manifest": manifest, "archive": load(f"{CAMPAIGN_DIR}/archive.json"),

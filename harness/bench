@@ -12,26 +12,35 @@ source "$here/common.sh"
 select_omarchy_source || exit 1
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
-if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
-  selection=$(campaign_task_selection) || exit 2
-  ids=$(make_task_ids "$selection") || exit 2
+selection=explicit
+if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
+  if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+    selection=$(campaign_task_selection) || exit 2
+  fi
+  label=$(task_selection_label "$selection") || exit 2
   if (( ${#tasks[@]} )); then
     require_campaign_tasks "$ids" "${tasks[@]}" || exit 2
   else
-    if [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$selection" ]]; then
-      echo "This campaign uses task selection '$selection'. Use a new campaign for '$EVAL_TASK_SPLIT'" >&2
+    if [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$label" ]]; then
+      echo "The campaign already records a different task selection" >&2
       exit 2
     fi
     mapfile -t tasks <<<"$ids"
   fi
 elif (( ${#tasks[@]} == 0 )); then
-  case ${EVAL_TASK_SPLIT:-all} in
+  selection=${EVAL_TASK_SPLIT:-all}
+  case $selection in
     dev|heldout|all) ;;
     *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
   esac
-  ids=$(make_task_ids "${EVAL_TASK_SPLIT:-all}") || exit 2
+  ids=$(make_task_ids "$selection") || exit 2
   mapfile -t tasks <<<"$ids"
+else
+  ids=$(printf '%s\n' "${tasks[@]}")
 fi
+label=$(task_selection_label "$selection") || exit 2
+record_task_ids "$label" "$ids" || exit 2
 mkdir -p "$RUNS_DIR"
 # A run made again is deleted, but what it cost stays counted (spend reads this).
 discard() {
@@ -47,6 +56,11 @@ one() {
   fi
   local finished=false
   [[ -f $r/log ]] && grep -q done "$r/log" && finished=true
+  if $finished && [[ $OMARCHY_SOURCE == "null" ]] &&
+      ! jq -e --arg pin "$OMARCHY_REV" '.omarchy_verified_pin == $pin' "$r/provenance.json" >/dev/null 2>&1; then
+    echo "$(date +%T) $id FAILED: the original pinned source is unverified. Use a new campaign" >&2
+    return 255
+  fi
   if { [[ -s $r/provenance.json ]] || { $finished && [[ $OMARCHY_SOURCE != "null" ]]; }; } &&
       ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
     echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
@@ -97,6 +111,7 @@ one() {
   fi
   echo "$(date +%T) $id done"
 }
+export OMARCHY_REV
 export -f one discard
 CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
 [[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }

@@ -16,12 +16,19 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", root, *args])
 
 
+def check_private_path(relative):
+    model_config = Path("config/omarchy/agent-local")
+    if relative == model_config / "key" or (relative.parent == model_config / "remotes" and relative.suffix == ".key"):
+        raise ValueError(f"Local model credentials do not belong in an Omarchy snapshot: {relative}")
+
+
 def tree_digest(tree, legacy=False):
     if tree.is_symlink() or not tree.is_dir():
         raise ValueError(f"Expected an Omarchy snapshot directory at {tree}")
     digest = hashlib.sha256()
     for path in sorted(tree.rglob("*")):
         relative = path.relative_to(tree)
+        check_private_path(relative)
         if path.is_symlink():
             if relative.parts[0] == "config" or Path(os.readlink(path)).is_absolute() or not path.resolve().is_relative_to(tree):
                 raise ValueError(f"Unsafe Omarchy snapshot symlink at {relative}")
@@ -43,6 +50,24 @@ def tree_digest(tree, legacy=False):
     return digest.hexdigest()
 
 
+def recorded_sources(campaign, include_runs=False):
+    manifest = campaign / "manifest.json"
+    runs = campaign / "runs"
+    selection = campaign / "task-ids"
+    if any(path.is_symlink() or (path.exists() and not path.is_file()) for path in (manifest, selection)):
+        raise ValueError("Expected local campaign records")
+    if runs.is_symlink() or (runs.exists() and not runs.is_dir()):
+        raise ValueError("Expected local campaign records")
+    if manifest.exists():
+        yield json.loads(manifest.read_text()).get("omarchy_worktree")
+        if not include_runs:
+            return
+    for provenance in runs.glob("*/provenance.json"):
+        if provenance.is_symlink() or provenance.parent.is_symlink() or not provenance.is_file():
+            raise ValueError("Expected local run provenance")
+        yield json.loads(provenance.read_text()).get("omarchy_worktree")
+
+
 def read_snapshot(snapshot, mode):
     if snapshot.is_symlink() or (snapshot / "source.json").is_symlink():
         raise ValueError(f"Expected a local Omarchy snapshot at {snapshot}")
@@ -53,14 +78,8 @@ def read_snapshot(snapshot, mode):
         raise ValueError("This older snapshot can be rejudged. Use a new campaign to run more tasks")
     if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")
-    manifest = snapshot.parent / "manifest.json"
-    if manifest.exists():
-        if json.loads(manifest.read_text()).get("omarchy_worktree") != identity:
-            raise ValueError("Campaign manifest and frozen Omarchy tree disagree")
-    else:
-        for provenance in (snapshot.parent / "runs").glob("*/provenance.json"):
-            if json.loads(provenance.read_text()).get("omarchy_worktree") != identity:
-                raise ValueError("Run provenance and frozen Omarchy tree disagree")
+    if any(source != identity for source in recorded_sources(snapshot.parent)):
+        raise ValueError("Campaign manifest or run provenance and frozen Omarchy tree disagree")
     return identity
 
 
@@ -77,6 +96,7 @@ def copy_worktree(source, tree):
             path = relative / name
             if path not in selected:
                 continue
+            check_private_path(path)
             original = source / path
             mode = original.lstat().st_mode
             if not (stat.S_ISLNK(mode) or stat.S_ISREG(mode)):
@@ -165,7 +185,7 @@ def main(mode, pin, clone, campaign, worktree):
             return freeze(worktree, campaign, snapshot, check=False)
     if snapshot.exists() or snapshot.is_symlink():
         return read_snapshot(snapshot, mode)
-    if (campaign / "manifest.json").is_file() and json.loads((campaign / "manifest.json").read_text()).get("omarchy_worktree"):
+    if any(recorded_sources(campaign, include_runs=True)):
         raise ValueError(f"Campaign needs its frozen Omarchy tree at {snapshot}. Restore the original snapshot")
     if mode == "verify":
         return None

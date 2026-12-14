@@ -18,8 +18,9 @@ mkdir -p "$campaigns"
 staging=$(mktemp -d "$campaigns/.restore.XXXXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 tar -C "$staging" -I zstd -xf "$tarball"
+[[ -d $staging/$name && ! -L $staging/$name ]] || { echo "Expected a campaign directory in $tarball" >&2; exit 1; }
 verify_frozen_omarchy_source "$staging/$name"
-cp "$manifest" "$staging/$name/archive.json"
+cp -T --remove-destination -- "$manifest" "$staging/$name/archive.json"
 mv -T --no-clobber -- "$staging/$name" "$destination"
 [[ ! -e $staging/$name ]] || { echo "$destination already exists" >&2; exit 1; }
 echo "restored into $destination"

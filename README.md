@@ -76,7 +76,9 @@ EVAL_TASK_SPLIT=dev REPS=1 \
 
 The first campaign invocation copies the on-disk versions of tracked and unignored new files. The snapshot allows relative symlinks within the tree, with only regular files and directories under `config/` because the harness copies it into the run's home. The campaign reuses that snapshot on resume. Give each edited version a new campaign name. Omit `OMARCHY_WORKTREE` and use a separate campaign for the pinned arm. The worktree commit and SHA-256 of the materialized tree are recorded in the manifest, run provenance, and benchmark version. Check that the recorded commit equals the pin before reporting a skills-only comparison. The leaderboard excludes worktree runs so they cannot be averaged into the pinned scores. Older snapshots identified by a Git diff can still be restored and rejudged. Use a new campaign to run more tasks. For a stand-alone checker invocation on a worktree run, export `OMARCHY_CLONE` pointing to the campaign's `omarchy-worktree/tree` snapshot.
 
-Select `EVAL_TASK_SPLIT=heldout` for the final blind validation. An explicit `TASKS` list takes precedence over the split. Resuming a campaign reuses its original task selection. Use a new campaign for a different selection.
+Select `EVAL_TASK_SPLIT=heldout` for the final blind validation. An explicit `TASKS` list takes precedence over the split. Campaign and standalone bench runs record the selection and exact task IDs in `task-ids`, which stays with the archived campaign. Resume uses those IDs even when the task catalog gains entries. Resuming a legacy manifest without that file warns and freezes its split from the current catalog. Use a new campaign for a different selection.
+
+The pinned leaderboard requires records from runs whose checkout was verified against the pin when they started. Earlier records without that verification remain available for historical comparison. Start a new pinned campaign to collect eligible runs.
 
 ### Running the steps separately
 

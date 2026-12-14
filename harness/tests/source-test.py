@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -69,7 +70,7 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(previous.returncode, 0, previous.stderr)
         self.campaign = other
         self.write(self.campaign / "manifest.json", json.dumps({"omarchy_worktree": json.loads(previous.stdout)}))
-        self.assertIn("manifest and frozen Omarchy tree disagree", self.source("verify").stderr)
+        self.assertIn("and frozen Omarchy tree disagree", self.source("verify").stderr)
         self.assertNotEqual(self.source().returncode, 0)
 
     def test_config_links_are_rejected(self):
@@ -80,12 +81,31 @@ class SourceTests(unittest.TestCase):
             self.assertIn("Unsafe Omarchy snapshot symlink", result.stderr)
         self.assertFalse((self.campaign / "omarchy-worktree").exists())
 
+    def test_model_credentials_are_refused_before_snapshot(self):
+        self.write(self.checkout / "config/omarchy/agent-local/key", "fixture\n")
+        result = self.source(worktree=self.checkout)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Local model credentials do not belong", result.stderr)
+        self.assertFalse((self.campaign / "omarchy-worktree").exists())
+
+    def test_worktree_run_requires_its_snapshot_without_manifest(self):
+        frozen = self.source(worktree=self.checkout)
+        self.assertEqual(frozen.returncode, 0, frozen.stderr)
+        self.write(self.campaign / "runs/fixture/provenance.json",
+                   json.dumps({"omarchy_worktree": json.loads(frozen.stdout)}))
+        shutil.rmtree(self.campaign / "omarchy-worktree")
+        result = self.source("verify")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("needs its frozen Omarchy tree", result.stderr)
+
     def test_archive_keeps_run_results_and_excludes_private_home_files(self):
         name = "sample[dev]"
         directory = self.root / "campaigns" / name
         run = directory / "runs" / "test"
         self.write(run / "home/.config/omarchy/agent-local/key", "fixture\n")
         self.write(run / "home/.claude.json", "{}\n")
+        self.write(run / "nested/home/.config/omarchy/agent-local/key", "fixture\n")
+        self.write(run / "nested/home/.claude.json", "{}\n")
         self.write(run / "result", "kept\n")
         app = run / "home/Work/app"
         self.write(app / "source.js", "kept\n")
@@ -106,9 +126,30 @@ class SourceTests(unittest.TestCase):
         self.assertNotIn("/node_modules/", members)
         self.assertNotIn("/.npm/", members)
 
+    def test_restore_replaces_archived_metadata_link(self):
+        name = "restore-fixture"
+        original = self.root / "original"
+        self.write(original / name / "kept", "fixture\n")
+        (original / name / "archive.json").symlink_to("kept")
+        archive = self.root / f"{name}.tar.zst"
+        subprocess.run(["tar", "-C", original, "-I", "zstd", "-cf", archive, name], check=True)
+        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.write(self.root / f"{name}.json", json.dumps({"sha256": checksum}))
+        env = dict(os.environ, EVAL_DATA=str(self.root))
+        result = subprocess.run([HARNESS / "restore", archive], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        restored = self.root / "campaigns" / name
+        self.assertFalse((restored / "archive.json").is_symlink())
+        self.assertEqual((restored / "kept").read_text(), "fixture\n")
+
+    def test_run_id_must_be_a_single_component(self):
+        result = subprocess.run([HARNESS / "run", "mock", "unused", "nested/fixture"],
+                                capture_output=True, text=True)
+        self.assertIn("Run ID must be a single path component", result.stderr)
+
     def test_campaign_reuses_task_selection(self):
         harness = self.root / "harness"
-        for name in ("campaign", "common.sh", "pins.json", "prefixes.json"):
+        for name in ("campaign", "common.sh", "pins.json", "prefixes.json", "tasks.json"):
             harness.mkdir(exist_ok=True)
             shutil.copy2(HARNESS / name, harness / name)
         self.write(harness / "setup", "#!/bin/bash\nexit 0\n")
@@ -126,6 +167,49 @@ class SourceTests(unittest.TestCase):
         result = subprocess.run([harness / "campaign", "fixture", "mock"], env=dict(env, EVAL_TASK_SPLIT="heldout"),
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
+
+    def pinned_harness(self):
+        harness = self.root / "harness"
+        shutil.copytree(HARNESS, harness)
+        pin_file = harness / "pins.json"
+        pins = json.loads(pin_file.read_text())
+        pins["omarchy"]["rev"] = self.pin
+        self.write(pin_file, json.dumps(pins))
+        env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN_DIR=str(self.campaign),
+                   OMARCHY_CLONE=str(self.checkout), PARALLEL="invalid")
+        env.pop("EVAL_TASK_SPLIT", None)
+        return harness, env
+
+    def test_standalone_bench_records_exact_task_ids(self):
+        harness, env = self.pinned_harness()
+        tasks = json.loads((harness / "tasks.json").read_text())
+        subprocess.run([harness / "bench", "mock", "fixture"], env=dict(env, EVAL_TASK_SPLIT="dev"),
+                       capture_output=True, text=True)
+        recorded = (self.campaign / "task-ids").read_text()
+        self.assertEqual(recorded.splitlines()[0], "dev")
+        self.assertEqual(set(recorded.splitlines()[1:]), {task["id"] for task in tasks})
+        tasks.append({"id": "new-task", "kind": "config"})
+        self.write(harness / "tasks.json", json.dumps(tasks))
+        resumed = subprocess.run([harness / "bench", "mock", "fixture"], env=dict(env, EVAL_TASK_SPLIT="dev"),
+                                 capture_output=True, text=True)
+        self.assertNotIn("different task selection", resumed.stderr)
+        result = subprocess.run([harness / "bench", "mock", "fixture", "new-task"],
+                                env=env, capture_output=True, text=True)
+        self.assertIn("outside the campaign's recorded selection", result.stderr)
+        self.assertEqual((self.campaign / "task-ids").read_text(), recorded)
+
+    def test_bench_cannot_reuse_a_legacy_unverified_pinned_run(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        run = self.campaign / "runs" / f"fixture-{task}"
+        self.write(run / "log", "done\n")
+        self.write(run / "agent", "mock\n")
+        self.write(run / "task", task)
+        self.write(run / "provenance.json", "{}\n")
+        result = subprocess.run([harness / "bench", "mock", "fixture", task],
+                                env=dict(env, PARALLEL="1"), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("original pinned source is unverified", result.stderr)
 
     def test_separate_steps_enforce_campaign_selection(self):
         frozen = self.source(worktree=self.checkout)

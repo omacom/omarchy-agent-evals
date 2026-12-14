@@ -9,6 +9,7 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+verify_frozen_omarchy_source
 A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
 mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
@@ -104,14 +105,13 @@ for run, mark, start, end in runs:
 PY
 # Scrub again in case a key was written after a run's mark.
 "$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
-verify_frozen_omarchy_source
 # The local model key and the account record each run home holds stay out too.
 name=$(basename "$CAMPAIGN_DIR")
 archive_root=$(printf '%s' "$name" | sed 's/[][?*\\]/\\&/g')
-tar -C "$(dirname "$CAMPAIGN_DIR")" --anchored --no-wildcards-match-slash \
+tar -C "$(dirname "$CAMPAIGN_DIR")" --anchored --wildcards-match-slash \
   --exclude="$archive_root/runs/*/home/.cache" \
   --exclude="$archive_root/runs/*/home/.config/omarchy/agent-local/key" --exclude="$archive_root/runs/*/home/.claude.json" \
-  --wildcards-match-slash --exclude="$archive_root/runs/*/build/*" \
+  --exclude="$archive_root/runs/*/build/*" \
   --exclude="$archive_root/runs/*/node_modules" --exclude="$archive_root/runs/*/.npm" \
   -I 'zstd -T0 -10' -cf "$tarball.tmp" -- "$name"
 mv "$tarball.tmp" "$tarball"
@@ -127,5 +127,5 @@ if [[ -n ${EVAL_ARCHIVE_RSYNC:-} ]]; then
   jq --arg c "$EVAL_ARCHIVE_RSYNC" '.copied_to = $c' "$A/$CAMPAIGN.json" > "$A/$CAMPAIGN.json.tmp" && mv "$A/$CAMPAIGN.json.tmp" "$A/$CAMPAIGN.json"
   rsync -a "$A/$CAMPAIGN.json" "$EVAL_ARCHIVE_RSYNC/"
 fi
-cp "$A/$CAMPAIGN.json" "$CAMPAIGN_DIR/archive.json"
+cp -T --remove-destination -- "$A/$CAMPAIGN.json" "$CAMPAIGN_DIR/archive.json"
 echo "archived $CAMPAIGN: $tarball ($(du -h "$tarball" | cut -f1))${EVAL_ARCHIVE_RSYNC:+, copied to $EVAL_ARCHIVE_RSYNC}"
