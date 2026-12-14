@@ -408,6 +408,25 @@
    "machine": "dhh-hp495-192",
    "reps": 3,
    "why": "The dense 27B on Strix Halo."
+  },
+  {
+   "tag": "ada-inkling-iq3-cpu4-voice",
+   "name": "Inkling 2 Mini (llama.cpp, CPU expert offload)",
+   "spec": "url:http://127.0.0.1:18684/v1|ada-inkling-iq3-cpu4-voice",
+   "serving_manifest": "results/voice/serving/ada-inkling-iq3-cpu4-voice.json",
+   "machine": "cph-4090",
+   "reps": 3,
+   "why": "Measures a 64K Inkling IQ3_S preset with two-token DFlash2 and the first four layers of routed experts in system RAM on a desktop RTX 4090."
+  },
+  {
+   "tag": "gb10-qwen4-iq3-mtp-joint32-voice",
+   "name": "Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget)",
+   "spec": "local:qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64",
+   "recipe": "qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64",
+   "serving_manifest": "results/voice/serving/gb10-qwen4-iq3-mtp-joint32-voice.json",
+   "machine": "cph-spark2",
+   "reps": 3,
+   "why": "Measures an IQ3_S preset with embedded MTP and a 64K context on a 128 GB DGX Spark with a 23 GiB combined model memory guard."
   }
  ],
  "skipped": [
@@ -430,14 +449,6 @@
   {
    "what": "dhh-dell-n1x-64, cph-fd-64, dhh-a16-48",
    "why": "Given to the make track. Their best.toml picks (Inkling 2 Mini and Qwen4 35B-A3B on TensorFold, llama.cpp and Gufo) run here on the GB10 and the Strix Halo instead, so the models are covered but not those machines' latency."
-  },
-  {
-   "what": "cph-spark2",
-   "why": "Offered as a second GB10, but it has no omarchy-local-ai installed, so it cannot run a recipe; the GB10 recipes queue on cph-spark1."
-  },
-  {
-   "what": "Qwen4 35B-A3B on the GB10 (cph-spark1)",
-   "why": "omarchy-local-ai on cph-spark1 has no Qwen4 recipe (qwen4-35b-a3b-llamacpp-cuda is unknown there; the CUDA llama.cpp image is x86 only). Qwen4 runs locally on the RTX 5090 laptop and the Strix Halo laptop."
   }
  ],
  "buckets": {

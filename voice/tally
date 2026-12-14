@@ -7,6 +7,7 @@ scores, latency per machine, judge agreement, and repeatability between tags
 of the same model. Writes results/voice/summary.json and summary.md."""
 import json, os, random, statistics, sys
 from collections import defaultdict
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import voicebench as vb
@@ -287,7 +288,8 @@ def where(tag, m):
     e = ENTRY.get(tag, {})
     if is_agent(tag):
         return f"{e['spec'].split(':')[1]} CLI on {m['latency']['host']}, {m['latency']['parallel']} at a time"
-    if m["meta"]["spec"].startswith("local:"):
+    endpoint = m["meta"].get("endpoint") or ""
+    if m["meta"]["spec"].startswith("local:") or endpoint == "local" or urlsplit(endpoint).hostname in {"127.0.0.1", "::1", "localhost"}:
         return f"{m['latency']['host']}, local, {m['latency']['parallel']} at a time"
     return f"OpenRouter{' (' + e['openrouter_provider'] + ')' if e.get('openrouter_provider') else ''} from {m['latency']['host']}, {m['latency']['parallel']} at a time"
 
