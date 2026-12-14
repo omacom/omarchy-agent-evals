@@ -420,6 +420,53 @@ esac
         self.assertIn("Frozen Omarchy tree changed", result.stderr)
         self.assertFalse((legacy_run / "check.json").exists())
 
+    def test_standalone_make_checks_require_verified_measurement_source(self):
+        harness, env = self.pinned_harness()
+        env.update(CAMPAIGN="fixture", HOME=str(self.root), HYPRLAND_INSTANCE_SIGNATURE="fixture",
+                   EVAL_CREDENTIALS="")
+        run = self.campaign / "runs/test"
+        self.write(run / "task", "theme-forest\n")
+        self.write(run / "log", "done\n")
+        self.write(run / "omarchy-rev", self.pin)
+        self.write(run / "provenance.json", json.dumps({"omarchy_verified_pin": self.pin}))
+        probe = [harness / "probe", run, "final"]
+        check = [harness / "check-make", run]
+        tally = [harness / "tally"]
+        cache = run / "auto.json"
+        record = self.root / "results/campaigns/fixture.json"
+
+        for command in (probe, check, tally):
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(record.read_text())["version"].get("pinned_source"), "verified")
+        cached = json.loads(cache.read_text())
+        cached.pop("provenance", None)
+        self.write(cache, json.dumps(cached))
+
+        self.skill.write_text("dirty\n")
+        for command in (probe, check):
+            with self.subTest(command=command[0].name):
+                result = subprocess.run(command, env=env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Pinned Omarchy checkout differs", result.stderr)
+        with self.subTest(command="tally"):
+            result = subprocess.run(tally, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            campaign = json.loads(record.read_text())
+            self.assertNotIn("pinned_source", campaign["version"])
+            self.assertEqual(campaign["rows"][0]["unscored"], "cached check source is unverified")
+
+        self.skill.write_text("stock\n")
+        final = run / "final/metrics.json"
+        metrics = json.loads(final.read_text())
+        metrics.pop("provenance", None)
+        self.write(final, json.dumps(metrics))
+        cache.unlink()
+        result = subprocess.run(check, env=env, capture_output=True, text=True)
+        self.assertIn("final probe source is unverified", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(cache.exists())
+
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()
         tasks = json.loads((harness / "tasks.json").read_text())

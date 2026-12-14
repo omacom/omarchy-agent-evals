@@ -59,6 +59,34 @@ def write_json(path, data):
     os.replace(tmp, path)
 
 
+def check_provenance(worktree):
+    if worktree is not None:
+        return {"omarchy_worktree": worktree}
+    return {"omarchy_verified_pin": PINS["omarchy"]["rev"]}
+
+
+def verified_check_source(run, git_checkout=None):
+    """Verify the frozen tree or a private copy of the pin used for a check."""
+    import atexit, shutil, subprocess
+
+    campaign = os.path.dirname(os.path.dirname(run))
+    if git_checkout is not None:
+        # The caller already made a private copy. Use the checkout for Git objects only.
+        mode, checkout, source_dir = "verify-copy", git_checkout, CLONE
+    else:
+        mode, checkout = "remeasure", CLONE
+        source_dir = subprocess.check_output(
+            ["bash", "-c", 'source "$1/common.sh"; new_source_dir', "check-source", HARNESS], text=True).strip()
+        atexit.register(shutil.rmtree, source_dir, ignore_errors=True)
+    source = subprocess.run([f"{HARNESS}/omarchy-source", mode, PINS["omarchy"]["rev"], checkout, campaign, "", source_dir],
+                            capture_output=True, text=True)
+    if source.returncode:
+        raise SystemExit(source.stderr.strip())
+    worktree = json.loads(source.stdout)
+    clone = source_dir if worktree is None else f"{campaign}/omarchy-worktree/tree"
+    return clone, check_provenance(worktree)
+
+
 def checks_version():
     """A digest of what measures the automatic items (not what made the runs:
     the harness commit in each run's provenance says that). Change a checker

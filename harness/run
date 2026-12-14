@@ -25,6 +25,7 @@ if [[ -z $id || $id == "." || $id == ".." || $id == */* ]]; then
 fi
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+run_clone=$OMARCHY_CLONE
 source_temp=$(new_source_dir) || exit 2
 trap 'rm -rf -- "$source_temp"' EXIT
 select_omarchy_source select "$source_temp" || exit 4
@@ -177,7 +178,7 @@ if [[ $kind == make ]]; then
   # What it built before the feedback, kept and looked at, then one round of
   # the user's feedback on it.
   if made; then
-    "$here/probe" "$run" pre >> "$run/probe.log" 2>&1
+    "$here/probe" "$run" pre "$run_clone" >> "$run/probe.log" 2>&1
     echo "$n" > "$run/feedback-turn"
     n=$((n + 1)); turn "$n" "$(jq -r .feedback <<<"$spec")"
   fi

@@ -14,7 +14,7 @@
 import collections, glob, itertools, json, math, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, load_tasks, rubric_version
+from common import CAMPAIGN, CAMPAIGN_DIR, DATA, HARNESS, JUDGING, PINS, RESULTS, RUNS, benchmark_version, check_provenance, load_tasks, rubric_version
 
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 load = lambda p: json.loads(read(p) or "{}")
@@ -42,6 +42,7 @@ else:
 expected_source = manifest.get("omarchy_worktree", snapshot_source)
 if snapshot_source and expected_source != snapshot_source:
     sys.exit("Campaign manifest and frozen Omarchy tree disagree")
+expected_check_provenance = check_provenance(expected_source)
 # A run is scored only once every judge the campaign used has answered for it.
 # A campaign started under an earlier judge pair is judged again by today's.
 required = set(manifest.get("judges") or PINS["judges"])
@@ -117,8 +118,13 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         r["discarded_usd"] = round(discarded.pop(run, 0), 4)
     J = judgments(t["kind"], task, label) if label else {}
     r["judges"] = sorted(J)
+    check_name = "auto" if t["kind"] == "make" else "check"
+    cached = load(f"{d}/{check_name}.json")
+    check_verified = cached.get("provenance") == expected_check_provenance
+    r["checks_provenance"] = expected_check_provenance if check_verified else None
+    unverified = "cached check source is unverified" if cached and not check_verified else None
     if t["kind"] == "make":
-        auto = load(f"{d}/auto.json")
+        auto = cached if check_verified else {}
         measured = bool(auto)
         r["checks_version"] = auto.get("checks_version")
         if auto.get("pre_checks_version", "") != "":
@@ -156,12 +162,12 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         r["parts"] = {"auto_share": mean([it["auto"] for it in items.values() if "auto" in it]),
                       "judged_share": None if None in judged else mean(judged), "spec": share("spec"), "feedback": share("feedback")}
         r["score"] = score() if measured and required <= set(J) else None
-        r["unscored"] = None if r["score"] is not None else ("not measured (check-make failed)" if not measured else f"judged by {sorted(J)}, needs {sorted(required)}")
+        r["unscored"] = None if r["score"] is not None else (unverified or ("not measured (check-make failed)" if not measured else f"judged by {sorted(J)}, needs {sorted(required)}"))
         # The same run as each judge alone would score it: their disagreement in points.
-        r["score_by_judge"] = {j: score(j) for j in J}
+        r["score_by_judge"] = {j: score(j) for j in J} if measured else {}
         r["notes"] = {j: [{k: p.get(k) for k in ("best", "worst")} for p in passes] for j, passes in J.items()}
     else:
-        c = load(f"{d}/check.json")
+        c = cached if check_verified else {}
         measured = "score" in c
         r["checks_version"] = c.get("checks_version")
         js = {j: mean([v for v in (num(p.get("score"), 10) for p in passes) if v is not None]) for j, passes in J.items()}
@@ -174,8 +180,8 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
         r["judge_passes"] = {j: [p.get("score") for p in passes] for j, passes in J.items()}
         r["notes"] = {j: [p.get("reason") for p in passes] for j, passes in J.items()}
         r["score"] = cfg(r["parts"]["judge"]) if measured and required <= set(js) else None
-        r["unscored"] = None if r["score"] is not None else ("not measured (check-config failed)" if not measured else f"judged by {sorted(js)}, needs {sorted(required)}")
-        r["score_by_judge"] = {j: cfg(v) for j, v in js.items()}
+        r["unscored"] = None if r["score"] is not None else (unverified or ("not measured (check-config failed)" if not measured else f"judged by {sorted(js)}, needs {sorted(required)}"))
+        r["score_by_judge"] = {j: cfg(v) for j, v in js.items()} if measured else {}
     rows.append(r)
 
 # ---------- the secondary order: Bradley-Terry over RANK=1 rankings ----------
@@ -206,7 +212,8 @@ for run, usd in discarded.items():
 os.makedirs(f"{RESULTS}/campaigns", exist_ok=True)
 # The record's version is what its runs were actually measured and judged under.
 ver = dict(benchmark_version(), omarchy=sorted({r["omarchy"] for r in rows}) or None, checks=sorted({str(r.get("checks_version")) for r in rows}) or None)
-if rows and all(r["provenance"].get("omarchy_verified_pin") == PINS["omarchy"]["rev"] for r in rows):
+if not expected_source and rows and all(r["provenance"].get("omarchy_verified_pin") == PINS["omarchy"]["rev"]
+                                        and r["checks_provenance"] == expected_check_provenance for r in rows):
     ver["pinned_source"] = "verified"
 if expected_source:
     ver["omarchy_worktree"] = expected_source

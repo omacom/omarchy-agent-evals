@@ -56,6 +56,10 @@ discard() {
   awk -v c="$c" 'BEGIN {exit !(c > 0)}' && echo "$CAMPAIGN $(basename "$1") $c $(cat "$1/agent" 2>/dev/null)" >> "$EVAL_DATA/spend-discarded.log"
   rm -rf "$1"
 }
+current_measurement() {
+  jq -e --arg checks "$CHECKS" --argjson provenance "$CHECK_PROVENANCE" \
+    '.checks_version == $checks and .provenance == $provenance' "$1" >/dev/null 2>&1
+}
 one() {
   local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
@@ -102,7 +106,7 @@ one() {
   # Checked again only when the checkers changed, so a resumed campaign leaves
   # measured runs (and the judgments of them) alone.
   local res="$r/check.json"; [[ $(cat "$r/kind" 2>/dev/null) == make ]] && res="$r/auto.json"
-  if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
+  if current_measurement "$res"; then
     echo "$(date +%T) $id done"; return
   fi
   rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
@@ -112,22 +116,23 @@ one() {
     # feedback turn is gone, and check-make says which probe measured it.)
     # A re-probe cut short left the measurement it replaced in final.old.
     [[ -d $r/final.old ]] && ! jq -e . "$r/final/metrics.json" >/dev/null 2>&1 && { rm -rf "$r/final"; mv "$r/final.old" "$r/final"; }
-    if [[ $(jq -r '.checks_version // empty' "$r/final/metrics.json" 2>/dev/null) != "$CHECKS" ]]; then
+    if ! current_measurement "$r/final/metrics.json"; then
       rm -rf "$r/final.old"; [[ -d $r/final ]] && mv "$r/final" "$r/final.old"
-      if "$here/probe" "$r" final > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
+      if "$here/probe" "$r" final "$run_clone" > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
       elif [[ -d $r/final.old ]]; then rm -rf "$r/final"; mv "$r/final.old" "$r/final"; fi
     fi
-    "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
+    "$here/check-make" "$r" "$run_clone" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
     "$here/check-config" "$r" "$run_clone" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
   fi
   echo "$(date +%T) $id done"
 }
 export OMARCHY_REV
-export -f one discard
+export -f one discard current_measurement
 CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
 [[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
-export CHECKS
+CHECK_PROVENANCE=$(python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1]); from common import check_provenance; print(json.dumps(check_provenance(json.loads(sys.argv[2]))))' "$here" "$OMARCHY_SOURCE") || exit 1
+export CHECKS CHECK_PROVENANCE
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
   for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
