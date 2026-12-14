@@ -26,8 +26,10 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, { command }, signal) {
       const result = await pi.exec("/usr/bin/python3", [gate, command], { signal, timeout: 30000 });
       const output = [result.stdout.trimEnd(), result.stderr.trimEnd()].filter(Boolean).join("\n");
-      const text = result.code ? output + "\nExit code " + result.code : output;
-      return { content: [{ type: "text", text: text || "(no output)" }], details: { exit: result.code } };
+      const blocked = result.code === 125;
+      const exit = blocked ? 1 : result.code;
+      const text = exit ? output + "\nExit code " + exit : output;
+      return { content: [{ type: "text", text: text || "(no output)" }], details: { exit, blocked } };
     },
   });
 

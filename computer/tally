@@ -59,11 +59,15 @@ def messages(path):
     for event in read_lines(path):
         if event.get("type") != "tool_execution_end":
             continue
-        for item in event.get("result", {}).get("content", []):
-            value = item.get("text", "")
-            if re.search(r"Exit code [13]$", value):
-                first = value.splitlines()[0]
-                failures[first] += 1
+        result = event.get("result", {})
+        details = result.get("details") or {}
+        value = next((item["text"] for item in result.get("content", []) if item.get("text")), "")
+        match = re.search(r"Exit code ([0-9]+)$", value)
+        status = details.get("exit", int(match[1]) if match else 0)
+        if status:
+            origin = "gate" if details.get("blocked") else "cli"
+            first = value.splitlines()[0] if value else ""
+            failures[f"{origin} exit {status}: {first}"] += 1
     return failures
 
 

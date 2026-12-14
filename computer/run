@@ -141,12 +141,15 @@ def stop(process):
             process.wait()
 
 
-def ready(title, env):
+def clients(env):
+    return json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], env=env, timeout=5))
+
+
+def ready(title, env, already_open):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
-        windows = json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], env=env))
-        for window in windows:
-            if title.casefold() in (window["class"] + " " + window["title"]).casefold():
+        for window in clients(env):
+            if window["address"] not in already_open and title.casefold() in (window["class"] + " " + window["title"]).casefold():
                 return {"pid": window["pid"], "address": window["address"]}
         time.sleep(.25)
     raise RuntimeError("Desktop did not open " + title)
@@ -157,6 +160,7 @@ def desktop(stack, run, task, env, events):
     desktop = run / "desktop"
     desktop.mkdir()
     windows = []
+    already_open = {window["address"] for window in clients(env)}
     subprocess.run([
         "gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus",
         "--method", "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", "IsEnabled", "<true>",
@@ -165,11 +169,11 @@ def desktop(stack, run, task, env, events):
         folder = desktop / "Open Files"
         folder.mkdir()
         launch(stack, run, env, ["nautilus", "--new-window", str(folder)])
-        windows.append(ready("Open Files", env))
+        windows.append(ready("Open Files", env, already_open))
     elif kind in ("calc", "write"):
         app = "omacalc" if kind == "calc" else "omawrite"
         launch(stack, run, env, [app])
-        windows.append(ready(app, env))
+        windows.append(ready(app, env, already_open))
     else:
         server = fixture_server(task, events)
         stack.callback(server.server_close)
@@ -188,7 +192,7 @@ def desktop(stack, run, task, env, events):
                 f"--user-data-dir={desktop / view}", f"--app={url}/?view={view}",
             ])
             title = view.capitalize() + " Display Settings" if task.get("second_window") else TITLES[kind]
-            windows.append(ready(title, env))
+            windows.append(ready(title, env, already_open))
     return desktop, windows
 
 
@@ -217,9 +221,10 @@ def check(task, events, desktop, answer, env):
     if kind in ("wizard", "settings"):
         return events == [{"action": "apply", "value": expected, "view": "guest"}]
     if kind == "table":
-        approvals = [event["value"] for event in events if event["action"] == "approve"]
-        refreshed = any(event["action"] == "refresh" for event in events)
-        return approvals == [expected] and (refreshed or not task.get("require_refresh"))
+        approvals = [(i, event["value"]) for i, event in enumerate(events) if event["action"] == "approve"]
+        return len(approvals) == 1 and approvals[0][1] == expected and (
+            not task.get("require_refresh") or any(event["action"] == "refresh" for event in events[:approvals[0][0]])
+        )
     if kind == "canvas":
         action = "drag" if task.get("drag") else "select"
         return events == [{"action": action, "value": expected, "view": "guest"}]
@@ -251,19 +256,23 @@ def main(args):
     task = next(task for task in json.loads(taskfile.read_text()) if task["id"] == args.task)
     steps = args.steps or (26 if task["fixture"] == "calc" else 18)
     runtime = Path("/run/user") / str(os.getuid())
-    wayland = next(path for path in runtime.glob("wayland-*") if path.is_socket())
-    signature = max((runtime / "hypr").iterdir(), key=lambda path: path.stat().st_mtime)
-    env = {**os.environ, "XDG_RUNTIME_DIR": str(runtime), "WAYLAND_DISPLAY": wayland.name,
-           "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus", "HYPRLAND_INSTANCE_SIGNATURE": signature.name}
+    env = {**os.environ, "XDG_RUNTIME_DIR": str(runtime), "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus"}
     clone = Path(env["OMARCHY_PATH"]).resolve()
     if clone.name == "omarchy" or not (clone / SKILL).is_file():
         raise RuntimeError("Link the Omarchy worktree with omabot worker link first")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
+    instances = json.loads(subprocess.check_output(["hyprctl", "instances", "-j"], env=env, timeout=5))
+    if len(instances) != 1 or not (runtime / instances[0]["wl_socket"]).is_socket():
+        raise RuntimeError("Expected one live Hyprland session")
+    env.update(WAYLAND_DISPLAY=instances[0]["wl_socket"], HYPRLAND_INSTANCE_SIGNATURE=instances[0]["instance"])
     if args.variant != "final":
         subprocess.run(["patch", "-p1", "--dry-run", "--reverse", "--force", "--fuzz=0", "--silent",
                         "--input", str(HERE / "omarchy-variants.patch")],
                        cwd=clone, check=True, env=env)
+    elif any(b"OMARCHY_COMPUTER_VARIANT" in source.read_bytes() for source in
+             (clone / "default/computer/omarchy_computer").glob("*.py")):
+        raise RuntimeError("Use the finalized Omarchy worktree for the final arm")
     if task["fixture"] == "write" and (Path.home() / "Documents" / task["filename"]).exists():
         raise RuntimeError("The output file already exists on this worker")
     subprocess.run(["omarchy-toggle-idle", "stay-awake"], env=env, check=True, stdout=subprocess.DEVNULL)

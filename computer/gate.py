@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Turn one pi bash tool command into a computer CLI process without a shell."""
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -24,9 +26,10 @@ def guard(verb, words):
     if verb == "windows" or words in (["--help"], ["-h"]):
         return
     try:
-        args = _parser(verb).parse_args(words)
-    except Usage:
-        return  # Let the real CLI render argument errors.
+        with contextlib.redirect_stdout(io.StringIO()):
+            args = _parser(verb).parse_args(words)
+    except (Usage, SystemExit):
+        return  # Let the real CLI render usage and argument errors.
     if verb == "screenshot" and args.out is not None:
         return "Use the default screenshot path."
 
@@ -43,7 +46,11 @@ def guard(verb, words):
             focused = hypr.find(None, windows)
             if not allowed(focused):
                 return "The focused window is outside this task."
-            points = [(args.x1, args.y1), (args.x2, args.y2)] if verb == "drag" else [(args.x, args.y)]
+            if verb == "drag":
+                points = [(args.x1 + (args.x2 - args.x1) * i / args.steps,
+                           args.y1 + (args.y2 - args.y1) * i / args.steps) for i in range(args.steps + 1)]
+            else:
+                points = [(args.x, args.y)]
             if verb == "scroll" and points == [(None, None)]:
                 cursor = hypr.cursor()
                 points = [(cursor["x"], cursor["y"])]
@@ -100,4 +107,6 @@ def main(command):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    reason = main(sys.argv[1])
+    print(reason, file=sys.stderr)
+    sys.exit(125)
