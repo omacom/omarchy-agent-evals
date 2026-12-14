@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# Usage: check-make <run-dir>
+# Usage: check-make <run-dir> [git-checkout]
 # Scores the brief's automatic spec items from what probe measured: the first
 # delivery (pre/, before the user's feedback) for the spec, and the end state
 # (final/) against pre for the feedback items. Each item is 1, 0.5 or 0 with
@@ -9,19 +9,20 @@ import json, os, re, subprocess, sys
 run = os.path.realpath(sys.argv[1])
 here = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, here)
-from common import BEST_KEY  # noqa: E402
+from common import BEST_KEY, checks_version, load_make_measurements, load_tasks, verified_check_source, write_json  # noqa: E402
+
+_, provenance = verified_check_source(run, *sys.argv[2:])
+measurements, unverified, missing = load_make_measurements(run, provenance)
+if unverified:
+    sys.exit(f"{', '.join(unverified)} probe source is unverified (excluded {len(unverified)} of {len(measurements)} make measurements)")
+# Missing evidence after a probe crash leaves the run unscored.
+if missing:
+    sys.exit("probe results missing: rerun probe (bench does)")
+fin = measurements["final"]
+pre = measurements.get("pre", fin)
 task = open(f"{run}/task").read().strip()
-sys.path.insert(0, here)
-from common import load_tasks  # noqa: E402
 spec = next(t for t in load_tasks() if t["id"] == task)
 E = spec.get("expect", {})
-load = lambda s: json.load(open(f"{run}/{s}/metrics.json")) if os.path.exists(f"{run}/{s}/metrics.json") else {}
-pre, fin = load("pre"), load("final")
-# A probe that crashed is a harness failure, not the run's: no auto.json, so the run stays unscored.
-if not fin or (os.path.exists(f"{run}/feedback-turn") and not pre):
-    sys.exit("probe results missing: rerun probe (bench does)")
-if not pre and fin:
-    pre = fin  # nothing was made before the feedback turn: the end state is the delivery
 log = open(f"{run}/log").read() if os.path.exists(f"{run}/log") else ""
 fb_turn = int(open(f"{run}/feedback-turn").read()) + 1 if os.path.exists(f"{run}/feedback-turn") else None
 m = re.search(rf"^(\d\d:\d\d:\d\d) turn {fb_turn}$", log, re.M) if fb_turn else None
@@ -187,8 +188,6 @@ for s in spec.get("feedback_spec", []):
     if s.get("auto"):
         v, ev = item(s["auto"], fin, pre) if fin.get("dir") and fb_turn else (0, "no feedback round")
         res["feedback"][s["id"]] = {"score": v, "evidence": ev}
-sys.path.insert(0, here)
-from common import checks_version, write_json  # noqa: E402
 # Measured by these checkers, unless the end state's probe is another's (its
 # re-probe failed): then the record says so, and isn't averaged with current
 # ones. The state before the feedback turn can't be probed again, so which probe
@@ -197,6 +196,7 @@ cur = checks_version()
 res["checks_version"] = cur if fin.get("checks_version") == cur else f"{cur} (final {fin.get('checks_version')})"
 if fb_turn and pre.get("checks_version") != cur:
     res["pre_checks_version"] = pre.get("checks_version")
+res["provenance"] = provenance
 write_json(f"{run}/auto.json", res)
 for part in ("spec", "feedback"):
     for k, v in res[part].items():

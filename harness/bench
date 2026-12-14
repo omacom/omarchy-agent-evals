@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] bench <agent> <prefix> [task-id...]
+# Usage: [REPS=3] [PARALLEL=3] [EVAL_TASK_SPLIT=all] bench <agent> <prefix> [task-id...]
 # Runs every task in tasks.json (or the ones named) on one agent, REPS times
 # each, PARALLEL at a time, make tasks first, into the campaign's runs/
 # (CAMPAIGN, common.sh). Repetition 1 is <prefix>-<task>, repetition n is
@@ -9,9 +9,45 @@
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+run_clone=$OMARCHY_CLONE
+source_temp=$(new_source_dir) || exit 1
+trap 'rm -rf -- "$source_temp"' EXIT
+select_omarchy_source select "$source_temp" || exit 1
+export run_clone
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
-(( ${#tasks[@]} )) || mapfile -t tasks < <(jq -rs 'add | sort_by(.kind != "make") | .[].id' "$here/tasks.json" "$here/heldout/tasks.json")
+selection=explicit
+if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
+  if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+    selection=$(campaign_task_selection) || exit 2
+  fi
+  label=$(task_selection_label "$selection") || exit 2
+  if (( ${#tasks[@]} )); then
+    require_campaign_tasks "$ids" "${tasks[@]}" || exit 2
+    requested=$(printf '%s\n' "${tasks[@]}")
+    same_task_ids "$requested" "$ids" || { echo "Use the complete recorded task selection when resuming this campaign" >&2; exit 2; }
+  else
+    if [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$label" ]]; then
+      echo "The campaign already records a different task selection" >&2
+      exit 2
+    fi
+  fi
+  mapfile -t tasks <<<"$ids"
+elif (( ${#tasks[@]} == 0 )); then
+  selection=${EVAL_TASK_SPLIT:-all}
+  case $selection in
+    dev|heldout|all) ;;
+    *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
+  esac
+  ids=$(make_task_ids "$selection") || exit 2
+  mapfile -t tasks <<<"$ids"
+else
+  ids=$(printf '%s\n' "${tasks[@]}")
+fi
+label=$(task_selection_label "$selection") || exit 2
+validate_task_ids "$ids" || exit 2
+record_task_ids "$label" "$ids" || exit 2
 mkdir -p "$RUNS_DIR"
 # A run made again is deleted, but what it cost stays counted (spend reads this).
 discard() {
@@ -20,12 +56,28 @@ discard() {
   awk -v c="$c" 'BEGIN {exit !(c > 0)}' && echo "$CAMPAIGN $(basename "$1") $c $(cat "$1/agent" 2>/dev/null)" >> "$EVAL_DATA/spend-discarded.log"
   rm -rf "$1"
 }
+current_measurement() {
+  jq -e --arg checks "$CHECKS" --argjson provenance "$CHECK_PROVENANCE" \
+    '.checks_version == $checks and .provenance == $provenance' "$1" >/dev/null 2>&1
+}
 one() {
   local agent=$1 id=$2 task=$3 rep=$4 here=$5 r="$RUNS_DIR/$2"
   if [[ -e $r/agent && $(cat "$r/agent") != "$agent" ]]; then
     echo "$(date +%T) $id FAILED: it exists for $(cat "$r/agent"), not $agent (prefix clash)"; return
   fi
-  if ! { [[ -e $r/log ]] && grep -q done "$r/log"; }; then
+  local finished=false
+  [[ -f $r/log ]] && grep -q done "$r/log" && finished=true
+  if $finished && [[ $OMARCHY_SOURCE == "null" ]] &&
+      ! jq -e --arg pin "$OMARCHY_REV" '.omarchy_verified_pin == $pin' "$r/provenance.json" >/dev/null 2>&1; then
+    echo "$(date +%T) $id FAILED: the original pinned source is unverified. Use a new campaign" >&2
+    return 255
+  fi
+  if { $finished || jq -e 'type == "object"' "$r/provenance.json" >/dev/null 2>&1; } &&
+      ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
+    echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
+    return 255
+  fi
+  if ! $finished; then
     discard "$r"
     local tries=0 status
     while :; do
@@ -35,21 +87,26 @@ one() {
           && awk -v b="$EVAL_BUDGET_USD" -v s="$("$here/spend" | jq .total)" 'BEGIN {exit !(s >= b)}'; then
         echo "$(date +%T) $id skipped: API spend here reached the \$$EVAL_BUDGET_USD cap"; return
       fi
-      "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
+      OMARCHY_CLONE=$run_clone "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
       (( status == 3 && tries < ${LIMIT_RETRIES:-8} )) || break
       # A service limit: wait it out and make the run again from the start.
       tries=$((tries + 1)); discard "$r"
       echo "$(date +%T) $id hit a service limit; retry $tries in $(( ${LIMIT_WAIT:-900} * tries / 60 )) min"
       sleep $(( ${LIMIT_WAIT:-900} * tries ))
     done
-    (( status == 0 )) || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    if (( status != 0 )); then
+      echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"
+      # A source verification failure invalidates this campaign's run.
+      if (( status == 4 )); then return 255; fi
+      return 0
+    fi
     rm -f "$RUNS_DIR/.$id.err"
   fi
   [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"
   # Checked again only when the checkers changed, so a resumed campaign leaves
   # measured runs (and the judgments of them) alone.
   local res="$r/check.json"; [[ $(cat "$r/kind" 2>/dev/null) == make ]] && res="$r/auto.json"
-  if [[ $(jq -r '.checks_version // empty' "$res" 2>/dev/null) == "$CHECKS" ]]; then
+  if current_measurement "$res"; then
     echo "$(date +%T) $id done"; return
   fi
   rm -f "$r/auto.json" "$r/check.json"   # a check that fails now leaves no stale result behind
@@ -59,23 +116,25 @@ one() {
     # feedback turn is gone, and check-make says which probe measured it.)
     # A re-probe cut short left the measurement it replaced in final.old.
     [[ -d $r/final.old ]] && ! jq -e . "$r/final/metrics.json" >/dev/null 2>&1 && { rm -rf "$r/final"; mv "$r/final.old" "$r/final"; }
-    if [[ $(jq -r '.checks_version // empty' "$r/final/metrics.json" 2>/dev/null) != "$CHECKS" ]]; then
+    if ! current_measurement "$r/final/metrics.json"; then
       rm -rf "$r/final.old"; [[ -d $r/final ]] && mv "$r/final" "$r/final.old"
-      if "$here/probe" "$r" final > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
+      if "$here/probe" "$r" final "$run_clone" > "$r/probe-final.log" 2>&1 && [[ -s $r/final/metrics.json ]]; then rm -rf "$r/final.old"
       elif [[ -d $r/final.old ]]; then rm -rf "$r/final"; mv "$r/final.old" "$r/final"; fi
     fi
-    "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
+    "$here/check-make" "$r" "$run_clone" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
-    "$here/check-config" "$r" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
+    "$here/check-config" "$r" "$run_clone" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
   fi
   echo "$(date +%T) $id done"
 }
-export -f one discard
+export OMARCHY_REV
+export -f one discard current_measurement
 CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
 [[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
-export CHECKS
+CHECK_PROVENANCE=$(python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1]); from common import check_provenance; print(json.dumps(check_provenance(json.loads(sys.argv[2]))))' "$here" "$OMARCHY_SOURCE") || exit 1
+export CHECKS CHECK_PROVENANCE
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
   for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
-done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"'
+done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"' || exit 1
 echo "$(date +%T) bench $prefix on $agent done"

@@ -8,7 +8,8 @@
 # again. Everything lands in $EVAL_DATA/campaigns/<name>/ and is logged to
 # campaign.log there. Resumable: rerun the same command and finished runs and
 # judgments are kept, and agents can be added to a campaign by running it again
-# with them. TASKS="id..." runs only those tasks (smoke tests). NO_JUDGE=1 stops
+# with them. TASKS="id..." runs only those tasks, or set EVAL_TASK_SPLIT to dev
+# or heldout. NO_JUDGE=1 stops
 # after the runs; NO_ARCHIVE=1 skips the archive.
 set -uo pipefail
 # A session of its own, so whatever it starts can be found after it's gone.
@@ -16,6 +17,43 @@ set -uo pipefail
 CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+
+if [[ -z ${TASKS:-} ]]; then
+  case ${EVAL_TASK_SPLIT:-all} in
+    dev|heldout|all) ;;
+    *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
+  esac
+fi
+selection=${TASKS:-${EVAL_TASK_SPLIT:-all}}
+if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+  previous=$(campaign_task_selection) || exit 2
+  if [[ $selection != "$previous" && -n ${TASKS:-${EVAL_TASK_SPLIT:-}} ]]; then
+    echo "This campaign uses task selection '$previous'. Use a new campaign for '$selection'" >&2
+    exit 2
+  fi
+  selection=$previous
+  ids=$(recorded_task_ids) || exit 2
+elif [[ -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
+  label=$(task_selection_label "$selection") || exit 2
+  if [[ -n ${TASKS:-} ]]; then
+    requested=$(make_task_ids "$TASKS") || exit 2
+    same_task_ids "$requested" "$ids" || { echo "The campaign already records a different task selection" >&2; exit 2; }
+  elif [[ -n ${EVAL_TASK_SPLIT:-} && $EVAL_TASK_SPLIT != "$label" ]]; then
+    echo "The campaign already records a different task selection" >&2
+    exit 2
+  fi
+  selection=$label
+  [[ $label != "explicit" ]] || selection=$(paste -sd ' ' <<<"$ids")
+else
+  ids=$(make_task_ids "$selection") || exit 2
+fi
+label=$(task_selection_label "$selection") || exit 2
+validate_task_ids "$ids" || exit 2
+record_task_ids "$label" "$ids" || exit 2
+mapfile -t task_ids <<<"$ids"
+case $selection in dev|heldout|all) export EVAL_TASK_SPLIT=$selection ;; esac
+
 mkdir -p "$CAMPAIGN_DIR"
 # judge-loop's signs: this invocation is running (its PID), and its runs are all made.
 rm -f "$CAMPAIGN_DIR/runs-done"; echo $$ > "$CAMPAIGN_DIR/campaign.pid"
@@ -48,19 +86,22 @@ fi
 exec > >(tee -a "$CAMPAIGN_DIR/campaign.log") 2>&1
 say() { echo "$(date '+%F %T') $*"; }
 "$here/setup" --check "$@" || { say "setup --check failed; fix the above first"; exit 1; }
+select_omarchy_source || exit 1
 
 # What this campaign is: what a reader needs to trust the numbers.
+manifest=$(mktemp "$CAMPAIGN_DIR/.manifest.XXXXXXXX") || exit 1
 if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
   # The file goes before --args, which takes every argument after it as a value.
-  jq '.agents = (.agents + $ARGS.positional | unique)' "$CAMPAIGN_DIR/manifest.json" --args "$@" > "$CAMPAIGN_DIR/manifest.tmp" \
-    && jq -e .campaign "$CAMPAIGN_DIR/manifest.tmp" >/dev/null && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json" \
-    || { say "can't update $CAMPAIGN_DIR/manifest.json"; exit 1; }
+  jq '.agents = (.agents + $ARGS.positional | unique)' "$CAMPAIGN_DIR/manifest.json" --args "$@"
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
+  --argjson source "$OMARCHY_SOURCE" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-all}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: $rev, harness: $harness, harness_dirty: ($dirty != ""),
-    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}' "$@" > "$CAMPAIGN_DIR/manifest.json"
-fi
+  --arg started "$(date -Is)" --arg tasks "$selection" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
+    pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}
+    | if $source == null then . else . + {omarchy_worktree: $source} end' "$@"
+fi > "$manifest" && jq -e .campaign "$manifest" >/dev/null && mv -- "$manifest" "$CAMPAIGN_DIR/manifest.json" ||
+  { rm -- "$manifest"; say "can't write $CAMPAIGN_DIR/manifest.json"; exit 1; }
 
 key=$(cat "$HOME/.config/omarchy/agent-local/key" 2>/dev/null)
 ready() {
@@ -85,15 +126,17 @@ for agent in "$@"; do
     ready "$ep" "$model" || { say "$model never came up"; omarchy-models stop || true; continue; }
     mkdir -p "$CAMPAIGN_DIR/speed"
     "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-}
+    status=0
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" "${task_ids[@]}" || status=$?
     omarchy-models stop || true
+    (( status == 0 )) || exit "$status"
   else
     # Refreshed once here, so the sign-in every run mounts starts with a full token.
     case $agent in
       claude:*) (cd /tmp && timeout 120 claude -p --model "${agent#claude:}" "Reply with: ok" >/dev/null 2>&1) || say "claude sign-in check failed" ;;
       codex:*) (cd /tmp && timeout 120 codex exec --skip-git-repo-check -m "${agent#codex:}" "Reply with: ok" >/dev/null 2>&1) || say "codex sign-in check failed" ;;
     esac
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-}
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" "${task_ids[@]}" || exit $?
   fi
   say "$agent done"
 done

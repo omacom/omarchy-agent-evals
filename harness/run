@@ -19,14 +19,22 @@
 set -uo pipefail
 
 agent=$1 task=$2 id=$3
+if [[ -z $id || $id == "." || $id == ".." || $id == */* ]]; then
+  echo "Run ID must be a single path component" >&2
+  exit 2
+fi
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+run_clone=$OMARCHY_CLONE
+source_temp=$(new_source_dir) || exit 2
+trap 'rm -rf -- "$source_temp"' EXIT
+select_omarchy_source select "$source_temp" || exit 4
+if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
+  ids=$(recorded_task_ids) || exit 2
+  require_campaign_tasks "$ids" "$task" || exit 2
+fi
 CLONE=$OMARCHY_CLONE
 TURN_TIMEOUT=${TURN_TIMEOUT:-$(jq -r .turn_timeout "$EVAL_PINS")}
-have=$(git -C "$CLONE" rev-parse HEAD 2>/dev/null)
-if [[ $have != "$OMARCHY_REV" && -z ${OMARCHY_UNPINNED:-} ]]; then
-  echo "$CLONE is at ${have:-nothing}, not the pinned $OMARCHY_REV: run harness/setup (or set OMARCHY_UNPINNED=1)" >&2; exit 2
-fi
 run="$RUNS_DIR/$id"
 if [[ -e $run ]]; then echo "run $id exists" >&2; exit 1; fi
 spec=$(jq -ces --arg t "$task" 'add | .[] | select(.id == $t)' "$here/tasks.json" "$here/heldout/tasks.json") || { echo "no task $task" >&2; exit 2; }
@@ -38,13 +46,18 @@ run=$(realpath "$run")
 # included), before anything measures, lays out or archives it, for every agent:
 # any agent in a campaign holding a key can reach it. key-scrubbed names the
 # keys it was checked for, and those its invocation didn't hold.
-trap '"$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do if [[ -n ${!v:-} ]]; then echo "$v"; else echo "absent:$v"; fi; done > "$run/key-scrubbed"' EXIT
+trap 'rm -rf -- "$source_temp"; "$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do if [[ -n ${!v:-} ]]; then echo "$v"; else echo "absent:$v"; fi; done > "$run/key-scrubbed"' EXIT
 
 # A fresh install's home, made the way the installer makes it: its configs,
 # English, a neutral git identity, Omarchy's skills and pi extension linked,
 # and the pinned theme set headless (files only, nothing live), whatever
 # theme the test machine's own desktop is on.
-cp -r "$CLONE/config/." "$H/.config/"
+cp -rP "$CLONE/config" "$H/.config" || exit 2
+unexpected_config=$(find -P "$H/.config" ! -type d ! -type f -print -quit) || exit 2
+if [[ ! -d $H/.config || -n $unexpected_config ]]; then
+  echo "Omarchy config must contain only regular files and directories" >&2
+  exit 2
+fi
 rm -f "$H/.config/omarchy/language"
 rm -rf "$H/.config/git"; mkdir -p "$H/.config/git"
 printf '[user]\n\tname = Omarchy User\n\temail = user@example.com\n[init]\n\tdefaultBranch = main\n' > "$H/.config/git/config"
@@ -104,8 +117,9 @@ answer=$(jq -r '.brief // empty' <<<"$spec")
 
 printf '%s\n' "$task" > "$run/task"; printf '%s\n' "$kind" > "$run/kind"; printf '%s\n' "$agent" > "$run/agent"
 printf '%s\n' "$prompt" > "$run/prompt"; printf '%s\n' "$answer" > "$run/answer"
-git -C "$CLONE" rev-parse HEAD > "$run/omarchy-rev"
-"$here/provenance" "$agent" > "$run/provenance.json" 2>/dev/null
+jq -r --arg pin "$OMARCHY_REV" '.commit // $pin' <<<"$OMARCHY_SOURCE" > "$run/omarchy-rev"
+"$here/provenance" "$agent" > "$run/.provenance.tmp" &&
+  mv -- "$run/.provenance.tmp" "$run/provenance.json" || exit 2
 
 turn() {
   local n=$1 text=$2 cont=() cmd
@@ -164,7 +178,7 @@ if [[ $kind == make ]]; then
   # What it built before the feedback, kept and looked at, then one round of
   # the user's feedback on it.
   if made; then
-    "$here/probe" "$run" pre >> "$run/probe.log" 2>&1
+    "$here/probe" "$run" pre "$run_clone" >> "$run/probe.log" 2>&1
     echo "$n" > "$run/feedback-turn"
     n=$((n + 1)); turn "$n" "$(jq -r .feedback <<<"$spec")"
   fi

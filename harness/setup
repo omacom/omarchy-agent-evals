@@ -11,13 +11,13 @@ check=false; [[ ${1:-} == --check ]] && { check=true; shift; }
 missing=()
 need() { command -v "$1" >/dev/null || missing+=("$1${2:+ ($2)}"); }
 
-if ! $check && [[ $(git -C "$OMARCHY_CLONE" rev-parse HEAD 2>/dev/null) != "$OMARCHY_REV" ]]; then
+if ! $check && [[ -z ${OMARCHY_WORKTREE:-} && ! -d $CAMPAIGN_DIR/omarchy-worktree && $(git -C "$OMARCHY_CLONE" rev-parse HEAD 2>/dev/null) != "$OMARCHY_REV" ]]; then
   repo=$(jq -r .omarchy.repo "$EVAL_PINS")
   [[ -d $OMARCHY_CLONE/.git ]] || git clone -q --filter=blob:none --no-checkout "$repo" "$OMARCHY_CLONE"
   git -C "$OMARCHY_CLONE" fetch -q origin "$OMARCHY_REV" 2>/dev/null || git -C "$OMARCHY_CLONE" fetch -q origin
   git -C "$OMARCHY_CLONE" -c advice.detachedHead=false checkout -q --detach "$OMARCHY_REV"
 fi
-[[ $(git -C "$OMARCHY_CLONE" rev-parse HEAD 2>/dev/null) == "$OMARCHY_REV" ]] || missing+=("Omarchy at $OMARCHY_REV in $OMARCHY_CLONE (run harness/setup)")
+select_omarchy_source check || exit 1
 
 for c in bwrap lua jq magick cmake node git python3 curl Hyprland hyprctl playwright-cli; do need "$c"; done
 need google-chrome-stable "Google Chrome, for the look tools and play-tests"
@@ -45,4 +45,4 @@ if (( ${#missing[@]} )); then
   printf 'missing: %s\n' "${missing[@]}" >&2
   exit 1
 fi
-echo "ready: Omarchy ${OMARCHY_REV:0:12} at $OMARCHY_CLONE, data in $EVAL_DATA"
+echo "ready: Omarchy $(jq -r --arg pin "$OMARCHY_REV" '.commit // $pin' <<<"$OMARCHY_SOURCE") at $OMARCHY_CLONE, data in $EVAL_DATA"

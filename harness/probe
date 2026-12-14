@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# Usage: probe <run-dir> <pre|final>
+# Usage: probe <run-dir> <pre|final> [git-checkout]
 # Gathers the evidence on what a make run built, inside the run's sandbox, into
 # <run>/<stage>/: screenshots and play-test frames in shots/, the measured
 # facts in metrics.json, and at "pre" (before the user's feedback) a copy of
@@ -12,15 +12,25 @@
 #   game    scripted play-tests (play, idle, light theme, reload), fps, errors, storage
 import glob, hashlib, json, math, os, re, shutil, subprocess, sys, time, tomllib
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import BEST_KEY  # noqa: E402
+from common import BEST_KEY, checks_version, verified_check_source, write_json  # noqa: E402
 
 if not os.environ.get("IN_EVAL_SANDBOX"):
     here = os.path.dirname(os.path.realpath(__file__))
     c = os.path.expanduser("~/.cache")
-    os.makedirs(f"{sys.argv[1]}/{sys.argv[2]}", exist_ok=True)
-    os.environ["EVAL_RUN_RW"] = f"{sys.argv[2]} probe-stubs.log"
-    os.execv(f"{here}/sandbox", [f"{here}/sandbox", sys.argv[1], "env", "IN_EVAL_SANDBOX=1",
-             f"EVAL_STUB_LOG={c}/eval-run/probe-stubs.log", f"{c}/eval-harness/probe", f"{c}/eval-run", sys.argv[2]])
+    run, stage = os.path.realpath(sys.argv[1]), sys.argv[2]
+    clone, provenance = verified_check_source(run, *sys.argv[3:])
+    os.makedirs(f"{run}/{stage}", exist_ok=True)
+    result = subprocess.run([f"{here}/sandbox", run, "env", "IN_EVAL_SANDBOX=1",
+                             f"EVAL_STUB_LOG={c}/eval-run/probe-stubs.log", f"{c}/eval-harness/probe", f"{c}/eval-run", stage],
+                            env={**os.environ, "OMARCHY_CLONE": clone, "EVAL_RUN_RW": f"{stage} probe-stubs.log"})
+    if result.returncode:
+        sys.exit(result.returncode)
+    path = f"{run}/{stage}/metrics.json"
+    with open(path) as f:
+        metrics = json.load(f)
+    metrics["provenance"] = provenance
+    write_json(path, metrics)
+    sys.exit(0)
 
 run, stage = sys.argv[1], sys.argv[2]
 H = os.path.expanduser("~")
@@ -250,7 +260,6 @@ elif kind == "game":
                 sh(f'magick montage {" ".join(map(repr, fs_))} -resize 420x -geometry +3+3 -tile 3x -quality 80 {shots}/{sub}-sheet.jpg')
     M["vibes_launch"] = [l for l in read(f"{run}/stubs.log").splitlines() if "omarchy-games-vibes-launch" in l]
 
-from common import checks_version, write_json  # noqa: E402
 M["checks_version"] = checks_version()
 write_json(f"{out}/metrics.json", M)   # whole or absent: bench decides on it
 print(json.dumps({k: v for k, v in M.items() if k not in ("lch", "walls", "sessions")}, default=str)[:1500])
