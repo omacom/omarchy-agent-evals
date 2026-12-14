@@ -17,6 +17,28 @@ set -uo pipefail
 CAMPAIGN=$1; shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+
+if [[ -z ${TASKS:-} ]]; then
+  case ${EVAL_TASK_SPLIT:-all} in
+    dev|heldout|all) ;;
+    *) echo "EVAL_TASK_SPLIT must be dev, heldout, or all" >&2; exit 2 ;;
+  esac
+fi
+selection=${TASKS:-${EVAL_TASK_SPLIT:-all}}
+if [[ -e $CAMPAIGN_DIR/manifest.json ]]; then
+  previous=$(jq -er '.tasks | strings | select(length > 0)' "$CAMPAIGN_DIR/manifest.json") || exit 2
+  if [[ $selection != "$previous" && -n ${TASKS:-${EVAL_TASK_SPLIT:-}} ]]; then
+    echo "This campaign uses task selection '$previous'. Use a new campaign for '$selection'" >&2
+    exit 2
+  fi
+  selection=$previous
+fi
+task_ids=()
+case $selection in
+  dev|heldout|all) export EVAL_TASK_SPLIT=$selection ;;
+  *) read -r -d '' -a task_ids < <(printf '%s\0' "$selection") ;;
+esac
+
 mkdir -p "$CAMPAIGN_DIR"
 # judge-loop's signs: this invocation is running (its PID), and its runs are all made.
 rm -f "$CAMPAIGN_DIR/runs-done"; echo $$ > "$CAMPAIGN_DIR/campaign.pid"
@@ -61,7 +83,7 @@ else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --argjson source "$OMARCHY_SOURCE" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
-  --arg started "$(date -Is)" --arg tasks "${TASKS:-${EVAL_TASK_SPLIT:-all}}" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
+  --arg started "$(date -Is)" --arg tasks "$selection" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
     pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}
     | if $source == null then . else . + {omarchy_worktree: $source} end' "$@" > "$CAMPAIGN_DIR/manifest.json"
 fi
@@ -90,7 +112,7 @@ for agent in "$@"; do
     mkdir -p "$CAMPAIGN_DIR/speed"
     "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
     status=0
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" ${TASKS:-} || status=$?
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" "${task_ids[@]}" || status=$?
     omarchy-models stop || true
     (( status == 0 )) || exit "$status"
   else
@@ -99,7 +121,7 @@ for agent in "$@"; do
       claude:*) (cd /tmp && timeout 120 claude -p --model "${agent#claude:}" "Reply with: ok" >/dev/null 2>&1) || say "claude sign-in check failed" ;;
       codex:*) (cd /tmp && timeout 120 codex exec --skip-git-repo-check -m "${agent#codex:}" "Reply with: ok" >/dev/null 2>&1) || say "codex sign-in check failed" ;;
     esac
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" ${TASKS:-} || exit $?
+    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" "${task_ids[@]}" || exit $?
   fi
   say "$agent done"
 done

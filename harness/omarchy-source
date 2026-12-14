@@ -6,39 +6,126 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 
 
-def git(root, *args, env=None):
-    return subprocess.check_output(["git", "-C", root, *args], env=env)
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", root, *args])
 
 
-def tree_digest(tree):
-    if not (tree / "default/agents/skills/omarchy/SKILL.md").is_file() or not (tree / "bin/omarchy").is_file():
-        raise ValueError(f"Missing or incomplete Omarchy tree at {tree}")
+def tree_digest(tree, legacy=False):
+    if tree.is_symlink() or not tree.is_dir():
+        raise ValueError(f"Expected an Omarchy snapshot directory at {tree}")
     digest = hashlib.sha256()
     for path in sorted(tree.rglob("*")):
+        relative = path.relative_to(tree)
         if path.is_symlink():
+            if relative.parts[0] == "config" or Path(os.readlink(path)).is_absolute() or not path.resolve().is_relative_to(tree):
+                raise ValueError(f"Unsafe Omarchy snapshot symlink at {relative}")
             mode, value = "link", os.readlink(path)
         elif path.is_dir():
-            continue
+            if legacy:
+                continue
+            mode, value = "directory", None
         elif path.is_file():
-            mode = "executable" if path.stat().st_mode & 0o111 else "file"
+            executable_bits = 0o111 if legacy else stat.S_IXUSR
+            mode = "executable" if path.stat().st_mode & executable_bits else "file"
             with path.open("rb") as f:
                 value = hashlib.file_digest(f, "sha256").hexdigest()
         else:
             raise ValueError(f"Unexpected file type in Omarchy snapshot at {path}")
-        digest.update(json.dumps([str(path.relative_to(tree)), mode, value]).encode())
+        digest.update(json.dumps([str(relative), mode, value]).encode())
+    if not (tree / "config").is_dir() or not (tree / "default/agents/skills/omarchy/SKILL.md").is_file() or not (tree / "bin/omarchy").is_file():
+        raise ValueError(f"Missing or incomplete Omarchy tree at {tree}")
     return digest.hexdigest()
 
 
-def read_snapshot(snapshot):
+def read_snapshot(snapshot, mode):
+    if snapshot.is_symlink() or (snapshot / "source.json").is_symlink():
+        raise ValueError(f"Expected a local Omarchy snapshot at {snapshot}")
     record = json.loads((snapshot / "source.json").read_text())
-    if tree_digest(snapshot / "tree") != record["tree_sha256"]:
+    identity = record["identity"]
+    legacy = "tree_sha256" not in identity
+    if mode != "verify" and legacy:
+        raise ValueError("This older snapshot can be rejudged. Use a new campaign to run more tasks")
+    if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")
-    return record["identity"]
+    manifest = snapshot.parent / "manifest.json"
+    if manifest.exists():
+        if json.loads(manifest.read_text()).get("omarchy_worktree") != identity:
+            raise ValueError("Campaign manifest and frozen Omarchy tree disagree")
+    else:
+        for provenance in (snapshot.parent / "runs").glob("*/provenance.json"):
+            if json.loads(provenance.read_text()).get("omarchy_worktree") != identity:
+                raise ValueError("Run provenance and frozen Omarchy tree disagree")
+    return identity
+
+
+def copy_worktree(source, tree):
+    selected = {Path(os.fsdecode(path)) for path in
+                git(source, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0") if path}
+    parents = {parent for path in selected for parent in path.parents}
+    for directory, dirs, files in os.walk(source):
+        directory = Path(directory)
+        relative = directory.relative_to(source)
+        links = [name for name in dirs if (directory / name).is_symlink()]
+        dirs[:] = [name for name in dirs if name not in links and relative / name in parents]
+        for name in files + links:
+            path = relative / name
+            if path not in selected:
+                continue
+            original = source / path
+            mode = original.lstat().st_mode
+            if not (stat.S_ISLNK(mode) or stat.S_ISREG(mode)):
+                raise ValueError(f"Unexpected file type in Omarchy worktree at {path}")
+            destination = tree / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if stat.S_ISLNK(mode):
+                destination.symlink_to(os.readlink(original))
+            else:
+                shutil.copyfile(original, destination, follow_symlinks=False)
+                if not destination.is_symlink():
+                    destination.chmod(0o755 if mode & stat.S_IXUSR else 0o644)
+
+
+def verify_pin(clone, pin):
+    expected = {}
+    for entry in git(clone, "ls-tree", "-rz", pin).split(b"\0"):
+        if entry:
+            header, name = entry.split(b"\t", 1)
+            mode, _, oid = header.split()
+            expected[Path(os.fsdecode(name))] = (mode, oid.decode())
+    algorithm = git(clone, "rev-parse", "--show-object-format").decode().strip()
+    for directory, dirs, files in os.walk(clone):
+        directory = Path(directory)
+        if directory == clone:
+            dirs[:] = [name for name in dirs if name != ".git"]
+            files = [name for name in files if name != ".git"]
+        links = [name for name in dirs if (directory / name).is_symlink()]
+        dirs[:] = [name for name in dirs if name not in links]
+        for name in files + links:
+            path = directory / name
+            relative = path.relative_to(clone)
+            mode, oid = expected.pop(relative, (None, None))
+            info = path.lstat()
+            digest = hashlib.new(algorithm)
+            if mode == b"120000" and stat.S_ISLNK(info.st_mode):
+                content = os.fsencode(os.readlink(path))
+                digest.update(f"blob {len(content)}\0".encode())
+                digest.update(content)
+            elif mode in (b"100644", b"100755") and stat.S_ISREG(info.st_mode) and (
+                    bool(info.st_mode & stat.S_IXUSR) == (mode == b"100755")):
+                digest.update(f"blob {info.st_size}\0".encode())
+                with path.open("rb") as handle:
+                    while chunk := handle.read(1024 * 1024):
+                        digest.update(chunk)
+            if digest.hexdigest() != oid:
+                raise ValueError(f"Pinned Omarchy checkout differs at {relative}. Use a clean clone or OMARCHY_WORKTREE")
+    if expected:
+        raise ValueError(f"Pinned Omarchy checkout is missing {min(expected)}. Use a clean clone or OMARCHY_WORKTREE")
 
 
 def freeze(source, campaign, snapshot, check):
@@ -46,38 +133,20 @@ def freeze(source, campaign, snapshot, check):
     if Path(os.fsdecode(git(source, "rev-parse", "--show-toplevel").rstrip(b"\n"))) != source:
         raise ValueError("OMARCHY_WORKTREE must be the root of an Omarchy working tree")
     commit = git(source, "rev-parse", "HEAD").decode().strip()
+    if not snapshot.exists() and ((campaign / "manifest.json").exists() or any((campaign / "runs").glob("*"))):
+        raise ValueError("Campaign already has runs or a manifest. Use a new campaign for worktree mode")
     with tempfile.TemporaryDirectory(prefix=".omarchy-source-", dir=None if check else campaign) as temp:
-        temp = Path(temp)
-        objects = temp / "objects"
-        objects.mkdir()
-        env = dict(os.environ, GIT_INDEX_FILE=str(temp / "index"), GIT_OBJECT_DIRECTORY=str(objects),
-                   GIT_ALTERNATE_OBJECT_DIRECTORIES=os.fsdecode(git(
-                       source, "rev-parse", "--path-format=absolute", "--git-path", "objects").rstrip(b"\n")))
-        index = Path(os.fsdecode(git(source, "rev-parse", "--path-format=absolute", "--git-path", "index").rstrip(b"\n")))
-        if index.exists():
-            shutil.copyfile(index, temp / "index")
-        git(source, "add", "--all", "--", ".", env=env)
-        diff = git(source, "-c", "core.quotePath=true", "diff", "--cached", "--binary", "--full-index",
-                   "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color",
-                   "--src-prefix=a/", "--dst-prefix=b/", commit, "--", env=env)
-        identity = {"commit": commit, "diff_sha256": hashlib.sha256(diff).hexdigest()}
-        if snapshot.exists():
-            if identity != read_snapshot(snapshot):
-                raise ValueError("Omarchy worktree changed. Use a new campaign for this version")
-            return identity
-        if (campaign / "manifest.json").exists() or any((campaign / "runs").glob("*")):
-            raise ValueError("Campaign already has runs or a manifest. Use a new campaign for worktree mode")
-        if check:
-            if not (source / "default/agents/skills/omarchy/SKILL.md").is_file() or not (source / "bin/omarchy").is_file():
-                raise ValueError("OMARCHY_WORKTREE does not contain a complete Omarchy checkout")
-            return identity
-        staging = temp / "snapshot"
+        staging = Path(temp) / "snapshot"
         tree = staging / "tree"
         tree.mkdir(parents=True)
-        git(source, "checkout-index", "--all", "--ignore-skip-worktree-bits", f"--prefix={tree}/", env=env)
-        record = {"identity": identity, "tree_sha256": tree_digest(tree)}
-        (staging / "source.json").write_text(json.dumps(record) + "\n")
-        staging.rename(snapshot)
+        copy_worktree(source, tree)
+        identity = {"commit": commit, "tree_sha256": tree_digest(tree)}
+        if snapshot.exists():
+            if identity != read_snapshot(snapshot, "select"):
+                raise ValueError("Omarchy worktree changed. Use a new campaign for this version")
+        elif not check:
+            (staging / "source.json").write_text(json.dumps({"identity": identity}) + "\n")
+            staging.rename(snapshot)
         return identity
 
 
@@ -87,27 +156,26 @@ def main(mode, pin, clone, campaign, worktree):
     if worktree:
         if snapshot.exists() and not Path(worktree).exists():
             print(f"Omarchy worktree {worktree} is unavailable. Resuming with {snapshot / 'tree'}", file=sys.stderr)
-            return read_snapshot(snapshot)
+            return read_snapshot(snapshot, mode)
         if mode == "check":
             return freeze(worktree, campaign, snapshot, check=True)
         campaign.mkdir(parents=True, exist_ok=True)
         with (campaign / ".omarchy-source.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             return freeze(worktree, campaign, snapshot, check=False)
-    if snapshot.exists():
-        return read_snapshot(snapshot)
+    if snapshot.exists() or snapshot.is_symlink():
+        return read_snapshot(snapshot, mode)
     if (campaign / "manifest.json").is_file() and json.loads((campaign / "manifest.json").read_text()).get("omarchy_worktree"):
         raise ValueError(f"Campaign needs its frozen Omarchy tree at {snapshot}. Restore the original snapshot")
     if mode == "verify":
         return None
     if not (Path(clone) / "bin/omarchy").is_file() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
         raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
-    if git(clone, "status", "--porcelain", "--untracked-files=normal", "--ignored"):
-        raise ValueError(f"Pinned Omarchy checkout is dirty at {clone}. Use a clean OMARCHY_CLONE for the pin or OMARCHY_WORKTREE to measure changes")
+    verify_pin(Path(clone), pin)
     return None
 
 
 try:
     print(json.dumps(main(*sys.argv[1:])))
-except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
+except (OSError, KeyError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
     sys.exit(f"Omarchy source: {exc}")

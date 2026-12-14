@@ -41,7 +41,12 @@ trap '"$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KE
 # English, a neutral git identity, Omarchy's skills and pi extension linked,
 # and the pinned theme set headless (files only, nothing live), whatever
 # theme the test machine's own desktop is on.
-cp -r "$CLONE/config/." "$H/.config/"
+cp -rP "$CLONE/config" "$H/.config" || exit 2
+unexpected_config=$(find -P "$H/.config" ! -type d ! -type f -print -quit) || exit 2
+if [[ ! -d $H/.config || -n $unexpected_config ]]; then
+  echo "Omarchy config must contain only regular files and directories" >&2
+  exit 2
+fi
 rm -f "$H/.config/omarchy/language"
 rm -rf "$H/.config/git"; mkdir -p "$H/.config/git"
 printf '[user]\n\tname = Omarchy User\n\temail = user@example.com\n[init]\n\tdefaultBranch = main\n' > "$H/.config/git/config"
