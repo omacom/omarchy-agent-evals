@@ -87,13 +87,24 @@ class SourceTests(unittest.TestCase):
         self.write(run / "home/.config/omarchy/agent-local/key", "fixture\n")
         self.write(run / "home/.claude.json", "{}\n")
         self.write(run / "result", "kept\n")
+        app = run / "home/Work/app"
+        self.write(app / "source.js", "kept\n")
+        self.write(app / "build/object", "discarded\n")
+        self.write(app / "node_modules/package/index.js", "discarded\n")
+        self.write(run / "home/.npm/cache", "discarded\n")
+        self.write(directory / "other/runs/test/build/example", "kept\n")
         env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN=name, CAMPAIGN_DIR=str(directory))
         result = subprocess.run([HARNESS / "archive"], env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         members = subprocess.check_output(["tar", "-I", "zstd", "-tf", self.root / "archive" / f"{name}.tar.zst"], text=True)
         self.assertIn(f"{name}/runs/test/result", members)
+        self.assertIn("/home/Work/app/source.js", members)
+        self.assertIn("/other/runs/test/build/example", members)
         self.assertNotIn("/agent-local/key", members)
         self.assertNotIn("/.claude.json", members)
+        self.assertNotIn("/home/Work/app/build/object", members)
+        self.assertNotIn("/node_modules/", members)
+        self.assertNotIn("/.npm/", members)
 
     def test_campaign_reuses_task_selection(self):
         harness = self.root / "harness"

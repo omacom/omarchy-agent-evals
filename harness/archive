@@ -107,9 +107,12 @@ PY
 verify_frozen_omarchy_source
 # The local model key and the account record each run home holds stay out too.
 name=$(basename "$CAMPAIGN_DIR")
-tar -C "$(dirname "$CAMPAIGN_DIR")" --no-anchored --no-wildcards-match-slash \
-  --exclude='runs/*/home/.cache' --exclude='runs/*/build/*' --exclude='runs/*/node_modules' \
-  --exclude='runs/*/.npm' --exclude='runs/*/home/.config/omarchy/agent-local/key' --exclude='runs/*/home/.claude.json' \
+archive_root=$(printf '%s' "$name" | sed 's/[][?*\\]/\\&/g')
+tar -C "$(dirname "$CAMPAIGN_DIR")" --anchored --no-wildcards-match-slash \
+  --exclude="$archive_root/runs/*/home/.cache" \
+  --exclude="$archive_root/runs/*/home/.config/omarchy/agent-local/key" --exclude="$archive_root/runs/*/home/.claude.json" \
+  --wildcards-match-slash --exclude="$archive_root/runs/*/build/*" \
+  --exclude="$archive_root/runs/*/node_modules" --exclude="$archive_root/runs/*/.npm" \
   -I 'zstd -T0 -10' -cf "$tarball.tmp" -- "$name"
 mv "$tarball.tmp" "$tarball"
 jq -n --arg c "$CAMPAIGN" --arg file "$(basename "$tarball")" --arg sha "$(sha256sum "$tarball" | cut -d' ' -f1)" \
