@@ -21,7 +21,7 @@ The runner mounts a fresh home using the shared sandbox and connects to this wor
 
 ## Comparison
 
-Use the same task and budget in every arm. Take three repetitions per task and arm in each round. Balance the order of arms across repetitions and keep model serving, pi version and worker configuration fixed. Run a second dev round for any proposed change. Use a single `--split heldout` round with the patched baseline and `--variant final` on the finalized Omarchy checkout. The checker expects each arm's three repetitions and allows the final arm to have its own Omarchy source hash.
+Use the same task and budget in every arm. Take three repetitions per task and arm in each round. Balance the order of arms across repetitions and keep model serving, pi version and worker configuration fixed. Omabot can promote a new base while a wave is running. Each run hashes its installed package names and versions before and after the task. A change within the run is an infrastructure error. If the tally finds different package sets within one task repetition, rerun that repetition's arms on a common base. Records without a fingerprint leave the package comparison unverified. Use the worker template history to verify the base image and track configuration changes. Run a second dev round for any proposed change. Use a single `--split heldout` round with the patched baseline and `--variant final` on the finalized Omarchy checkout. The tally expects each arm's three repetitions and allows the final arm to have its own Omarchy source hash.
 
 | Arm | Change from baseline |
 | --- | --- |

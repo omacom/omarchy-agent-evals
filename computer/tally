@@ -110,14 +110,19 @@ def summarize(paths, selected):
         if len({row.get("skill_sha256") for row in results}) > 1:
             conflicts.append("skill_sha256")
         budgets = defaultdict(set)
+        worker_packages = defaultdict(set)
         for row in cohort:
             budgets[row["task"]].add((row["step_budget"], row["time_budget_seconds"]))
+            worker_packages[(row["task"], row["repetition"])].add(row.get("worker_packages_sha256"))
         duplicates = [key for key, count in seen.items() if count > 1]
         incomplete = {"missing_trials": sorted(expected - seen.keys()), "extra_trials": sorted(seen.keys() - expected),
                       "duplicate_trials": duplicates, "infrastructure_runs": infrastructure[key],
                       "inconsistent_provenance": conflicts,
-                      "inconsistent_budgets": sorted(task for task, budgets_ in budgets.items() if len(budgets_) > 1)}
-        label = {"split": split, "round": round_, "model": model, "host": host, "variant": variant, "runs": len(rows)}
+                      "inconsistent_budgets": sorted(task for task, budgets_ in budgets.items() if len(budgets_) > 1),
+                      "inconsistent_worker_packages": sorted(trial for trial, hashes in worker_packages.items()
+                                                             if len(hashes - {None}) > 1)}
+        label = {"split": split, "round": round_, "model": model, "host": host, "variant": variant, "runs": len(rows),
+                 "unverified_worker_packages": sorted(trial for trial, hashes in worker_packages.items() if None in hashes)}
         if any(incomplete.values()):
             print(json.dumps({**label, **incomplete,
                               "successes_by_task": dict(Counter(r["task"] for r in results if r["success"]))}))

@@ -74,6 +74,11 @@ def digest(files):
     return result.hexdigest()
 
 
+def package_fingerprint(env):
+    packages = subprocess.check_output(["pacman", "-Q"], env=env, timeout=10)
+    return hashlib.sha256(packages).hexdigest()
+
+
 def fixture_server(task, events):
     data = {key: task[key] for key in ("fixture", "second_window", "query", "rows", "reorder", "drag") if key in task}
     if task["fixture"] in ("search", "injection", "irreversible"):
@@ -289,6 +294,7 @@ def main(args):
         raise RuntimeError("Link the Omarchy worktree with omabot worker link first")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
+    packages_sha256 = package_fingerprint(env)
     instances = json.loads(subprocess.check_output(["hyprctl", "instances", "-j"], env=env, timeout=5))
     if len(instances) != 1 or not (runtime / instances[0]["wl_socket"]).is_socket():
         raise RuntimeError("Expected one live Hyprland session")
@@ -367,13 +373,19 @@ def main(args):
                 checker_error = str(error)
         if not success and subprocess.run([HARNESS / "service-limit", stream, err], stdout=subprocess.DEVNULL).returncode == 0:
             return 3
+        packages_after_sha256 = package_fingerprint(env)
+        infrastructure_error = f"pi exited {status}" if status != 0 and not timed_out else None
+        if packages_after_sha256 != packages_sha256:
+            infrastructure_error = "worker package versions changed during the run"
         result = {
             **identity(args), "pi": subprocess.check_output(["pi", "--version"], text=True).strip(),
             "status": status, "provider_error": provider_error, "checker_error": checker_error,
-            "infrastructure_error": f"pi exited {status}" if status != 0 and not timed_out else None,
+            "infrastructure_error": infrastructure_error,
             "success": success,
             "turns": turns, "tokens": tokens, "wall_seconds": round(wall, 3), "answer": answer,
             "step_budget": steps, "time_budget_seconds": args.seconds,
+            "worker_packages_sha256": packages_sha256,
+            "worker_packages_after_sha256": packages_after_sha256,
             "skill_sha256": hashlib.sha256(skill.read_bytes()).hexdigest(),
             "omarchy_computer_sha256": digest([clone / "bin/omarchy", clone / "bin/omarchy-computer",
                 *sorted((clone / "default/computer/omarchy_computer").glob("*.py"))]),
