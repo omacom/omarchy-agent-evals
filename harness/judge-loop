@@ -3,7 +3,7 @@
 # Judges a campaign on another machine while it runs: every few minutes it lays
 # out the runs measured so far there (judge-prep, blind), judges them here
 # read-only (judge-from), and tallies there. Once the campaign's runs are all
-# made (or its process is gone) it does a last round and archives and scores
+# made it does a last round and archives and scores
 # there. Start the campaign with JUDGE_HERE="" so it leaves all of this to
 # judge-loop. EVAL_REMOTE_ROOT as in judge-from.
 set -uo pipefail
@@ -16,9 +16,17 @@ there() { ssh "$host" "cd $root && export CAMPAIGN=$c && { $*; }"; }
 until there "[[ -e data/campaigns/$c/campaign.pid || -d data/campaigns/$c/runs ]]"; do sleep "${EVAL_JUDGE_EVERY:-600}"; done
 fails=0 final_retry=0
 while :; do
-  # Finished when this invocation's runs are all made, or its process is gone
-  # (a campaign from before campaign.pid: no process running it by name).
-  last=$(there "d=data/campaigns/$c; if [[ -e \$d/campaign.pid ]]; then [[ -e \$d/runs-done ]] || ! kill -0 \$(cat \$d/campaign.pid) 2>/dev/null; else ! pgrep -f '[h]arness/campaign $c ' >/dev/null; fi && echo yes")
+  last=$(there "d=data/campaigns/$c
+    if [[ -f \$d/campaign.pid ]]; then
+      kill -0 \$(cat \$d/campaign.pid) 2>/dev/null || dead=yes
+    elif ! pgrep -f '[h]arness/campaign $c ' >/dev/null; then
+      dead=yes
+    fi
+    if [[ -f \$d/runs-done ]]; then echo yes; elif [[ \${dead:-} == yes ]]; then echo stopped; fi")
+  if [[ $last == stopped ]]; then
+    echo "Campaign $c stopped before writing runs-done. Resume it before judging can finish" >&2
+    exit 1
+  fi
   prep=0 judged=0 tallied=0
   there harness/judge-prep | tail -1 || prep=$?
   if (( prep == 0 )); then "$here/judge-from" "$host" "$c" "${judges[@]}" || judged=$?; fi
@@ -40,6 +48,7 @@ while :; do
     sleep "${EVAL_JUDGE_RETRY:-600}"
   fi
 done
+there "[[ -f data/campaigns/$c/runs-done ]]" || { echo "Campaign $c lost runs-done before finalization" >&2; exit 1; }
 if [[ -z ${NO_ARCHIVE:-} ]]; then there 'harness/archive && harness/tally >/dev/null' || { echo "archiving $c failed" >&2; exit 1; }; fi
 if [[ $c == smoke-* ]]; then there harness/scores "$c" >/dev/null; else there harness/scores >/dev/null; fi || { echo "scores after $c failed" >&2; exit 1; }
 echo "judging of $c done: $(there "jq -c '{runs: (.rows | length), unscored: ([.rows[] | select(.score == null)] | length)}' results/campaigns/$c.json")"

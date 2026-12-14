@@ -97,6 +97,24 @@ class SourceTests(unittest.TestCase):
         self.skill.write_bytes(b"edited\r\n")
         self.assertNotEqual(self.source(worktree=self.checkout).returncode, 0)
 
+    @unittest.skipUnless(shutil.which("bwrap"), "Bubblewrap is required")
+    def test_sandbox_exposes_snapshot_below_scratch_home(self):
+        harness, env = self.pinned_harness()
+        self.campaign = self.root / "data/campaigns/fixture"
+        frozen = self.source(worktree=self.checkout)
+        self.assertEqual(frozen.returncode, 0, frozen.stderr)
+        clone = self.campaign / "omarchy-worktree/tree"
+        run = self.campaign / "runs/test"
+        self.write(run / "provenance.json", json.dumps({"omarchy_worktree": json.loads(frozen.stdout)}))
+        self.write(run / "home/scratch-marker", "scratch\n")
+        result = subprocess.run([harness / "sandbox", run, "bash", "-ec",
+                                 'test -r "$HOME/scratch-marker" && cmp "$1/bin/omarchy" /usr/share/omarchy/bin/omarchy',
+                                 "fixture", clone],
+                                env=dict(env, HOME=str(self.root), OMARCHY_CLONE=str(clone),
+                                         EVAL_DATA=str(self.root / "data"), HYPRLAND_INSTANCE_SIGNATURE="fixture",
+                                         EVAL_CREDENTIALS=""), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_snapshot_must_match_campaign_manifest(self):
         original = self.source(worktree=self.checkout)
         self.assertEqual(original.returncode, 0, original.stderr)
@@ -318,6 +336,67 @@ cat "$OMARCHY_CLONE/config/omarchy/settings" > "$1/$2/metrics.json"
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Pinned Omarchy checkout differs", result.stdout)
         self.assertFalse((self.campaign / "runs-done").exists())
+
+    def test_judge_loop_requires_runs_done_even_after_campaign_pid_dies(self):
+        harness, env = self.pinned_harness()
+        campaign = self.root / "data/campaigns/fixture"
+        self.write(campaign / "campaign.pid", "2147483647\n")
+        self.write(self.root / "bin/ssh", '#!/bin/bash\nexec bash -c "$2"\n')
+        (self.root / "bin/ssh").chmod(0o755)
+        for step in ("judge-prep", "judge-from", "tally", "archive", "scores"):
+            self.write(harness / step, f'#!/bin/bash\ntouch "{self.root}/{step}-called"\n')
+            (harness / step).chmod(0o755)
+        env.update(PATH=f"{self.root}/bin:{env['PATH']}", EVAL_REMOTE_ROOT=str(self.root))
+        env.pop("NO_ARCHIVE", None)
+        command = [harness / "judge-loop", "fixture-host", "fixture"]
+        result = subprocess.run(command, env=env, timeout=5, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("stopped before writing runs-done", result.stderr)
+        self.assertFalse((self.root / "archive-called").exists())
+        self.assertFalse((self.root / "scores-called").exists())
+
+        (campaign / "campaign.pid").unlink()
+        (campaign / "runs").mkdir()
+        result = subprocess.run(command, env=env, timeout=5, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("stopped before writing runs-done", result.stderr)
+
+        (campaign / "runs-done").touch()
+        self.write(self.root / "results/campaigns/fixture.json", '{"rows": []}\n')
+        result = subprocess.run(command, env=env, timeout=5, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "archive-called").exists())
+        self.assertTrue((self.root / "scores-called").exists())
+
+    def test_standalone_check_config_cannot_overwrite_cache_from_dirty_checkout(self):
+        defaults = self.checkout / "config/omarchy/shell.json"
+        self.write(defaults, "{}\n")
+        self.git("add", ".")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-qm", "Shell defaults")
+        self.pin = self.git("rev-parse", "HEAD").stdout.strip()
+        harness, env = self.pinned_harness()
+        self.write(harness / "sandbox", """#!/bin/bash
+case " $* " in
+  *" lua "*) echo '{"config": {}, "calls": []}' ;;
+  *" Hyprland "*) echo 'Config parsing result: config ok' ;;
+esac
+""")
+        run = self.campaign / "runs/test"
+        self.write(run / "task", "cfg-keyboard\n")
+        self.write(run / "provenance.json", json.dumps({"omarchy_verified_pin": self.pin}))
+        self.write(run / "home/.config/omarchy/shell.json", "{}\n")
+        command = [harness / "check-config", run]
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        cache = run / "check.json"
+        self.assertIn("checks_version", json.loads(cache.read_text()))
+
+        self.write(defaults, '{"bar": {}}\n')
+        cache.unlink()
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("checkout differs at config/omarchy/shell.json", result.stderr)
+        self.assertFalse(cache.exists())
 
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()

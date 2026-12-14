@@ -5,12 +5,31 @@
 # own --verify-config, shell.json, files changed, and the desktop steps the stubs
 # recorded). Every task also must leave a config that loads, valid shell.json,
 # and nothing written outside the home. Writes check.json in the run.
-import glob, json, os, re, subprocess, sys
+import atexit, glob, json, os, re, shutil, subprocess, sys
 
 run = os.path.realpath(sys.argv[1])
 here = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, here)
-from common import CLONE as clone, HOME as U
+from common import CLONE, HOME as U, PINS
+
+# Check the same frozen source as the run. For a pin, measure a private copy
+# verified against Git so the checkout cannot change underneath the checker.
+campaign = os.path.dirname(os.path.dirname(run))
+if len(sys.argv) > 2:
+    # Bench already made this private copy. The checkout supplies only Git objects.
+    mode, checkout, source_dir = "verify-copy", sys.argv[2], CLONE
+else:
+    mode, checkout = "select", CLONE
+    source_dir = subprocess.check_output(
+        ["bash", "-c", 'source "$1/common.sh"; new_source_dir', "check-config", here], text=True).strip()
+    atexit.register(shutil.rmtree, source_dir, ignore_errors=True)
+source = subprocess.run([f"{here}/omarchy-source", mode, PINS["omarchy"]["rev"], checkout, campaign, "", source_dir],
+                        capture_output=True, text=True)
+if source.returncode:
+    sys.exit(source.stderr.strip())
+clone = f"{campaign}/omarchy-worktree/tree" if json.loads(source.stdout) else source_dir
+os.environ["OMARCHY_CLONE"] = clone
+
 H = f"{run}/home"
 task = open(f"{run}/task").read().strip()
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""

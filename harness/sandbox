@@ -68,8 +68,8 @@ if [[ -d $EVAL_SOURCE_ROOT ]]; then
 fi
 exec bwrap --die-with-parent --unshare-pid --dev-bind / / --proc /proc \
   "${private_sources[@]}" \
-  --ro-bind "$CLONE" "$CLONE" \
   --bind "$H" "$U" \
+  --ro-bind "$CLONE" "$CLONE" \
   "${creds[@]}" \
   --ro-bind "$here" "$E/eval-harness" \
   "${runmount[@]}" \

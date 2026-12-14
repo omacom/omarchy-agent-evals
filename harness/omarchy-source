@@ -215,6 +215,9 @@ def main(mode, pin, clone, campaign, worktree, pinned_tree=""):
     if any(record.get("omarchy") != pin if kind == "manifest" else
            record.get("omarchy_verified_pin", pin) != pin for kind, record in records):
         raise ValueError("This campaign uses a different Omarchy pin. Use a new campaign for this pin")
+    if mode == "verify-copy":
+        verify_pin(Path(pinned_tree), clone, pin)
+        return None
     if not (Path(clone) / "bin/omarchy").is_file() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
         raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
     tree = Path(clone)

@@ -119,7 +119,7 @@ one() {
     fi
     "$here/check-make" "$r" > "$r/check-make.log" 2>&1 || echo "$(date +%T) $id check-make FAILED (unscored until fixed)"
   else
-    "$here/check-config" "$r" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
+    "$here/check-config" "$r" "$run_clone" > "$r/check-config.log" 2>&1 || echo "$(date +%T) $id check-config FAILED (unscored until fixed)"
   fi
   echo "$(date +%T) $id done"
 }
