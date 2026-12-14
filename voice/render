@@ -13,7 +13,8 @@ from urllib.request import Request
 import wave
 
 from audio_inputs import local_speech
-from voicebench import RUN_IDENTITY, SPLIT_AUDIO_IDENTITY, service_failed
+from danish import translate
+from voicebench import CASES, RUN_IDENTITY, SPLIT_AUDIO_IDENTITY, service_failed
 
 VOICE = "woman"
 MAX_WAV = 32 * 1024 * 1024
@@ -65,6 +66,14 @@ def cached_clause(record_path, audio_path, identity):
     return None
 
 
+def is_danish(meta):
+    if "language" in meta:
+        return meta["language"] == "da"
+    suite = translate(json.loads(CASES.read_text()), CASES.with_name("cases-da.tsv"))
+    suite_sha = hashlib.sha256(json.dumps(suite, sort_keys=True).encode()).hexdigest()[:12]
+    return meta.get("cases_sha") == suite_sha
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="voice/run transcript directory for one split")
@@ -76,7 +85,7 @@ def main():
 
     meta_path = args.run / "meta.json"
     meta = json.loads(meta_path.read_text())
-    if meta["mode"] != "brain" or meta.get("language") != "da" or not meta.get("asr_transcripts_sha"):
+    if meta["mode"] != "brain" or not is_danish(meta) or not meta.get("asr_transcripts_sha"):
         parser.error("render expects a Danish voice run with recorded speech inputs")
     transcripts = sorted(path for path in args.run.glob("*.json") if path != meta_path)
     if not transcripts:
@@ -97,16 +106,19 @@ def render_run(args, meta, transcripts, opener, base, auth, model):
     manifest_path = args.output / "manifest.jsonl"
     manifest_path.unlink(missing_ok=True)
     rows = []
-    silent = 0
-    keys = ("tag", "language", *RUN_IDENTITY, *SPLIT_AUDIO_IDENTITY)
+    silent = rendered = 0
+    keys = ("tag", *RUN_IDENTITY, *SPLIT_AUDIO_IDENTITY)
     for path in transcripts:
         source = path.read_bytes()
         record = json.loads(source)
+        if record["rep"] > meta["reps"]:
+            continue
         source_sha = hashlib.sha256(source).hexdigest()
-        if (not 1 <= record["rep"] <= meta["reps"]
+        if (record["rep"] < 1 or record["meta"].get("language", "da") != "da"
                 or any(record["meta"].get(k) != meta.get(k) for k in keys)
                 or service_failed(record)):
             raise ValueError(f"stale or failed transcript {path}. Resume voice/run before rendering")
+        rendered += 1
         for turn_index, turn in enumerate(record["turns"], 1):
             if not turn["clauses"]:
                 silent += 1
@@ -114,20 +126,22 @@ def render_run(args, meta, transcripts, opener, base, auth, model):
                 audio_path = args.output / f"{path.stem}-{turn_index}-{clause_index}.wav"
                 record_path = audio_path.with_suffix(".json")
                 identity = {"file": audio_path.name, "case": record["case"], "rep": record["rep"],
-                            "turn": turn_index, "clause": clause_index, "language": meta["language"],
+                            "turn": turn_index, "clause": clause_index, "language": "da",
                             "model": model, "endpoint": base, "voice": VOICE, "format": "wav",
                             "runtime": args.runtime_id, "transcript_sha256": source_sha}
                 if row := cached_clause(record_path, audio_path, identity):
                     rows.append(row)
                     continue
-                audio, elapsed, duration = render_clause(opener, base, auth, model, meta["language"], clause)
+                audio, elapsed, duration = render_clause(opener, base, auth, model, "da", clause)
                 row = {**identity, "elapsed_s": elapsed, "audio_s": duration,
                        "sha256": hashlib.sha256(audio).hexdigest()}
                 atomic_write(audio_path, audio)
                 atomic_write(record_path, json.dumps(row).encode())
                 rows.append(row)
+    if not rendered:
+        raise ValueError("run directory has no transcripts within its repetition limit")
     atomic_write(manifest_path, "".join(json.dumps(row) + "\n" for row in rows).encode())
-    print(f"{len(transcripts)} transcripts, {len(rows)} rendered clauses and {silent} silent turns")
+    print(f"{rendered} transcripts, {len(rows)} rendered clauses and {silent} silent turns")
 
 
 if __name__ == "__main__":
