@@ -61,7 +61,7 @@ one() {
     echo "$(date +%T) $id FAILED: the original pinned source is unverified. Use a new campaign" >&2
     return 255
   fi
-  if { [[ -s $r/provenance.json ]] || { $finished && [[ $OMARCHY_SOURCE != "null" ]]; }; } &&
+  if { $finished || jq -e 'type == "object"' "$r/provenance.json" >/dev/null 2>&1; } &&
       ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
     echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
     return 255

@@ -63,9 +63,22 @@ def recorded_sources(campaign, include_runs=False):
         if not include_runs:
             return
     for provenance in runs.glob("*/provenance.json"):
-        if provenance.is_symlink() or provenance.parent.is_symlink() or not provenance.is_file():
+        if provenance.is_symlink() or provenance.parent.is_symlink() or (provenance.exists() and not provenance.is_file()):
             raise ValueError("Expected local run provenance")
-        yield json.loads(provenance.read_text()).get("omarchy_worktree")
+        try:
+            record = json.loads(provenance.read_text())
+            if not isinstance(record, dict):
+                raise ValueError("Expected a provenance object")
+        except FileNotFoundError:
+            continue
+        except ValueError:
+            log = provenance.parent / "log"
+            if log.is_symlink() or (log.exists() and not log.is_file()):
+                raise ValueError("Expected a local run log")
+            if log.exists() and "done" in log.read_text(errors="replace"):
+                raise ValueError(f"Invalid provenance for completed run {provenance.parent.name}")
+            continue
+        yield record.get("omarchy_worktree")
 
 
 def read_snapshot(snapshot, mode):

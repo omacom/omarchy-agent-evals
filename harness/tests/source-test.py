@@ -211,6 +211,28 @@ class SourceTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("original pinned source is unverified", result.stderr)
 
+    def test_bench_retries_interrupted_legacy_provenance(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        run = self.campaign / "runs" / f"fixture-{task}"
+        self.write(run / "log", "turn started\n")
+        self.write(run / "agent", "mock\n")
+        self.write(run / "provenance.json", "{")
+        self.write(harness / "run", '#!/bin/bash\ntouch "$CAMPAIGN_DIR/retried"\nexit 1\n')
+        self.write(harness / "spend", "#!/bin/bash\necho 0\n")
+        for script in ("run", "spend"):
+            (harness / script).chmod(0o755)
+        self.assertEqual(self.source("verify").returncode, 0)
+        result = subprocess.run([harness / "bench", "mock", "fixture", task],
+                                env=dict(env, PARALLEL="1"), capture_output=True, text=True)
+        self.assertTrue((self.campaign / "retried").exists(), result.stderr)
+
+    def test_completed_run_rejects_invalid_provenance(self):
+        run = self.campaign / "runs/fixture"
+        self.write(run / "log", "done\n")
+        self.write(run / "provenance.json", "{")
+        self.assertIn("Invalid provenance for completed run", self.source("verify").stderr)
+
     def test_separate_steps_enforce_campaign_selection(self):
         frozen = self.source(worktree=self.checkout)
         self.assertEqual(frozen.returncode, 0, frozen.stderr)
