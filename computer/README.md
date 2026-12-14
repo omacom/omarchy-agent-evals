@@ -21,7 +21,7 @@ The runner mounts a fresh home using the shared sandbox and connects to this wor
 
 ## Comparison
 
-Use the same task and budget in every arm. Take three repetitions per task and arm. Balance the order of arms across repetitions and keep model serving, pi version and worker configuration fixed. Run a second dev round for any proposed change and reserve `--split heldout` for the final confirmation.
+Use the same task and budget in every arm. Take three repetitions per task and arm in each round. Balance the order of arms across repetitions and keep model serving, pi version and worker configuration fixed. Run a second dev round for any proposed change. Use a single `--split heldout` round with the patched baseline and `--variant final` on the finalized Omarchy checkout. The checker expects each arm's three repetitions and allows the final arm to have its own Omarchy source hash.
 
 | Arm | Change from baseline |
 | --- | --- |
