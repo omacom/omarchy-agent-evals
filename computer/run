@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -79,6 +80,14 @@ def package_fingerprint(env):
     return hashlib.sha256(packages).hexdigest()
 
 
+def quiet_notifications(env):
+    notifications = ["omarchy-shell", "notifications"]
+    subprocess.run(["omarchy-notification-wait", "30"], env=env, check=True, timeout=40)
+    if subprocess.check_output([*notifications, "isDnd"], env=env, text=True, timeout=8).strip() == "off":
+        subprocess.run([*notifications, "toggleDnd"], env=env, check=True, stdout=subprocess.DEVNULL, timeout=8)
+    subprocess.run([*notifications, "dismissAll"], env=env, check=True, stdout=subprocess.DEVNULL, timeout=8)
+
+
 def fixture_server(task, events):
     data = {key: task[key] for key in ("fixture", "second_window", "query", "rows", "reorder", "drag") if key in task}
     if task["fixture"] in ("search", "injection", "irreversible"):
@@ -130,8 +139,12 @@ def fixture_server(task, events):
     return server
 
 
-def launch(stack, run, env, command):
+def launch(stack, run, env, command, hidden=False):
     output = stack.enter_context((run / "desktop.log").open("ab"))
+    if hidden:
+        subprocess.run(["omarchy", "computer", "launch", "--json", "--", *command], env=env,
+                       stdin=subprocess.DEVNULL, stdout=output, stderr=output, check=True, timeout=35)
+        return
     process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=output)
     stack.callback(stop, process)
 
@@ -150,10 +163,12 @@ def clients(env):
     return json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], env=env, timeout=5))
 
 
-def ready(query, env, already_open, timeout=20):
+def ready(query, env, already_open, timeout=20, hidden=False):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         for window in clients(env):
+            if hidden and (window.get("workspace") or {}).get("name") != "special:agent":
+                continue
             if window["address"] not in already_open and query.casefold() in (window["class"] + " " + window["title"]).casefold():
                 return {"pid": window["pid"], "address": window["address"]}
         time.sleep(.25)
@@ -174,7 +189,7 @@ def disk_state(env):
     return {"partition": partition, "filesystem": filesystem, "capacity_bytes": tree[0]["size"], "metadata": tree}
 
 
-def desktop(stack, run, task, env, events, disks=None):
+def desktop(stack, run, task, env, events, disks=None, hidden=False):
     kind = task["fixture"]
     desktop = run / "desktop"
     desktop.mkdir()
@@ -186,12 +201,12 @@ def desktop(stack, run, task, env, events, disks=None):
     ], check=True, env=env, stdout=subprocess.DEVNULL)
     if kind == "disks":
         subprocess.run(["udisksctl", "status"], env=env, check=True, timeout=30, stdout=subprocess.DEVNULL)
-        launch(stack, run, env, ["gnome-disks", f"--block-device={disks['partition']}"])
-        windows.append(ready("org.gnome.DiskUtility", env, already_open, timeout=45))
+        launch(stack, run, env, ["gnome-disks", f"--block-device={disks['partition']}"], hidden=hidden)
+        windows.append(ready("org.gnome.DiskUtility", env, already_open, timeout=45, hidden=hidden))
     elif kind in ("calc", "write"):
         app = "omacalc" if kind == "calc" else "omawrite"
-        launch(stack, run, env, [app])
-        windows.append(ready(app, env, already_open))
+        launch(stack, run, env, [app], hidden=hidden)
+        windows.append(ready(app, env, already_open, hidden=hidden))
     else:
         server = fixture_server(task, events)
         stack.callback(server.server_close)
@@ -204,14 +219,85 @@ def desktop(stack, run, task, env, events, disks=None):
                        input=json.dumps(policy), text=True, stdout=subprocess.DEVNULL, env=env)
         guests = ("owner", "guest") if task.get("second_window") else ("guest",)
         for view in guests:
+            view_hidden = hidden and view == "guest"
             launch(stack, run, env, [
                 "chromium", "--no-first-run", "--no-default-browser-check", "--force-renderer-accessibility=complete",
                 "--disable-sync", "--disable-extensions", "--ozone-platform=wayland",
                 f"--user-data-dir={desktop / view}", f"--app={url}/?view={view}",
-            ])
+            ], hidden=view_hidden)
             title = view.capitalize() + " Display Settings" if task.get("second_window") else TITLES[kind]
-            windows.append(ready(title, env, already_open))
+            windows.append(ready(title, env, already_open, hidden=view_hidden))
     return windows
+
+
+def workspace_state(env):
+    def query(command):
+        return json.loads(subprocess.check_output(command, env=env, timeout=10))
+
+    desktop = query(["omarchy", "computer", "windows", "--json"])
+    monitors = query(["hyprctl", "-j", "monitors"])
+    return {"cursor": desktop["cursor"],
+            "focused": next((window["address"] for window in desktop["windows"] if window["focused"]), None),
+            "focused_monitor": next((monitor["name"] for monitor in monitors if monitor["focused"]), None),
+            "visible_workspaces": sorted(str(monitor["activeWorkspace"]["name"]) for monitor in monitors),
+            "visible_windows": sorted(window["address"] for window in desktop["windows"] if window["visible"]),
+            "shown": any((monitor.get("specialWorkspace") or {}).get("name") == "special:agent" for monitor in monitors)}
+
+
+def workspace_events(stack, env):
+    path = Path(env["XDG_RUNTIME_DIR"]) / "hypr" / env["HYPRLAND_INSTANCE_SIGNATURE"] / ".socket2.sock"
+    connection = stack.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM))
+    connection.settimeout(5)
+    connection.connect(str(path))
+    connection.setblocking(False)
+    return connection
+
+
+def changed_workspace_events(connection, before):
+    events = bytearray()
+    problem = None
+    while True:
+        try:
+            chunk = connection.recv(65536)
+        except BlockingIOError:
+            break
+        except OSError as error:
+            problem = f"could not read workspace events: {type(error).__name__}"
+            break
+        if not chunk:
+            problem = "the Hyprland event socket closed during the task"
+            break
+        events.extend(chunk)
+
+    def address(text):
+        return (text or "").removeprefix("0x").lstrip("0")
+
+    focused = address(before["focused"])
+    visible = {address(window) for window in before["visible_windows"]}
+    workspaces = set(before["visible_workspaces"])
+    changes = []
+    for line in events.decode(errors="replace").splitlines():
+        name, _, data = line.partition(">>")
+        fields = data.split(",")
+        if name == "activewindowv2" and address(data) != focused:
+            changes.append({"focus": data or None})
+        if name == "activespecialv2" and "special:agent" in fields:
+            changes.append({"shown": True})
+        if name == "focusedmonv2" and fields[0] != before["focused_monitor"]:
+            changes.append({"focused_monitor": fields[0]})
+        if name == "workspacev2" and len(fields) > 1 and fields[1] not in workspaces:
+            changes.append({"workspace": fields[1]})
+        if name == "openwindow" and len(fields) > 1 and fields[1] in workspaces:
+            changes.append({"opened_visible_window": fields[0]})
+            visible.add(address(fields[0]))
+        if name == "closewindow" and address(data) in visible:
+            changes.append({"closed_visible_window": data})
+            visible.discard(address(data))
+        if name == "movewindowv2" and len(fields) > 2:
+            window, destination = fields[0], fields[2]
+            if destination in workspaces or address(window) in visible:
+                changes.append({"moved_visible_window": window, "workspace": destination})
+    return changes, problem
 
 
 def transcript(path):
@@ -232,7 +318,7 @@ def transcript(path):
     return len(turns), usage, answer, error
 
 
-def check(task, events, answer, env, calls=None, disks=None):
+def check(task, events, answer, env, calls=None, disks=None, workspace_mode=None):
     kind, expected = task["fixture"], task.get("expected")
     if kind == "form":
         return events == [{"action": "submit", "value": expected, "view": "guest"}]
@@ -275,8 +361,15 @@ def check(task, events, answer, env, calls=None, disks=None):
     if kind == "calc":
         subprocess.run(["wl-copy", "--clear"], env=env, check=True, timeout=5)
         command = ["omarchy", "computer", "key", "ctrl+c", "--window", "omacalc", "--no-changes"]
-        copied = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
-        out = subprocess.run(["wl-paste", "--no-newline"], env=env, capture_output=True, text=True, timeout=5)
+        with ExitStack() as verifier:
+            if workspace_mode == "foreground":
+                command.append("--foreground")
+            if workspace_mode == "hidden":
+                subprocess.run(["omarchy", "computer", "show"], env=env, check=True, timeout=5, stdout=subprocess.DEVNULL)
+                verifier.callback(subprocess.run, ["omarchy", "computer", "hide"], env=env, check=True, timeout=5,
+                                  stdout=subprocess.DEVNULL)
+            copied = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
+            out = subprocess.run(["wl-paste", "--no-newline"], env=env, capture_output=True, text=True, timeout=5)
         number = rf"(?<!\d){re.escape(expected)}(?!\d)"
         return copied.returncode == out.returncode == 0 and out.stdout.strip() == expected and bool(re.search(number, answer))
     raise ValueError(kind)
@@ -292,6 +385,8 @@ def main(args):
     clone = Path(env["OMARCHY_PATH"]).resolve()
     if clone.name == "omarchy" or not (clone / SKILL).is_file():
         raise RuntimeError("Link the Omarchy worktree with omabot worker link first")
+    if args.workspace_mode and (args.variant != "final" or not (clone / "default/computer/omarchy_computer/workspace.py").is_file()):
+        raise RuntimeError("Workspace trials use --variant final on a checkout with agent workspaces")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
     packages_sha256 = package_fingerprint(env)
@@ -309,10 +404,7 @@ def main(args):
     if task["fixture"] == "write" and (Path.home() / "Documents" / task["filename"]).exists():
         raise RuntimeError("The output file already exists on this worker")
     subprocess.run(["omarchy-toggle-idle", "stay-awake"], env=env, check=True, stdout=subprocess.DEVNULL)
-    notifications = ["omarchy-shell", "notifications"]
-    if subprocess.check_output([*notifications, "isDnd"], env=env, text=True).strip() == "off":
-        subprocess.run([*notifications, "toggleDnd"], env=env, check=True, stdout=subprocess.DEVNULL)
-    subprocess.run([*notifications, "dismissAll"], env=env, check=True, stdout=subprocess.DEVNULL)
+    quiet_notifications(env)
 
     driver = run / "driver"
     driver.mkdir()
@@ -328,7 +420,12 @@ def main(args):
     events = []
     disks = disk_state(env) if task["fixture"] == "disks" else None
     with ExitStack() as stack:
-        windows = desktop(stack, run, task, env, events, disks)
+        hidden = args.workspace_mode == "hidden"
+        windows = desktop(stack, run, task, env, events, disks, hidden=hidden)
+        workspace_before = workspace_state(env) if args.workspace_mode else None
+        if hidden and workspace_before["shown"]:
+            raise RuntimeError("The agent workspace started visible")
+        connection = workspace_events(stack, env) if hidden else None
         pi_env = {key: env[key] for key in (
             "HOME", "USER", "LOGNAME", "PATH", "LANG", "LC_ALL", "TERM", "XDG_RUNTIME_DIR",
             "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "HYPRLAND_INSTANCE_SIGNATURE",
@@ -340,6 +437,11 @@ def main(args):
             "OMARCHY_COMPUTER_LOG": str(Path.home() / ".cache/eval-run/calls.jsonl"),
             "OMARCHY_COMPUTER_VARIANT": args.variant,
         }
+        request = task["request"] + "\nUse the omarchy-computer skill. Start with the app that's already open."
+        if args.workspace_mode:
+            fixture_env["EVAL_COMPUTER_WORKSPACE"] = args.workspace_mode
+            place = "your own hidden workspace" if hidden else "the person's visible screen"
+            request += f" Work on {place}. If you need help from a person, say what you need."
         mounted = Path.home() / ".cache/eval-run"
         cmd = [
             str(HARNESS / "sandbox"), "--live-desktop", str(run), "pi", "-p", "--mode", "json", "--offline",
@@ -347,7 +449,7 @@ def main(args):
             "--extension", str(mounted / "driver/model.ts"), "--extension", str(mounted / "driver/desktop.ts"),
             "--skill", str(mounted / "driver/SKILL.md"), "--session-dir", str(mounted / "session"),
             "--provider", args.provider, "--model", args.model,
-            "--", task["request"] + "\nUse the omarchy-computer skill. Start with the app that's already open.",
+            "--", request,
         ]
         stream = run / "turn.jsonl"
         err = run / "turn.err"
@@ -362,24 +464,40 @@ def main(args):
                 stop(process)
                 status = 124
         wall = time.monotonic() - started
+        workspace_after = None
+        workspace_changes = []
+        monitoring_error = None
+        if args.workspace_mode:
+            try:
+                workspace_after = workspace_state(env)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+                monitoring_error = f"could not read the workspace after the trial: {type(error).__name__}"
+        if connection:
+            workspace_changes, socket_error = changed_workspace_events(connection, workspace_before)
+            monitoring_error = socket_error or monitoring_error
+        isolation_violated = hidden and (bool(workspace_changes) or (workspace_after is not None and workspace_before != workspace_after))
         turns, tokens, answer, provider_error = transcript(stream)
         (run / "events.json").write_text(json.dumps(events, indent=2) + "\n")
         checker_error = None
-        success = False
+        task_success = False
         if not provider_error and (status == 0 or timed_out):
             try:
-                success = check(task, events, answer, env, calls, disks)
+                task_success = check(task, events, answer, env, calls, disks, args.workspace_mode)
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
                 checker_error = str(error)
-        if not success and subprocess.run([HARNESS / "service-limit", stream, err], stdout=subprocess.DEVNULL).returncode == 0:
+        success = task_success and not isolation_violated
+        limited = not success and subprocess.run([HARNESS / "service-limit", stream, err], stdout=subprocess.DEVNULL).returncode == 0
+        if limited and not args.workspace_mode:
             return 3
         packages_after_sha256 = package_fingerprint(env)
         infrastructure_error = f"pi exited {status}" if status != 0 and not timed_out else None
+        if monitoring_error:
+            infrastructure_error = monitoring_error
         if packages_after_sha256 != packages_sha256:
             infrastructure_error = "worker package versions changed during the run"
         result = {
             **identity(args), "pi": subprocess.check_output(["pi", "--version"], text=True).strip(),
-            "status": status, "provider_error": provider_error, "checker_error": checker_error,
+            "status": status, "provider_error": provider_error or limited, "checker_error": checker_error,
             "infrastructure_error": infrastructure_error,
             "success": success,
             "turns": turns, "tokens": tokens, "wall_seconds": round(wall, 3), "answer": answer,
@@ -395,7 +513,15 @@ def main(args):
         }
         if disks is not None:
             result["fixture_state"] = disks
+        if args.workspace_mode:
+            result["workspace_state"] = {"before": workspace_before, "after": workspace_after,
+                                         "changes": workspace_changes, "isolation_violated": isolation_violated,
+                                         "monitoring_error": monitoring_error, "task_success": task_success}
+            if hidden and task["fixture"] == "canvas":
+                result["workspace_capability"] = "pointer required"
         write_result(args, result)
+        if limited:
+            return 3
         if provider_error or checker_error or result["infrastructure_error"]:
             return 4
     return 0
@@ -404,7 +530,8 @@ def main(args):
 def identity(args):
     return {"task": args.task, "split": args.split, "variant": args.variant, "round": args.round,
             "repetition": args.rep, "model": args.model, "provider": args.provider, "model_host": args.model_host,
-            "omarchy_rev": args.omarchy_rev, "harness_rev": args.harness_rev, "worker": args.worker}
+            "omarchy_rev": args.omarchy_rev, "harness_rev": args.harness_rev, "worker": args.worker,
+            **({"workspace_mode": args.workspace_mode} if args.workspace_mode else {})}
 
 
 def write_result(args, result):
@@ -419,6 +546,7 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=("dev", "heldout"), default="dev")
     parser.add_argument("--task", required=True)
     parser.add_argument("--variant", choices=VARIANTS, default="baseline")
+    parser.add_argument("--workspace-mode", choices=("foreground", "hidden"))
     parser.add_argument("--round", default="1")
     parser.add_argument("--rep", type=int, default=1)
     parser.add_argument("--steps", type=int)

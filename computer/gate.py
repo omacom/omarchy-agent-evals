@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import sys
+import time
 
 VERBS = {"windows", "controls", "press", "read", "type", "key", "click", "move", "scroll", "drag", "screenshot"}
 OMARCHY = "/usr/share/omarchy/bin/omarchy"
@@ -18,18 +19,42 @@ def within(window, x, y):
     return window["x"] <= x < window["x"] + window["width"] and window["y"] <= y < window["y"] + window["height"]
 
 
-def guard(verb, words):
+def guard(verb, words, workspace_mode=None, observed=None):
     from omarchy_computer import capture, hypr, keyboard
     from omarchy_computer.cli import _parser
     from omarchy_computer.errors import ComputerError, NotFound, Usage
 
-    if verb == "windows" or words in (["--help"], ["-h"]):
+    if (verb == "windows" and observed is None) or words in (["--help"], ["-h"]):
         return
+    if workspace_mode and verb == "screenshot":
+        words = [f"--region={words[i + 1]}" if word == "--region" and i + 1 < len(words) and words[i + 1].startswith("-") else word
+                 for i, word in enumerate(words) if not (i and words[i - 1] == "--region" and word.startswith("-"))]
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             args = _parser(verb).parse_args(words)
     except (Usage, SystemExit):
         return  # Let the real CLI render usage and argument errors.
+    if observed is not None:
+        for name in ("foreground", "boxes", "json", "no_changes", "limit"):
+            if hasattr(args, name) and getattr(args, name) is not None:
+                observed[name] = getattr(args, name)
+        for name in ("find", "role"):
+            if getattr(args, name, None) is not None:
+                observed[name] = True
+        if verb == "press":
+            observed["control"] = "number" if args.role is None and re.fullmatch(r"[0-9]+", args.control) else "name"
+    if verb == "windows":
+        return
+    if verb == "ask":
+        return "There is no person to wait for in this trial. Say what help you need." if args.wait else None
+    if workspace_mode:
+        if workspace_mode == "hidden" and args.foreground:
+            return "Work on the agent's hidden workspace for this task."
+        hypr.FOREGROUND = args.foreground
+        if verb in ("click", "move", "scroll", "drag") and not args.foreground:
+            return  # Let the CLI explain why it cannot move the pointer.
+        if verb == "screenshot" and (args.window is None or args.monitor is not None or args.region is not None):
+            return "Capture the task window with --window."
     if verb == "screenshot" and args.out is not None:
         return "Use the default screenshot path."
 
@@ -86,6 +111,25 @@ def guard(verb, words):
         return str(error)
 
 
+def observed_workspace_command(words, observed):
+    from omarchy_computer.cli import main as computer_main
+
+    started = time.monotonic()
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
+            status = computer_main(words)
+    except SystemExit as error:
+        status = error.code
+    stdout, stderr = output.getvalue(), errors.getvalue()
+    row = {"verb": words[0] if words else None, "exit": status, "ms": (time.monotonic() - started) * 1000,
+           "output_bytes": len(stdout.encode()) + len(stderr.encode()), "args": observed}
+    with open(os.environ["OMARCHY_COMPUTER_LOG"], "a") as log:
+        log.write(json.dumps(row) + "\n")
+    sys.stdout.write(stdout)
+    sys.stderr.write(stderr)
+    raise SystemExit(status)
+
+
 def main(command):
     try:
         words = shlex.split(command)
@@ -97,12 +141,17 @@ def main(command):
         words = words[1:]
     else:
         return "Use one omarchy computer command per call."
-    if words and words[0] not in VERBS | {"--help", "-h"}:
+    workspace_mode = os.environ.get("EVAL_COMPUTER_WORKSPACE")
+    verbs = VERBS | {"ask"} if workspace_mode else VERBS
+    observed = {} if workspace_mode else None
+    if words and words[0] not in verbs | {"--help", "-h"}:
         return "Choose a verb from the omarchy-computer skill."
-    if words and words[0] in VERBS:
-        blocked = guard(words[0], words[1:])
+    if words and words[0] in verbs:
+        blocked = guard(words[0], words[1:], workspace_mode, observed)
         if blocked:
             return blocked
+    if workspace_mode and words and words[0] in verbs:
+        observed_workspace_command(words, observed)
     os.execv(OMARCHY, ["omarchy", "computer", *words])
 
 

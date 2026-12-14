@@ -75,6 +75,9 @@ def summarize(paths, selected):
     groups = defaultdict(list)
     cohorts = defaultdict(list)
     infrastructure = Counter()
+    workspace_observations = defaultdict(Counter)
+    workspace_violations = defaultdict(Counter)
+    pointer_required = defaultdict(Counter)
     recorded = set()
     for path in paths:
         if not path.stat().st_size:
@@ -83,16 +86,25 @@ def summarize(paths, selected):
         if selected and result["task"] not in selected:
             continue
         recorded.add(result["task"])
-        key = (result["split"], result.get("round", "pilot"), result["model"], result["model_host"], result["variant"])
+        key = (result["split"], result.get("round", "pilot"), result["model"], result["model_host"],
+               result.get("workspace_mode", ""), result["variant"])
+        workspace = result.get("workspace_state", {})
+        violated = workspace.get("isolation_violated", False)
+        if violated or (workspace.get("after") is not None and not workspace.get("monitoring_error")):
+            workspace_observations[key][result["task"]] += 1
+        if violated:
+            workspace_violations[key][result["task"]] += 1
+        if result.get("workspace_capability") == "pointer required":
+            pointer_required[key][result["task"]] += 1
         if result.get("provider_error") or result.get("checker_error") or result.get("infrastructure_error"):
             infrastructure[key] += 1
             continue
         calls = list(read_lines(path.with_name("calls.jsonl")))
         groups[key].append((result, calls, call_metrics(calls), messages(path.with_name("turn.jsonl"))))
-        cohorts[key[:-1]].append(result)
+        cohorts[key[:4]].append(result)
 
     for key in sorted(groups.keys() | infrastructure.keys()):
-        split, round_, model, host, variant = key
+        split, round_, model, host, mode, variant = key
         rows = groups[key]
         results = [row[0] for row in rows]
         taskfile = HERE / ("heldout/tasks.json" if split == "heldout" else "tasks.json")
@@ -102,7 +114,7 @@ def summarize(paths, selected):
         seen = Counter((r["task"], r["repetition"]) for r in results)
         expected = {(task, rep) for task in tasks for rep in range(1, 4)}
         provenance = ("runner_sha256", "overlay_sha256", "pi", "provider", "harness_rev")
-        cohort = cohorts[key[:-1]]
+        cohort = cohorts[key[:4]]
         conflicts = [field for field in provenance if len({row.get(field) for row in cohort}) > 1]
         source = [row for row in cohort if (row["variant"] == "final") == (variant == "final")]
         conflicts.extend(field for field in ("omarchy_computer_sha256", "omarchy_rev")
@@ -123,6 +135,11 @@ def summarize(paths, selected):
                                                              if len(hashes - {None}) > 1)}
         label = {"split": split, "round": round_, "model": model, "host": host, "variant": variant, "runs": len(rows),
                  "unverified_worker_packages": sorted(trial for trial, hashes in worker_packages.items() if None in hashes)}
+        if mode:
+            label["workspace_mode"] = mode
+            label["workspace_observations_by_task"] = dict(workspace_observations[key])
+            label["workspace_isolation_violations_by_task"] = dict(workspace_violations[key])
+            label["workspace_pointer_required_by_task"] = dict(pointer_required[key])
         if any(incomplete.values()):
             print(json.dumps({**label, **incomplete,
                               "successes_by_task": dict(Counter(r["task"] for r in results if r["success"]))}))

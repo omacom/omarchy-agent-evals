@@ -39,4 +39,8 @@ A provider limit returns status 3 before a result is written. Wait and rerun it 
 
 Keep `result.json`, `calls.jsonl`, `events.json`, and sample `turn.jsonl` files outside Git. Run `computer/tally EVIDENCE` on a credential-free worker. Repeat `--task ID` to report a planned subset. Read transcripts around exit 3 and refusals to check actual recovery. The tally's recovery field counts a successful same-verb retry within three calls and cannot tell whether an action affected the intended control. Call timings measure a QEMU guest. Pair comparisons on identical workers and report laptop runtime separately.
 
+## Agent workspaces
+
+Link an Omarchy checkout that has `omarchy computer` agent workspaces. Run the same dev tasks on fresh workers with `--variant final --workspace-mode foreground` and `--variant final --workspace-mode hidden`. The runner launches the guest app on the requested workspace. It samples compositor focus, pointer, workspace visibility, and visible windows before and after the model acts. For hidden runs it also listens for focus, workspace and visible-window changes during the task. A hidden run fails if any of these checks find a difference. On the two-window task, the owner's app stays in the foreground. The model can request help through a notification. The trial has no person to take over or reveal the hidden workspace while it runs. The calculator verifier reveals the hidden workspace only after the measured action sequence ends. Screen captures are scoped to task windows. The tally reports isolation observations and violations by task, including observations on infrastructure attempts. It labels hidden canvas trials as requiring pointer input, which is unavailable in that mode.
+
 Claude on behalf of DHH
