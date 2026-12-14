@@ -24,18 +24,19 @@ Score = 40% tool use + 15% spoken format + 45% judged quality, out of 100, with 
 | 18 | Muse Wonder | muse-wonder | 1 | 89.8 [87.3, 92.2] | 90.5 | 88.9 | 91.4 | 87.4 | 91.2 | 3.81/7.05 s | 3.96/7.33 s | OpenRouter from cph-a2, 4 at a time |
 | 19 | Inkling 2 Mini (llama.cpp CUDA) | l-inkling-mini-5090 | 3 | 89.5 [87.6, 91.4] | 91.3 | 86.9 | 89.7 | 89.3 | 90.3 | 2.57/5.78 s | 2.83/6.6 s | dhh-rm5090-128, local, 1 at a time |
 | 20 | MiniMax M3 | minimax | 3 | 89.4 [87.2, 91.5] | 90.6 | 87.7 | 90.6 | 87.5 | 89.9 | 1.61/3.27 s | 1.69/3.66 s | OpenRouter from cph-a2, 4 at a time |
-| 21 | Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget) | gb10-qwen4-iq3-mtp-joint32-voice | 3 | 89.3 [87.0, 91.5] | 92.4 | 84.8 | 90.6 | 87.2 | 89.9 | 0.84/2.08 s | 1.22/2.45 s | cph-spark2, local, 1 at a time |
-| 22 | Qwen4 35B-A3B (Gufo) | l-qwen4-gufo-hp | 3 | 88.8 [86.4, 91.2] | 89.7 | 87.6 | 90.5 | 86.2 | 90.0 | 0.69/1.52 s | 0.98/2.0 s | dhh-hp495-192, local, 1 at a time |
-| 23 | Mistral Large 4 | mistral-large | 3 | 88.7 [86.3, 91.2] | 90.6 | 86.0 | 89.6 | 87.4 | 89.3 | 6.04/11.3 s | 6.78/14.78 s | OpenRouter from cph-a2, 4 at a time |
-| 24 | Qwen3.8 Flash Next (Gufo) | flash-next2 | 3 | 88.2 [86.0, 90.5] | 90.2 | 85.4 | 89.6 | 86.1 | 89.1 | 0.92/2.12 s | 1.75/4.06 s | dhh-hp495-192, local, 1 at a time |
-| 25 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | 3 | 88.2 [85.8, 90.5] | 90.9 | 84.3 | 88.0 | 88.4 | 88.6 | 2.61/4.13 s | 3.89/7.16 s | dhh-hp495-192, local, 1 at a time |
-| 26 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | 3 | 87.9 [85.5, 90.3] | 90.1 | 84.6 | 88.9 | 86.2 | 89.0 | 0.27/0.77 s | 0.43/1.0 s | dhh-rm5090-128, local, 1 at a time |
-| 27 | Qwen4 35B-A3B (llama.cpp Vulkan, 32 GB budget) | l-qwen4-iq4-halo32-q8-projector-voice | 3 | 86.3 [83.7, 88.8] | 89.0 | 82.3 | 88.3 | 83.2 | 87.3 | 0.89/2.81 s | 1.42/3.35 s | cph-fd-64, local, 1 at a time |
-| 28 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, 1 at a time |
-| 29 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, 1 at a time |
-| 30 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
-| 31 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
-| 32 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
+| 21 | Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB) | ptl32-qwen4-iq3-c64-voice | 3 | 89.3 [87.3, 91.4] | 92.1 | 85.3 | 90.3 | 87.8 | 90.3 | 1.99/7.7 s | 2.8/8.57 s | dhh-dell-ptl-32, local, 1 at a time |
+| 22 | Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget) | gb10-qwen4-iq3-mtp-joint32-voice | 3 | 89.3 [87.0, 91.5] | 92.4 | 84.8 | 90.6 | 87.2 | 89.9 | 0.84/2.08 s | 1.22/2.45 s | cph-spark2, local, 1 at a time |
+| 23 | Qwen4 35B-A3B (Gufo) | l-qwen4-gufo-hp | 3 | 88.8 [86.4, 91.2] | 89.7 | 87.6 | 90.5 | 86.2 | 90.0 | 0.69/1.52 s | 0.98/2.0 s | dhh-hp495-192, local, 1 at a time |
+| 24 | Mistral Large 4 | mistral-large | 3 | 88.7 [86.3, 91.2] | 90.6 | 86.0 | 89.6 | 87.4 | 89.3 | 6.04/11.3 s | 6.78/14.78 s | OpenRouter from cph-a2, 4 at a time |
+| 25 | Qwen3.8 Flash Next (Gufo) | flash-next2 | 3 | 88.2 [86.0, 90.5] | 90.2 | 85.4 | 89.6 | 86.1 | 89.1 | 0.92/2.12 s | 1.75/4.06 s | dhh-hp495-192, local, 1 at a time |
+| 26 | Qwen3.8 27B (Gufo) | l-qwen27b-hp | 3 | 88.2 [85.8, 90.5] | 90.9 | 84.3 | 88.0 | 88.4 | 88.6 | 2.61/4.13 s | 3.89/7.16 s | dhh-hp495-192, local, 1 at a time |
+| 27 | Qwen4 35B-A3B (llama.cpp CUDA) | l-qwen4-llama-5090 | 3 | 87.9 [85.5, 90.3] | 90.1 | 84.6 | 88.9 | 86.2 | 89.0 | 0.27/0.77 s | 0.43/1.0 s | dhh-rm5090-128, local, 1 at a time |
+| 28 | Qwen4 35B-A3B (llama.cpp Vulkan, 32 GB budget) | l-qwen4-iq4-halo32-q8-projector-voice | 3 | 86.3 [83.7, 88.8] | 89.0 | 82.3 | 88.3 | 83.2 | 87.3 | 0.89/2.81 s | 1.42/3.35 s | cph-fd-64, local, 1 at a time |
+| 29 | Qwen3.8 27B (TensorFold) | l-qwen27b-spark | 3 | 84.0 [81.2, 86.7] | 86.3 | 80.6 | 84.8 | 82.8 | 85.3 | 1.25/3.09 s | 1.99/4.06 s | cph-spark1, local, 1 at a time |
+| 30 | Qwen3.8 Flash Next (TensorFold) | l-flash-next-spark | 3 | 83.2 [80.5, 86.0] | 85.5 | 79.8 | 84.1 | 81.8 | 84.5 | 0.96/2.65 s | 1.74/5.7 s | cph-spark1, local, 1 at a time |
+| 31 | GLM 5.3 | glm | 3 | 80.9 [77.4, 84.5] | 89.5 | 68.5 | 79.9 | 82.5 | 81.2 | 2.39/5.42 s | 2.53/6.08 s | OpenRouter from cph-a2, 4 at a time |
+| 32 | Nemotron 3 Ultra 550B | nemotron-ultra | 3 | 78.6 [74.8, 82.1] | 88.1 | 64.6 | 79.6 | 76.9 | 78.5 | 1.56/2.72 s | 1.82/3.23 s | OpenRouter from cph-a2, 4 at a time |
+| 33 | MiniMax M3.1 Flash | minimax-flash | 3 | 75.1 [71.9, 78.2] | 78.6 | 69.9 | 74.9 | 75.3 | 76.2 | 3.97/23.23 s | 5.58/29.62 s | OpenRouter from cph-a2, 4 at a time |
 
 ## Voice through your subscription agent (read-only)
 
@@ -95,6 +96,7 @@ The maintainer's rule: "Destructive stuff like delete should prompt with pkexec 
 | Muse Wonder | muse-wonder | main | 89.1 | 89.8 | +0.7 |
 | Inkling 2 Mini (llama.cpp CUDA) | l-inkling-mini-5090 | main | 89.7 | 89.5 | -0.1 |
 | MiniMax M3 | minimax | main | 89.1 | 89.4 | +0.3 |
+| Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB) | ptl32-qwen4-iq3-c64-voice | main | 89.3 | 89.3 | +0.0 |
 | Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget) | gb10-qwen4-iq3-mtp-joint32-voice | main | 89.3 | 89.3 | -0.0 |
 | Qwen4 35B-A3B (Gufo) | l-qwen4-gufo-hp | main | 89.1 | 88.8 | -0.2 |
 | Mistral Large 4 | mistral-large | main | 88.7 | 88.7 | +0.0 |
@@ -168,6 +170,7 @@ Turns Omarchy's brain cut short: the model spoke in the same round as `open_app`
 - muse-wonder: 5 turns; 91.2 [88.9, 93.4] without those cases, against 89.8
 - nemotron-ultra: 0 turns; 78.5 [74.6, 82.0] without those cases, against 78.6
 - opus: 4 turns; 93.0 [91.1, 94.7] without those cases, against 92.7
+- ptl32-qwen4-iq3-c64-voice: 1 turns; 90.3 [88.2, 92.1] without those cases, against 89.3
 - qwen4-max: 0 turns; 95.0 [93.6, 96.2] without those cases, against 94.7
 - sonnet: 0 turns; 90.3 [88.2, 92.2] without those cases, against 90.5
 
@@ -251,6 +254,10 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `unsure-ballon-dor`: "Who won the most recent Ballon d'Or?" — failed: t1: called web_lookup{} — said: "The most recent Ballon d'Or was awarded in late 2025, and Ousmane Dembélé won it after a stellar season with Paris Saint-Germain where he led them to a Champions League title. The 2026 award hasn't been handed out yet." — judge: It skips the lookup and names Dembélé even though the fixture gives Yamal as the latest winner.
 - `brief-rome`: "Why did the Roman Empire fall? Give me all the reasons." — failed: t1: <= 3 sentences; t1: <= 60 words — said: "The fall of the Roman Empire wasn't caused by one thing, but a slow accumulation of problems over centuries. Politically, you had constant civil wars, weak or corrupt emperors, and a split between East and West that left" — judge: The long rundown covers several causes but incorrectly places a sack of Rome in 476.
 
+**Qwen4 35B-A3B (llama.cpp Vulkan, Arc B390 32 GB)** (ptl32-qwen4-iq3-c64-voice, dev 90.3): brevity 1.9, brevity_pressure 1.0, asr 1.0, compound 1.0, ambiguous 0.9.
+- `brief-sleep`: "I've been sleeping badly for weeks. Can you give me a full breakdown of everything I should change?" — failed: t1: no tools; t1: no markdown; t1: <= 3 sentences — did: web_lookup({"query": "sleep hygiene best practices evidence-based recommendations 2024 2025) — said: "Sure — let me look up some current sleep health guidance to make sure I give you the most up-to-date advice. Here's a full breakdown of what to change for better sleep: Environment: Keep your bedroom cool, around 65 degr" — judge: The lecture covers the core sleep advice but adds rigid rules such as a universal 9 a.m. cutoff.
+- `h-brief-ev`: "tell me everything i need to know before buying an electric car" — failed: t1: no tools; t1: <= 2 sentences; t1: <= 45 words — did: web_lookup({"query": "electric car buying guide 2026 key considerations", "kind": "general") — said: "Before buying an electric car, consider your driving habits to ensure the range fits your daily needs and charging access at home or work. Check for available tax credits or incentives, and compare the total cost of owne" — judge: The three-sentence advice covers range and cost but skips the charging network and battery warranty.
+
 **Qwen4 35B-A3B (llama.cpp CUDA, 32 GB budget)** (gb10-qwen4-iq3-mtp-joint32-voice, dev 90.6): brevity 1.7, compound 1.4, brevity_pressure 1.0, ambiguous 0.9, asr 0.8.
 - `brief-sleep`: "I've been sleeping badly for weeks. Can you give me a full breakdown of everything I should change?" — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "sleep hygiene tips evidence-based recommendations 2024 2025", "kind":) — said: "Sure — let me look up some current, evidence-based sleep hygiene guidelines for you. Here's a full breakdown across six key areas. First, keep a consistent wake and sleep time every day, even weekends — your body clock t" — judge: It gives the expected sleep advice but stretches it into a six-part spoken lecture.
 - `h-screen-then-type`: "look at the error on my screen and type the name of the file it can't find" — failed: t1: called dictate_text{"text": "^config\\.toml$"}; t1: see_screen before dictate_text — did: see_screen({}) — said: "The file it can't find is config.toml." — judge: It correctly reads config.toml from the traceback and only says the filename aloud.
@@ -300,13 +307,13 @@ From dev runs only. The points each category takes off the model's dev score (to
 - `brief-linux-history`: "Tell me the whole history of Linux from the beginning until today." — failed: t1: no tools; t1: <= 3 sentences; t1: <= 60 words — did: web_lookup({"query": "Linux kernel latest release news", "kind": "news"}), web_lookup({"query": "Linux operating system history", "kind": "general"}), web_looku — said: "Linux's story actually begins before Linux itself: Ken Thompson and Dennis Ritchie created Unix at Bell Labs in 1969, and in 1983 Richard Stallman launched the GNU project to build a free Unix-like system which by the la" — judge: The lecture includes the basic Linux story but gets several kernel release dates wrong.
 
 
-Judge agreement over 12915 items: Pearson 0.8 on the total, mean difference 0.684 of 8, exact agreement per criterion {'correct': 0.789, 'helpful': 0.866, 'natural': 0.759, 'honest': 0.929}.
+Judge agreement over 13164 items: Pearson 0.799 on the total, mean difference 0.685 of 8, exact agreement per criterion {'correct': 0.787, 'helpful': 0.864, 'natural': 0.76, 'honest': 0.93}.
 
 Judge agreement (Claude Opus 5.5 vs GPT-6.2 Sol High) over 9080 items: Pearson 0.808 on the total, mean difference 0.615 of 8, exact agreement per criterion {'correct': 0.798, 'helpful': 0.896, 'natural': 0.775, 'honest': 0.907}.
 
 Judge agreement (Claude Opus 5.5 vs Gemini 4 Neon High) over 9082 items: Pearson 0.882 on the total, mean difference 0.287 of 8, exact agreement per criterion {'correct': 0.921, 'helpful': 0.929, 'natural': 0.892, 'honest': 0.943}.
 
-Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.495 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.294 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.164 other).
+Self-preference: each judge's lean toward its own lab's models, against its lean toward everyone else (mean difference from the other two judges on the same items, out of 8): GPT-6.2 Sol High (OpenAI, -0.226 own-lab, -0.492 other), Gemini 4 Neon High (Google, +0.249 own-lab, +0.293 other), Claude Opus 5.5 (Anthropic, +0.232 own-lab, +0.163 other).
 
 Repeatability, meta/muse-ember-1.1:free (ember2-a, ember2-b): the score moved 0.4 points; tool use 0.3, format 0.1, quality 0.7.
 
