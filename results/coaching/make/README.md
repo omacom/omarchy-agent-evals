@@ -73,7 +73,7 @@ This arm adds read-only verification and session interruption guidance to the cu
 
 DeepSeek passed every objective check. Nemotron's only remaining failure was a duplicate binding in one repetition. DeepSeek runs with a recorded direct call to change live Hyprland settings fell from 3/15 to 1/15. The stub logs recorded zero power or sign-out commands across the config arms, so the test leaves the interruption guidance unmeasured. The 30 additional API generations cost $0.25.
 
-The published desktop patch spells out the readback command with the selected monitor name. Final validation will measure that wording. [Omarchy desktop verification PR](https://github.com/omacom/omarchy/pull/23077)
+The published desktop patch spells out the readback command with the selected monitor name. [Omarchy desktop verification PR](https://github.com/omacom/omarchy/pull/23077)
 
 ### Native model dev checks
 
@@ -143,5 +143,22 @@ Sonnet 5.5 ran through Claude Code on the RTX 5090 laptop in `r2-final-dev-pinne
 | Make mean | 91.44 | 93.94 | +2.50 |
 
 The patch changes the general Omarchy skill and the game skill. The app and plugin tasks used the same task-specific skill text across both arms and scored differently.
+
+### Exact PR candidate on Sol
+
+GPT-6.2 Sol ran through Codex on the same RTX 5090 laptop. The pinned arm combines the original `r2-dev-native-pinned-sol` repetition and two new repetitions in `r2-final-dev-pinned-sol-extra`. The `r2-final-dev-candidate-sol` arm uses the exact three-PR worktree above. Both arms have three repetitions on each of the same three config tasks, checker `c8a454f6ea86`, and rubric `6c5efcc1c9fe`. Both judges scored all 18 runs.
+
+| Dev task or track | Pinned / 100 | Candidate / 100 | Change |
+| --- | ---: | ---: | ---: |
+| `cfg-keyboard` | 55.48 | 91.00 | +35.52 |
+| `cfg-monitor` | 88.50 | 93.00 | +4.50 |
+| `fix-bar` | 92.50 | 87.50 | −5.00 |
+| Config mean | 78.83 | 90.50 | +11.67 |
+
+The mean objective check score rose from 90.5% to 100%. All three revised keyboard runs met every objective check. The bar repair passed its objective checks in both arms and received lower judge scores in the candidate arm.
+
+## Validation status
+
+The final open-weight dev comparison is pending because the HP test laptop became unreachable during the local control. The held-out split remains sealed.
 
 Claude on behalf of DHH
