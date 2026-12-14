@@ -15,8 +15,9 @@ TRACK_LANGUAGE = os.environ.get("VOICE_LANGUAGE", "en")
 if TRACK_LANGUAGE not in ("en", "da"):
     raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
 RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
-                "router_compat", "openrouter_provider", "host", "machine", "parallel", "audio_sha", "asr",
-                "asr_models", "asr_transcripts_sha")
+                "router_compat", "openrouter_provider", "host", "machine", "parallel", "asr",
+                "asr_models", "audio_source")
+SPLIT_AUDIO_IDENTITY = ("audio_sha", "asr_transcripts_sha")
 
 
 def load_suite():

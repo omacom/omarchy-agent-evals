@@ -121,13 +121,24 @@ suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
 if vb.TRACK_LANGUAGE != "en":
     suite_hash = hashlib.sha256(json.dumps(suite, sort_keys=True).encode()).hexdigest()[:12]
 inputs = {"cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
-transcripts = None
+transcripts = {}
+audio_identity = {}
 if a.audio_dir:
-    audio, source, digest = audio_inputs.load(a.audio_dir, todo)
-    models, transcripts = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
-    recognized = hashlib.sha256(json.dumps(transcripts, sort_keys=True).encode()).hexdigest()
-    inputs.update(audio_sha=digest, audio_source=source, asr=a.asr_url,
-                  asr_models=models, asr_transcripts_sha=recognized)
+    for sp in splits:
+        selected = [c for c in todo if vb.split_of(c) == sp]
+        if not selected:
+            continue
+        audio, source, digest = audio_inputs.load(a.audio_dir, selected)
+        models, recognized = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
+        speech = {"asr": a.asr_url, "asr_models": models, "audio_source": source}
+        if any(k in inputs and inputs[k] != value for k, value in speech.items()):
+            ap.error("the speech model changed between splits")
+        inputs.update(speech)
+        audio_identity[sp] = {
+            "audio_sha": digest,
+            "asr_transcripts_sha": hashlib.sha256(json.dumps(recognized, sort_keys=True).encode()).hexdigest(),
+        }
+        transcripts.update(recognized)
 if a.rescore:
     metadata = {sp: {**m, **inputs} for sp, m in existing.items()}
 else:
@@ -140,9 +151,17 @@ else:
         "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
         **inputs,
     }
-    metadata = dict.fromkeys(splits, meta)
+    if a.audio_dir:
+        splits = tuple(audio_identity)
+        if not splits:
+            ap.error("no matching audio cases")
+        rundirs = {sp: rundirs[sp] for sp in splits}
+    metadata = {sp: {**meta, **audio_identity.get(sp, {})} for sp in splits}
+    keys = (*vb.RUN_IDENTITY, *vb.SPLIT_AUDIO_IDENTITY)
     for sp, current in existing.items():
-        mismatch = [f"{k}={current.get(k)}" for k in vb.RUN_IDENTITY if current.get(k) != meta.get(k)]
+        if sp not in metadata:
+            continue
+        mismatch = [f"{k}={current.get(k)}" for k in keys if current.get(k) != metadata[sp].get(k)]
         if mismatch:
             sys.exit(f"{rundirs[sp]} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
 for sp, d in rundirs.items():
@@ -152,7 +171,8 @@ for sp, d in rundirs.items():
 
 def matches_run(rec, sp):
     recorded = rec.get("meta", {})
-    return recorded.get("tag") == a.tag and all(recorded.get(k) == metadata[sp].get(k) for k in vb.RUN_IDENTITY)
+    keys = (*vb.RUN_IDENTITY, *vb.SPLIT_AUDIO_IDENTITY)
+    return recorded.get("tag") == a.tag and all(recorded.get(k) == metadata[sp].get(k) for k in keys)
 
 
 def one(job):
@@ -166,7 +186,7 @@ def one(job):
             return
     t0 = time.monotonic()
     rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(
-        brain, ep, case, rep, transcripts=transcripts[case["id"]] if transcripts is not None else None)
+        brain, ep, case, rep, transcripts=transcripts.get(case["id"]))
     rec.update(rep=rep, meta=metadata[sp], wall=round(time.monotonic() - t0, 2))
     f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     if not a.router:
