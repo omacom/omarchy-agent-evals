@@ -25,9 +25,9 @@ if [[ -z $id || $id == "." || $id == ".." || $id == */* ]]; then
 fi
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
-source_temp=$(mktemp -d) || exit 2
+source_temp=$(new_source_dir) || exit 2
 trap 'rm -rf -- "$source_temp"' EXIT
-select_omarchy_source select "$source_temp/tree" || exit 2
+select_omarchy_source select "$source_temp" || exit 4
 if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
   ids=$(recorded_task_ids) || exit 2
   require_campaign_tasks "$ids" "$task" || exit 2

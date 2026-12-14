@@ -50,7 +50,7 @@ def tree_digest(tree, legacy=False):
     return digest.hexdigest()
 
 
-def recorded_sources(campaign, include_runs=False):
+def recorded_sources(campaign, require_run_provenance=False):
     manifest = campaign / "manifest.json"
     runs = campaign / "runs"
     selection = campaign / "task-ids"
@@ -60,23 +60,26 @@ def recorded_sources(campaign, include_runs=False):
         raise ValueError("Expected local campaign records")
     if manifest.exists():
         yield "manifest", json.loads(manifest.read_text())
-        if not include_runs:
-            return
-    for provenance in runs.glob("*/provenance.json"):
-        if provenance.is_symlink() or provenance.parent.is_symlink() or (provenance.exists() and not provenance.is_file()):
+    for run in runs.glob("*"):
+        if run.is_symlink():
+            raise ValueError("Expected a local run directory")
+        if not run.is_dir():
+            continue
+        provenance = run / "provenance.json"
+        if provenance.is_symlink() or (provenance.exists() and not provenance.is_file()):
             raise ValueError("Expected local run provenance")
         try:
             record = json.loads(provenance.read_text())
             if not isinstance(record, dict):
                 raise ValueError("Expected a provenance object")
-        except FileNotFoundError:
-            continue
-        except ValueError:
-            log = provenance.parent / "log"
+        except (FileNotFoundError, ValueError) as exc:
+            if isinstance(exc, FileNotFoundError) and not require_run_provenance:
+                continue
+            log = run / "log"
             if log.is_symlink() or (log.exists() and not log.is_file()):
                 raise ValueError("Expected a local run log")
             if log.exists() and "done" in log.read_text(errors="replace"):
-                raise ValueError(f"Invalid provenance for completed run {provenance.parent.name}")
+                raise ValueError(f"Invalid provenance for completed run {run.name}")
             continue
         yield "run", record
 
@@ -93,7 +96,7 @@ def read_snapshot(snapshot, mode):
     if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")
     if any(record.get("omarchy_worktree") != identity
-           for _, record in recorded_sources(snapshot.parent, include_runs=True)):
+           for _, record in recorded_sources(snapshot.parent, require_run_provenance=True)):
         raise ValueError("Campaign manifest or run provenance and frozen Omarchy tree disagree")
     return identity
 
@@ -204,7 +207,7 @@ def main(mode, pin, clone, campaign, worktree, pinned_tree=""):
             return freeze(worktree, campaign, snapshot, check=False)
     if snapshot.exists() or snapshot.is_symlink():
         return read_snapshot(snapshot, mode)
-    records = list(recorded_sources(campaign, include_runs=True))
+    records = list(recorded_sources(campaign))
     if any(record.get("omarchy_worktree") for _, record in records):
         raise ValueError(f"Campaign needs its frozen Omarchy tree at {snapshot}. Restore the original snapshot")
     if mode == "verify":
@@ -218,8 +221,13 @@ def main(mode, pin, clone, campaign, worktree, pinned_tree=""):
     if pinned_tree:
         # Verify the private copy the run will consume after taking it.
         tree = Path(pinned_tree)
-        shutil.copytree(clone, tree, symlinks=True,
-                        ignore=lambda directory, _: {".git"} if Path(directory) == Path(clone) else set())
+        for path in Path(clone).iterdir():
+            if path.name == ".git":
+                continue
+            if path.is_dir() and not path.is_symlink():
+                shutil.copytree(path, tree / path.name, symlinks=True)
+            else:
+                shutil.copy2(path, tree / path.name, follow_symlinks=False)
     verify_pin(tree, clone, pin)
     return None
 

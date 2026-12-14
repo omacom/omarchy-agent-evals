@@ -9,7 +9,11 @@
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
-select_omarchy_source || exit 1
+run_clone=$OMARCHY_CLONE
+source_temp=$(new_source_dir) || exit 1
+trap 'rm -rf -- "$source_temp"' EXIT
+select_omarchy_source select "$source_temp" || exit 1
+export run_clone
 agent=$1 prefix=$2; shift 2
 tasks=("$@")
 selection=explicit
@@ -79,14 +83,19 @@ one() {
           && awk -v b="$EVAL_BUDGET_USD" -v s="$("$here/spend" | jq .total)" 'BEGIN {exit !(s >= b)}'; then
         echo "$(date +%T) $id skipped: API spend here reached the \$$EVAL_BUDGET_USD cap"; return
       fi
-      "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
+      OMARCHY_CLONE=$run_clone "$here/run" "$agent" "$task" "$id" >/dev/null 2>"$RUNS_DIR/.$id.err"; status=$?
       (( status == 3 && tries < ${LIMIT_RETRIES:-8} )) || break
       # A service limit: wait it out and make the run again from the start.
       tries=$((tries + 1)); discard "$r"
       echo "$(date +%T) $id hit a service limit; retry $tries in $(( ${LIMIT_WAIT:-900} * tries / 60 )) min"
       sleep $(( ${LIMIT_WAIT:-900} * tries ))
     done
-    (( status == 0 )) || { echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"; return; }
+    if (( status != 0 )); then
+      echo "$(date +%T) $id FAILED: $(tail -1 "$RUNS_DIR/.$id.err")"
+      # A source verification failure invalidates this campaign's run.
+      if (( status == 4 )); then return 255; fi
+      return 0
+    fi
     rm -f "$RUNS_DIR/.$id.err"
   fi
   [[ $(cat "$r/rep" 2>/dev/null) == "$rep" ]] || echo "$rep" > "$r/rep"

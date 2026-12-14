@@ -187,20 +187,35 @@ class SourceTests(unittest.TestCase):
         self.assertFalse((restored / "archive.json").is_symlink())
         self.assertEqual((restored / "kept").read_text(), "fixture\n")
 
-    def test_restore_rejects_run_from_another_snapshot(self):
+    def test_restore_requires_completed_runs_to_match_snapshot(self):
         self.assertEqual(self.source(worktree=self.checkout).returncode, 0)
         identity = json.loads((self.campaign / "omarchy-worktree/source.json").read_text())["identity"]
         self.write(self.campaign / "manifest.json", json.dumps({"omarchy_worktree": identity}))
         self.write(self.campaign / "runs/test/log", "done\n")
-        self.write(self.campaign / "runs/test/provenance.json",
-                   json.dumps({"omarchy_worktree": dict(identity, tree_sha256="0" * 64)}))
-        archive = self.root / "campaign.tar.zst"
-        subprocess.run(["tar", "-C", self.root, "-I", "zstd", "-cf", archive, "campaign"], check=True)
-        self.write(self.root / "campaign.json", json.dumps({"sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}))
-        result = subprocess.run([HARNESS / "restore", archive], env=dict(os.environ, EVAL_DATA=str(self.root)),
-                                capture_output=True, text=True)
-        self.assertIn("run provenance and frozen Omarchy tree disagree", result.stderr)
-        self.assertFalse((self.root / "campaigns/campaign").exists())
+        for provenance, error in ((None, "Invalid provenance for completed run test"),
+                                  (dict(identity, tree_sha256="0" * 64), "run provenance and frozen Omarchy tree disagree")):
+            if provenance is not None:
+                self.write(self.campaign / "runs/test/provenance.json", json.dumps({"omarchy_worktree": provenance}))
+            archive = self.root / "campaign.tar.zst"
+            subprocess.run(["tar", "-C", self.root, "-I", "zstd", "-cf", archive, "campaign"], check=True)
+            self.write(self.root / "campaign.json", json.dumps({"sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}))
+            result = subprocess.run([HARNESS / "restore", archive], env=dict(os.environ, EVAL_DATA=str(self.root)),
+                                    capture_output=True, text=True)
+            self.assertIn(error, result.stderr)
+            self.assertFalse((self.root / "campaigns/campaign").exists())
+
+    def test_archive_refuses_to_rewrite_frozen_source(self):
+        self.campaign = self.root / "campaigns/test"
+        fixture = "fixture-redaction-marker"
+        self.skill.write_text(fixture)
+        self.assertEqual(self.source(worktree=self.checkout).returncode, 0)
+        env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN_DIR=str(self.campaign), CAMPAIGN="test",
+                   EVAL_OPENROUTER_KEY=fixture)
+        result = subprocess.run([HARNESS / "archive"], env=env, capture_output=True, text=True)
+        self.assertIn("found EVAL_OPENROUTER_KEY in the frozen Omarchy source", result.stderr)
+        self.assertFalse((self.root / "archive/test.tar.zst").exists())
+        frozen = self.campaign / "omarchy-worktree/tree" / self.skill.relative_to(self.checkout)
+        self.assertEqual(frozen.read_text(), fixture)
 
     def test_run_id_must_be_a_single_component(self):
         result = subprocess.run([HARNESS / "run", "mock", "unused", "nested/fixture"],
@@ -265,6 +280,44 @@ class SourceTests(unittest.TestCase):
                                 env=env, capture_output=True, text=True)
         self.assertIn(f"Duplicate task '{task}'", result.stderr)
         self.assertFalse((self.campaign / "task-ids").exists())
+
+    def test_final_probe_uses_verified_pin_after_checkout_changes(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        self.write(harness / "run", """#!/bin/bash
+run=$RUNS_DIR/$3
+mkdir -p "$run"
+printf 'make\n' > "$run/kind"
+printf changed > "$OMARCHY_CLONE/config/omarchy/settings"
+printf 'done\n' > "$run/log"
+""")
+        self.write(harness / "probe", """#!/bin/bash
+mkdir -p "$1/$2"
+cat "$OMARCHY_CLONE/config/omarchy/settings" > "$1/$2/metrics.json"
+""")
+        self.write(harness / "check-make", "#!/bin/bash\nexit 0\n")
+        for name in ("run", "probe", "check-make"):
+            (harness / name).chmod(0o755)
+        result = subprocess.run([harness / "bench", "mock", "fixture", task],
+                                env=dict(env, PARALLEL="1"), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.checkout / "config/omarchy/settings").read_text(), "changed")
+        self.assertEqual((self.campaign / "runs" / f"fixture-{task}" / "final/metrics.json").read_text(), "stock\n")
+
+    def test_campaign_does_not_finish_after_run_source_verification_failure(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        self.write(harness / "setup", "#!/bin/bash\nexit 0\n")
+        self.write(harness / "run", '#!/bin/bash\nprintf changed > "$OMARCHY_CLONE/config/omarchy/settings"\n'
+                                    'exec "${0%/*}/real-run" "$@"\n')
+        shutil.copy2(HARNESS / "run", harness / "real-run")
+        for name in ("setup", "run"):
+            (harness / name).chmod(0o755)
+        result = subprocess.run([harness / "campaign", "fixture", "mock"],
+                                env=dict(env, PARALLEL="1", TASKS=task, NO_JUDGE="1"), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Pinned Omarchy checkout differs", result.stdout)
+        self.assertFalse((self.campaign / "runs-done").exists())
 
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()
@@ -334,12 +387,14 @@ class SourceTests(unittest.TestCase):
     def test_separate_steps_enforce_campaign_selection(self):
         frozen = self.source(worktree=self.checkout)
         self.assertEqual(frozen.returncode, 0, frozen.stderr)
+        identity = json.loads(frozen.stdout)
         self.write(self.campaign / "manifest.json", json.dumps({
-            "omarchy_worktree": json.loads(frozen.stdout), "tasks": "dev",
+            "omarchy_worktree": identity, "tasks": "dev",
         }))
         task = json.loads((HARNESS / "heldout/tasks.json").read_text())[0]["id"]
         self.write(self.campaign / "runs/fixture/task", task)
         self.write(self.campaign / "runs/fixture/log", "done\n")
+        self.write(self.campaign / "runs/fixture/provenance.json", json.dumps({"omarchy_worktree": identity}))
         env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN="fixture", CAMPAIGN_DIR=str(self.campaign),
                    PARALLEL="invalid")
         for script, args in (("bench", ("mock", "fixture", task)), ("run", ("mock", task, "fixture")),

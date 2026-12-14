@@ -9,7 +9,6 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
-verify_frozen_omarchy_source
 A=${EVAL_ARCHIVE:-$EVAL_DATA/archive}
 mkdir -p "$A"
 tarball="$A/$CAMPAIGN.tar.zst"
@@ -104,7 +103,9 @@ for run, mark, start, end in runs:
             f" (keyed invocations that ended without closing their span: {', '.join(stale)}; archive with the key set)" if stale else ""))
 PY
 # Scrub again in case a key was written after a run's mark.
-"$here/scrub-key" "$CAMPAIGN_DIR" || { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
+"$here/scrub-key" "$CAMPAIGN_DIR" "$CAMPAIGN_DIR/omarchy-worktree" ||
+  { echo "an API key is still in $CAMPAIGN_DIR: not archiving" >&2; exit 1; }
+verify_frozen_omarchy_source
 # The local model key and the account record each run home holds stay out too.
 name=$(basename "$CAMPAIGN_DIR")
 archive_root=$(printf '%s' "$name" | sed 's/[][?*\\]/\\&/g')

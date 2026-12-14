@@ -10,7 +10,14 @@ CAMPAIGN=${CAMPAIGN:-scratch}
 CAMPAIGN_DIR=${CAMPAIGN_DIR:-$EVAL_DATA/campaigns/$CAMPAIGN}
 RUNS_DIR=$CAMPAIGN_DIR/runs
 JUDGING_DIR=${JUDGING_DIR:-$CAMPAIGN_DIR/judging}
+EVAL_SOURCE_ROOT=/tmp/omarchy-eval-sources-$UID
 export EVAL_ROOT EVAL_DATA OMARCHY_CLONE CAMPAIGN CAMPAIGN_DIR RUNS_DIR JUDGING_DIR
+
+new_source_dir() {
+  mkdir -p -m 700 -- "$EVAL_SOURCE_ROOT" || return 1
+  [[ -d $EVAL_SOURCE_ROOT && -O $EVAL_SOURCE_ROOT && ! -L $EVAL_SOURCE_ROOT ]] || return 1
+  mktemp -d "$EVAL_SOURCE_ROOT/source.XXXXXXXX"
+}
 
 select_omarchy_source() {
   OMARCHY_SOURCE=$("$EVAL_HARNESS/omarchy-source" "${1:-select}" "$OMARCHY_REV" "$OMARCHY_CLONE" "$CAMPAIGN_DIR" "${OMARCHY_WORKTREE:-}" "${2:-}") || return 1
