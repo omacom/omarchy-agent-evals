@@ -28,20 +28,22 @@ def load(directory, cases):
     return audio, source, digest.hexdigest()
 
 
-def transcribe(base, key_file, language, audio):
+def local_speech(base, key_file):
     url = urlsplit(base)
     if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost", "::1")
             or url.username or url.password or url.query or url.fragment or url.path.rstrip("/") != "/v1"):
-        raise ValueError("ASR URL must be a loopback HTTP endpoint ending in /v1")
+        raise ValueError("speech URL must be a loopback HTTP endpoint ending in /v1")
     key = Path(key_file).read_text().strip()
 
     class NoRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None
 
-    opener = build_opener(ProxyHandler({}), NoRedirect())
-    base = base.rstrip("/")
-    auth = {"Authorization": f"Bearer {key}"}
+    return build_opener(ProxyHandler({}), NoRedirect()), base.rstrip("/"), {"Authorization": f"Bearer {key}"}
+
+
+def transcribe(base, key_file, language, audio):
+    opener, base, auth = local_speech(base, key_file)
     with opener.open(Request(base + "/models", headers=auth), timeout=30) as response:
         models = sorted(model["id"] for model in json.load(response)["data"])
     if not models:

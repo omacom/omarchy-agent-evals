@@ -149,6 +149,7 @@ else:
         "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
         "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None,
         "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+        **({"language": vb.TRACK_LANGUAGE} if vb.TRACK_LANGUAGE != "en" else {}),
         **inputs,
     }
     if a.audio_dir:
