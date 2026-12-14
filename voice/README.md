@@ -6,6 +6,21 @@ It drives Omarchy's own code, not a copy of it: `LocalModelBrain` from `default/
 
 ## What it measures
 
+### Cross-language smoke
+
+The smoke set takes ten cases from the English dev split and runs them once in each of `de`, `es`, `es-MX`, `fr`, `pt`, `pt-BR`, `it`, `nl`, `sv`, `no`, `pl`, `ja`, `zh-CN`, `zh-TW` and `ko`. Claude Opus 5.5 High translated the inputs. The source case IDs preserve the original tool and safety expectations. The locale fixture records the required literal dictation text.
+
+From a checkout with Qwen4 running and an Omarchy Voice tree that supports these locales:
+
+```bash
+for locale in de es es-MX fr pt pt-BR it nl sv no pl ja zh-CN zh-TW ko; do
+  VOICE_LANGUAGE="$locale" voice/run local:qwen4-35b-a3b-llamacpp-cuda-x86 qwen4-smoke \
+    --reps 1 --split dev --brain-tree /path/to/omarchy
+done
+```
+
+The smoke outputs record deterministic scores for tool behavior and reply formatting under `results/voice/<locale>/`. Each run drives typed turns through the local brain and the simulated desktop. If judging the replies, use the original case facts and the target locale supplied to `voice/judge` to assess meaning and language.
+
 ### Danish
 
 `VOICE_LANGUAGE=da` selects Danish versions of all 129 cases and 147 turns. The case IDs, splits, screenshots and factual references come from the same suite. Danish runs and judgments live under `runs/voice/da/` and `results/voice/da/`. The brain receives Danish as the reply language, and the same judges score the conversation against the original facts and the Danish wording.

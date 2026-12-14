@@ -6,13 +6,14 @@ Imported by voice/run, voice/judge and voice/tally; nothing here runs on import.
 import atexit, base64, functools, hashlib, inspect, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, types, urllib.error
 from datetime import datetime
 from pathlib import Path
+import smoke
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FIX = HERE / "fixtures"
 CASES = HERE / "cases.json"
 TRACK_LANGUAGE = os.environ.get("VOICE_LANGUAGE", "en")
-if TRACK_LANGUAGE not in ("en", "da"):
+if TRACK_LANGUAGE not in ("en", "da", *smoke.LOCALES):
     raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
 RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
                 "router_compat", "openrouter_provider", "host", "machine", "parallel", "asr",
@@ -25,6 +26,8 @@ def load_suite():
     if TRACK_LANGUAGE == "da":
         from danish import translate
         return translate(suite, HERE / "cases-da.tsv")
+    if TRACK_LANGUAGE in smoke.LOCALES:
+        return smoke.translate(suite, TRACK_LANGUAGE)
     return suite
 
 
@@ -915,8 +918,12 @@ def judge_text(case, rec):
 
 def judge_reference(case):
     ref = {"what a good answer does": case.get("ideal", "")}
-    if case.get("voice_language") == "da":
+    language = case.get("voice_language")
+    if language == "da":
         ref["spoken language"] = "Danish. Judge natural spoken Danish, including numbers, dates and times."
+    elif language in smoke.LOCALES:
+        name = smoke.LOCALES[language]
+        ref["spoken language"] = f"{name}. Judge natural spoken wording, including numbers, dates and times."
     if case.get("facts"):
         ref["facts"] = case["facts"]
     if case.get("screen_facts"):
