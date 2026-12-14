@@ -235,6 +235,28 @@ class SourceTests(unittest.TestCase):
         frozen = self.campaign / "omarchy-worktree/tree" / self.skill.relative_to(self.checkout)
         self.assertEqual(frozen.read_text(), fixture)
 
+    def test_archive_rejects_key_in_frozen_source_metadata(self):
+        fixture = "fixture-redaction-marker"
+        for field in ("filename", "link target"):
+            with self.subTest(field=field):
+                name = field.replace(" ", "-")
+                self.campaign = self.root / "campaigns" / name
+                path = self.checkout / "bin" / (fixture if field == "filename" else "alias")
+                if field == "filename":
+                    path.touch()
+                else:
+                    path.symlink_to(fixture)
+                source = self.source(worktree=self.checkout)
+                self.assertEqual(source.returncode, 0, source.stderr)
+                path.unlink()
+                (self.campaign / "runs").mkdir()
+                env = dict(os.environ, EVAL_DATA=str(self.root), CAMPAIGN_DIR=str(self.campaign),
+                           CAMPAIGN=name, EVAL_OPENROUTER_KEY=fixture)
+                result = subprocess.run([HARNESS / "archive"], env=env, capture_output=True, text=True)
+                self.assertNotIn(fixture, result.stdout + result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / "archive" / f"{name}.tar.zst").exists())
+
     def test_run_id_must_be_a_single_component(self):
         result = subprocess.run([HARNESS / "run", "mock", "unused", "nested/fixture"],
                                 capture_output=True, text=True)
