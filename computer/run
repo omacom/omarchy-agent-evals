@@ -385,8 +385,11 @@ def main(args):
     clone = Path(env["OMARCHY_PATH"]).resolve()
     if clone.name == "omarchy" or not (clone / SKILL).is_file():
         raise RuntimeError("Link the Omarchy worktree with omabot worker link first")
-    if args.workspace_mode and (args.variant != "final" or not (clone / "default/computer/omarchy_computer/workspace.py").is_file()):
-        raise RuntimeError("Workspace trials use --variant final on a checkout with agent workspaces")
+    has_workspaces = (clone / "default/computer/omarchy_computer/workspace.py").is_file()
+    if bool(args.workspace_mode) != has_workspaces:
+        raise RuntimeError("--workspace-mode is required with agent workspaces and unavailable on older checkouts")
+    if has_workspaces and args.variant not in ("baseline", "final"):
+        raise RuntimeError("Workspace trials use --variant baseline or final")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
     packages_sha256 = package_fingerprint(env)
@@ -395,8 +398,9 @@ def main(args):
         raise RuntimeError("Expected one live Hyprland session")
     env.update(WAYLAND_DISPLAY=instances[0]["wl_socket"], HYPRLAND_INSTANCE_SIGNATURE=instances[0]["instance"])
     if args.variant != "final":
+        patch = "omarchy-workspace-baseline.patch" if has_workspaces else "omarchy-variants.patch"
         subprocess.run(["patch", "-p1", "--dry-run", "--reverse", "--force", "--fuzz=0", "--silent",
-                        "--input", str(HERE / "omarchy-variants.patch")],
+                        "--input", str(HERE / patch)],
                        cwd=clone, check=True, env=env)
     elif any(b"OMARCHY_COMPUTER_VARIANT" in source.read_bytes() for source in
              (clone / "default/computer/omarchy_computer").glob("*.py")):

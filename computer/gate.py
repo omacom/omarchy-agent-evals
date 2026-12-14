@@ -114,6 +114,7 @@ def guard(verb, words, workspace_mode=None, observed=None):
 def observed_workspace_command(words, observed):
     from omarchy_computer.cli import main as computer_main
 
+    log_path = os.environ.pop("OMARCHY_COMPUTER_LOG")  # The gate records this call for both workspace arms.
     started = time.monotonic()
     try:
         with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
@@ -123,7 +124,7 @@ def observed_workspace_command(words, observed):
     stdout, stderr = output.getvalue(), errors.getvalue()
     row = {"verb": words[0] if words else None, "exit": status, "ms": (time.monotonic() - started) * 1000,
            "output_bytes": len(stdout.encode()) + len(stderr.encode()), "args": observed}
-    with open(os.environ["OMARCHY_COMPUTER_LOG"], "a") as log:
+    with open(log_path, "a") as log:
         log.write(json.dumps(row) + "\n")
     sys.stdout.write(stdout)
     sys.stderr.write(stderr)
