@@ -12,7 +12,11 @@ out="$here/../runs/voice/brain/$commit"
 [[ -f $out/MANIFEST ]] && { echo "$out"; exit 0; }
 git -C "$clone" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$clone" fetch -q origin "$commit"
 rm -rf "$out" && mkdir -p "$out"
-git -C "$clone" archive "$commit" default/voice/omarchy_voice | tar -x -C "$out" --strip-components=2
-git -C "$clone" ls-tree -r "$commit" default/voice/omarchy_voice | awk '{sub("default/voice/", "", $4); print $3 "  " $4}' > "$out/MANIFEST"
+paths=(default/voice/omarchy_voice)
+if git -C "$clone" cat-file -e "$commit:default/i18n" 2>/dev/null; then
+  paths+=(default/i18n)
+fi
+git -C "$clone" archive "$commit" "${paths[@]}" | tar -x -C "$out"
+git -C "$clone" ls-tree -r "$commit" "${paths[@]}" | awk '{print $3 "  " $4}' > "$out/MANIFEST"
 echo "$commit" > "$out/COMMIT"
 echo "$out"

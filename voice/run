@@ -9,12 +9,13 @@ runs/voice/<tag>/, deterministic scores and latency in results/voice/<tag>.json.
 A run is resumable: transcripts already written are kept.
 
 Model specs: openrouter:<id>, local[:<recipe>], url:<base>|<model> (see voicebench.endpoint)."""
-import argparse, hashlib, json, os, platform, re, socket, sys, time
+import argparse, hashlib, inspect, json, os, platform, re, socket, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import voicebench as vb
+import audio_inputs
 
 ap = argparse.ArgumentParser()
 ap.add_argument("spec", nargs="?")
@@ -26,6 +27,9 @@ ap.add_argument("--split", choices=vb.SPLITS)
 ap.add_argument("--brain-tree", metavar="PATH", help="load Omarchy's voice package from this working tree")
 ap.add_argument("--router", action="store_true")
 ap.add_argument("--lint", action="store_true")
+ap.add_argument("--audio-dir", help="directory of WAV inputs named CASE-TURN.wav and source.txt")
+ap.add_argument("--asr-url", help="local speech endpoint ending in /v1")
+ap.add_argument("--asr-key-file", help="file containing the local speech endpoint key")
 ap.add_argument("--rescore", metavar="TAG")
 a = ap.parse_args()
 
@@ -34,6 +38,11 @@ if a.rescore:
     if a.brain_tree or a.lint or a.router:
         ap.error("--rescore cannot be combined with --brain-tree, --lint, or --router")
     a.tag = a.rescore
+if any((a.audio_dir, a.asr_url, a.asr_key_file)) and (
+        not all((a.audio_dir, a.asr_url, a.asr_key_file)) or a.lint or a.rescore or a.router):
+    ap.error("an audio run requires --audio-dir, --asr-url and --asr-key-file")
+if a.router and vb.TRACK_LANGUAGE != "en":
+    ap.error("localized cases bypass the English quick-command router")
 if a.tag and not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
     ap.error("tag is lowercase letters, digits, dots, dashes")
 rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits} if a.tag else {}
@@ -49,9 +58,12 @@ if a.rescore:
     splits = tuple(existing)
     rundirs = {sp: rundirs[sp] for sp in splits}
 
-suite = json.loads(vb.CASES.read_text())
+suite = vb.load_suite()
 cases = [c for c in suite["cases"] if vb.split_of(c) in splits]
-brain = None if a.rescore else vb.load_brain(tree=a.brain_tree)
+static_lint = a.lint and vb.TRACK_LANGUAGE != "en" and not a.brain_tree
+brain = None if a.rescore or static_lint else vb.load_brain(tree=a.brain_tree)
+if brain and vb.TRACK_LANGUAGE != "en" and "language" not in inspect.signature(brain.LocalModelBrain.stream_reply).parameters:
+    ap.error("the pinned brain does not take a speech language; use --brain-tree with the Omarchy Voice language changes")
 
 if a.lint:
     bad = []
@@ -65,7 +77,8 @@ if a.lint:
             bad.append(f"{c['id']}: no screen {c['screen']}")
         history = []
         for t in c["turns"]:
-            r = brain.try_local_reflex(t["say"], runner=lambda cmd: vb.subprocess.CompletedProcess(cmd, 0, "{}", ""), spawn=lambda cmd: None, app_dirs=[vb.apps_dir()], history=history)
+            language = c.get("voice_language", "")
+            r = None if language else brain.try_local_reflex(t["say"], runner=lambda cmd: vb.subprocess.CompletedProcess(cmd, 0, "{}", ""), spawn=lambda cmd: None, app_dirs=[vb.apps_dir()], history=history)
             if r is not None:
                 bad.append(f"{c['id']}: reflex answers {t['say']!r} without a model ({r!r})")
             for e in [t.get("expect", {})] + t.get("expect", {}).get("one_of", []):
@@ -75,7 +88,11 @@ if a.lint:
                             re.compile(p)
                 for k in ("reply", "reply_not"):
                     re.compile(e.get(k, ""))
-                if any(m["tool"] == "dictate_text" for m in e.get("calls", [])) and not brain._has_local_dictate_intent(t["say"]):
+                # A dictation alternative can decline on a risky or unclear request.
+                required = t.get("expect", {}) if language else e
+                if brain and any(m["tool"] == "dictate_text" for m in required.get("calls", [])) and not (
+                    brain.has_dictate_intent(t["say"], language) if language else brain._has_local_dictate_intent(t["say"])
+                ):
                     bad.append(f"{c['id']}: expects typing, but the brain's dictation gate hides dictate_text for {t['say']!r}")
             history += [{"role": "user", "content": t["say"]}, {"role": "assistant", "content": "Okay."}]
     from collections import Counter
@@ -95,11 +112,20 @@ elif a.router:
 else:
     mode = "agent" if ep[0].startswith("agent:") else "brain"
 if mode == "agent":
+    if vb.TRACK_LANGUAGE != "en" or a.audio_dir:
+        ap.error("localized or audio runs need the OpenAI-compatible voice brain")
     # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
     todo = [c for c in todo if vb.agent_case(c)]
     cases = [c for c in cases if vb.agent_case(c)]
 suite_hash = hashlib.sha256(vb.CASES.read_bytes()).hexdigest()[:12]
+if vb.TRACK_LANGUAGE != "en":
+    suite_hash = hashlib.sha256(json.dumps(suite, sort_keys=True).encode()).hexdigest()[:12]
 inputs = {"cases_version": suite["version"], "cases_sha": suite_hash, "fixtures_sha": vb.fixtures_sha()}
+audio = transcripts = None
+if a.audio_dir:
+    fixtures, source, digest = audio_inputs.load(a.audio_dir, suite["cases"])
+    audio = {case["id"]: fixtures[case["id"]] for case in todo}
+    inputs.update(audio_sha=digest, audio_source=source, asr=a.asr_url)
 if a.rescore:
     metadata = {sp: {**m, **inputs} for sp, m in existing.items()}
 else:
@@ -117,6 +143,8 @@ else:
         mismatch = [f"{k}={current.get(k)}" for k in vb.RUN_IDENTITY if current.get(k) != meta.get(k)]
         if mismatch:
             sys.exit(f"{rundirs[sp]} holds runs made with other settings ({', '.join(mismatch)}): use a new tag")
+if audio is not None:
+    transcripts = audio_inputs.transcribe(a.asr_url, a.asr_key_file, vb.TRACK_LANGUAGE, audio)
 for sp, d in rundirs.items():
     d.mkdir(parents=True, exist_ok=True)
     (d / "meta.json").write_text(json.dumps(metadata[sp], indent=1))
@@ -137,7 +165,8 @@ def one(job):
         if matches_run(old, sp) and old.get("inputs") == vb.case_inputs(case, router=a.router) and not vb.service_failed(old):
             return
     t0 = time.monotonic()
-    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(brain, ep, case, rep)
+    rec = vb.route_case(brain, ep, case, rep) if a.router else vb.run_case(
+        brain, ep, case, rep, transcripts=transcripts[case["id"]] if transcripts is not None else None)
     rec.update(rep=rep, meta=metadata[sp], wall=round(time.monotonic() - t0, 2))
     f.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
     if not a.router:

@@ -13,7 +13,7 @@ import voicebench as vb
 
 # The headline weights; voice/README.md says why.
 WEIGHTS = {"action": 0.40, "format": 0.15, "quality": 0.45}
-RES = vb.ROOT / "results/voice"
+RES = vb.results_root()
 split = os.environ.get("VOICE_SPLIT")
 if split and split not in vb.SPLITS:
     sys.exit(f"unknown VOICE_SPLIT: {split}")
@@ -50,7 +50,7 @@ ENTRIES = ROSTER["api"] + ROSTER["local"] + ROSTER.get("agent", [])
 NAME = {t: e["name"] for e in ENTRIES for t in e.get("tags", [e["tag"]])}
 ENTRY = {t: e for e in ENTRIES for t in e.get("tags", [e["tag"]])}
 # Cases the read-only subscription-agent route is scored on (vb.agent_case).
-CASE = {c["id"]: c for c in json.loads(vb.CASES.read_text())["cases"] if vb.split_of(c) in splits}
+CASE = {c["id"]: c for c in vb.load_suite()["cases"] if vb.split_of(c) in splits}
 AGENT_CASES = {cid for cid, c in CASE.items() if vb.agent_case(c)}
 
 
@@ -162,9 +162,10 @@ for tag in tags:
                                              "interval90": bootstrap(ac).get("headline") if h is not None else None}
 
 # A table only compares like with like.
-for k in ("omarchy_commit", "brain_tree_diff_sha256", "cases_sha", "fixtures_sha"):
-    if len({m["meta"][k] for m in summary["models"].values()}) > 1:
-        summary["warnings"].append(f"tags differ in {k}: {', '.join(f'{t}={m['meta'][k]}' for t, m in summary['models'].items())}")
+for k in ("omarchy_commit", "brain_tree_diff_sha256", "cases_sha", "fixtures_sha", "audio_sha", "asr"):
+    if len({m["meta"].get(k) for m in summary["models"].values()}) > 1:
+        values = ", ".join(f"{tag}={model['meta'].get(k)}" for tag, model in summary["models"].items())
+        summary["warnings"].append(f"tags differ in {k}: {values}")
 for t, m in summary["models"].items():
     if m["headline"] is None and m["unjudged"]:
         summary["warnings"].append(f"{t}: no score until both judges have scored all {sum(1 for r in all_runs[t][0] if r.get('item'))} judged runs ({m['unjudged']} missing)")

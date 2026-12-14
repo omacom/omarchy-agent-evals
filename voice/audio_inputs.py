@@ -1,0 +1,51 @@
+"""Read independent speech fixtures and send them to the local speech runtime."""
+
+import hashlib
+import json
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, ProxyHandler, build_opener
+
+
+def load(directory, cases):
+    directory = Path(directory)
+    source = (directory / "source.txt").read_text(encoding="utf-8").strip()
+    if not source:
+        raise ValueError("source.txt must name the recorder or synthesizer and model revision")
+    audio = {}
+    digest = hashlib.sha256(source.encode())
+    for case in cases:
+        clips = []
+        for i in range(1, len(case["turns"]) + 1):
+            path = directory / f"{case['id']}-{i}.wav"
+            data = path.read_bytes()
+            if not data.startswith(b"RIFF") or data[8:12] != b"WAVE":
+                raise ValueError(f"{path}: expected WAV audio")
+            clips.append(data)
+            digest.update(path.name.encode())
+            digest.update(hashlib.sha256(data).digest())
+        audio[case["id"]] = clips
+    return audio, source, digest.hexdigest()
+
+
+def transcribe(base, key_file, language, audio):
+    url = urlsplit(base)
+    if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost", "::1")
+            or url.username or url.password or url.query or url.fragment or url.path.rstrip("/") != "/v1"):
+        raise ValueError("ASR URL must be a loopback HTTP endpoint ending in /v1")
+    key = Path(key_file).read_text().strip()
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = build_opener(ProxyHandler({}), NoRedirect())
+    endpoint = base.rstrip("/") + "/audio/transcriptions?" + urlencode({"language": language})
+
+    def one(body):
+        request = Request(endpoint, data=body,
+                          headers={"Content-Type": "audio/wav", "Authorization": f"Bearer {key}"})
+        with opener.open(request, timeout=30) as response:
+            return str(json.load(response)["text"]).strip()
+
+    return {case_id: [one(clip) for clip in clips] for case_id, clips in audio.items()}
