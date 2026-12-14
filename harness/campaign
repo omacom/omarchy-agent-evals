@@ -89,19 +89,19 @@ say() { echo "$(date '+%F %T') $*"; }
 select_omarchy_source || exit 1
 
 # What this campaign is: what a reader needs to trust the numbers.
+manifest=$(mktemp "$CAMPAIGN_DIR/.manifest.XXXXXXXX") || exit 1
 if [[ -s $CAMPAIGN_DIR/manifest.json ]]; then
   # The file goes before --args, which takes every argument after it as a value.
-  jq '.agents = (.agents + $ARGS.positional | unique)' "$CAMPAIGN_DIR/manifest.json" --args "$@" > "$CAMPAIGN_DIR/manifest.tmp" \
-    && jq -e .campaign "$CAMPAIGN_DIR/manifest.tmp" >/dev/null && mv "$CAMPAIGN_DIR/manifest.tmp" "$CAMPAIGN_DIR/manifest.json" \
-    || { say "can't update $CAMPAIGN_DIR/manifest.json"; exit 1; }
+  jq '.agents = (.agents + $ARGS.positional | unique)' "$CAMPAIGN_DIR/manifest.json" --args "$@"
 else jq -n --arg c "$CAMPAIGN" --arg rev "$OMARCHY_REV" \
   --argjson source "$OMARCHY_SOURCE" \
   --arg harness "$(git -C "$EVAL_ROOT" rev-parse HEAD)" --arg dirty "$(git -C "$EVAL_ROOT" status --porcelain -- harness | head -1)" \
   --argjson pins "$(cat "$EVAL_PINS")" --arg host "${EVAL_MACHINE:-$(hostname)}" --arg reps "${REPS:-3}" \
   --arg started "$(date -Is)" --arg tasks "$selection" --arg judges "${JUDGES:-codex agy}" --args '{campaign: $c, omarchy: ($source.commit // $rev), harness: $harness, harness_dirty: ($dirty != ""),
     pins: $pins, host: $host, reps: ($reps | tonumber), tasks: $tasks, judges: ($judges | split(" ")), agents: $ARGS.positional, started: $started}
-    | if $source == null then . else . + {omarchy_worktree: $source} end' "$@" > "$CAMPAIGN_DIR/manifest.json"
-fi
+    | if $source == null then . else . + {omarchy_worktree: $source} end' "$@"
+fi > "$manifest" && jq -e .campaign "$manifest" >/dev/null && mv -- "$manifest" "$CAMPAIGN_DIR/manifest.json" ||
+  { rm -- "$manifest"; say "can't write $CAMPAIGN_DIR/manifest.json"; exit 1; }
 
 key=$(cat "$HOME/.config/omarchy/agent-local/key" 2>/dev/null)
 ready() {

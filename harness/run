@@ -25,7 +25,9 @@ if [[ -z $id || $id == "." || $id == ".." || $id == */* ]]; then
 fi
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
-select_omarchy_source || exit 2
+source_temp=$(mktemp -d) || exit 2
+trap 'rm -rf -- "$source_temp"' EXIT
+select_omarchy_source select "$source_temp/tree" || exit 2
 if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
   ids=$(recorded_task_ids) || exit 2
   require_campaign_tasks "$ids" "$task" || exit 2
@@ -43,7 +45,7 @@ run=$(realpath "$run")
 # included), before anything measures, lays out or archives it, for every agent:
 # any agent in a campaign holding a key can reach it. key-scrubbed names the
 # keys it was checked for, and those its invocation didn't hold.
-trap '"$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do if [[ -n ${!v:-} ]]; then echo "$v"; else echo "absent:$v"; fi; done > "$run/key-scrubbed"' EXIT
+trap 'rm -rf -- "$source_temp"; "$here/scrub-key" "$run" && for v in EVAL_OPENROUTER_KEY EVAL_FIREWORKS_KEY; do if [[ -n ${!v:-} ]]; then echo "$v"; else echo "absent:$v"; fi; done > "$run/key-scrubbed"' EXIT
 
 # A fresh install's home, made the way the installer makes it: its configs,
 # English, a neutral git identity, Omarchy's skills and pi extension linked,

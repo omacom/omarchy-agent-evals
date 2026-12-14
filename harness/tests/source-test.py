@@ -45,6 +45,29 @@ class SourceTests(unittest.TestCase):
         self.skill.write_text("edited\n")
         self.assertNotEqual(self.source().returncode, 0)
 
+    def test_pinned_run_rejects_extra_directories_and_uses_verified_copy(self):
+        extra = self.checkout / "config/omarchy/empty"
+        extra.mkdir()
+        self.assertIn("checkout differs at config/omarchy/empty", self.source().stderr)
+        extra.rmdir()
+
+        harness, env = self.pinned_harness()
+        settings = self.checkout / "config/omarchy/settings"
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        source = harness / "omarchy-source"
+        source.rename(harness / "original-source")
+        self.write(source, '#!/bin/bash\n"${0%/*}/original-source" "$@" || exit\nprintf changed > "$TEST_SETTINGS"\n')
+        stop = harness / "sandbox"
+        self.write(stop, '#!/bin/bash\ncat "$OMARCHY_CLONE/config/omarchy/settings"\nexit 1\n')
+        for path in (source, stop):
+            path.chmod(0o755)
+        subprocess.run([harness / "run", "mock", task, "test"], env=dict(env, TEST_SETTINGS=str(settings)),
+                       capture_output=True, text=True)
+        run = self.campaign / "runs/test"
+        self.assertEqual(settings.read_text(), "changed")
+        self.assertEqual((run / "home/.config/omarchy/settings").read_text(), "stock\n")
+        self.assertEqual((run / "setup.log").read_text(), "stock\n")
+
     def test_pin_uses_the_original_git_object(self):
         self.skill.write_text("changed\n")
         self.git("add", str(self.skill.relative_to(self.checkout)))
@@ -164,6 +187,21 @@ class SourceTests(unittest.TestCase):
         self.assertFalse((restored / "archive.json").is_symlink())
         self.assertEqual((restored / "kept").read_text(), "fixture\n")
 
+    def test_restore_rejects_run_from_another_snapshot(self):
+        self.assertEqual(self.source(worktree=self.checkout).returncode, 0)
+        identity = json.loads((self.campaign / "omarchy-worktree/source.json").read_text())["identity"]
+        self.write(self.campaign / "manifest.json", json.dumps({"omarchy_worktree": identity}))
+        self.write(self.campaign / "runs/test/log", "done\n")
+        self.write(self.campaign / "runs/test/provenance.json",
+                   json.dumps({"omarchy_worktree": dict(identity, tree_sha256="0" * 64)}))
+        archive = self.root / "campaign.tar.zst"
+        subprocess.run(["tar", "-C", self.root, "-I", "zstd", "-cf", archive, "campaign"], check=True)
+        self.write(self.root / "campaign.json", json.dumps({"sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}))
+        result = subprocess.run([HARNESS / "restore", archive], env=dict(os.environ, EVAL_DATA=str(self.root)),
+                                capture_output=True, text=True)
+        self.assertIn("run provenance and frozen Omarchy tree disagree", result.stderr)
+        self.assertFalse((self.root / "campaigns/campaign").exists())
+
     def test_run_id_must_be_a_single_component(self):
         result = subprocess.run([HARNESS / "run", "mock", "unused", "nested/fixture"],
                                 capture_output=True, text=True)
@@ -203,6 +241,30 @@ class SourceTests(unittest.TestCase):
                    OMARCHY_CLONE=str(self.checkout), PARALLEL="invalid")
         env.pop("EVAL_TASK_SPLIT", None)
         return harness, env
+
+    def test_first_manifest_is_published_only_after_a_successful_write(self):
+        harness, env = self.pinned_harness()
+        for name in ("setup", "bench"):
+            self.write(harness / name, "#!/bin/bash\nexit 0\n")
+        jq = self.root / "bin/jq"
+        self.write(jq, '#!/bin/bash\nif [[ $1 == -n && -n ${INTERRUPT:-} ]]; then printf "{"; exit 1; fi\nexec "$REAL_JQ" "$@"\n')
+        jq.chmod(0o755)
+        env.update(NO_JUDGE="1", PATH=f"{jq.parent}:{env['PATH']}", REAL_JQ=shutil.which("jq"))
+        command = [harness / "campaign", "fixture", "mock"]
+        result = subprocess.run(command, env=dict(env, INTERRUPT="1"), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.campaign / "manifest.json").exists())
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(json.loads((self.campaign / "manifest.json").read_text())["campaign"], "fixture")
+
+    def test_bench_rejects_duplicate_ids_before_dispatch(self):
+        harness, env = self.pinned_harness()
+        task = json.loads((harness / "tasks.json").read_text())[0]["id"]
+        result = subprocess.run([harness / "bench", "mock", "fixture", task, task],
+                                env=env, capture_output=True, text=True)
+        self.assertIn(f"Duplicate task '{task}'", result.stderr)
+        self.assertFalse((self.campaign / "task-ids").exists())
 
     def test_standalone_bench_records_exact_task_ids(self):
         harness, env = self.pinned_harness()

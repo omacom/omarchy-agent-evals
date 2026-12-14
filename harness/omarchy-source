@@ -92,7 +92,8 @@ def read_snapshot(snapshot, mode):
         raise ValueError("This older snapshot can be rejudged. Use a new campaign to run more tasks")
     if tree_digest(snapshot / "tree", legacy=legacy) != identity.get("tree_sha256", record.get("tree_sha256")):
         raise ValueError(f"Frozen Omarchy tree changed at {snapshot}. Restore the original snapshot")
-    if any(record.get("omarchy_worktree") != identity for _, record in recorded_sources(snapshot.parent)):
+    if any(record.get("omarchy_worktree") != identity
+           for _, record in recorded_sources(snapshot.parent, include_runs=True)):
         raise ValueError("Campaign manifest or run provenance and frozen Omarchy tree disagree")
     return identity
 
@@ -125,24 +126,28 @@ def copy_worktree(source, tree):
                     destination.chmod(0o755 if mode & stat.S_IXUSR else 0o644)
 
 
-def verify_pin(clone, pin):
+def verify_pin(tree, clone, pin):
     expected = {}
-    for entry in git(clone, "ls-tree", "-rz", pin).split(b"\0"):
+    for entry in git(clone, "ls-tree", "-rtz", pin).split(b"\0"):
         if entry:
             header, name = entry.split(b"\t", 1)
             mode, _, oid = header.split()
             expected[Path(os.fsdecode(name))] = (mode, oid.decode())
     algorithm = git(clone, "rev-parse", "--show-object-format").decode().strip()
-    for directory, dirs, files in os.walk(clone):
+    for directory, dirs, files in os.walk(tree):
         directory = Path(directory)
-        if directory == clone:
+        if directory == tree:
             dirs[:] = [name for name in dirs if name != ".git"]
             files = [name for name in files if name != ".git"]
         links = [name for name in dirs if (directory / name).is_symlink()]
         dirs[:] = [name for name in dirs if name not in links]
+        for name in dirs:
+            relative = (directory / name).relative_to(tree)
+            if expected.pop(relative, (None, None))[0] != b"040000":
+                raise ValueError(f"Pinned Omarchy checkout differs at {relative}. Use a clean clone or OMARCHY_WORKTREE")
         for name in files + links:
             path = directory / name
-            relative = path.relative_to(clone)
+            relative = path.relative_to(tree)
             mode, oid = expected.pop(relative, (None, None))
             info = path.lstat()
             digest = hashlib.new(algorithm)
@@ -184,7 +189,7 @@ def freeze(source, campaign, snapshot, check):
         return identity
 
 
-def main(mode, pin, clone, campaign, worktree):
+def main(mode, pin, clone, campaign, worktree, pinned_tree=""):
     campaign = Path(campaign).resolve()
     snapshot = campaign / "omarchy-worktree"
     if worktree:
@@ -209,7 +214,13 @@ def main(mode, pin, clone, campaign, worktree):
         raise ValueError("This campaign uses a different Omarchy pin. Use a new campaign for this pin")
     if not (Path(clone) / "bin/omarchy").is_file() or git(clone, "rev-parse", "HEAD").decode().strip() != pin:
         raise ValueError(f"Expected Omarchy at {pin} in {clone}. Run harness/setup or set OMARCHY_WORKTREE")
-    verify_pin(Path(clone), pin)
+    tree = Path(clone)
+    if pinned_tree:
+        # Verify the private copy the run will consume after taking it.
+        tree = Path(pinned_tree)
+        shutil.copytree(clone, tree, symlinks=True,
+                        ignore=lambda directory, _: {".git"} if Path(directory) == Path(clone) else set())
+    verify_pin(tree, clone, pin)
     return None
 
 

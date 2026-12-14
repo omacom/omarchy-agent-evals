@@ -13,13 +13,15 @@ JUDGING_DIR=${JUDGING_DIR:-$CAMPAIGN_DIR/judging}
 export EVAL_ROOT EVAL_DATA OMARCHY_CLONE CAMPAIGN CAMPAIGN_DIR RUNS_DIR JUDGING_DIR
 
 select_omarchy_source() {
-  OMARCHY_SOURCE=$("$EVAL_HARNESS/omarchy-source" "${1:-select}" "$OMARCHY_REV" "$OMARCHY_CLONE" "$CAMPAIGN_DIR" "${OMARCHY_WORKTREE:-}") || return 1
+  OMARCHY_SOURCE=$("$EVAL_HARNESS/omarchy-source" "${1:-select}" "$OMARCHY_REV" "$OMARCHY_CLONE" "$CAMPAIGN_DIR" "${OMARCHY_WORKTREE:-}" "${2:-}") || return 1
   if [[ $OMARCHY_SOURCE != "null" ]]; then
     if [[ ${1:-} == "check" && ! -d $CAMPAIGN_DIR/omarchy-worktree/tree ]]; then
       OMARCHY_CLONE=$OMARCHY_WORKTREE
     else
       OMARCHY_CLONE=$CAMPAIGN_DIR/omarchy-worktree/tree
     fi
+  elif [[ -n ${2:-} ]]; then
+    OMARCHY_CLONE=$2
   fi
   export OMARCHY_SOURCE OMARCHY_CLONE
   unset OMARCHY_WORKTREE
@@ -91,17 +93,23 @@ make_task_ids() {
 }
 
 same_task_ids() {
-  [[ $(sort -u <<<"$1") == "$(sort -u <<<"$2")" ]]
+  [[ $(sort <<<"$1") == "$(sort <<<"$2")" ]]
 }
 
 validate_task_ids() {
   local available task
+  local -A seen=()
   available=$(make_task_ids all) || return 2
   while IFS= read -r task; do
     if ! grep -Fxq -- "$task" <<<"$available"; then
       echo "Unknown task '$task'" >&2
       return 2
     fi
+    if [[ ${seen[$task]+yes} ]]; then
+      echo "Duplicate task '$task'" >&2
+      return 2
+    fi
+    seen[$task]=1
   done <<<"$1"
 }
 
