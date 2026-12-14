@@ -76,8 +76,10 @@ def snapshot_brain(tree):
         after[name] = ("100755" if executable else "100644", git_blob(data))
     if not (path / package / "brain.py").is_file():
         raise SystemExit(f"No voice brain in Omarchy working tree {tree}")
+    # English runs predate the translation assets and their existing tags retain that identity.
     changes = [(name, before.get(name), after.get(name)) for name in sorted(before.keys() | after.keys())
-               if before.get(name) != after.get(name)]
+               if before.get(name) != after.get(name)
+               and (TRACK_LANGUAGE != "en" or name.startswith(f"{package}/"))]
     return path / package.parent, commit, hashlib.sha256(json.dumps(changes).encode()).hexdigest()
 
 
