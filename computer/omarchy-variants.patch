@@ -1,0 +1,251 @@
+diff --git i/default/computer/omarchy_computer/a11y.py w/default/computer/omarchy_computer/a11y.py
+index fcd30248cd..1ac23713db 100644
+--- i/default/computer/omarchy_computer/a11y.py
++++ w/default/computer/omarchy_computer/a11y.py
+@@ -6,4 +6,5 @@ import json
+ import os
+ import re
++import secrets
+ import time
+
+@@ -449,4 +450,10 @@ def _save(target: Target, found: list, whole: bool, saved: dict) -> None:
+     shown, places = {e["n"] for e in entries}, {tuple(e["path"]) for e in entries}
+     entries += [e for e in saved.get("elements") or [] if e["n"] not in shown and tuple(e["path"]) not in places]
++  if os.getenv("OMARCHY_COMPUTER_VARIANT") == "listing-refs":
++    generation = secrets.token_hex(3)
++    for entry in entries:
++      entry.pop("ref", None)
++    for index, ((_, _, element), entry) in enumerate(zip(found, entries), 1):
++      element["ref"] = entry["ref"] = f"{index}@{generation}"
+   data = json.dumps({
+     "address": target.window["address"], "pid": target.window["pid"], "frame": target.frame_index,
+@@ -501,10 +508,11 @@ def _holds(target: Target, entry: dict) -> bool:
+
+
+-def _from_ref(n: int, only: str | None = None):
++def _from_ref(n: int | str, only: str | None = None):
+   """Control n of the last listing shown. With only (a window address), control n of that window's own
+   listing, or None when it has none, read from the same copy of the file the press then follows."""
+   try:
+     saved = json.loads(_refs_file(only).read_text())
+-    entry = next((e for e in saved["elements"] if e["n"] == n), None)
++    field = "n" if isinstance(n, int) else "ref"
++    entry = next((e for e in saved["elements"] if e.get(field) == n), None)
+   except (OSError, ValueError, KeyError, TypeError):
+     if only:
+@@ -514,4 +522,6 @@ def _from_ref(n: int, only: str | None = None):
+     return None
+   if entry is None:
++    if os.getenv("OMARCHY_COMPUTER_VARIANT") == "recovery-hints":
++      raise NotFound(f"Control {n} is absent from the last list. List controls for the intended window, then use a number from that list.")
+     raise NotFound(f"The last `controls` listing has no control {n}")
+   wins = hypr.windows()
+@@ -559,4 +569,8 @@ def _from_name(name: str, window: str | None, role: str | None):
+                    candidates=[_describe(target, node, r) for node, r in found[:20]])
+   if found:
++    if os.getenv("OMARCHY_COMPUTER_VARIANT") == "recovery-hints":
++      raise NotFound(f'"{name}" is ambiguous ({len(found)} matches). Run omarchy computer controls with --find, '
++                     "identify the intended row, then press its number without a name.",
++                     candidates=[_describe(target, node, r) for node, r in found[:20]])
+     raise NotFound(
+       f'"{name}" could mean {len(found)} controls; press one by number from `omarchy computer controls`, or by its whole name',
+@@ -566,5 +580,6 @@ def _from_name(name: str, window: str | None, role: str | None):
+     raise NotFound(f'No control named "{name}" in the part of {target.window["class"]} that could be searched; '
+                    "it is too large to search whole, so work from a screenshot")
+-  raise NotFound(f'No control in {target.window["class"]} is named "{name}"', absent=True)
++  hint = ". List controls for this window to find its current label." if os.getenv("OMARCHY_COMPUTER_VARIANT") == "recovery-hints" else ""
++  raise NotFound(f'No control in {target.window["class"]} is named "{name}"{hint}', absent=True)
+
+
+@@ -572,7 +587,13 @@ def press(control: str, window: str | None = None, role: str | None = None, text
+           enter: bool = False) -> dict:
+   digits = control.isascii() and control.isdigit()
+-  if digits and window is None and role is None:
++  listing_refs = os.getenv("OMARCHY_COMPUTER_VARIANT") == "listing-refs"
++  if listing_refs and role is None and re.fullmatch(r"[1-9][0-9]*@[0-9a-f]{6}", control):
++    match = _from_ref(control, only=hypr.find(window)["address"] if window else None)
++    if match is None:
++      raise NotFound(f"Control {control} is from another listing. Run omarchy computer controls and use its new reference.")
++    target, node, node_role = match
++  elif digits and window is None and role is None and not listing_refs:
+     target, node, node_role = _from_ref(int(control))
+-  elif digits and role is None:
++  elif digits and role is None and not listing_refs:
+     target, node, node_role = _from_digits(control, window)
+   else:
+diff --git i/default/computer/omarchy_computer/cli.py w/default/computer/omarchy_computer/cli.py
+index 2cf5fc8fd7..295310a0e8 100644
+--- i/default/computer/omarchy_computer/cli.py
++++ w/default/computer/omarchy_computer/cli.py
+@@ -6,10 +6,17 @@ Exit statuses: 0 done, 1 failed, 2 bad arguments, 3 nothing (or more than one th
+
+ import argparse
++import contextlib
+ import json
++import os
++import re
+ import sys
++import time
+
+ from .errors import ComputerError, Usage
+
+
++VERBS = frozenset(("windows", "screenshot", "controls", "press", "read", "click", "move", "scroll", "drag", "type", "key"))
++
++
+ class Parser(argparse.ArgumentParser):
+   def error(self, message):
+@@ -60,5 +67,7 @@ def _parser(verb: str) -> Parser:
+     p.add_argument("--find", help="only controls whose name or value contains this")
+     p.add_argument("--role", help="only controls with this role, such as button")
+-    p.add_argument("--limit", type=_bounded(1, 6000), default=150)
++    variant = os.getenv("OMARCHY_COMPUTER_VARIANT")
++    limit = {"limit-24": 24, "limit-60": 60}.get(variant, 150)
++    p.add_argument("--limit", type=_bounded(1, 6000), default=limit)
+     p.add_argument("--boxes", action="store_true", help="add each control's center in desktop coordinates")
+   elif verb == "press":
+@@ -101,5 +110,5 @@ def _parser(verb: str) -> Parser:
+
+
+-def run(verb: str, argv: list):
++def run(verb: str, argv: list, observed=None):
+   """The verb's result and whether to print it as JSON. After press, key and type, unless --no-changes
+   or --json (which reports only the action), it adds what changed in the window, saving a listing."""
+@@ -107,4 +116,6 @@ def run(verb: str, argv: list):
+
+   a = _parser(verb).parse_args(argv)
++  if observed is not None:
++    observed.update(_log_args(a))
+   if verb == "key":
+     from . import keyboard
+@@ -112,4 +123,5 @@ def run(verb: str, argv: list):
+       keyboard.parse_combo(combo)  # a bad combo is a usage error before anything is asked of the desktop
+   report = verb in ("press", "key", "type") and not a.json and not a.no_changes
++  report = report and os.getenv("OMARCHY_COMPUTER_VARIANT") != "no-changes"
+   focused_before = next((w for w in hypr.windows() if w["focused"]), None) if report else None
+   result = _act(verb, a)
+@@ -121,5 +133,5 @@ def run(verb: str, argv: list):
+       result["changes"] = {"unknown": str(e).split(". ")[0]}
+   result.pop("_acted_on", None)
+-  return result, a.json
++  return result, a.json or (verb == "controls" and os.getenv("OMARCHY_COMPUTER_VARIANT") == "json-controls")
+
+
+@@ -168,4 +180,65 @@ def _act(verb: str, a):
+
+ def main(argv: list) -> int:
++  path = os.getenv("OMARCHY_COMPUTER_LOG")
++  if not path:
++    return _main(argv)
++  started = time.monotonic_ns()
++  stdout, stderr = _CountedStream(sys.stdout), _CountedStream(sys.stderr)
++  args = {}
++  status = 1
++  try:
++    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
++      status = _main(argv, args)
++    return status
++  except SystemExit as e:
++    status = e.code
++    raise
++  finally:
++    verb = argv[0] if argv and argv[0] in VERBS else None
++    row = {"verb": verb, "args": args, "exit": status, "output_bytes": stdout.size + stderr.size,
++           "stdout_bytes": stdout.size, "stderr_bytes": stderr.size,
++           "ms": (time.monotonic_ns() - started) / 1_000_000}
++    try:
++      fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
++      try:
++        os.write(fd, (json.dumps(row, separators=(",", ":")) + "\n").encode())
++      finally:
++        os.close(fd)
++    except OSError:
++      pass
++
++
++class _CountedStream:
++  def __init__(self, stream):
++    self.stream = stream
++    self.size = 0
++
++  def __getattr__(self, name):
++    return getattr(self.stream, name)
++
++  def write(self, text):
++    result = self.stream.write(text)
++    self.size += len(text.encode(self.stream.encoding or "utf-8", self.stream.errors or "replace"))
++    return result
++
++
++def _log_args(parsed) -> dict:
++  args = {}
++  for name, value in vars(parsed).items():
++    if value is None:
++      continue
++    if name == "control":
++      number = re.fullmatch(r"[0-9]+(?:@[0-9a-f]{6})?", value)
++      args[name] = "number" if number and getattr(parsed, "role", None) is None else "name"
++    elif name == "combos":
++      args[name] = len(value)
++    elif isinstance(value, (int, float)) and str(value) not in ("nan", "inf", "-inf"):
++      args[name] = value
++    else:
++      args[name] = "<redacted>"
++  return args
++
++
++def _main(argv: list, observed=None) -> int:
+   if not argv:
+     print("Usage: omarchy computer <verb> [args]", file=sys.stderr)
+@@ -177,5 +250,5 @@ def main(argv: list) -> int:
+   as_json = "--json" in rest  # for an error raised before the arguments are parsed
+   try:
+-    result, as_json = run(verb, rest)
++    result, as_json = run(verb, rest, observed)
+     if as_json:
+       result.pop("boxes", None)
+diff --git i/default/computer/omarchy_computer/text.py w/default/computer/omarchy_computer/text.py
+index c34124be53..2576e0806b 100644
+--- i/default/computer/omarchy_computer/text.py
++++ w/default/computer/omarchy_computer/text.py
+@@ -2,4 +2,5 @@
+
+ import json
++import os
+
+
+@@ -9,5 +10,5 @@ def _q(text) -> str:
+
+ def control(e: dict, boxes: bool = False, row: bool = True) -> str:
+-  parts = [str(e["n"])] if "n" in e else []
++  parts = [str(e.get("ref", e["n"]))] if "n" in e else []
+   parts += [e["role"], _q(e["name"])]
+   if "value" in e:
+@@ -16,6 +17,9 @@ def control(e: dict, boxes: bool = False, row: bool = True) -> str:
+   if row and label:
+     parts.append(f"in {_q(label)}")
+-  if e.get("states"):
+-    parts.append(f"[{' '.join(e['states'])}]")
++  states = e.get("states", [])
++  if os.getenv("OMARCHY_COMPUTER_VARIANT") == "compact-lines":
++    states = [state for state in states if state not in ("focused", "editable")]
++  if states:
++    parts.append(f"[{' '.join(states)}]")
+   if boxes and e.get("center"):
+     parts.append(f"@{e['center']['x']},{e['center']['y']}")
+diff --git i/test/shell.d/computer-test.sh w/test/shell.d/computer-test.sh
+index b7ae91f526..63326b2a4b 100755
+--- i/test/shell.d/computer-test.sh
++++ w/test/shell.d/computer-test.sh
+@@ -25,4 +25,11 @@ omarchy-computer controls --limit -5 >/dev/null 2>&1 || status=$?
+ (( status == 2 )) || fail "a negative limit should exit 2, got $status"
+ status=0
++OMARCHY_COMPUTER_LOG="$TMP_ROOT/calls.jsonl" omarchy-computer press password --text "sample private text" --bogus \
++  >"$TMP_ROOT/out" 2>"$TMP_ROOT/err" || status=$?
++(( status == 2 )) || fail "logging a bad argument should preserve exit 2, got $status"
++jq -e --argjson bytes "$(wc -c <"$TMP_ROOT/err")" \
++  '.verb == "press" and .args == {} and .exit == 2 and .output_bytes == $bytes and .ms >= 0' \
++  "$TMP_ROOT/calls.jsonl" >/dev/null || fail "call log should count output without recording unparsed arguments"
++status=0
+ omarchy-computer controls --no-changes >/dev/null 2>&1 || status=$?
+ (( status == 2 )) || fail "--no-changes on a verb that takes none should exit 2, got $status"

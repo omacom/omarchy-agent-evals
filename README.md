@@ -6,6 +6,8 @@ It has two stages. The **quality gate** (`quality/`) is cheap: a few hundred pla
 
 The December 2026 results are in the [leaderboard](results/leaderboard.md) and [campaign report](results/make-2026-12.md).
 
+The [computer-use track](computer/README.md) compares `omarchy computer` API variants on a live Omarchy desktop, with deterministic checks for app outcomes.
+
 ## The score
 
 Every number is points out of 100 built from absolute checklists, never from a ranking, so adding a model doesn't move anyone else's score. The weights are in `harness/pins.json`:
