@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 LIMIT = re.compile(r"quota|usage limit|rate.limit|too many requests|\b429\b", re.I)
@@ -18,11 +19,22 @@ class ServiceLimit(RuntimeError):
     pass
 
 
+class NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def relay_request(request, timeout):
+    with build_opener(ProxyHandler({}), NoRedirects()).open(request, timeout=timeout) as reply:
+        return json.load(reply)
+
+
 def agy_image(model, prompt, image, work):
-    config = Path.home() / ".gemini/antigravity-cli/settings.json"
+    gemini = work / "gemini"
+    config = gemini / "antigravity-cli/settings.json"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(json.dumps(AGY_SETTINGS))
-    command = ["agy", "acp", "--sandbox", "--stdio", "--include-default-customizations=false"]
+    command = ["agy", "acp", "--sandbox", "--stdio", "--include-default-customizations=false", "--gemini-dir", str(gemini)]
     process = subprocess.Popen(command, cwd=work, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL)
     sequence, answer = 0, []
@@ -82,6 +94,7 @@ def agy_image(model, prompt, image, work):
 def ask(agent, model, prompt, image, work):
     if agent == "claude":
         command = ["claude", "-p", "--model", model, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+                   "--safe-mode", "--disable-slash-commands",
                    "--no-session-persistence", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
         content = [{"type": "text", "text": prompt}]
         if image:
@@ -90,8 +103,9 @@ def ask(agent, model, prompt, image, work):
                                                         "data": b64encode(image.read_bytes()).decode()}})
         prompt = json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n"
     elif agent == "codex":
-        command = ["codex", "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
-                   "--sandbox", "read-only", "--disable", "shell_tool", "-m", model, "-o", "reply"]
+        command = ["codex", "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
+                   "--sandbox", "read-only", "--disable", "shell_tool", "--disable", "skill_mcp_dependency_install",
+                   "-m", model, "-o", "reply"]
         if image:
             command.extend(["-i", str(image)])
         command.append("-")
@@ -101,7 +115,7 @@ def ask(agent, model, prompt, image, work):
         command = ["agy", "--sandbox", "--mode", "plan", "--disable-slash-commands", "--settings", json.dumps(AGY_SETTINGS),
                    "--model", model, "--input-format", "stream-json", "--output-format", "stream-json"]
         prompt = json.dumps({"event": "user", "message": {"content": prompt}}) + "\n"
-    result = subprocess.run(command, input=prompt, cwd=work, text=True, capture_output=True)
+    result = subprocess.run(command, input=prompt, cwd=work, text=True, capture_output=True, timeout=210)
     if result.returncode:
         if LIMIT.search(result.stderr[-4000:] + result.stdout[-4000:]):
             raise ServiceLimit
@@ -131,6 +145,20 @@ def emit(answer):
     }}), flush=True)
 
 
+def relay_turn(endpoint, prompt, image):
+    request = {"prompt": prompt}
+    if image:
+        request["image"] = b64encode(image.read_bytes()).decode()
+    call = Request(endpoint + "/turn", data=json.dumps(request).encode(),
+                   headers={"Content-Type": "application/json"})
+    try:
+        return relay_request(call, 220)["answer"]
+    except HTTPError as error:
+        if error.code == 429:
+            raise ServiceLimit from None
+        raise RuntimeError("Subscription relay rejected a turn") from None
+
+
 def run(args):
     browser = os.environ.get("EVAL_BROWSER_ORIGIN")
     tool = "omarchy agent browser" if browser else "omarchy computer"
@@ -144,40 +172,37 @@ def run(args):
     history = []
     image = None
     steps = int(os.environ["EVAL_COMPUTER_STEPS"])
-    with tempfile.TemporaryDirectory(prefix="computer-subscription-") as temporary:
-        work = Path(temporary)
-        for step in range(steps + 1):
-            instruction = guidance + "\n\n" + skill + "\n\nUser request\n" + args.request
-            if history:
-                instruction += "\n\nPrevious actions and observed results\n" + json.dumps(history)
-            if step == steps:
-                instruction += "\nThe tool budget is spent. Give your final answer."
-            text = ask(args.agent, args.model, instruction, image, work).strip()
-            emit("")
-            if text.startswith("\x60\x60\x60"):
-                text = re.sub(r"^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$", "", text)
-            try:
-                reply = json.loads(text)
-            except json.JSONDecodeError:
-                return text
-            if not isinstance(reply, dict):
-                return text
-            if isinstance(reply.get("answer"), str):
-                return reply["answer"]
-            command = reply.get("command")
-            if step == steps or not isinstance(command, str) or len(command) > 4096:
-                return ""
-            result = subprocess.run([sys.executable, str(args.gate), command], text=True, capture_output=True, timeout=35)
-            output = (result.stdout + result.stderr)[:6000]
-            history.append({"command": command, "exit": result.returncode, "result": output})
-            image = screenshot(output) if " screenshot" in command else image
+    for step in range(steps + 1):
+        instruction = guidance + "\n\n" + skill + "\n\nUser request\n" + args.request
+        if history:
+            instruction += "\n\nPrevious actions and observed results\n" + json.dumps(history)
+        if step == steps:
+            instruction += "\nThe tool budget is spent. Give your final answer."
+        text = relay_turn(args.endpoint, instruction, image).strip()
+        emit("")
+        if text.startswith("\x60\x60\x60"):
+            text = re.sub(r"^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$", "", text)
+        try:
+            reply = json.loads(text)
+        except json.JSONDecodeError:
+            return text
+        if not isinstance(reply, dict):
+            return text
+        if isinstance(reply.get("answer"), str):
+            return reply["answer"]
+        command = reply.get("command")
+        if step == steps or not isinstance(command, str) or len(command) > 4096:
+            return ""
+        result = subprocess.run([sys.executable, str(args.gate), command], text=True, capture_output=True, timeout=35)
+        output = (result.stdout + result.stderr)[:6000]
+        history.append({"command": command, "exit": result.returncode, "result": output})
+        image = screenshot(output) if " screenshot" in command else image
     return ""
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("agent", choices=("agy", "claude", "codex"))
-    parser.add_argument("model")
+    parser.add_argument("endpoint")
     parser.add_argument("gate", type=Path)
     parser.add_argument("request")
     args = parser.parse_args()

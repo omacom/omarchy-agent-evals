@@ -17,6 +17,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 import browser_tasks
+from subscription_driver import relay_request
 
 HERE = Path(__file__).resolve().parent
 HARNESS = HERE.parent / "harness"
@@ -422,6 +423,10 @@ def main(args):
         raise RuntimeError("Workspace trials use --variant baseline or final")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
+    if args.subscription:
+        route = relay_request(args.subscription_endpoint + "/model", 5).get("agent")
+        if route != f"{args.subscription}:{args.model}":
+            raise RuntimeError("The subscription relay reports a different route or model")
     packages_sha256 = package_fingerprint(env)
     instances = json.loads(subprocess.check_output(["hyprctl", "instances", "-j"], env=env, timeout=5))
     if len(instances) != 1 or not (runtime / instances[0]["wl_socket"]).is_socket():
@@ -532,9 +537,8 @@ def main(args):
             config.mkdir(parents=True)
             (config / "models.json").write_text(json.dumps({"providers": {args.provider: provider}}))
         if args.subscription:
-            fixture_env["EVAL_CREDENTIALS"] = args.subscription
-            cmd = sandbox + ["python3", str(mounted / "driver/subscription_driver.py"), args.subscription,
-                             args.model, str(mounted / "driver/gate.py"), request]
+            cmd = sandbox + ["python3", str(mounted / "driver/subscription_driver.py"), args.subscription_endpoint,
+                             str(mounted / "driver/gate.py"), request]
         else:
             cmd = sandbox + pi_command + ["--provider", args.provider, "--model", args.model, "--", request]
         stream = run / "turn.jsonl"
@@ -621,7 +625,8 @@ def identity(args):
             "repetition": args.rep, "model": args.model, "provider": args.provider, "model_host": args.model_host,
             "omarchy_rev": args.omarchy_rev, "harness_rev": args.harness_rev, "worker": args.worker,
             **({"comparison_id": args.comparison_id} if args.comparison_id else {}),
-            **({"workspace_mode": args.workspace_mode} if args.workspace_mode else {})}
+            **({"workspace_mode": args.workspace_mode} if args.workspace_mode else {}),
+            **({"subscription": args.subscription} if args.subscription else {})}
 
 
 def write_result(args, result):
@@ -645,6 +650,7 @@ if __name__ == "__main__":
     route.add_argument("--overlay", type=Path)
     route.add_argument("--subscription", choices=("agy", "claude", "codex"))
     route.add_argument("--endpoint")
+    parser.add_argument("--subscription-endpoint")
     parser.add_argument("--context", type=int)
     parser.add_argument("--omarchy-dir", type=Path)
     parser.add_argument("--comparison-id")
@@ -656,6 +662,10 @@ if __name__ == "__main__":
     parser.add_argument("--worker", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if bool(args.subscription) != bool(args.subscription_endpoint):
+        parser.error("a subscription trial requires a keyless worker-loopback subscription relay")
+    if args.subscription_endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", args.subscription_endpoint):
+        parser.error("expected the subscription relay on worker loopback")
     if args.endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/(?:api/)?v1", args.endpoint):
         parser.error("--endpoint requires a keyless worker loopback relay")
     if args.endpoint and args.provider != "openrouter" and not args.context:
