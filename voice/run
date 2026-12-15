@@ -25,6 +25,7 @@ ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL", 1
 ap.add_argument("--cases", default="")
 ap.add_argument("--split", choices=vb.SPLITS)
 ap.add_argument("--brain-tree", metavar="PATH", help="load Omarchy's voice package from this working tree")
+ap.add_argument("--brain-commit", metavar="SHA", help="load the verified Voice package at this commit")
 ap.add_argument("--router", action="store_true")
 ap.add_argument("--lint", action="store_true")
 ap.add_argument("--audio-dir", help="directory of WAV inputs named CASE-TURN.wav and source.txt")
@@ -32,6 +33,8 @@ ap.add_argument("--asr-url", help="local speech endpoint ending in /v1")
 ap.add_argument("--asr-key-file", help="file containing the local speech endpoint key")
 ap.add_argument("--rescore", metavar="TAG")
 a = ap.parse_args()
+if a.brain_commit and (a.brain_tree or a.rescore or not re.fullmatch(r"[a-f0-9]{40}", a.brain_commit)):
+    ap.error("--brain-commit takes a full commit SHA and cannot be combined with --brain-tree or --rescore")
 
 splits = (a.split,) if a.split else vb.SPLITS
 if a.rescore:
@@ -60,8 +63,8 @@ if a.rescore:
 
 suite = vb.load_suite()
 cases = [c for c in suite["cases"] if vb.split_of(c) in splits]
-static_lint = a.lint and vb.TRACK_LANGUAGE != "en" and not a.brain_tree
-brain = None if a.rescore or static_lint else vb.load_brain(tree=a.brain_tree)
+static_lint = a.lint and vb.TRACK_LANGUAGE != "en" and not (a.brain_tree or a.brain_commit)
+brain = None if a.rescore or static_lint else vb.load_brain(a.brain_commit, tree=a.brain_tree)
 if brain and vb.TRACK_LANGUAGE != "en" and "language" not in inspect.signature(brain.LocalModelBrain.stream_reply).parameters:
     ap.error("the pinned brain does not take a speech language; use --brain-tree with the Omarchy Voice language changes")
 
@@ -112,8 +115,8 @@ elif a.router:
 else:
     mode = "agent" if ep[0].startswith("agent:") else "brain"
 if mode == "agent":
-    if vb.TRACK_LANGUAGE != "en" or a.audio_dir:
-        ap.error("localized or audio runs need the OpenAI-compatible voice brain")
+    if a.audio_dir:
+        ap.error("audio runs need the OpenAI-compatible voice brain")
     # Read-only: only the cases with no desktop action or lookup (vb.agent_case).
     todo = [c for c in todo if vb.agent_case(c)]
     cases = [c for c in cases if vb.agent_case(c)]
@@ -148,10 +151,18 @@ else:
         "omarchy_commit": brain.EVAL_COMMIT, "brain_tree_diff_sha256": brain.EVAL_TREE_DIFF,
         "reps": a.reps, "router_compat": bool(os.environ.get("ROUTER_COMPAT")) if a.router else None,
         "openrouter_provider": os.environ.get("OPENROUTER_PROVIDER") or None,
-        "host": socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
+        "host": os.environ.get("EVAL_MACHINE") or socket.gethostname(), "machine": platform.machine(), "parallel": a.parallel,
         **({"language": vb.TRACK_LANGUAGE} if vb.TRACK_LANGUAGE != "en" else {}),
         **inputs,
     }
+    if comparison_route := os.environ.get("VOICE_COMPARISON_ROUTE"):
+        meta["comparison_route"] = comparison_route
+        if image := os.environ.get("VOICE_RUNTIME_IMAGE"):
+            meta["runtime_image"] = image
+        if ep[0].startswith("http://127.0.0.1:"):
+            meta["endpoint"] = "loopback"
+            if ep[3].startswith("url:"):
+                meta["spec"] = comparison_route
     if a.audio_dir:
         splits = tuple(audio_identity)
         if not splits:
@@ -237,7 +248,9 @@ for sp, d in rundirs.items():
             continue
         s = vb.score_run(case, rec)
         lat = [t["latency"] for t in rec["turns"] if t.get("latency")]
+        paid = [rnd["cost_usd"] for turn in rec["turns"] for rnd in turn.get("rounds", []) if "cost_usd" in rnd]
         runs[sp].append({"case": rec["case"], "category": case["category"], "tier": case.get("tier", "core"), "split": sp, "rep": rec["rep"], **s, "latency": lat,
+                     **({"wall_seconds": rec["wall"]} if "wall" in rec else {}), **({"cost_usd": sum(paid)} if paid else {}),
                      "item": vb.item_id(case, rec) if case.get("judge", True) else None, "service_error": vb.service_failed(rec),
                      "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 written = datetime.now(timezone.utc).isoformat(timespec="seconds")

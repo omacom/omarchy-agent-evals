@@ -135,6 +135,10 @@ CHECK_PROVENANCE=$(python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1])
 export CHECKS CHECK_PROVENANCE
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
-  for t in "${tasks[@]}"; do echo "$p-$t $t $rep"; done
+  for t in "${tasks[@]}"; do
+    if [[ -z ${EVAL_RUN_PLAN:-} ]] || grep -Fxq "$t $rep" "$EVAL_RUN_PLAN"; then
+      echo "$p-$t $t $rep"
+    fi
+  done
 done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"' || exit 1
 echo "$(date +%T) bench $prefix on $agent done"

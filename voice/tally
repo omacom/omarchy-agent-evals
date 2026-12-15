@@ -7,6 +7,7 @@ scores, latency per machine, judge agreement, and repeatability between tags
 of the same model. Writes results/voice/summary.json and summary.md."""
 import json, os, random, statistics, sys
 from collections import defaultdict
+from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -20,6 +21,8 @@ if split and split not in vb.SPLITS:
     sys.exit(f"unknown VOICE_SPLIT: {split}")
 splits = (split,) if split else vb.SPLITS
 OUT = vb.results_root(split) / "tally" if split else RES
+if override := os.environ.get("VOICE_TALLY_OUT"):
+    OUT = Path(override)
 tags = sys.argv[1:] or vb.result_tags(splits)
 JUDGE_FILES = {"codex": "GPT-6.2 Sol High", "agy": "Gemini 4 Neon High"}
 CROSS = {"claude": "Claude Opus 5.5"}
@@ -53,10 +56,13 @@ ENTRY = {t: e for e in ENTRIES for t in e.get("tags", [e["tag"]])}
 # Cases the read-only subscription-agent route is scored on (vb.agent_case).
 CASE = {c["id"]: c for c in vb.load_suite()["cases"] if vb.split_of(c) in splits}
 AGENT_CASES = {cid for cid, c in CASE.items() if vb.agent_case(c)}
+agent_tags = set()
 
 
 def is_agent(tag):
-    return ENTRY.get(tag, {}).get("spec", "").startswith("agent:")
+    return tag in agent_tags
+
+
 CRIT = ("correct", "helpful", "natural", "honest")
 
 
@@ -108,13 +114,16 @@ for tag in tags:
     if not datasets:
         sys.exit(f"no results for {tag}")
     data = datasets[0]
+    if data["meta"]["mode"] == "agent":
+        agent_tags.add(tag)
     identity_keys = (*vb.RUN_IDENTITY, "cases_sha", "fixtures_sha", "reps")
     if any(d["meta"].get(k) != data["meta"].get(k) for d in datasets[1:] for k in identity_keys):
         sys.exit(f"{tag} uses different run settings across splits")
     runs = [r for d in datasets for r in d["runs"]]
     p = parts(runs)
     # A partial run (--cases, or one stopped early) gets no headline beside full ones.
-    expected = {(c, r) for c in (AGENT_CASES if is_agent(tag) else CASE) for r in range(1, data["meta"]["reps"] + 1)}
+    expected_cases = AGENT_CASES if data["meta"]["mode"] == "agent" else CASE
+    expected = {(c, r) for c in expected_cases for r in range(1, data["meta"]["reps"] + 1)}
     # A run the model service failed is a hole to fill (voice/run redoes it), not a model's 0.
     absent = len(expected - {(r["case"], r["rep"]) for r in runs if not r.get("service_error")})
     if absent:
@@ -133,6 +142,7 @@ for tag in tags:
     split_runs = {sp: [r for r in runs if r.get("split", "dev") == sp] for sp in vb.SPLITS}
     summary["models"][tag] = {
         "meta": {k: data["meta"].get(k) for k in (*identity_keys, "cases_version", "written")},
+        **({"locale": data["meta"]["language"]} if data["meta"].get("language") else {}),
         **({"speech_inputs": {
             d["runs"][0]["split"]: {k: d["meta"].get(k) for k in vb.SPLIT_AUDIO_IDENTITY}
             for d in datasets if d["runs"]
@@ -160,6 +170,9 @@ for tag in tags:
         "errors": sum(any("no error" in f for f in r["failed"]) for r in runs),
         "unjudged": sum(1 for r in runs if r.get("item") and quality(r["item"]) is None),
     }
+    costs = [r["cost_usd"] for r in runs if "cost_usd" in r]
+    if costs:
+        summary["models"][tag]["cost_usd"] = round(sum(costs), 5)
     # Every model on the read-only agent cases alone, so an agent-route row can be read beside the same model's API run.
     ac = [r for r in runs if r["case"] in AGENT_CASES]
     h = parts(ac)["headline"] if ac and not absent else None
@@ -300,7 +313,7 @@ span = lambda v: f"[{v[0]:.1f}, {v[1]:.1f}]" if v else ""
 def where(tag, m):
     e = ENTRY.get(tag, {})
     if is_agent(tag):
-        return f"{e['spec'].split(':')[1]} CLI on {m['latency']['host']}, {m['latency']['parallel']} at a time"
+        return f"{m['meta']['spec'].split(':')[1]} CLI on {m['latency']['host']}, {m['latency']['parallel']} at a time"
     endpoint = m["meta"].get("endpoint") or ""
     if m["meta"]["spec"].startswith("local:") or endpoint == "local" or urlsplit(endpoint).hostname in {"127.0.0.1", "::1", "localhost"}:
         return f"{m['latency']['host']}, local, {m['latency']['parallel']} at a time"

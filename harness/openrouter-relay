@@ -1,0 +1,250 @@
+#!/usr/bin/python3 -I
+"""Serve one model over loopback without putting its upstream key in the eval sandbox."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sqlite3
+import sys
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+
+class Budget:
+    FIELDS = {
+        "model", "messages", "stream", "stream_options", "n", "max_tokens", "max_completion_tokens",
+        "temperature", "top_p", "top_k", "min_p", "seed", "stop", "frequency_penalty", "presence_penalty",
+        "repetition_penalty", "logit_bias", "logprobs", "top_logprobs", "reasoning", "reasoning_effort",
+        "include_reasoning", "tools", "tool_choice", "parallel_tool_calls", "response_format", "provider",
+        "cache_prompt", "chat_template_kwargs", "usage", "prompt_cache_key", "user", "modalities", "store",
+    }
+    ROUTING_FIELDS = {"order", "only", "ignore", "quantizations", "data_collection", "require_parameters", "zdr", "sort"}
+
+    def __init__(self, ledger, limit, model, rates, context):
+        self.ledger = ledger
+        self.limit = limit
+        self.model = model
+        self.context = context
+        # The routing ceiling takes USD per million tokens. Catalog prices are per token.
+        self.rates = dict(zip(("prompt", "completion"), rates)) | {"request": 0, "image": 0}
+        self.reserve = 2 * sum(rates) * context / 1_000_000
+        with self.connect() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS requests (
+                id INTEGER PRIMARY KEY, model TEXT NOT NULL, reserved REAL NOT NULL, charged REAL
+            )""")
+
+    def connect(self):
+        return sqlite3.connect(self.ledger, isolation_level="IMMEDIATE", timeout=10)
+
+    def admit(self, data):
+        tools = data.get("tools", [])
+        if (set(data) - self.FIELDS or not isinstance(data.get("messages"), list) or not isinstance(tools, list)
+                or any(not isinstance(tool, dict) or tool.get("type") != "function" for tool in tools)
+                or data.get("n", 1) != 1 or data.get("modalities", ["text"]) != ["text"]
+                or data.get("store", False) is not False or type(data.get("stream", False)) is not bool):
+            raise ValueError("Only ordinary chat completions and client functions are priced for this budget")
+        for message in data["messages"]:
+            if not isinstance(message, dict):
+                raise ValueError("Invalid chat message")
+            content = message.get("content")
+            if isinstance(content, list) and any(
+                not isinstance(part, dict) or part.get("type") not in ("text", "image_url") for part in content
+            ):
+                raise ValueError("Only text and image input is priced for this budget")
+        output_fields = {"max_tokens", "max_completion_tokens"} & data.keys()
+        for name in output_fields or ("max_tokens",):
+            count = data.get(name, self.context)
+            if type(count) is not int or count < 1:
+                raise ValueError("Invalid output token limit")
+            data[name] = min(count, self.context)
+        provider = data.get("provider") or {}
+        if not isinstance(provider, dict):
+            raise ValueError("Invalid provider preferences")
+        data["provider"] = {key: value for key, value in provider.items() if key in self.ROUTING_FIELDS}
+        data["provider"].update(max_price=self.rates, allow_fallbacks=False)
+        data["n"] = 1
+        data["plugins"] = []
+        data["usage"] = {"include": True}
+        if data.get("stream"):
+            data["stream_options"] = {"include_usage": True}
+        else:
+            data.pop("stream_options", None)
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            total, = db.execute("SELECT COALESCE(SUM(COALESCE(charged, reserved)), 0) FROM requests").fetchone()
+            if total + self.reserve > self.limit:
+                return None
+            return db.execute("INSERT INTO requests (model, reserved) VALUES (?, ?)",
+                              (self.model, self.reserve)).lastrowid
+
+    def settle(self, identifier, cost):
+        if type(cost) not in (float, int) or not math.isfinite(cost) or cost < 0:
+            return
+        for delay in (0, 0.1, 0.5):
+            time.sleep(delay)
+            try:
+                with self.connect() as db:
+                    db.execute("UPDATE requests SET charged = ? WHERE id = ?", (cost, identifier))
+                return
+            except sqlite3.Error:
+                continue
+        print(f"Ledger settlement pending for request {identifier}, billed USD {cost}", file=sys.stderr, flush=True)
+
+
+def charge(payload):
+    try:
+        usage = json.loads(payload).get("usage", {})
+        cost = usage.get("cost")
+        if usage.get("is_byok") is True:
+            upstream = usage.get("cost_details", {}).get("upstream_inference_cost")
+            if type(cost) not in (int, float) or type(upstream) not in (int, float) or min(cost, upstream) < 0:
+                return None
+            cost += upstream
+        return cost
+    except (ValueError, AttributeError):
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model")
+    parser.add_argument("--port", type=int, default=11438)
+    parser.add_argument("--local", metavar="URL", help="serve an installed recipe's loopback /v1")
+    parser.add_argument("--budget-ledger", type=Path, help="shared SQLite admission and billing ledger")
+    parser.add_argument("--budget-usd", type=float)
+    parser.add_argument("--max-price", type=float, nargs=2, metavar=("INPUT", "OUTPUT"), help="USD per million tokens")
+    parser.add_argument("--context", type=int, help="maximum context of this OpenRouter model")
+    args = parser.parse_args()
+    if args.local:
+        if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/v1", args.local):
+            parser.error("expected an omarchy-models loopback endpoint")
+        config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+        key = (config / "omarchy/agent-local/key").read_text().strip()
+        mount, base = "/v1", args.local
+    else:
+        key = os.environ.get("OPENROUTER_API_KEY")
+        mount, base = "/api/v1", "https://openrouter.ai/api/v1"
+    if not args.local and not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.:+-]+", args.model):
+        parser.error("expected an OpenRouter vendor/model ID")
+    vendor, _, model = args.model.lower().partition("/")
+    if (vendor == "anthropic" or (vendor == "openai" and not model.startswith("gpt-oss-"))
+            or (vendor == "google" and not model.startswith("gemma-"))):
+        parser.error("frontier Anthropic, OpenAI and Google models use their subscription CLIs")
+    if not key:
+        parser.error("the upstream key is missing")
+    budget = None
+    if any(value is not None for value in (args.budget_ledger, args.budget_usd, args.max_price, args.context)):
+        if (args.local or not args.budget_ledger or not args.budget_usd or not args.context or args.context < 1
+                or args.max_price is None or any(not math.isfinite(v) or v < 0 for v in [args.budget_usd, *args.max_price])):
+            parser.error("OpenRouter budgeting requires a ledger, a positive cap, maximum prices and model context")
+        budget = Budget(args.budget_ledger, args.budget_usd, args.model, args.max_price, args.context)
+    upstream = urllib.request.build_opener(urllib.request.ProxyHandler({}), RefuseRedirects())
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            if self.path != mount + "/models":
+                self.send_error(404)
+                return
+            self.send_bytes(200, json.dumps({"data": [{"id": args.model}]}).encode())
+
+        def send_bytes(self, code, data):
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            if self.path != mount + "/chat/completions":
+                self.send_error(404)
+                return
+            identifier = None
+            try:
+                self.connection.settimeout(20)
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 20 * 1024 * 1024:
+                    self.send_error(413)
+                    return
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict) or data.get("model") != args.model or "models" in data:
+                    self.send_error(403)
+                    return
+                if budget:
+                    identifier = budget.admit(data)
+                    if identifier is None:
+                        self.send_bytes(402, b'{"error":{"message":"Comparison spend cap reached"}}')
+                        return
+                body = json.dumps(data).encode()
+            except (ValueError, TimeoutError):
+                self.send_error(400)
+                return
+            except sqlite3.Error:
+                self.send_error(503)
+                return
+            request = urllib.request.Request(base + "/chat/completions", data=body,
+                                             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            try:
+                response = upstream.open(request, timeout=1800)
+            except urllib.error.HTTPError as error:
+                status = error.code if 400 <= error.code < 600 else 502
+                error.close()
+                if budget and 400 <= status < 500:
+                    budget.settle(identifier, 0)
+                self.send_bytes(status, b'{"error":{"message":"OpenRouter rejected the request"}}')
+                return
+            except (OSError, urllib.error.URLError):
+                self.send_error(502)
+                return
+            with response:
+                self.connection.settimeout(60)
+                content_type = response.headers.get("Content-Type", "application/json")
+                disconnected = False
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", content_type)
+                    self.end_headers()
+                except OSError:
+                    disconnected = True
+                try:
+                    if budget and "application/json" in content_type:
+                        body = response.read()
+                        budget.settle(identifier, charge(body))
+                        if not disconnected:
+                            self.wfile.write(body.replace(key.encode(), b"[redacted]"))
+                        return
+                    observed_cost = None
+                    while line := response.readline():
+                        if budget and line.startswith(b"data:"):
+                            cost = charge(line[5:])
+                            if cost is not None:
+                                observed_cost = cost
+                        if not disconnected:
+                            try:
+                                self.wfile.write(line.replace(key.encode(), b"[redacted]"))
+                            except OSError:
+                                disconnected = True
+                    if budget:
+                        budget.settle(identifier, observed_cost)
+                except OSError:
+                    return
+
+    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as listener:
+        if args.port == 0:
+            print(f"http://127.0.0.1:{listener.server_port}{mount}", flush=True)
+        listener.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

@@ -23,6 +23,10 @@ keyfile = f"{CAMPAIGN_DIR}/key.json"
 os.makedirs(out, exist_ok=True)
 # Model and harness names, not ordinary words: "neon" alone is a task's subject.
 names = r"gemini[- ]?[\d.]*[- ]?(neon|hydrogen|carbon|argon)[\w-]*|\bneon[- ]high\b|claude[- ]?(code|opus|sonnet|fable|haiku)?|\bfable\b|\bhaiku[- ]?\d|codex|openai|chatgpt|gpt-?\d[\w.-]*|\bsol\b|\bluna\b|\bopus\b|\bsonnet\b|anthropic|gemini|antigravity|\bagy\b|deepmind|inkling|qwen|nemotron|\bbolt\b|deepseek|\bglm\b|zhipu|\bhy4\b|hunyuan|tencent|tensorfold|exl3|llama[.-]?cpp|basalt|gufo|openrouter|fireworks|\bgrok\b|x-ai|xai|kimi|moonshot|minimax[- ]?m\d|mistral[- ]?(large|medium|small)|muse[- ]?(ember|wonder|spark)|\bastra\b|\bterra\b|\bz-ai\b|Co-Authored-By:.*"
+identity = os.environ.get("EVAL_COMPARE_ROUTE", "")
+if ":" in identity:
+    model = identity.split(":", 1)[1]
+    names += "|" + "|".join(re.escape(value) for value in (identity, model, model.rsplit("/", 1)[-1]))
 scrub = lambda s: re.sub(names, "<agent>", s, flags=re.I)
 read = lambda p: open(p, errors="replace").read() if os.path.exists(p) else ""
 tasks = load_tasks()
