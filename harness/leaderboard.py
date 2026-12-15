@@ -1,10 +1,10 @@
-"""Render comparable scores and coverage by model route and machine."""
+"""Render comparable scores and coverage by model route and local hardware class."""
 import math
 import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from common import PINS, RESULTS, load_tasks
+from common import HARNESS, PINS, RESULTS, load_tasks
 from compare_records import CURRENT, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries
 
 
@@ -14,6 +14,10 @@ CATEGORIES = {
     "game": "Game", "plugin": "Plugin", "app": "App",
 }
 TASKS = load_tasks()
+ROSTER = read(Path(HARNESS) / "roster.json")
+ALIASES = {alias: card["agent"] for card in ROSTER["models"] for alias in card.get("aliases", ())
+           if alias.split(":", 1)[0] == card["agent"].split(":", 1)[0]}
+MAKE_TRACKS = ("config", "game", "plugin", "app", "theme")
 
 
 def mean(values):
@@ -45,7 +49,7 @@ def score(quality, pace, reason=None):
 
 def make_scores(agent, machine, groups, image):
     result = {}
-    for track in ("config", "game", "plugin", "app", "theme"):
+    for track in MAKE_TRACKS:
         kind = "config" if track == "config" else "make"
         expected = {t["id"] for t in TASKS if t["kind"] == kind and
                     (kind == "config" or t["id"].startswith(track + "-"))}
@@ -73,7 +77,7 @@ def make_scores(agent, machine, groups, image):
         result[track] = {**score(
             quality, mean([mean(values) for values in durations.values()]) if durations.keys() == expected else None,
             f"{len(qualities)}/{len(expected)} tasks scored" if qualities.keys() != expected else None,
-        ), "checkers": version}
+        ), "checkers": version, "task_count": len(qualities), "machine": machine}
     return result
 
 
@@ -95,11 +99,15 @@ def voice_scores(voice):
     return by_route
 
 
-def voice_category(languages, smoke_locales, image):
+def voice_category(languages, smoke_locales, image, legacy_host=None):
     selected = {}
     for language, records in languages.items():
         current = [record for record in records if record["current"] and
                    (not image or runtime_digest(record["meta"].get("runtime_image")) == image)]
+        if not current and language == "en" and legacy_host:
+            current = [record for record in records if record["current"] and
+                       record["meta"]["host"] == legacy_host and not record["meta"].get("runtime_image")
+                       and not record["meta"].get("comparison_route")]
         if current:
             selected[language] = max(current, key=lambda r: (r["meta"].get("written") or "", r["tag"]))
     smoke = [selected[locale] for locale in smoke_locales if locale in selected and selected[locale]["quality"] is not None]
@@ -113,14 +121,11 @@ def voice_category(languages, smoke_locales, image):
     full_smoke = len(smoke) == len(smoke_locales) and bool(smoke_locales)
     smoke_quality = mean([r["quality"] for r in smoke]) if full_smoke else None
     smoke_speed = mean([r["speed"] for r in smoke]) if full_smoke and all(r["speed"] is not None for r in smoke) else None
-    weights = RULES["voice_weights"]
     parts = {"en": en, "da": da, "smoke": score(
         smoke_quality, smoke_speed, None if full_smoke else f"{len(smoke)}/{len(smoke_locales)} locales scored",
     )}
-    quality = weighted({key: value.get("quality") for key, value in parts.items()}, weights)
-    pace = weighted({key: value.get("speed") for key, value in parts.items()}, weights)
     return {
-        **score(quality, pace, "English, Danish and every smoke locale required" if quality is None else None),
+        **{key: en[key] for key in ("quality", "speed", "combined", "reason")},
         "parts": parts, "locales": selected, "records": dict(languages),
     }
 
@@ -128,6 +133,30 @@ def voice_category(languages, smoke_locales, image):
 def route_name(agent):
     return {"pi": "pi (local)", "claude": "Claude Code", "codex": "Codex", "agy": "Antigravity",
             "openrouter": "pi via OpenRouter", "fireworks": "pi via Fireworks"}.get(agent.split(":", 1)[0], agent)
+
+
+def serving_host(machine):
+    return machine.split(" via ", 1)[0]
+
+
+def row_key(agent, machine):
+    if agent.startswith("pi:"):
+        host = serving_host(machine)
+        return agent, ROSTER["machine_classes"].get(host, host)
+    return ALIASES.get(agent, agent), ""
+
+
+def record_image(record):
+    images = record["provenance"]["image"]
+    return runtime_digest(images[0]) if images else ""
+
+
+def computer_order(record):
+    return record.get("quality") is not None, record.get("reps", 0), record.get("written", "")
+
+
+def scored_quality(track):
+    return track["quality"] if track["reason"] in (None, "No measured speed") else None
 
 
 def leaderboard(out, roster, groups):
@@ -144,47 +173,69 @@ def leaderboard(out, roster, groups):
         if not trial.get("agent") or trial.get("pins") != PINS.get("computer"):
             continue
         key = trial["agent"], trial["machine"], runtime_digest(trial.get("serving", {}).get("image")) or ""
-        existing = desktop.get(key, {})
-        order = lambda r: (r.get("quality") is not None, r.get("reps", 0), r.get("written", ""))
-        if not existing or order(trial) > order(existing):
+        if key not in desktop or computer_order(trial) > computer_order(desktop[key]):
             desktop[key] = {**trial, **score(trial["quality"], trial["speed"], trial.get("reason"))}
+    cohorts = defaultdict(list)
+    for agent, machine in sorted(legacy.keys() | voice.keys() | {key[:2] for key in desktop}):
+        cohorts[row_key(agent, machine)].append((agent, machine))
+
     models = []
-    computer_routes = {key[:2] for key in desktop}
-    for agent, machine in sorted(legacy.keys() | voice.keys() | computer_routes):
-        record = legacy.get((agent, machine))
-        images = record["provenance"]["image"] if record else []
-        image = runtime_digest(images[0]) if images else ""
-        if not record and agent.startswith("pi:"):
-            observed = [(trial.get("written") or "", key[2]) for key, trial in desktop.items()
-                        if key[:2] == (agent, machine) and trial["quality"] is not None and key[2]]
-            observed.extend((record["meta"].get("written") or "", runtime_digest(record["meta"]["runtime_image"]))
-                            for records in voice.get((agent, machine), {}).values() for record in records
-                            if record["current"] and record["meta"].get("runtime_image"))
+    for (agent, machine_class), members in cohorts.items():
+        campaigns = [legacy[key] for key in members if key in legacy]
+        record = max(campaigns, key=lambda r: (r["complete"], r["checks"] == CURRENT["checks"], r["runs"]), default=None)
+        machine = record["machine"] if record else members[0][1]
+        languages = defaultdict(list)
+        for key in members:
+            for language, records in voice.get(key, {}).items():
+                languages[language].extend(records)
+        trials = [trial for key, trial in desktop.items() if key[:2] in members]
+        image = record_image(record) if record else ""
+        if machine_class and not record:
+            observed = [(trial.get("written") or "", runtime_digest(trial["serving"].get("image")))
+                        for trial in trials if trial["quality"] is not None and trial.get("serving", {}).get("image")]
+            observed.extend((r["meta"].get("written") or "", runtime_digest(r["meta"]["runtime_image"]))
+                            for records in languages.values() for r in records
+                            if r["current"] and r["meta"].get("runtime_image"))
             _, image = max(observed, default=("", ""))
-        card = roster.get(f"{agent}@{machine}") or roster.get(agent, {})
-        scores = make_scores(agent, machine, groups, image) if record else {
-            key: score(None, None, "No scored campaign on this machine") for key in ("config", "game", "plugin", "app", "theme")
-        }
-        scores["voice"] = voice_category(voice.get((agent, machine), {}), voicebench.smoke.LOCALES, image)
-        scores["computer"] = desktop.get((agent, machine, image), score(None, None, "No scored computer or browser campaign at this runtime"))
-        quality = weighted({key: s["quality"] if not s["reason"] or s["reason"] == "No measured speed" else None
-                            for key, s in scores.items()}, RULES["weights"])
-        combined = weighted({key: s["combined"] for key, s in scores.items()}, RULES["weights"])
+        host = serving_host(machine)
+        card = roster.get(f"{agent}@{host}") or roster.get(agent, {})
+        options = [make_scores(r["agent"], r["machine"], groups, record_image(r)) for r in campaigns
+                   if not machine_class or record_image(r) == image]
+        scores = {track: max((s[track] for s in options),
+                             key=lambda s: (s["task_count"], s["checkers"] == CURRENT["checks"]),
+                             default=score(None, None, "No scored campaign"))
+                  for track in MAKE_TRACKS}
+        scores["voice"] = voice_category(languages, voicebench.smoke.LOCALES, image,
+                                         legacy_host=machine if image and record and machine_class else None)
+        compatible = [trial for trial in trials if not machine_class or
+                      (runtime_digest(trial.get("serving", {}).get("image")) or "") == image]
+        scores["computer"] = max(compatible, key=computer_order, default=score(
+            None, None, "No scored computer or browser campaign at this runtime",
+        ))
+        qualities = {key: scored_quality(scores[key]) for key in CATEGORIES}
+        coverage = sum(value is not None for value in qualities.values())
+        quality = weighted(qualities, RULES["weights"])
+        combined = weighted({key: s["combined"] for key, s in scores.items()}, RULES["weights"]) if quality is not None else None
         make_cost = record.get("api_usd") if record and agent.startswith(("openrouter:", "fireworks:")) else None
         charges = [make_cost, scores["computer"].get("cost_usd"),
                    *(r["cost_usd"] for r in scores["voice"]["locales"].values())]
         known_charges = [cost for cost in charges if cost is not None]
         models.append({
-            "agent": agent, "name": card.get("name", agent.split(":", 1)[-1]), "route": route_name(agent),
-            "machine": machine, "quality_overall": quality, "combined_overall": combined,
+            "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
+            "route": route_name(agent), "machine_class": machine_class,
+            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)}),
+            "quality_overall": quality, "combined_overall": combined, "categories_scored": coverage,
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
             "make_config_heldout": record["heldout"] if record else None,
             "make_minutes": record["minutes_median"].get(machine, {}).get("make") if record else None,
             "recorded_api_usd": sum(known_charges) if known_charges else None,
         })
-    models.sort(key=lambda m: (-(m["combined_overall"] if m["combined_overall"] is not None else -1),
-                              m["name"].casefold(), m["route"], m["machine"]))
+    models.sort(key=lambda m: (
+        -(m["combined_overall"] if m["combined_overall"] is not None else -1),
+        -(m["quality_overall"] if m["quality_overall"] is not None else -1),
+        -m["categories_scored"], m["name"].casefold(), m["route"], m["machine_class"],
+    ))
     out["comparison"] = {"rules": RULES, "models": models}
     return render(models)
 
@@ -201,13 +252,15 @@ def render(models):
         cells = (str(value).replace("|", "&#124;").replace("\n", " ") for value in values)
         return "| " + " | ".join(cells) + " |"
 
-    labels = ["Model", "Route", "Machine", "Overall quality", "Overall adjusted", *CATEGORIES.values(),
+    labels = ["Model", "Route", "Local machine class", "Machines", "Overall quality", "Overall adjusted",
+              "Categories scored", *CATEGORIES.values(),
               "Theme", "Make", "Dev (make/config)", "Held-out (make/config)", "Voice (en)", "Voice (da)",
               "Languages smoke", "First clause (s)", "Whole turn (s)",
               "Make minutes/run", "Recorded API $", "Coverage"]
     lines = [
         "# Omarchy agent evals: leaderboard", "",
-        "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the records.", "",
+        "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Voice uses English, with Danish and language smoke reported separately. Local rows identify a recipe and its hardware class. The machines column lists the hosts behind each row. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the selected records.", "",
+        "Historical English Voice scores for the same local recipe on the same serving host appear with a note when the runtime image was unrecorded.", "",
         row(labels), row(["---"] * len(labels)),
     ]
     for model in models:
@@ -215,12 +268,14 @@ def render(models):
         voice = categories["voice"]["parts"]
         en = voice["en"]
         gaps = [f"{CATEGORIES.get(key, key.title())} ({s['reason']})" for key, s in categories.items() if s["reason"]]
-        if gaps:
-            gaps.extend(f"Voice {lang} ({voice[lang].get('reason') or 'No scored record'})"
-                        for lang in ("en", "da", "smoke") if voice[lang].get("quality") is None)
+        gaps.extend(f"Voice {lang} ({voice[lang].get('reason') or 'No scored record'})"
+                    for lang in ("da", "smoke") if voice[lang].get("quality") is None)
+        if model["machine_class"] and en["quality"] is not None and not en["meta"].get("runtime_image"):
+            gaps.append("Voice en (runtime image unrecorded)")
         lines.append(row([
-            model["name"], model["route"], model["machine"], number(model["quality_overall"]),
-            number(model["combined_overall"]), *(category(categories[key]) for key in CATEGORIES),
+            model["name"], model["route"], model["machine_class"], ", ".join(model["machines"]),
+            number(model["quality_overall"]), number(model["combined_overall"]),
+            f"{model['categories_scored']}/{len(CATEGORIES)}", *(category(categories[key]) for key in CATEGORIES),
             category(categories["theme"]), number(model["make_quality"]), number(model["make_config_dev"]),
             number(model["make_config_heldout"]), number(en.get("quality")),
             number(voice["da"].get("quality")), number(voice["smoke"]["quality"]), number(en.get("first_clause_p50")),
