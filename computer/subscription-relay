@@ -2,10 +2,13 @@
 """Serve one native subscription model to an SSH tunnel without sharing its sign-in."""
 import argparse
 from base64 import b64decode
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 from pathlib import Path
 import re
+import select
+import socket
 import subprocess
 import tempfile
 
@@ -38,9 +41,12 @@ class Relay(BaseHTTPRequestHandler):
                 return
             request = json.loads(self.rfile.read(size))
             prompt = request["prompt"]
+            timeout = request["timeout"]
             image = b64decode(request.get("image", ""), validate=True)
-            if set(request) - {"prompt", "image"} or not isinstance(prompt, str) or len(prompt) > MAX_PROMPT:
+            if set(request) - {"prompt", "image", "timeout"} or not isinstance(prompt, str) or len(prompt) > MAX_PROMPT:
                 raise ValueError("Invalid turn")
+            if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 210:
+                raise ValueError("Invalid turn timeout")
             if len(image) > MAX_IMAGE:
                 raise ValueError("Image is too large")
             if image and not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
@@ -55,14 +61,24 @@ class Relay(BaseHTTPRequestHandler):
                 if image:
                     screenshot = work / ("screenshot.png" if image.startswith(b"\x89PNG") else "screenshot.jpg")
                     screenshot.write_bytes(image)
-                answer = ask(*self.server.route, prompt, screenshot, work)
+                answer = ask(*self.server.route, prompt, screenshot, work, timeout, self.disconnected)
         except ServiceLimit:
             self.send_error(429)
+            return
+        except TimeoutError:
+            self.send_error(408)
             return
         except (OSError, ValueError, RuntimeError, KeyError, StopIteration, subprocess.SubprocessError):
             self.send_error(502)
             return
         self.respond({"answer": answer})
+
+    def disconnected(self):
+        try:
+            readable, _, _ = select.select([self.connection], [], [], 0)
+            return bool(readable) and not self.connection.recv(1, socket.MSG_PEEK)
+        except OSError:
+            return True
 
     def respond(self, document):
         payload = json.dumps(document).encode()
@@ -84,6 +100,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", args.model):
         parser.error("invalid subscription model")
-    with HTTPServer(("127.0.0.1", args.port), Relay) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port), Relay) as server:
         server.route = args.agent, args.model
         server.serve_forever()

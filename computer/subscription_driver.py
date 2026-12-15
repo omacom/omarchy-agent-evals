@@ -1,12 +1,15 @@
 """Run a subscription CLI with text interactions through the same tool gate as pi."""
 import argparse
 from base64 import b64encode
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
+import time
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -29,14 +32,48 @@ def relay_request(request, timeout):
         return json.load(reply)
 
 
-def agy_image(model, prompt, image, work):
+@contextmanager
+def turn_process(command, work, timeout, disconnected, stderr=subprocess.PIPE):
+    process = subprocess.Popen(command, cwd=work, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=stderr)
+    finished = threading.Event()
+    expired = threading.Event()
+    deadline = time.monotonic() + timeout
+
+    def stop():
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+    def watch():
+        while not finished.wait(0.2) and process.poll() is None:
+            if time.monotonic() >= deadline or disconnected():
+                expired.set()
+                stop()
+                return
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        yield process
+    finally:
+        finished.set()
+        watcher.join()
+        stop()
+        if expired.is_set():
+            raise TimeoutError("Subscription turn exceeded its budget")
+
+
+def agy_image(model, prompt, image, work, timeout, disconnected):
     gemini = work / "gemini"
     config = gemini / "antigravity-cli/settings.json"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(json.dumps(AGY_SETTINGS))
     command = ["agy", "acp", "--sandbox", "--stdio", "--include-default-customizations=false", "--gemini-dir", str(gemini)]
-    process = subprocess.Popen(command, cwd=work, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL)
     sequence, answer = 0, []
 
     def send(message):
@@ -66,7 +103,7 @@ def agy_image(model, prompt, image, work):
                 return message["result"]
         raise RuntimeError("Antigravity closed the ACP connection")
 
-    try:
+    with turn_process(command, work, timeout, disconnected, stderr=subprocess.DEVNULL) as process:
         hello = request("initialize", {"protocolVersion": 1, "clientCapabilities": {}})
         if not hello.get("agentCapabilities", {}).get("promptCapabilities", {}).get("image"):
             raise RuntimeError("The Antigravity CLI does not advertise ACP image support")
@@ -81,17 +118,9 @@ def agy_image(model, prompt, image, work):
         if done.get("stopReason") not in ("end_turn", "max_tokens"):
             raise RuntimeError("Antigravity did not complete the image prompt")
         return "".join(answer)
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
 
 
-def ask(agent, model, prompt, image, work):
+def ask(agent, model, prompt, image, work, timeout=210, disconnected=lambda: False):
     if agent == "claude":
         command = ["claude", "-p", "--model", model, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                    "--safe-mode", "--disable-slash-commands",
@@ -111,18 +140,19 @@ def ask(agent, model, prompt, image, work):
         command.append("-")
     else:
         if image:
-            return agy_image(model, prompt, image, work)
+            return agy_image(model, prompt, image, work, timeout, disconnected)
         command = ["agy", "--sandbox", "--mode", "plan", "--disable-slash-commands", "--settings", json.dumps(AGY_SETTINGS),
                    "--model", model, "--input-format", "stream-json", "--output-format", "stream-json"]
         prompt = json.dumps({"event": "user", "message": {"content": prompt}}) + "\n"
-    result = subprocess.run(command, input=prompt, cwd=work, text=True, capture_output=True, timeout=210)
-    if result.returncode:
-        if LIMIT.search(result.stderr[-4000:] + result.stdout[-4000:]):
+    with turn_process(command, work, timeout, disconnected) as process:
+        stdout, stderr = process.communicate(prompt)
+    if process.returncode:
+        if LIMIT.search(stderr[-4000:] + stdout[-4000:]):
             raise ServiceLimit
-        raise RuntimeError(f"{agent} exited {result.returncode}")
+        raise RuntimeError(f"{agent} exited {process.returncode}")
     if agent == "codex":
         return (work / "reply").read_text()
-    events = [json.loads(line) for line in result.stdout.splitlines()]
+    events = [json.loads(line) for line in stdout.splitlines()]
     if agent == "claude":
         return next(event["result"] for event in reversed(events) if event.get("type") == "result" and not event.get("is_error"))
     return next(event["result"]["response"] for event in reversed(events)
@@ -145,17 +175,19 @@ def emit(answer):
     }}), flush=True)
 
 
-def relay_turn(endpoint, prompt, image):
-    request = {"prompt": prompt}
+def relay_turn(endpoint, prompt, image, remaining):
+    request = {"prompt": prompt, "timeout": min(remaining, 210)}
     if image:
         request["image"] = b64encode(image.read_bytes()).decode()
     call = Request(endpoint + "/turn", data=json.dumps(request).encode(),
                    headers={"Content-Type": "application/json"})
     try:
-        return relay_request(call, 220)["answer"]
+        return relay_request(call, remaining + 1)["answer"]
     except HTTPError as error:
         if error.code == 429:
             raise ServiceLimit from None
+        if error.code == 408:
+            return ""
         raise RuntimeError("Subscription relay rejected a turn") from None
 
 
@@ -172,13 +204,17 @@ def run(args):
     history = []
     image = None
     steps = int(os.environ["EVAL_COMPUTER_STEPS"])
+    deadline = time.monotonic() + int(os.environ["EVAL_COMPUTER_SECONDS"])
     for step in range(steps + 1):
         instruction = guidance + "\n\n" + skill + "\n\nUser request\n" + args.request
         if history:
             instruction += "\n\nPrevious actions and observed results\n" + json.dumps(history)
         if step == steps:
             instruction += "\nThe tool budget is spent. Give your final answer."
-        text = relay_turn(args.endpoint, instruction, image).strip()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return ""
+        text = relay_turn(args.endpoint, instruction, image, remaining).strip()
         emit("")
         if text.startswith("\x60\x60\x60"):
             text = re.sub(r"^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$", "", text)

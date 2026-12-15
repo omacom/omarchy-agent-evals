@@ -481,7 +481,8 @@ def main(args):
             browser_env = {**env, "XDG_STATE_HOME": str(run / "browser-state"), "XDG_DOWNLOAD_DIR": str(downloads)}
             browser_policy(origin, env, devtools=True)
             command = ["omarchy", "agent", "browser"]
-            stack.callback(subprocess.run, [*command, "quit"], env=browser_env, timeout=15, stdout=subprocess.DEVNULL)
+            # The pinned browser gives Chromium 30 seconds to exit after its close request.
+            stack.callback(subprocess.run, [*command, "quit"], env=browser_env, timeout=40, check=True, stdout=subprocess.DEVNULL)
             subprocess.run([*command, "open", origin + "/"], env=browser_env,
                            check=True, timeout=45, stdout=subprocess.DEVNULL)
             windows = []
@@ -498,6 +499,7 @@ def main(args):
         fixture_env = {
             **pi_env, "OMARCHY_CLONE": str(clone), "EVAL_CREDENTIALS": "",
             "EVAL_RUN_RW": "session stubs.log calls.jsonl", "EVAL_COMPUTER_STEPS": str(steps),
+            "EVAL_COMPUTER_SECONDS": str(args.seconds),
             "EVAL_COMPUTER_TARGETS": json.dumps(windows), "EVAL_COMPUTER_CHOOSER": "1" if task["fixture"] == "write" else "0",
             "OMARCHY_COMPUTER_LOG": str(Path.home() / ".cache/eval-run/calls.jsonl"),
             "OMARCHY_COMPUTER_VARIANT": args.variant,
