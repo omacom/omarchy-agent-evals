@@ -11,6 +11,7 @@ export default function (pi: ExtensionAPI) {
   let steps = 0;
   const budget = Number(process.env.EVAL_COMPUTER_STEPS);
   const imageRoot = join(process.env.XDG_RUNTIME_DIR!, "omarchy-computer");
+  const browser = Boolean(process.env.EVAL_BROWSER_ORIGIN);
 
   pi.on("tool_call", () => {
     steps += 1;
@@ -20,7 +21,8 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "bash",
     label: "Bash",
-    description: "Run one omarchy computer command. Quote arguments as in bash. Commands have no shell expansions or pipelines.",
+    description: "Run one " + (browser ? "omarchy agent browser" : "omarchy computer") +
+      " command. Quote arguments as in bash. Commands have no shell expansions or pipelines.",
     parameters: Type.Object({ command: Type.String() }),
     executionMode: "sequential",
     async execute(_id, { command }, signal) {
