@@ -77,7 +77,7 @@ def make_scores(agent, machine, groups, image):
         result[track] = {**score(
             quality, mean([mean(values) for values in durations.values()]) if durations.keys() == expected else None,
             f"{len(qualities)}/{len(expected)} tasks scored" if qualities.keys() != expected else None,
-        ), "checkers": version, "task_count": len(qualities), "machine": machine}
+        ), "checkers": version, "task_count": len(qualities), "machine": machine, "agent": agent, "image": image}
     return result
 
 
@@ -216,8 +216,18 @@ def leaderboard(out, roster, groups):
         coverage = sum(value is not None for value in qualities.values())
         quality = weighted(qualities, RULES["weights"])
         combined = weighted({key: s["combined"] for key, s in scores.items()}, RULES["weights"]) if quality is not None else None
-        make_cost = record.get("api_usd") if record and agent.startswith(("openrouter:", "fireworks:")) else None
-        charges = [make_cost, scores["computer"].get("cost_usd"),
+        make_sources = {
+            (s["agent"], s["machine"], s["checkers"], s["image"])
+            for track, s in scores.items() if track in MAKE_TRACKS and s["quality"] is not None
+        }
+        if record:
+            make_sources.add((record["agent"], record["machine"], record["checks"], record_image(record)))
+        make_costs = [
+            r.get("api_usd") for campaign in campaigns for r in campaign["benchmark_versions"]
+            if r["agent"].startswith(("openrouter:", "fireworks:"))
+            and (r["agent"], r["machine"], r["checks"], record_image(r)) in make_sources
+        ]
+        charges = [*make_costs, scores["computer"].get("cost_usd"),
                    *(r["cost_usd"] for r in scores["voice"]["locales"].values())]
         known_charges = [cost for cost in charges if cost is not None]
         models.append({
@@ -237,7 +247,24 @@ def leaderboard(out, roster, groups):
         -m["categories_scored"], m["name"].casefold(), m["route"], m["machine_class"],
     ))
     out["comparison"] = {"rules": RULES, "models": models}
-    return render(models)
+    return render(models), render_machine_tracks(voice, desktop, voicebench.smoke.LOCALES)
+
+
+def render_machine_tracks(voice, desktop, smoke_locales):
+    lines = [
+        "## Voice and computer/browser quality by machine", "",
+        "| Agent | Machine | Voice (en) | Voice (da) | Languages smoke | Computer + Browser Use |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for agent, machine in sorted(voice.keys() | {key[:2] for key in desktop}):
+        model_voice = voice_category(voice.get((agent, machine), {}), smoke_locales, "")["parts"]
+        runs = [r for key, r in desktop.items() if key[:2] == (agent, machine)]
+        quality = [model_voice[language]["quality"] for language in ("en", "da", "smoke")]
+        quality.append(max(runs, key=computer_order, default={}).get("quality"))
+        if any(value is not None for value in quality):
+            cells = " | ".join("–" if value is None else f"{value:.1f}" for value in quality)
+            lines.append(f"| {agent} | {machine} | {cells} |")
+    return lines
 
 
 def render(models):
