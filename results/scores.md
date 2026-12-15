@@ -92,6 +92,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:meta/muse-ember-1.1:free | cph-a2 | 90.8 | – | – | – |
 | openrouter:meta/muse-ember-1.1:free | evals-worker | – | – | – | 81.8 |
 | openrouter:minimax/minimax-m3 | cph-a2 | 89.4 | – | – | – |
+| openrouter:minimax/minimax-m3 | cph-a2 via 1-6632 | – | – | – | 42.0 |
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 | 75.1 | – | – | – |
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 via 8-4213 | – | – | – | 87.9 |
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
@@ -116,10 +117,14 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:qwen3.8-flash-next-gufo | dhh-hp495-192 | 88.2 | – | – | – |
 | pi:qwen3.8-flash-next-tensorfold | cph-spark1 | 83.2 | – | – | – |
 | pi:qwen4-35b-a3b-basalt-cuda-x86 | dhh-rm5090-128 | 90.5 | – | – | – |
+| pi:qwen4-35b-a3b-basalt-cuda-x86 | dhh-rm5090-128 via evals-worker | – | – | – | 38.0 |
+| pi:qwen4-35b-a3b-gufo | cph-fd-64 via 4-e60e | – | – | – | 81.8 |
+| pi:qwen4-35b-a3b-gufo | cph-fd-64 via evals-worker | 88.9 | – | – | – |
 | pi:qwen4-35b-a3b-gufo | dhh-hp495-192 | 88.8 | – | – | – |
 | pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 | 89.3 | – | – | – |
 | pi:qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64 | cph-spark2 | 89.3 | – | – | – |
 | pi:qwen4-35b-a3b-iq4-llamacpp | cph-fd-64 | 86.3 | – | – | – |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86 | dhh-rm5090-128 | 87.9 | – | – | – |
+| pi:qwen4-35b-a3b-llamacpp-cuda-x86 | dhh-rm5090-128 via 5-7e33 | – | – | – | 81.8 |
 
 Claude on behalf of DHH
