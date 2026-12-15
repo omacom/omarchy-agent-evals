@@ -109,8 +109,10 @@ openrouter:*|fireworks:*)
     [[ $EVAL_OPENROUTER_RELAY =~ ^http://127\.0\.0\.1:[0-9]{1,5}/api/v1$ ]] || exit 2
     [[ -z ${!keyvar:-} && ( -z ${OPENROUTER_API_KEY:-} || $OPENROUTER_API_KEY == none ) ]] || exit 2
     mkdir -p "$H/.pi/agent"
-    jq -n --arg base "$EVAL_OPENROUTER_RELAY" \
-      '{providers: {openrouter: {baseUrl: $base, apiKey: "none"}}}' > "$H/.pi/agent/models.json"
+    jq -n --arg base "$EVAL_OPENROUTER_RELAY" --argjson models "${EVAL_OPENROUTER_MODELS:-[]}" \
+      '{providers: {openrouter: ({baseUrl: $base, apiKey: "none"} +
+        (if ($models | length) > 0 then {api: "openai-completions", models: $models} else {} end))}}' \
+      > "$H/.pi/agent/models.json" || exit 2
   else
     [[ -n ${!keyvar:-} ]] || { echo "$keyvar is not set" >&2; exit 2; }
   fi
@@ -176,7 +178,9 @@ turn() {
   [[ $agent == fireworks:* ]] && local -x FIREWORKS_API_KEY=$EVAL_FIREWORKS_KEY
   EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
-  echo "$(date +%T) turn $n exit $status in $((SECONDS - start))s" >> "$run/log"
+  local duration=$((SECONDS - start))
+  elapsed=$((elapsed + duration))
+  echo "$(date +%T) turn $n exit $status in ${duration}s" >> "$run/log"
   # A subscription or provider limit ending the turn is the service's, not the
   # agent's: the run stops unfinished (exit 3), and bench backs off and makes it again.
   if why=$("$here/service-limit" "$run/turn$n.jsonl" "$run/turn$n.err"); then
@@ -193,7 +197,7 @@ turn() {
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
 made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
 
-started=$SECONDS
+elapsed=0
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
@@ -215,7 +219,7 @@ elif [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c
   # A config request it stops to confirm gets a yes, once.
   turn 2 "Yes, go ahead."; n=2
 fi
-echo "$((SECONDS - started))" > "$run/wall-seconds"
+echo "$elapsed" > "$run/wall-seconds"
 echo "$n" > "$run/turns"
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-after.md5"
 echo "$(date +%T) done" >> "$run/log"

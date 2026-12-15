@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Plan and run a pinned Omarchy comparison."""
 import argparse
+from datetime import datetime, timezone
 import fcntl
 import json
 import math
@@ -15,7 +16,7 @@ import time
 from pathlib import Path
 
 from common import CLONE, DATA, HARNESS, PINS, ROOT, load_tasks, write_json
-from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, digest, eligible_voice, read, voice_fingerprint, voice_summaries
+from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, digest, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries
 
 sys.path.insert(0, str(Path(ROOT) / "voice"))
 import voicebench as voice
@@ -42,6 +43,7 @@ def arguments():
     parser.add_argument("--run-only", action="store_true", help="prepare evidence for judges on a different machine")
     parser.add_argument("--judge-only", action="store_true", help="judge evidence already available in this checkout")
     parser.add_argument("--context", type=int, help="verified context window in tokens for the quality needles")
+    parser.add_argument("--runtime-id", help="published serving image digest for a remote recipe or an offline plan")
     parser.add_argument("--open-weight", action="store_true", help="apply the open-weight API repetition policy to a new model")
     parser.add_argument("--first-pick", action="store_true", help="apply the three-run policy to a catalog first pick")
     parser.add_argument("--model-host", help="name a distinct serving machine using an existing keyless loopback endpoint")
@@ -72,12 +74,14 @@ def arguments():
         parser.error("expected a loopback HTTP endpoint ending in /v1 or /api/v1")
     if args.agent.startswith("pi:") and not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", args.agent[3:]):
         parser.error("expected a catalog recipe ID after pi:")
-    if args.model_host and (not args.agent.startswith("pi:") or not args.endpoint or not args.context):
-        parser.error("--model-host requires pi:recipe, --endpoint and --context")
+    if args.model_host and (not args.agent.startswith("pi:") or not args.endpoint or not args.context or not args.runtime_id):
+        parser.error("--model-host requires pi:recipe, --endpoint, --context and --runtime-id")
     if args.endpoint and not args.model_host and not args.agent.startswith("openrouter:"):
         parser.error("--endpoint is for OpenRouter or a separately hosted recipe")
     if args.context is not None and args.context < 1:
         parser.error("--context must be positive")
+    if args.runtime_id and not re.fullmatch(r"sha256:[a-f0-9]{64}", runtime_digest(args.runtime_id)):
+        parser.error("--runtime-id takes the published image digest")
     aliases = {"all": ALL, "make": MAKE, "voice": VOICE}
     selections = [track for group in args.tracks for track in group.split(",")]
     if set(selections) - (set(aliases) | set(ALL)):
@@ -95,7 +99,7 @@ def make_plan(agent, machine, wanted, image=None):
         for row in record["rows"]:
             if (row["agent"] == agent and row["score"] is not None and
                     row["provenance"].get("host") == machine and
-                    (image is None or row["provenance"].get("image") == image)):
+                    (image is None or runtime_digest(row["provenance"].get("image")) == image)):
                 scored[version["checks"]].add((row["task"], row["rep"]))
     # A completed December cohort stays usable. Partial cohorts need a single checker for the whole track.
     return {
@@ -104,7 +108,7 @@ def make_plan(agent, machine, wanted, image=None):
     }
 
 
-def voice_plan(agent, machine, selection):
+def voice_plan(agent, machine, selection, image=None):
     locales = []
     if "voice-en" in selection:
         locales.append("en")
@@ -122,7 +126,7 @@ def voice_plan(agent, machine, selection):
         brain, cases_sha, fixtures_sha, reps = voice_fingerprint(locale, agent, voice)
         existing = next((tag for lang, route, host, tag, model, valid in saved
                          if (lang, route, host) == (locale, agent, machine) and
-                         eligible_voice(model, valid, locale, brain, cases_sha, fixtures_sha, reps)), None)
+                         eligible_voice(model, valid, locale, brain, cases_sha, fixtures_sha, reps, image)), None)
         batches = sum(math.ceil(reps * sum(case.get("judge", True) and voice.split_of(case) == split for case in cases) / 30)
                       for split in voice.SPLITS)
         plans.append({"locale": locale, "brain": brain, "cases_sha": cases_sha, "reps": reps, "existing": existing,
@@ -193,6 +197,7 @@ def make_run(args, todo, label, env, reps):
         write_json(directory / "manifest.json", {
             "campaign": campaign, "host": env["EVAL_MACHINE"], "omarchy": PINS["omarchy"]["rev"],
             "tasks": "all", "agents": [args.agent], "reps": reps, "pins": PINS, "judges": list(PINS["judges"]),
+            "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         })
     plan = directory / "compare-plan"
     plan.write_text("".join(f"{task} {rep}\n" for task, rep in sorted(todo)))
@@ -205,8 +210,12 @@ def make_run(args, todo, label, env, reps):
             retry_judge(HARNESS / "judge", judge, env=env)
     invoke(HARNESS / "tally", env=env, capture=True)
     rows = read(ROOT / "results/campaigns" / f"{campaign}.json", {})["rows"]
-    present = {(row["task"], row["rep"]) for row in rows
-               if (args.run_only and row.get("label")) or row["score"] is not None}
+    if args.run_only:
+        heldout = read(ROOT / "results/heldout/campaigns" / f"{campaign}.json", {}).get("rows", [])
+        labels = {row["run"] for row in [*rows, *heldout] if row.get("label")}
+        present = {(row["task"], row["rep"]) for row in rows if row["run"] in labels}
+    else:
+        present = {(row["task"], row["rep"]) for row in rows if row["score"] is not None}
     return todo <= present
 
 
@@ -256,7 +265,7 @@ def computer_run(args, machine, reps, env, dry=False):
     command = [str(runner), args.agent, "--machine", machine, "--reps", str(reps)]
     for flag, value in (
         ("--omarchy-dir", args.computer_omarchy), ("--endpoint", args.computer_endpoint or args.endpoint),
-        ("--overlay", args.computer_overlay), ("--context", args.context),
+        ("--overlay", args.computer_overlay), ("--context", args.context), ("--runtime-id", args.runtime_id),
     ):
         if value:
             command.extend([flag, str(value)])
@@ -316,22 +325,38 @@ def main():
     wanted = {track: {(t["id"], rep) for t in load_tasks() for rep in range(1, reps + 1)
                       if (t["kind"] == "config" if track == "config" else t["id"].startswith(track + "-"))}
               for track in ("config", *MAKE) if track in args.tracks}
-    voice_runs = voice_plan(args.agent, model_machine, args.tracks)
     env = {**os.environ, "EVAL_MACHINE": model_machine, "OMARCHY_CLONE": CLONE, "EVAL_DATA": str(DATA)}
     for variable in ("OMARCHY_WORKTREE", "CAMPAIGN_DIR", "EVAL_TASK_SPLIT", "JUDGING_DIR", "RUN_FILTER", "PASS", "RANK", "N",
                      "OPENROUTER_API_KEY", "EVAL_OPENROUTER_KEY", "FIREWORKS_API_KEY", "EVAL_FIREWORKS_KEY",
-                     "EVAL_KEY", "VOICE_API_KEY", "EVAL_PI_RELAY", "EVAL_OPENROUTER_RELAY"):
+                     "EVAL_KEY", "VOICE_API_KEY", "EVAL_PI_RELAY", "EVAL_OPENROUTER_RELAY", "EVAL_MODEL_IMAGE"):
         env.pop(variable, None)
     context = args.context
-    image = None
+    image = runtime_digest(args.runtime_id)
     endpoint = args.endpoint
     local_status = {}
-    if local and not args.dry_run and not args.model_host:
-        local_status, _ = model_status(env, model)
-        if not local_status and not args.judge_only:
+    local_machine = not args.machine or args.machine in (here, os.environ.get("EVAL_MACHINE"))
+    if local and local_machine and not args.model_host:
+        try:
+            local_status, _ = model_status(env, model)
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            if not args.dry_run and not args.judge_only:
+                raise
+        if not local_status and not (args.dry_run or args.judge_only):
             raise SystemExit(f"{model} is not installed on {machine}")
         context = context or local_status.get("ctx")
-        image = local_status.get("image")
+        installed_image = runtime_digest(local_status.get("image"))
+        if image and installed_image and image != installed_image:
+            raise SystemExit("Installed model image differs from --runtime-id")
+        if local_status and not installed_image and not (args.dry_run or args.judge_only):
+            raise SystemExit("The installed recipe did not report its runtime image")
+        image = installed_image or image
+    if local:
+        image = image or "unverified"
+        env["VOICE_RUNTIME_IMAGE"] = image
+        if image != "unverified":
+            args.runtime_id = image
+    args.context = context
+    voice_runs = voice_plan(args.agent, model_machine, args.tracks, image)
     make = make_plan(args.agent, model_machine, wanted, image)
     suites = [] if "quality" not in args.tracks else [
         suite for suite in SUITES if not suite.startswith("needle") or
@@ -347,6 +372,8 @@ def main():
     print_plan(make, voice_runs, suites, computer, {"agent": args.agent, **card}, local)
     if "quality" in args.tracks and not context:
         print("Quality needles need a verified context window. Supply --context when serving metadata is unavailable.")
+    if local and image == "unverified":
+        print("Runtime image unavailable for reuse. Use --runtime-id for a remote dry run.")
     if args.dry_run:
         return 0
     if family == "openrouter":
@@ -354,9 +381,14 @@ def main():
             raise SystemExit("OpenRouter requires --endpoint http://127.0.0.1:PORT/api/v1 on the worker")
         env.update(EVAL_OPENROUTER_RELAY=endpoint, OPENROUTER_BASE_URL=endpoint, OPENROUTER_API_KEY="none",
                    EVAL_KEY="none", EVAL_ENDPOINT_ID="openrouter-relay")
+        if not args.judge_only and any(make.values()):
+            available = invoke("pi", "--offline", "--no-extensions", "--list-models", model, env=env, capture=True)
+            if not any(line.split()[:2] == ["openrouter", model] for line in available.splitlines()):
+                env["EVAL_OPENROUTER_MODELS"] = json.dumps([{"id": model, "name": model, "contextWindow": context or 32768,
+                                                            "maxTokens": 8192, "input": ["text"]}])
     if args.model_host:
         env.update(EVAL_PI_RELAY=endpoint, EVAL_PI_CONTEXT=str(context), EVAL_KEY="none", VOICE_API_KEY="none",
-                   EVAL_ENDPOINT_ID="remote-recipe-relay")
+                   EVAL_ENDPOINT_ID="remote-recipe-relay", EVAL_MODEL_IMAGE=image)
     pending = bool(any(make.values()) or any(not item["existing"] for item in voice_runs) or suites)
     if pending and not args.judge_only:
         invoke(HARNESS / "setup", *([args.agent] if any(make.values()) else []), env={**env, "JUDGE_HERE": ""})

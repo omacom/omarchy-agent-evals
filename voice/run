@@ -157,6 +157,8 @@ else:
     }
     if comparison_route := os.environ.get("VOICE_COMPARISON_ROUTE"):
         meta["comparison_route"] = comparison_route
+        if image := os.environ.get("VOICE_RUNTIME_IMAGE"):
+            meta["runtime_image"] = image
         if ep[0].startswith("http://127.0.0.1:"):
             meta["endpoint"] = "loopback"
             if ep[3].startswith("url:"):

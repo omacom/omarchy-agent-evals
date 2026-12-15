@@ -10,7 +10,7 @@ import collections, html, json, os, random, statistics, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, load_tasks
-from compare_records import CURRENT, DECEMBER, campaign_version, campaigns
+from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, runtime_digest
 from leaderboard import leaderboard
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
@@ -41,7 +41,7 @@ for record in campaigns(names):
     for row in record["rows"]:
         host = row["provenance"].get("host") or record["manifest"].get("host") or "unknown"
         rows.append(dict(row, campaign=record["campaign"], who=who(row["agent"], host),
-                         host=host, checker=stamp))
+                         host=host, checker=stamp, campaign_started=record["manifest"].get("started", "")))
 
 def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
@@ -119,9 +119,10 @@ out = {"campaigns": used, "skipped_other_version": skipped, "version": current,
        "december_version": DECEMBER, "weights": W, "judges": PINS["judges"], "agents": {}}
 groups = collections.defaultdict(list)
 for row in rows:
-    groups[(row["agent"], row["host"], row["checker"])].append(row)
+    image = runtime_digest(row["provenance"].get("image")) or ""
+    groups[(row["agent"], row["host"], row["checker"], image)].append(row)
 cohorts = collections.defaultdict(list)
-for (identifier, host, checker), rs in sorted(groups.items()):
+for (identifier, host, checker, image), rs in sorted(groups.items()):
     agent = who(identifier, host)
     make, mper = track(rs, "make")
     config, cper = track(rs, "config")
@@ -157,11 +158,12 @@ for (identifier, host, checker), rs in sorted(groups.items()):
         A["minutes_median"][host] = {k: r1(statistics.median([r["minutes"] for r in hr if r["kind"] == k])) if any(r["kind"] == k for r in hr) else None
                                      for k in ("make", "config")}
     A.update(agent=identifier, machine=host, checks=checker)
-    cohorts[(identifier, host)].append(A)
+    cohorts[(identifier, host)].append((A, max(row["campaign_started"] for row in rs)))
 
-for (identifier, host), versions in cohorts.items():
+for (identifier, host), versions_by_date in cohorts.items():
     # Keep each version available and prefer a complete cohort for the headline.
-    versions.sort(key=lambda v: (v["complete"], v["checks"] == current["checks"]), reverse=True)
+    versions_by_date.sort(key=lambda pair: (pair[0]["complete"], pair[0]["checks"] == current["checks"], pair[1]), reverse=True)
+    versions = [version for version, _ in versions_by_date]
     agent = who(identifier, host)
     if agent in out["agents"]:
         previous = out["agents"].pop(agent)
@@ -171,8 +173,9 @@ for (identifier, host), versions in cohorts.items():
     out["agents"][key] = dict(versions[0], benchmark_versions=versions)
 
 without_runs = collections.defaultdict(float)
+priced = {key[:3] for key in groups}
 for (agent, host, checker), usd in UNFINISHED.items():
-    if (agent, host, checker) not in groups:
+    if (agent, host, checker) not in priced:
         without_runs[agent] += usd
 out["api_usd_without_runs"] = {a: r1(v) for a, v in without_runs.items() if v}
 os.makedirs(RESULTS, exist_ok=True)
