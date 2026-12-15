@@ -30,8 +30,11 @@ for agent in "$@"; do
     codex:*) need codex; [[ -s $HOME/.codex/auth.json ]] || missing+=("codex signed in (~/.codex/auth.json)") ;;
     agy:*) need agy; [[ -d $HOME/.config/antigravity ]] || missing+=("agy signed in (~/.config/antigravity)") ;;
     openrouter:*|fireworks:*) need pi; v=EVAL_${agent%%:*}; v=${v^^}_KEY
-      [[ -n ${!v:-} ]] || missing+=("$v in the environment (the ${agent%%:*} API key; never on disk here)") ;;
-    pi:*) need pi; need omarchy-models; [[ -s $HOME/.config/omarchy/agent-local/key ]] || missing+=("the local model key (~/.config/omarchy/agent-local/key)")
+      [[ -n ${!v:-} || ( $agent == openrouter:* && -n ${EVAL_OPENROUTER_RELAY:-} ) ]] ||
+        missing+=("$v in the environment or an OpenRouter relay") ;;
+    pi:*) need pi
+      [[ -n ${EVAL_PI_RELAY:-} ]] && continue
+      need omarchy-models; [[ -s $HOME/.config/omarchy/agent-local/key ]] || missing+=("the local model key (~/.config/omarchy/agent-local/key)")
       m=${agent#pi:}
       # A model paired from another machine (host/recipe) is checked when the campaign starts it.
       [[ $m == */* ]] || omarchy-models status --json 2>/dev/null | jq -e --arg m "$m" '.models[$m]' >/dev/null \

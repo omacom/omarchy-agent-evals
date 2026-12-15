@@ -1,0 +1,436 @@
+#!/usr/bin/python3
+"""Plan and run a pinned Omarchy comparison."""
+import argparse
+import fcntl
+import json
+import math
+import os
+import re
+import select
+import shlex
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from common import CLONE, DATA, HARNESS, PINS, ROOT, load_tasks, write_json
+from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, digest, eligible_voice, read, voice_fingerprint, voice_summaries
+
+sys.path.insert(0, str(Path(ROOT) / "voice"))
+import voicebench as voice
+
+
+ROOT = Path(ROOT)
+HARNESS = Path(HARNESS)
+DATA = Path(DATA)
+MAKE = ("game", "plugin", "app", "theme")
+VOICE = ("voice-en", "voice-da", "smoke")
+ALL = ("quality", "config", *MAKE, *VOICE, "computer")
+ROSTER = read(HARNESS / "roster.json")
+SUITES = {"gsm8k": 250, "humaneval": 164, "same": 20, "needle64k": 10, "needle200k": 10}
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("agent", metavar="agent:model|pi:recipe")
+    parser.add_argument("--machine", help="run as this host over SSH, or name the current benchmark host")
+    parser.add_argument("--remote-root", default="omarchy-agent-evals", help="checkout on the SSH host, relative to its home")
+    parser.add_argument("--tracks", nargs="+", default=["all"],
+                        help="all, quality, config, make, game, plugin, app, theme, voice, voice-en, voice-da, smoke, computer")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--run-only", action="store_true", help="prepare evidence for judges on a different machine")
+    parser.add_argument("--judge-only", action="store_true", help="judge evidence already available in this checkout")
+    parser.add_argument("--context", type=int, help="verified context window in tokens for the quality needles")
+    parser.add_argument("--open-weight", action="store_true", help="apply the open-weight API repetition policy to a new model")
+    parser.add_argument("--first-pick", action="store_true", help="apply the three-run policy to a catalog first pick")
+    parser.add_argument("--model-host", help="name a distinct serving machine using an existing keyless loopback endpoint")
+    parser.add_argument("--endpoint", help="loopback /v1 of a preconfigured relay for a remote recipe or OpenRouter")
+    parser.add_argument("--computer-host", help="separate Omarchy QEMU worker for the live desktop trials")
+    parser.add_argument("--computer-omarchy", help="clean computer/browser pin checkout on the desktop worker")
+    parser.add_argument("--computer-endpoint", help="keyless worker-loopback model relay for the live desktop trials")
+    parser.add_argument("--computer-overlay", help="credential-free pi overlay on the desktop worker")
+    args = parser.parse_args()
+    if args.run_only and args.judge_only:
+        parser.error("choose one phase")
+    if not re.fullmatch(r"(claude|codex|agy|pi|openrouter):[a-zA-Z0-9][a-zA-Z0-9_./:+-]*", args.agent):
+        parser.error("expected claude:model, codex:model, agy:model, openrouter:vendor/model, or pi:recipe")
+    if args.agent.startswith("openrouter:"):
+        name = args.agent.split(":", 1)[1].lower()
+        vendor, slash, model = name.partition("/")
+        subscription = (vendor == "anthropic" or (vendor == "openai" and not model.startswith("gpt-oss-"))
+                        or (vendor == "google" and not model.startswith("gemma-")))
+        if not slash or subscription:
+            parser.error("use claude, codex or agy for frontier models from Anthropic, OpenAI or Google")
+    if args.machine and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.machine):
+        parser.error("invalid SSH host")
+    if args.model_host and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.model_host):
+        parser.error("invalid model host")
+    if args.computer_host and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.computer_host):
+        parser.error("invalid computer worker host")
+    if args.endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/(?:api/)?v1", args.endpoint):
+        parser.error("expected a loopback HTTP endpoint ending in /v1 or /api/v1")
+    if args.agent.startswith("pi:") and not re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", args.agent[3:]):
+        parser.error("expected a catalog recipe ID after pi:")
+    if args.model_host and (not args.agent.startswith("pi:") or not args.endpoint or not args.context):
+        parser.error("--model-host requires pi:recipe, --endpoint and --context")
+    if args.endpoint and not args.model_host and not args.agent.startswith("openrouter:"):
+        parser.error("--endpoint is for OpenRouter or a separately hosted recipe")
+    if args.context is not None and args.context < 1:
+        parser.error("--context must be positive")
+    aliases = {"all": ALL, "make": MAKE, "voice": VOICE}
+    selections = [track for group in args.tracks for track in group.split(",")]
+    if set(selections) - (set(aliases) | set(ALL)):
+        parser.error("unknown track")
+    args.tracks = {track for name in selections for track in aliases.get(name, (name,))}
+    return args
+
+
+def make_plan(agent, machine, wanted, image=None):
+    scored = {CURRENT["checks"]: set(), DECEMBER["checks"]: set()}
+    for record in campaigns():
+        version = campaign_version(record)
+        if version not in (CURRENT, DECEMBER):
+            continue
+        for row in record["rows"]:
+            if (row["agent"] == agent and row["score"] is not None and
+                    row["provenance"].get("host") == machine and
+                    (image is None or row["provenance"].get("image") == image)):
+                scored[version["checks"]].add((row["task"], row["rep"]))
+    # A completed December cohort stays usable. Partial cohorts need a single checker for the whole track.
+    return {
+        track: [] if wanted_runs <= scored[DECEMBER["checks"]] else sorted(wanted_runs - scored[CURRENT["checks"]])
+        for track, wanted_runs in wanted.items()
+    }
+
+
+def voice_plan(agent, machine, selection):
+    locales = []
+    if "voice-en" in selection:
+        locales.append("en")
+    if "voice-da" in selection:
+        locales.append("da")
+    if "smoke" in selection:
+        locales.extend(voice.smoke.LOCALES)
+    saved = list(voice_summaries())
+    plans = []
+    for locale in locales:
+        native = agent.split(":")[0] in ("claude", "codex", "agy")
+        cases = voice.load_suite(locale)["cases"]
+        if native:
+            cases = [case for case in cases if voice.agent_case(case)]
+        brain, cases_sha, fixtures_sha, reps = voice_fingerprint(locale, agent, voice)
+        existing = next((tag for lang, route, host, tag, model, valid in saved
+                         if (lang, route, host) == (locale, agent, machine) and
+                         eligible_voice(model, valid, locale, brain, cases_sha, fixtures_sha, reps)), None)
+        batches = sum(math.ceil(reps * sum(case.get("judge", True) and voice.split_of(case) == split for case in cases) / 30)
+                      for split in voice.SPLITS)
+        plans.append({"locale": locale, "brain": brain, "cases_sha": cases_sha, "reps": reps, "existing": existing,
+                      "cases": len(cases), "runs": reps * len(cases), "judges": 2 * batches})
+    return plans
+
+
+def invoke(*command, env, capture=False):
+    process = subprocess.run([str(arg) for arg in command], env=env, cwd=ROOT, check=True,
+                             text=True, stdout=subprocess.PIPE if capture else None)
+    return process.stdout if capture else None
+
+
+def model_status(env, recipe):
+    result = json.loads(invoke("omarchy-models", "status", "--json", env=env, capture=True))
+    return result.get("models", {}).get(recipe, {}), result.get("models", {})
+
+
+def pi_capabilities(env, recipe):
+    overlay = Path(invoke("omarchy-models", "overlay", "pi", recipe, env=env, capture=True).splitlines()[0])
+    source = overlay.read_text()
+    match = re.search(r'pi\.registerProvider\("[^"]+",\s*(\{.*\})\);\s*\}', source, re.S)
+    if not match:
+        raise RuntimeError("The recipe did not return a recognized pi overlay")
+    model = next(m for m in json.loads(match[1])["models"] if m["id"] == recipe)
+    keys = ("input", "reasoning", "contextWindow", "maxTokens", "thinkingLevelMap")
+    return {key: model[key] for key in keys if key in model}
+
+
+def print_plan(make, voice_runs, suites, computer, card, local):
+    runs = sum(map(len, make.values()))
+    for track, todo in make.items():
+        print(f"{track}: {len(todo)} new runs, {2 * len(todo)} judge sessions")
+    for item in voice_runs:
+        print(f"Voice {item['locale']}: " + (f"reuse {item['existing']}" if item["existing"] else
+              f"{item['runs']} case runs, up to {item['judges']} judge sessions"))
+    if suites:
+        print(f"quality: {sum(SUITES[suite] for suite in suites)} questions across {', '.join(suites)}")
+    if computer is False:
+        print("computer: requires the computer/browser comparison extension")
+    elif computer:
+        print(f"computer: up to {computer['runs']} runs and {computer['judges']} judge sessions")
+    voice_count = sum(v["runs"] for v in voice_runs if not v["existing"])
+    judges = 2 * runs + sum(v["judges"] for v in voice_runs if not v["existing"])
+    judges += computer["judges"] if computer else 0
+    run_minutes = sum(len(todo) * (2 if track == "config" else (22 if local else 8)) for track, todo in make.items())
+    run_minutes += 5 * voice_count / 60 + sum(SUITES[suite] for suite in suites) * 6 / 60
+    run_minutes += computer["seconds"] / 60 if computer and computer["runs"] else 0
+    print(f"Estimated serial time: {run_minutes + judges:.0f} minutes ({judges} judge sessions, excluding retries)")
+    rates = card.get("price_per_mtok")
+    if rates:
+        spend = sum(len(todo) * (100_000 * rates[0] + 8_000 * rates[1]) / 1e6 for todo in make.values())
+        spend += (voice_count + sum(SUITES[suite] for suite in suites)) * (4000 * rates[0] + 500 * rates[1]) / 1e6
+        print(f"Estimated provider cost: USD {spend:.2f} at roster rates before long-context input, cache or retries")
+    elif card.get("agent", "").startswith("openrouter:"):
+        print("Estimated provider cost: unavailable for this model until a roster price is recorded")
+    else:
+        print("Estimated direct API cost: USD 0 on installed models and subscription CLIs")
+
+
+def make_run(args, todo, label, env, reps):
+    campaign = label + "-make"
+    env = {**env, "CAMPAIGN": campaign, "CAMPAIGN_DIR": str(DATA / "campaigns" / campaign),
+           "REPS": str(reps), "JUDGES": "codex agy", "JUDGE_HERE": "", "EVAL_COMPARE_ROUTE": args.agent}
+    directory = Path(env["CAMPAIGN_DIR"])
+    directory.mkdir(parents=True, exist_ok=True)
+    if not (directory / "manifest.json").exists():
+        write_json(directory / "manifest.json", {
+            "campaign": campaign, "host": env["EVAL_MACHINE"], "omarchy": PINS["omarchy"]["rev"],
+            "tasks": "all", "agents": [args.agent], "reps": reps, "pins": PINS, "judges": list(PINS["judges"]),
+        })
+    plan = directory / "compare-plan"
+    plan.write_text("".join(f"{task} {rep}\n" for task, rep in sorted(todo)))
+    env["EVAL_RUN_PLAN"] = str(plan)
+    if not args.judge_only:
+        invoke(HARNESS / "bench", args.agent, "compare", env=env)
+        invoke(HARNESS / "judge-prep", env=env)
+    if not args.run_only:
+        for judge in PINS["judges"]:
+            retry_judge(HARNESS / "judge", judge, env=env)
+    invoke(HARNESS / "tally", env=env, capture=True)
+    rows = read(ROOT / "results/campaigns" / f"{campaign}.json", {})["rows"]
+    present = {(row["task"], row["rep"]) for row in rows
+               if (args.run_only and row.get("label")) or row["score"] is not None}
+    return todo <= present
+
+
+def voice_run(args, item, label, env, spec):
+    locale = item["locale"]
+    code = digest({key: item[key] for key in ("locale", "brain", "cases_sha", "reps")})
+    tag = f"{label}-voice-{code}"
+    env = {**env, "VOICE_LANGUAGE": locale, "VOICE_SPLIT": "" if locale in ("en", "da") else "dev",
+           "VOICE_COMPARISON_ROUTE": args.agent}
+    if not args.judge_only:
+        split = ("--split", env["VOICE_SPLIT"]) if env["VOICE_SPLIT"] else ()
+        invoke(ROOT / "voice/run", spec, tag, "--reps", item["reps"], "--parallel", 1, "--brain-commit", item["brain"],
+               *split, env=env)
+    summary = ROOT / "results/voice"
+    if locale != "en":
+        summary /= locale
+    if args.run_only:
+        sources = [summary / f"{tag}.json"]
+        if not env["VOICE_SPLIT"]:
+            sources.append(summary / "heldout" / f"{tag}.json")
+        count = sum(not run.get("service_error") for source in sources for run in read(source, {}).get("runs", []))
+        return count == item["runs"]
+    if not args.run_only:
+        for judge in PINS["judges"]:
+            retry_judge(ROOT / "voice/judge", judge, tag, env=env)
+        output = ROOT / "results/voice/comparisons" / locale / tag
+        invoke(ROOT / "voice/tally", tag, env={**env, "VOICE_TALLY_OUT": str(output)}, capture=True)
+        return read(output / "summary.json", {}).get("models", {}).get(tag, {}).get("headline") is not None
+
+
+def retry_judge(*command, env):
+    while True:
+        try:
+            invoke(*command, env=env)
+            return
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 3:
+                raise
+        print("Judge service limit. Retrying in five minutes.", flush=True)
+        time.sleep(300)
+
+
+def computer_run(args, machine, reps, env, dry=False):
+    runner = ROOT / "computer/compare"
+    if not runner.is_file():
+        return False
+    command = [str(runner), args.agent, "--machine", machine, "--reps", str(reps)]
+    for flag, value in (
+        ("--omarchy-dir", args.computer_omarchy), ("--endpoint", args.computer_endpoint or args.endpoint),
+        ("--overlay", args.computer_overlay), ("--context", args.context),
+    ):
+        if value:
+            command.extend([flag, str(value)])
+    if dry:
+        command.append("--dry-run")
+    elif args.run_only or args.judge_only:
+        command.append("--judge-only" if args.judge_only else "--run-only")
+    if args.computer_host and not dry:
+        command[0] = "./computer/compare"
+        remote = f"cd {shlex.quote(args.remote_root)} && exec {shlex.join(command)}"
+        output = invoke("ssh", "--", args.computer_host, remote, env=env, capture=True)
+        dest = Path(output.splitlines()[-1])
+        if not re.fullmatch(r"[a-f0-9]{20}\.json", dest.name):
+            raise ValueError("Invalid computer result name")
+        results = ROOT / "results/computer"
+        results.mkdir(parents=True, exist_ok=True)
+        invoke("rsync", "--no-links", "--protect-args", f"{args.computer_host}:{args.remote_root}/results/computer/{dest.name}",
+               results, env=env)
+        return True
+    output = invoke(*command, env=env, capture=dry)
+    return json.loads(output) if dry else True
+
+
+def compare_remote(args):
+    forwarded = ["env", f"EVAL_MACHINE={args.machine}", "./harness/compare", *sys.argv[1:]]
+    command = f"cd {shlex.quote(args.remote_root)} && exec {shlex.join(forwarded)}"
+    run = subprocess.run(["ssh", "--", args.machine, command])
+    # Transfer only the public comparison records. The worker keeps raw runs and sign-ins.
+    include = (
+        "/campaigns/", "/campaigns/compare-*.json", "/quality/", "/quality/compare-*.json",
+        "/voice/", "/voice/comparisons/**/", "/voice/comparisons/", "/voice/comparisons/*/*/summary.json",
+        "/computer/", "/computer/*.json",
+    )
+    filters = [argument for item in include for argument in ("--include", item)]
+    subprocess.run(["rsync", "-r", "--no-links", "--protect-args", *filters, "--exclude", "*",
+                    f"{args.machine}:{args.remote_root.rstrip('/')}/results/", str(ROOT / "results")],
+                   check=True)
+    if not args.run_only:
+        subprocess.run([str(HARNESS / "scores")], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    return run.returncode
+
+
+def main():
+    args = arguments()
+    family, model = args.agent.split(":", 1)
+    local = family == "pi"
+    here = socket.gethostname()
+    machine = args.machine or os.environ.get("EVAL_MACHINE", here)
+    if args.machine and args.machine not in (here, os.environ.get("EVAL_MACHINE")) and not args.dry_run:
+        return compare_remote(args)
+    model_machine = f"{args.model_host} via {machine}" if args.model_host else machine
+    card = next((m for m in ROSTER["models"] if m["agent"] == args.agent and m.get("machine", machine) == machine), {})
+    policy = "anchor" if args.agent in PINS["anchors"] else card.get("bucket", "local" if local else "native")
+    reps = ROSTER["repetitions"]["open_weight" if args.open_weight else policy]
+    if local and (args.first_pick or card.get("best_rank") == 1):
+        reps = PINS["anchor_reps"]
+    wanted = {track: {(t["id"], rep) for t in load_tasks() for rep in range(1, reps + 1)
+                      if (t["kind"] == "config" if track == "config" else t["id"].startswith(track + "-"))}
+              for track in ("config", *MAKE) if track in args.tracks}
+    voice_runs = voice_plan(args.agent, model_machine, args.tracks)
+    env = {**os.environ, "EVAL_MACHINE": model_machine, "OMARCHY_CLONE": CLONE, "EVAL_DATA": str(DATA)}
+    for variable in ("OMARCHY_WORKTREE", "CAMPAIGN_DIR", "EVAL_TASK_SPLIT", "JUDGING_DIR", "RUN_FILTER", "PASS", "RANK", "N",
+                     "OPENROUTER_API_KEY", "EVAL_OPENROUTER_KEY", "FIREWORKS_API_KEY", "EVAL_FIREWORKS_KEY",
+                     "EVAL_KEY", "VOICE_API_KEY", "EVAL_PI_RELAY", "EVAL_OPENROUTER_RELAY"):
+        env.pop(variable, None)
+    context = args.context
+    image = None
+    endpoint = args.endpoint
+    local_status = {}
+    if local and not args.dry_run and not args.model_host:
+        local_status, _ = model_status(env, model)
+        if not local_status and not args.judge_only:
+            raise SystemExit(f"{model} is not installed on {machine}")
+        context = context or local_status.get("ctx")
+        image = local_status.get("image")
+    make = make_plan(args.agent, model_machine, wanted, image)
+    suites = [] if "quality" not in args.tracks else [
+        suite for suite in SUITES if not suite.startswith("needle") or
+        (context or 0) >= (65536 if suite == "needle64k" else 200000)]
+    label = "compare-" + digest([args.agent, model_machine, CURRENT, image])
+    if "quality" in args.tracks:
+        quality = read(ROOT / "results/quality" / f"{label}.json", {})
+        ready = quality.get("suites", {})
+        suites = [suite for suite in suites if ready.get(suite, {}).get("errors") != 0 or
+                  (ready.get(suite, {}).get("of") or ready.get(suite, {}).get("answers")) != SUITES[suite]]
+    print(f"{args.agent} on {model_machine}", flush=True)
+    computer = computer_run(args, model_machine, reps, env, dry=True) if "computer" in args.tracks else None
+    print_plan(make, voice_runs, suites, computer, {"agent": args.agent, **card}, local)
+    if "quality" in args.tracks and not context:
+        print("Quality needles need a verified context window. Supply --context when serving metadata is unavailable.")
+    if args.dry_run:
+        return 0
+    if family == "openrouter":
+        if not endpoint or not endpoint.endswith("/api/v1"):
+            raise SystemExit("OpenRouter requires --endpoint http://127.0.0.1:PORT/api/v1 on the worker")
+        env.update(EVAL_OPENROUTER_RELAY=endpoint, OPENROUTER_BASE_URL=endpoint, OPENROUTER_API_KEY="none",
+                   EVAL_KEY="none", EVAL_ENDPOINT_ID="openrouter-relay")
+    if args.model_host:
+        env.update(EVAL_PI_RELAY=endpoint, EVAL_PI_CONTEXT=str(context), EVAL_KEY="none", VOICE_API_KEY="none",
+                   EVAL_ENDPOINT_ID="remote-recipe-relay")
+    pending = bool(any(make.values()) or any(not item["existing"] for item in voice_runs) or suites)
+    if pending and not args.judge_only:
+        invoke(HARNESS / "setup", *([args.agent] if any(make.values()) else []), env={**env, "JUDGE_HERE": ""})
+    started = False
+    relay = None
+    DATA.mkdir(parents=True, exist_ok=True)
+    failures = []
+    with (DATA / f"{label}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            if local_status and (pending or computer) and not args.judge_only:
+                status, models = model_status(env, model)
+                if any(name != model and info.get("unit") in ("active", "activating") for name, info in models.items()):
+                    raise SystemExit("Another recipe is running. Keep its serving session separate from this benchmark.")
+                if status.get("unit") != "active":
+                    invoke("omarchy-models", "start", model, env=env)
+                    started = True
+                upstream = model_status(env, model)[0]["endpoint"]
+                relay = subprocess.Popen([str(HARNESS / "openrouter-relay"), model, "--local", upstream, "--port", "0"],
+                                         stdout=subprocess.PIPE, text=True, env=env, cwd=ROOT)
+                if not select.select([relay.stdout], [], [], 15)[0]:
+                    raise RuntimeError("The local model relay did not start")
+                endpoint = relay.stdout.readline().strip()
+                if not endpoint:
+                    raise RuntimeError("The local model relay exited")
+                env.update(EVAL_PI_RELAY=endpoint, EVAL_PI_CONTEXT=str(context), EVAL_KEY="none", VOICE_API_KEY="none",
+                           EVAL_PI_CAPABILITIES=json.dumps(pi_capabilities(env, model)), EVAL_ENDPOINT_ID="installed-recipe-relay")
+            if suites and not args.judge_only:
+                try:
+                    retry_judge(ROOT / "quality/run", label, endpoint or f"agent:{family}", model, *suites, env=env)
+                    quality = read(ROOT / "results/quality" / f"{label}.json", {}).get("suites", {})
+                    if any(quality.get(suite, {}).get("errors") != 0 for suite in suites):
+                        failures.append("quality coverage")
+                except subprocess.CalledProcessError:
+                    failures.append("quality")
+            if any(make.values()):
+                try:
+                    if not make_run(args, {job for group in make.values() for job in group}, label, env, reps):
+                        failures.append("make/config coverage")
+                except subprocess.CalledProcessError:
+                    failures.append("make/config")
+            for item in voice_runs:
+                if item["existing"]:
+                    continue
+                spec = f"local:{model}" if local else args.agent if family == "openrouter" else f"agent:{args.agent}"
+                if local:
+                    spec = f"url:{endpoint}|{model}"
+                try:
+                    if not voice_run(args, item, label, env, spec):
+                        failures.append(f"voice {item['locale']} coverage")
+                except subprocess.CalledProcessError:
+                    failures.append(f"voice {item['locale']}")
+            if "computer" in args.tracks:
+                try:
+                    if not computer_run(args, model_machine, reps, env):
+                        failures.append("computer/browser comparison extension unavailable")
+                except subprocess.CalledProcessError:
+                    failures.append("computer/browser")
+            if not args.run_only:
+                invoke(HARNESS / "scores", env=env, capture=True)
+        finally:
+            if relay and relay.poll() is None:
+                relay.terminate()
+                try:
+                    relay.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    relay.kill()
+                    relay.wait()
+            if started:
+                invoke("omarchy-models", "stop", model, env=env)
+    if failures:
+        print("Incomplete: " + ", ".join(failures), file=sys.stderr)
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

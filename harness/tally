@@ -102,12 +102,14 @@ for d in sorted(glob.glob(f"{RUNS}/*")):
     m = re.fullmatch(r"(.*?)(\d*)-" + re.escape(task), run)
     rep = int(read(f"{d}/rep").strip() or (m.group(2) if m and m.group(2) else 1))
     secs = [int(s) for s in re.findall(r"exit \d+ in (\d+)s", read(f"{d}/log"))]
+    wall = read(f"{d}/wall-seconds").strip()
     tot = json.loads(subprocess.run([f"{HARNESS}/transcript", d, "--totals"], capture_output=True, text=True).stdout or "{}")
     timing = json.loads(subprocess.run([f"{HARNESS}/timing", d], capture_output=True, text=True).stdout or "{}")
     label = unkey.get(run)
     r = {"run": f"{CAMPAIGN}/{run}", "label": label, "agent": read(f"{d}/agent").strip(), "task": task, "kind": t["kind"],
          "discipline": task.split("-")[0] if t["kind"] == "make" else "config", "split": t["split"], "rep": rep,
          "minutes": round(sum(secs) / 60, 2), "turns": len(secs), "timed_out": any(s >= PINS["turn_timeout"] - 10 for s in secs),
+         **({"wall_seconds": int(wall)} if wall.isdigit() else {}),
          "omarchy": read(f"{d}/omarchy-rev").strip(), "provenance": load(f"{d}/provenance.json"), "timing": timing, **tot}
     if r["provenance"].get("omarchy_worktree") != expected_source:
         sys.exit(f"{run} has different Omarchy provenance from the campaign")

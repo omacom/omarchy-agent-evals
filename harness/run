@@ -69,11 +69,23 @@ mkdir -p "$H/.config/omarchy/plugins" "$H/.config/omarchy/themes" "$H/.config/uw
 case $agent in
 pi:*)
   model=${agent#pi:}
-  mkdir -p "$H/.config/omarchy/agent-local/overlays"
-  # A model paired from another machine is host/recipe.
-  mapfile -t overlay < <(omarchy-models overlay pi "$model")
-  cp "${overlay[0]}" "$H/.config/omarchy/agent-local/overlays/"
-  cp $HOME/.config/omarchy/agent-local/key "$H/.config/omarchy/agent-local/key"
+  if [[ -n ${EVAL_PI_RELAY:-} ]]; then
+    [[ $EVAL_PI_RELAY =~ ^http://127\.0\.0\.1:[0-9]{1,5}/v1$ ]] || exit 2
+    mkdir -p "$H/.pi/agent"
+    capabilities=${EVAL_PI_CAPABILITIES:-}
+    [[ -n $capabilities ]] || capabilities='{}'
+    jq -n --arg base "$EVAL_PI_RELAY" --arg model "$model" --argjson context "$EVAL_PI_CONTEXT" \
+      --argjson capabilities "$capabilities" \
+      '{providers: {"compare-local": {baseUrl: $base, apiKey: "none", api: "openai-completions",
+        models: [({id: $model, name: $model, contextWindow: $context, maxTokens: 8192,
+                   input: ["text"], reasoning: false} + $capabilities)]}}}' > "$H/.pi/agent/models.json" || exit 2
+  else
+    mkdir -p "$H/.config/omarchy/agent-local/overlays"
+    # A model paired from another machine is host/recipe.
+    mapfile -t overlay < <(omarchy-models overlay pi "$model")
+    cp "${overlay[0]}" "$H/.config/omarchy/agent-local/overlays/"
+    cp "$HOME/.config/omarchy/agent-local/key" "$H/.config/omarchy/agent-local/key"
+  fi
   ;;
 claude:*)
   model=${agent#claude:}
@@ -93,7 +105,15 @@ codex:*)
 openrouter:*|fireworks:*)
   model=${agent#*:} provider=${agent%%:*}
   keyvar=EVAL_${provider^^}_KEY
-  [[ -n ${!keyvar:-} ]] || { echo "$keyvar is not set" >&2; exit 2; }
+  if [[ $provider == openrouter && -n ${EVAL_OPENROUTER_RELAY:-} ]]; then
+    [[ $EVAL_OPENROUTER_RELAY =~ ^http://127\.0\.0\.1:[0-9]{1,5}/api/v1$ ]] || exit 2
+    [[ -z ${!keyvar:-} && ( -z ${OPENROUTER_API_KEY:-} || $OPENROUTER_API_KEY == none ) ]] || exit 2
+    mkdir -p "$H/.pi/agent"
+    jq -n --arg base "$EVAL_OPENROUTER_RELAY" \
+      '{providers: {openrouter: {baseUrl: $base, apiKey: "none"}}}' > "$H/.pi/agent/models.json"
+  else
+    [[ -n ${!keyvar:-} ]] || { echo "$keyvar is not set" >&2; exit 2; }
+  fi
   ;;
 *) echo "unknown agent $agent" >&2; exit 2 ;;
 esac
@@ -127,8 +147,12 @@ turn() {
   case $agent in
   pi:*)
     (( n > 1 )) && cont=(--continue)
-    cmd=(pi -p --mode json --session-dir "$HOME/.cache/eval-run/session" "${cont[@]}"
-      --extension "$HOME/.config/omarchy/agent-local/overlays/$(basename "${overlay[0]}")" --provider "${overlay[1]}" --model "${overlay[2]}" "$text") ;;
+    cmd=(pi -p --mode json --session-dir "$HOME/.cache/eval-run/session" "${cont[@]}")
+    if [[ -n ${EVAL_PI_RELAY:-} ]]; then
+      cmd+=(--provider compare-local --model "$model" "$text")
+    else
+      cmd+=(--extension "$HOME/.config/omarchy/agent-local/overlays/$(basename "${overlay[0]}")" --provider "${overlay[1]}" --model "${overlay[2]}" "$text")
+    fi ;;
   claude:*)
     (( n > 1 )) && cont=(--continue)
     cmd=(claude -p --verbose --output-format stream-json --model "$model" --permission-mode bypassPermissions "${cont[@]}" -- "$text") ;;
@@ -148,7 +172,7 @@ turn() {
   $studio && chdir=(env -C "$HOME/Games/vibes")
   # The API key reaches the agent's environment only (pi reads it from there),
   # exported for this turn and never on a command line.
-  [[ $agent == openrouter:* ]] && local -x OPENROUTER_API_KEY=$EVAL_OPENROUTER_KEY
+  [[ $agent == openrouter:* ]] && local -x OPENROUTER_API_KEY=${EVAL_OPENROUTER_KEY:-none}
   [[ $agent == fireworks:* ]] && local -x FIREWORKS_API_KEY=$EVAL_FIREWORKS_KEY
   EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
@@ -160,11 +184,16 @@ turn() {
     echo "turn $n hit a service limit: $why" >&2
     exit 3
   fi
+  if [[ -n ${EVAL_COMPARE_ROUTE:-} ]] && (( status != 0 && status != 124 )); then
+    echo "turn $n failed with status $status" >&2
+    exit 2
+  fi
 }
 
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
 made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
 
+started=$SECONDS
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
@@ -186,6 +215,7 @@ elif [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c
   # A config request it stops to confirm gets a yes, once.
   turn 2 "Yes, go ahead."; n=2
 fi
+echo "$((SECONDS - started))" > "$run/wall-seconds"
 echo "$n" > "$run/turns"
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-after.md5"
 echo "$(date +%T) done" >> "$run/log"

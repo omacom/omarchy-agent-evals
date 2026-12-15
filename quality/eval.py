@@ -9,19 +9,66 @@ Any OpenAI-compatible endpoint: <base-url> is the part before /chat/completions,
 Greedy (temperature 0), the same requests for every model. Answers go to $EVAL_DATA/quality/<label>/<suite>.jsonl;
 HumanEval's code is executed later by run in a container with no network, never here.
 """
-import concurrent.futures as cf, json, os, random, re, sys, time, urllib.request
+import concurrent.futures as cf, json, os, random, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 
 LABEL, BASE, MODEL, SUITE = sys.argv[1:5]
+ENDPOINT_ID = os.environ.get("EVAL_ENDPOINT_ID", BASE)
 N = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEY = os.environ.get("EVAL_KEY") or open(os.path.expanduser("~/.config/omarchy/agent-local/key")).read().strip()
+NATIVE = BASE.removeprefix("agent:") if BASE.startswith("agent:") else None
+KEY = None if NATIVE else (os.environ.get("EVAL_KEY") or open(os.path.expanduser("~/.config/omarchy/agent-local/key")).read().strip())
 EFFORT = os.environ.get("EVAL_EFFORT", "low")
 OUTDIR = f"{os.environ.get('EVAL_DATA', os.path.join(HERE, '..', 'data'))}/quality/{LABEL}"
 os.makedirs(OUTDIR, exist_ok=True)
 OUT = f"{OUTDIR}/{SUITE}.jsonl"
+LIMIT = re.compile(r"usage limit|quota|rate.limit|too many requests|\b429\b", re.I)
+
+
+class ServiceLimit(RuntimeError):
+  pass
+
+
+def native_chat(messages, timeout):
+  prompt = "\n\n".join(message["content"] for message in messages)
+  with tempfile.TemporaryDirectory(prefix="quality-native-") as work:
+    if NATIVE == "claude":
+      command = ["claude", "-p", "--model", MODEL, "--tools", "", "--strict-mcp-config",
+                 "--no-session-persistence", "--setting-sources", "", "--output-format", "json"]
+    elif NATIVE == "codex":
+      command = ["codex", "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
+                 "--sandbox", "read-only", "--disable", "shell_tool", "-m", MODEL, "-o", "answer", "-"]
+    elif NATIVE == "agy":
+      settings = {"permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
+      command = ["agy", "--sandbox", "--mode", "plan", "--disable-slash-commands", "--model", MODEL,
+                 "--settings", json.dumps(settings), "--input-format", "stream-json", "--output-format", "stream-json"]
+      prompt = json.dumps({"event": "user", "message": {"content": prompt}}) + "\n"
+    else:
+      raise ValueError("Unknown subscription CLI")
+    started = time.monotonic()
+    call = subprocess.run(command, input=prompt, cwd=work, text=True, capture_output=True, timeout=timeout)
+    if call.returncode:
+      if LIMIT.search(call.stderr + call.stdout):
+        raise ServiceLimit("Subscription service limit")
+      raise RuntimeError(f"{NATIVE} exited {call.returncode}")
+    if NATIVE == "claude":
+      text = json.loads(call.stdout)["result"]
+    elif NATIVE == "codex":
+      with open(os.path.join(work, "answer")) as reply:
+        text = reply.read()
+    else:
+      events = list(map(json.loads, call.stdout.splitlines()))
+      deltas = [event.get("step_update", {}).get("text_delta", "") for event in events
+                if event.get("step_update", {}).get("step_type") == "agent_response"]
+      text = "".join(deltas) or next((event["result"].get("response", "") for event in reversed(events)
+                                     if event.get("event") == "result"), "")
+    if not text:
+      raise RuntimeError("The subscription CLI returned no answer")
+  return {"content": text, "reasoning": "", "finish": None, "usage": None, "seconds": round(time.monotonic() - started, 2)}
 
 
 def chat(messages, max_tokens=8192, effort=None, timeout=1800):
+  if NATIVE:
+    return native_chat(messages, timeout)
   body = {"model": MODEL, "messages": messages, "max_tokens": max_tokens, "temperature": 0}
   effort = EFFORT if effort is None else effort
   if effort:
@@ -134,7 +181,7 @@ def main():
   # Answers are kept per label; a label holds one model's answers only, and a
   # failed request is asked again rather than kept as a wrong answer.
   old = [json.loads(l) for l in open(OUT) if l.strip().endswith("}")] if os.path.exists(OUT) else []
-  if any((r.get("model"), r.get("base"), r.get("effort", "low")) != (MODEL, BASE, EFFORT) for r in old):
+  if any((r.get("model"), r.get("base"), r.get("effort", "low")) != (MODEL, ENDPOINT_ID, EFFORT) for r in old):
     sys.exit(f"{OUT} holds answers from another model, endpoint or effort: use another label")
   old = [r for r in old if "error" not in r]
   with open(OUT, "w") as f:
@@ -142,16 +189,29 @@ def main():
   done = {r["i"] for r in old}
   work = [w for w in work if w[0] not in done]
 
+  limited = threading.Event()
+
   def safe(w):
     try:
+      if limited.is_set():
+        return None
       return fn(*w)
+    except (ServiceLimit, urllib.error.HTTPError) as e:
+      if isinstance(e, ServiceLimit) or e.code == 429:
+        limited.set()
+        return None
+      return {"i": w[0], "ok": False, "error": f"HTTP {e.code}", "content": ""}
     except Exception as e:  # A failed request is a wrong answer, recorded, not a crashed gate.
       return {"i": w[0], "ok": False, "error": str(e)[:300], "content": ""}
 
   with open(OUT, "a") as out, cf.ThreadPoolExecutor(workers) as pool:
     for res in pool.map(safe, work):
-      out.write(json.dumps({"model": MODEL, "base": BASE, "effort": EFFORT, **res}) + "\n")
-      out.flush()
+      if res is not None:
+        out.write(json.dumps({"model": MODEL, "base": ENDPOINT_ID, "effort": EFFORT, **res}) + "\n")
+        out.flush()
+  if limited.is_set():
+    print(f"{LABEL} {SUITE}: service limit", file=sys.stderr)
+    sys.exit(3)
   results = [json.loads(l) for l in open(OUT)]
   if results and all("error" in r for r in results):
     sys.exit(f"{LABEL} {SUITE}: every request failed ({results[0]['error'][:200]})")

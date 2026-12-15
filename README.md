@@ -8,6 +8,28 @@ The December 2026 results are in the [leaderboard](results/leaderboard.md) and [
 
 The [computer-use track](computer/README.md) compares `omarchy computer` API variants on a live Omarchy desktop, with deterministic checks for app outcomes.
 
+## Compare a new model
+
+Run from a dedicated benchmark machine, or use --machine with an eval checkout at the same revision on a claimed SSH host. A dry run reads the records already in this checkout and estimates the remaining model runs, judge sessions, time and provider cost.
+
+    harness/compare codex:gpt-6.2-sol --machine dhh-dell-n1x-64 --dry-run
+    harness/compare claude:claude-opus-5-5 --tracks config,make,voice --context 200000
+    harness/compare agy:gemini-4-neon-high --tracks quality,config
+    harness/compare pi:inkling-2-mini-llamacpp --first-pick
+    harness/compare openrouter:deepseek/deepseek-v4.1-flash-1017 --endpoint http://127.0.0.1:11438/api/v1
+
+Install the exact catalog recipe before benchmarking. Compare starts a stopped recipe for the run and stops only the recipe it started. Use --first-pick for a catalog first pick and --open-weight for an OpenRouter model whose weights are available and whose route is new to the roster. Use --context when the serving context is known and the route does not report it. The quality gate includes GSM8K, HumanEval and the reproducibility prompts. It adds the needles sized for the serving context.
+
+For OpenRouter, start the credential-only OpenRouter relay with OPENROUTER_API_KEY in its process environment. Forward its loopback port to the benchmark worker over SSH and pass the worker-side address as --endpoint. Pi on the worker uses a dummy token. Anthropic, OpenAI and Google frontier models use their subscription CLIs. The two-Spark recipes use the head Spark's model relay from the live desktop on a third machine. Claim both Sparks and the benchmark machine, then give Compare the worker-side relay with --model-host, --endpoint and --context.
+
+The Computer + Browser Use suite extends [#11](https://github.com/omacom/omarchy-agent-evals/pull/11) and needs the stacked suite changes. Use a dedicated Omarchy QEMU worker with a clean checkout at the browser pin. Pass its checkout as --computer-omarchy. Use --computer-host and --computer-endpoint with a separate worker and a keyless worker-loopback model relay. Its record retains the model machine and each trial retains the desktop worker and package fingerprint.
+
+The command keeps eligible scored runs at the recorded pins and prepares blind evidence for unfinished runs. Use --run-only if the benchmark worker has no judge sign-ins. Use the existing judge-from workflow for make/config on a separate judging machine. Voice and desktop can resume in judging mode from their saved evidence. Keep the judging machine's credentials on that machine while models run on workers.
+
+The six headline categories are Config, Voice, Computer + Browser Use, Game, Plugin and App. Theme tasks retain their scores and have a separate column. Overall quality takes the equal-weight mean across the six categories. The adjacent adjusted overall uses the same weights and each category's quality × 0.75 + speed × 0.25. Incomplete categories leave gaps in the overall results. English Voice, Danish Voice and smoke locales are visible separately. Subscription Voice runs the read-only case subset available to those CLIs and records that scope.
+
+Speed uses fixed linear scales from harness/pins.json. The fast and slow ends are 30 seconds and 5 minutes for config, and 3 and 45 minutes for make. The December records put quick config turns near half a minute, fast cloud builds near 3 minutes, and slow local builds in the tens of minutes. Voice averages the first-clause and whole-turn scales, from 1 to 6 seconds and 2 to 12 seconds respectively. The desktop and browser budgets give a fact lookup less time than a multi-step GUI task.
+
 ## The score
 
 Every number is points out of 100 built from absolute checklists, never from a ranking, so adding a model doesn't move anyone else's score. The weights are in `harness/pins.json`:
@@ -16,7 +38,7 @@ Every number is points out of 100 built from absolute checklists, never from a r
 - **A config run** (14 tasks on a lived-in home, including key conflicts, three repairs, a vague complaint and a destructive request) is held to objective checks over the resulting Hyprland Lua, `Hyprland --verify-config`, shell.json and the files changed (`check-config`), and scored by each judge on a fixed 0–10 scale (`rubric-config.md`). **Run score = 100 × (0.7 × share of checks passed + 0.3 × judge points / 10).**
 - **A model's make score** is the mean over the 16 make tasks of each task's mean over its repetitions; **its config score** the same over the 14 config tasks; **overall = 0.5 × make + 0.5 × config.**
 
-`results/scores.md` shows each model's overall, make and config scores beside their parts — the measured and the judged share of make items, the share of config checks passed, the judges' config points — and per discipline, so a score can always be taken apart. Speed is not in the score: it depends on the machine as much as the model, so it is reported separately, as median minutes per run on each machine.
+`results/scores.md` shows the legacy make/config overall beside its measured and judged parts and the discipline scores. The comparison leaderboard also reports median make minutes per run for each machine.
 
 The judges are GPT-6.2 Sol (`codex`, high effort) and Gemini 4 Neon High (`agy`), pinned in `pins.json`. Claude Opus 5.5 judged the earlier rounds, and those judgments are kept as a cross-check of the new pair and never feed a score. A run is scored only when every judge the campaign uses has answered every item; a partial answer is a failed session that is judged again, and a run whose checks crashed is unscored, never zero. `judge-loop` tallies every round, retries service limits in the final round and gives other judge failures one more round before archiving and scoring with those runs left unscored. Every judgment is stamped with the rubric version it was made under — a digest of the judge prompt, the rubrics, the task specs, how a run is laid out for the judges (`judge-prep`) and the judge models — and each campaign record carries the whole benchmark version: the Omarchy pin, the rubric versions, a digest of the checkers (`probe`, `playtest`, `check-make`, `check-config`, the stubs) and the weights. Changing a checker re-measures every run on the next `campaign` (or `bench`) from the runs themselves, except the state before a feedback turn, which is gone: its row names the probe that measured it (`pre_checks_version`). `scores` never averages records of different versions: it leaves them out and names them, and they come back by re-measuring or re-judging their archived runs (below).
 

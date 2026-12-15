@@ -6,10 +6,12 @@
 # Records from another benchmark version (Omarchy pin, rubric, checkers or
 # weights; common.benchmark_version) are left out and listed, since their
 # points don't mean the same thing.
-import collections, glob, html, json, os, random, statistics, sys
+import collections, html, json, os, random, statistics, sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import HARNESS, PINS, RESULTS, benchmark_version, load_tasks
+from common import HARNESS, PINS, RESULTS, load_tasks
+from compare_records import CURRENT, DECEMBER, campaign_version, campaigns
+from leaderboard import leaderboard
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
 r1 = lambda x: None if x is None else round(x, 1)
@@ -22,27 +24,24 @@ who = lambda agent, host: f"{agent}@{host}" if agent.startswith("pi:") else agen
 ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNESS}/roster.json"))["models"]}
 W = PINS["weights"]
 a, b = sorted(PINS["judges"])  # the pair whose gap is reported
-current = dict(benchmark_version(), pinned_source="verified")
+current = CURRENT
 names = sys.argv[1:]
-files = [f"{RESULTS}/campaigns/{n}.json" for n in names] if names else \
-    [f for f in sorted(glob.glob(f"{RESULTS}/campaigns/*.json")) if not os.path.basename(f).startswith("smoke-")]
 rows, used, skipped = [], [], []
-UNFINISHED = collections.defaultdict(float)   # API runs that never finished still cost
-for f in files:
-    C = json.load(open(f))
-    v = dict(C.get("version") or {})
-    if (C.get("manifest") or {}).get("omarchy_worktree"):
-        v.setdefault("omarchy_worktree", C["manifest"]["omarchy_worktree"])
-    for k in ("omarchy", "checks"):
-        if v.get(k) == [current[k]]:
-            v[k] = current[k]
-    if v != current:
-        skipped.append(C["campaign"] + " (" + ", ".join(k for k in sorted(current.keys() | v.keys()) if v.get(k) != current.get(k)) + ")")
+UNFINISHED = collections.defaultdict(float)
+for record in campaigns(names):
+    version = campaign_version(record)
+    if version not in (current, DECEMBER):
+        skipped.append(record["campaign"] + " (" + ", ".join(
+            k for k in sorted(current.keys() | version.keys()) if version.get(k) != current.get(k)) + ")")
         continue
-    used.append(C["campaign"])
-    for ag, usd in (C.get("unfinished_api_usd") or {}).items():
-        UNFINISHED[ag] += usd
-    rows += [dict(r, campaign=C["campaign"], who=who(r["agent"], r["provenance"].get("host"))) for r in C["rows"]]
+    used.append(record["campaign"])
+    stamp = version["checks"]
+    for agent, usd in (record.get("unfinished_api_usd") or {}).items():
+        UNFINISHED[(agent, record["manifest"].get("host"), stamp)] += usd
+    for row in record["rows"]:
+        host = row["provenance"].get("host") or record["manifest"].get("host") or "unknown"
+        rows.append(dict(row, campaign=record["campaign"], who=who(row["agent"], host),
+                         host=host, checker=stamp))
 
 def track(rs, kind, split=None):
     """A track's score: the mean over its tasks of each task's mean over repetitions."""
@@ -116,9 +115,14 @@ def losses(rs, n=8):
     return [{"task": t, "item": k, "points": r1(p), "text": text, "what_happened": " ".join(why.split())[:400]} for p, t, k, text, why in sorted(agg, reverse=True)[:n] if p >= 0.5]
 
 
-out = {"campaigns": used, "skipped_other_version": skipped, "version": current, "weights": W, "judges": PINS["judges"], "agents": {}}
-for agent in sorted({r["who"] for r in rows}):
-    rs = [r for r in rows if r["who"] == agent]
+out = {"campaigns": used, "skipped_other_version": skipped, "version": current,
+       "december_version": DECEMBER, "weights": W, "judges": PINS["judges"], "agents": {}}
+groups = collections.defaultdict(list)
+for row in rows:
+    groups[(row["agent"], row["host"], row["checker"])].append(row)
+cohorts = collections.defaultdict(list)
+for (identifier, host, checker), rs in sorted(groups.items()):
+    agent = who(identifier, host)
     make, mper = track(rs, "make")
     config, cper = track(rs, "config")
     mk = [r for r in rs if r["kind"] == "make" and r["score"] is not None]
@@ -130,7 +134,7 @@ for agent in sorted({r["who"] for r in rows}):
          "dev": r1(combine(track(rs, "make", "dev")[0], track(rs, "config", "dev")[0])),
          "heldout": r1(combine(track(rs, "make", "heldout")[0], track(rs, "config", "heldout")[0])),
          "name": ROSTER.get(agent, {}).get("name", agent), "route": ROSTER.get(agent, {}).get("route"),
-         "loses_points": losses(rs), "api_usd": r1(sum((r.get("cost_usd") or 0) + (r.get("discarded_usd") or 0) for r in rs) + UNFINISHED.get(agent, 0)),
+         "loses_points": losses(rs), "api_usd": r1(sum((r.get("cost_usd") or 0) + (r.get("discarded_usd") or 0) for r in rs) + UNFINISHED.get((identifier, host, checker), 0)),
          "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
          "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
          "parts": {"make_auto_share": r1(100 * mean([r["parts"]["auto_share"] for r in mk])) if mk else None,
@@ -152,10 +156,27 @@ for agent in sorted({r["who"] for r in rows}):
         hr = [r for r in rs if r["provenance"].get("host", "?") == host]
         A["minutes_median"][host] = {k: r1(statistics.median([r["minutes"] for r in hr if r["kind"] == k])) if any(r["kind"] == k for r in hr) else None
                                      for k in ("make", "config")}
-    out["agents"][agent] = A
-# Spend on API models with no finished run (a broken route, say) still counts.
-out["api_usd_without_runs"] = {a: r1(v) for a, v in UNFINISHED.items() if a not in out["agents"] and v}
+    A.update(agent=identifier, machine=host, checks=checker)
+    cohorts[(identifier, host)].append(A)
+
+for (identifier, host), versions in cohorts.items():
+    # Keep each version available and prefer a complete cohort for the headline.
+    versions.sort(key=lambda v: (v["complete"], v["checks"] == current["checks"]), reverse=True)
+    agent = who(identifier, host)
+    if agent in out["agents"]:
+        previous = out["agents"].pop(agent)
+        out["agents"][f"{agent}@{previous['machine']}"] = previous
+    repeat = sum(other == identifier for other, _ in cohorts) > 1
+    key = f"{agent}@{host}" if repeat and not identifier.startswith("pi:") else agent
+    out["agents"][key] = dict(versions[0], benchmark_versions=versions)
+
+without_runs = collections.defaultdict(float)
+for (agent, host, checker), usd in UNFINISHED.items():
+    if (agent, host, checker) not in groups:
+        without_runs[agent] += usd
+out["api_usd_without_runs"] = {a: r1(v) for a, v in without_runs.items() if v}
 os.makedirs(RESULTS, exist_ok=True)
+lb = leaderboard(out, ROSTER, groups)
 json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
 order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
@@ -163,7 +184,7 @@ fmt = lambda x: "–" if x is None else f"{x:g}"
 used_judges = sorted({j for r in rows for j in r.get("judges", [])})
 judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges) or "nobody yet"
 md = ["# Omarchy agent evals: scores", "",
-      f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']}. Judged blind by {judges}, each run scored alone.", ""]
+      f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']} (verified) and {DECEMBER['checks']} (December). Judged blind by {judges}, each run scored alone.", ""]
 if skipped:
     md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
 md += ["| Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
@@ -184,23 +205,6 @@ for a in order:
 md += ["", "Claude on behalf of DHH"]
 open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
 
-# The leaderboard: the score with its interval, dev beside held-out, speed per
-# machine, and for each model where it loses points on the dev tasks.
-lb = ["# Omarchy agent evals: leaderboard", "",
-      f"Omarchy {current['omarchy'][:12]}. Scores out of 100 with a 90% interval (tasks and runs resampled). Dev tasks are the ones Omarchy's skills may be improved against; held-out tasks prove the help generalises. Judged blind by {judges}.", ""]
-if skipped:
-    lb += [f"Campaigns excluded due to benchmark version: {', '.join(skipped)}.", ""]
-lb += ["| # | Model | Route | Score [90%] | Make | Config | Dev | Held-out | Runs | API $ |", "|---|---|---|---|---|---|---|---|---|---|"]
-for i, a in enumerate(order, 1):
-    A = out["agents"][a]
-    iv = f" [{A['interval90'][0]:g}–{A['interval90'][1]:g}]" if A["interval90"] else ""
-    lb.append(f"| {i} | {A['name']} | {A['route'] or a} | {fmt(A['overall'])}{iv}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(A['dev'])} | {fmt(A['heldout'])} | {A['runs']} | {fmt(A['api_usd']) if A['api_usd'] else '–'} |")
-if out["api_usd_without_runs"]:
-    lb += ["", "API spend on models with no finished run: " + ", ".join(f"{ROSTER.get(a, {}).get('name', a)} ${v:g}" for a, v in out["api_usd_without_runs"].items()) + "."]
-lb += ["", "\\* incomplete: not every task has a scored run.", "", "## Speed (median minutes per run, per machine)", "", "| Model | Machine | Make | Config |", "|---|---|---|---|"]
-for a in order:
-    for host, v in out["agents"][a]["minutes_median"].items():
-        lb.append(f"| {out['agents'][a]['name']} | {host} | {fmt(v['make'])} | {fmt(v['config'])} |")
 lb += ["", "## Where each model loses points (dev tasks)", "", "Points are the item's share of its task's score times what was missed, averaged over the model's runs of the task.", ""]
 for a in order:
     A = out["agents"][a]
@@ -212,13 +216,13 @@ open(f"{RESULTS}/leaderboard.md", "w").write("\n".join(lb) + "\n")
 
 
 def table(lines):
-    head, _, *body = [l.strip("|").split(" | ") for l in lines]
+    head, _, *body = [[c.strip() for c in line.split("|")[1:-1]] for line in lines]
     th = "".join(f"<th>{html.escape(c)}</th>" for c in head)
     return f"<table><tr>{th}</tr>" + "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in body) + "</table>"
 
 
 parts, buf = [], []
-for l in md:
+for l in lb:
     if l.startswith("|"):
         buf.append(l)
         continue
@@ -229,10 +233,12 @@ for l in md:
         parts.append(f"<h1>{html.escape(l[2:])}</h1>")
     elif l.startswith("## "):
         parts.append(f"<h2>{html.escape(l[3:])}</h2>")
+    elif l.startswith("### "):
+        parts.append(f"<h3>{html.escape(l[4:])}</h3>")
     elif l:
         parts.append(f"<p>{html.escape(l)}</p>")
 if buf:
     parts.append(table(buf))
-style = "body{font:15px/1.5 system-ui,sans-serif;max-width:1200px;margin:2em auto;padding:0 1em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px;text-align:right}td:first-child,th:first-child{text-align:left}"
+style = "body{font:15px/1.5 system-ui,sans-serif;margin:2em auto;padding:0 1em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px;text-align:right}td:first-child,th:first-child{text-align:left}"
 open(f"{RESULTS}/report.html", "w").write(f"<!DOCTYPE html><html><head><meta charset=utf-8><title>Omarchy agent evals</title><style>{style}</style></head><body>{''.join(parts)}</body></html>\n")
 print("\n".join(md[:len(order) + 8]))

@@ -18,7 +18,7 @@ out=$EVAL_DATA/quality/$label
 mkdir -p "$out" "$EVAL_ROOT/results/quality"
 # Every answer file under a label must be this model's, from this endpoint, at
 # this effort: the summary covers them all, not only the suites run now.
-python3 -I - "$out" "$model" "$base" "${EVAL_EFFORT-low}" <<'PY' || exit 1
+python3 -I - "$out" "$model" "${EVAL_ENDPOINT_ID:-$base}" "${EVAL_EFFORT-low}" <<'PY' || exit 1
 import json, os, sys
 out, model, base, effort = sys.argv[1:5]
 for s in ("same", "gsm8k", "humaneval", "needle64k", "needle200k"):
@@ -28,7 +28,7 @@ for s in ("same", "gsm8k", "humaneval", "needle64k", "needle200k"):
         sys.exit(f"{p} holds answers from another model, endpoint or effort: use another label")
 PY
 for s in "${suites[@]}"; do
-  line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit 1
+  line=$(EVAL_DATA=$EVAL_DATA python3 -I "$here/eval.py" "$label" "$base" "$model" "$s" ${N:+"$N"}) || exit $?
   echo "$(date +%T) $line"
 done
 rm -f "$out/humaneval.checked.jsonl"
@@ -53,10 +53,11 @@ for s in ("gsm8k", "needle64k", "needle200k"):
                             "errors": sum("error" in x for x in r), "median_seconds": sorted(x.get("seconds", 0) for x in r)[len(r) // 2]}
 c = lines(f"{out}/humaneval.checked.jsonl")
 if c:
-    res["suites"]["humaneval"] = {"passed": sum(x["ok"] for x in c), "of": len(c), "share": round(sum(x["ok"] for x in c) / len(c), 3)}
+    res["suites"]["humaneval"] = {"passed": sum(x["ok"] for x in c), "of": len(c), "share": round(sum(x["ok"] for x in c) / len(c), 3),
+                                 "errors": sum("error" in x for x in lines(f"{out}/humaneval.jsonl"))}
 s = lines(f"{out}/same.jsonl")
 if s:
-    res["suites"]["same"] = {"answers": len(s)}
+    res["suites"]["same"] = {"answers": sum("error" not in x for x in s), "errors": sum("error" in x for x in s)}
     if ref and os.path.exists(ref):
         other = {x["i"]: x.get("content") for x in lines(ref)}
         res["suites"]["same"]["identical_to_" + ref.split("/")[-2]] = sum(other.get(x["i"]) == x.get("content") for x in s)

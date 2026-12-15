@@ -17,17 +17,18 @@ if TRACK_LANGUAGE not in ("en", "da", *smoke.LOCALES):
     raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
 RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
                 "router_compat", "openrouter_provider", "host", "machine", "parallel", "asr",
-                "asr_models", "audio_source")
+                "asr_models", "audio_source", "comparison_route")
 SPLIT_AUDIO_IDENTITY = ("audio_sha", "asr_transcripts_sha")
 
 
-def load_suite():
+def load_suite(language=None):
+    language = language or TRACK_LANGUAGE
     suite = json.loads(CASES.read_text())
-    if TRACK_LANGUAGE == "da":
+    if language == "da":
         from danish import translate
         return translate(suite, HERE / "cases-da.tsv")
-    if TRACK_LANGUAGE in smoke.LOCALES:
-        return smoke.translate(suite, TRACK_LANGUAGE)
+    if language in smoke.LOCALES:
+        return smoke.translate(suite, language)
     return suite
 
 
@@ -174,8 +175,8 @@ def endpoint(spec):
     if kind == "agent":
         # agent:<claude|codex>:<model>: Omarchy's DefaultAgentBrain driving the subscription CLI.
         cli, _, model = rest.partition(":")
-        if cli not in ("claude", "codex") or not model:
-            raise SystemExit("agent spec is agent:claude:<model> or agent:codex:<model>")
+        if cli not in ("claude", "codex", "agy") or not model:
+            raise SystemExit("agent spec is agent:<claude|codex|agy>:<model>")
         return f"agent:{cli}", model, "", spec
     if kind == "openrouter":
         key = os.environ.get("OPENROUTER_API_KEY") or json.loads((Path.home() / ".pi/agent/auth.json").read_text())["openrouter"]["key"]
@@ -354,7 +355,7 @@ def agent_case(case):
 
 # The only files of this machine's home a sealed CLI sees: its own sign-in, bound rather than
 # copied (a copy refreshes its token on its own and the real one goes stale).
-SIGN_IN = {"claude": [".claude/.credentials.json"], "codex": [".codex/auth.json"]}
+SIGN_IN = {"claude": [".claude/.credentials.json"], "codex": [".codex/auth.json"], "agy": [".config/antigravity"]}
 ETC = ("ssl/certs", "ssl/cert.pem", "ca-certificates/extracted", "resolv.conf", "hosts", "nsswitch.conf", "passwd", "group", "localtime", "host.conf", "gai.conf")
 
 
@@ -372,10 +373,19 @@ def sign_in_secrets(cli):
         elif isinstance(v, str) and len(v) >= 20:
             out.append(v)
     for rel in SIGN_IN[cli]:
-        try:
-            walk(json.loads((Path.home() / rel).read_text()))
-        except (OSError, json.JSONDecodeError):
-            pass
+        root = Path.home() / rel
+        files = [*root.rglob("*.json"), *root.rglob("credential-user-scope")] if root.is_dir() else [root]
+        for path in files:
+            try:
+                if not path.is_symlink() and path.is_file() and path.stat().st_size < 1024 * 1024:
+                    text = path.read_text()
+                    try:
+                        walk(json.loads(text))
+                    except ValueError:
+                        if path.name == "credential-user-scope":
+                            out.extend(re.findall(r"[a-zA-Z0-9._~+/=-]{20,}", text))
+            except (OSError, ValueError):
+                continue
     return out
 
 
@@ -401,6 +411,13 @@ def agent_popen(brain, cli, model):
             if "--sandbox" not in cmd or cmd[cmd.index("--sandbox") + 1] != "read-only" or "--dangerously-bypass-approvals-and-sandbox" in cmd:
                 raise Escape(f"codex not in read-only form: {cmd[:6]}")
             cmd = cmd[:2] + ["--ignore-user-config", "-m", model] + cmd[2:]
+        elif cmd[0] == "agy" and cli == "agy":
+            if cmd[1:4] != ["--sandbox", "--mode", "plan"]:
+                raise Escape("Antigravity must run in sandboxed plan mode")
+            cmd.extend(["--model", model])
+            denied = ["command(*)", "read_file(*)", "read_files(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]
+            settings = json.dumps({"permissions": {"deny": denied}})
+            cmd[cmd.index("--settings") + 1] = settings
         else:
             raise Escape(f"subprocess.Popen {cmd[:1]!r} reached from the agent brain under test")
         _local.agent_cmd = [c if len(c) < 80 else c[:40] + "…" for c in cmd]
@@ -442,7 +459,9 @@ def run_agent_case(brain, ep, case, rep):
             t0 = time.monotonic()
             t_tok = t_clause = None
             try:
-                for tok in b.stream_reply(text, list(history)):
+                language = case.get("voice_language")
+                options = {"language": language} if language else {}
+                for tok in b.stream_reply(text, list(history), **options):
                     raw.append(tok)
                     if t_tok is None and tok.strip():
                         t_tok = time.monotonic()
@@ -913,7 +932,13 @@ def judge_text(case, rec):
             # A runaway reply or call (one local model repeated a word for 246 KB) would pass the argument limit; its start and end say enough.
             spoken = f"{spoken[:3000]} [... {len(spoken) - 3500} more characters spoken ...] {spoken[-500:]}"
         lines.append(f"Assistant (spoken): {spoken}")
-    return NAMES.sub("<model>", "\n".join(lines))
+    conversation = "\n".join(lines)
+    if route := rec.get("meta", {}).get("comparison_route"):
+        model = route.partition(":")[2]
+        identifiers = [route, model, model.rsplit("/", 1)[-1], "Antigravity", "Codex", "agy"]
+        for name in sorted(filter(None, identifiers), key=len, reverse=True):
+            conversation = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "<model>", conversation, flags=re.I)
+    return NAMES.sub("<model>", conversation)
 
 
 def judge_reference(case):
