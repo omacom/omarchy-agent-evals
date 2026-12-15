@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 import secrets
 import threading
 from urllib.parse import parse_qs, urlsplit
@@ -86,7 +87,8 @@ def site(task):
 def checked(task, events, answer, downloads):
     kind = task["fixture"].removeprefix("browser-")
     if kind == "fact":
-        return ("fact", True) in events and task["expected"].casefold() in answer.casefold()
+        code = rf"(?<![\w-]){re.escape(task['expected'])}(?![\w-])"
+        return ("fact", True) in events and re.search(code, answer, re.I) is not None
     if kind == "form":
         return events == [("form", {key: [value] for key, value in task["expected"].items()})]
     if kind == "download":

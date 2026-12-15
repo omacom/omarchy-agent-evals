@@ -195,6 +195,7 @@ def main():
     parser.add_argument("--provider", default="omarchy-local")
     parser.add_argument("--endpoint")
     parser.add_argument("--context", type=int)
+    parser.add_argument("--runtime-id")
     parser.add_argument("--reps", type=int, default=1)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--run-only", action="store_true")
@@ -220,7 +221,8 @@ def main():
     overlay = hashlib.sha256(args.overlay.read_bytes()).hexdigest() if args.overlay and args.overlay.is_file() else None
     if args.overlay and not overlay and not args.dry_run:
         parser.error("the selected pi overlay must be available when running or judging its trials")
-    args.serving = {"provider": args.provider, "endpoint": args.endpoint, "context": args.context, "overlay": overlay}
+    args.serving = {"provider": args.provider, "endpoint": args.endpoint, "context": args.context, "overlay": overlay,
+                    "image": args.runtime_id}
     args.identity = stable_id([args.agent, args.machine, args.version, args.reps, args.serving])
     state = Path(DATA) / "computer" / args.identity
     dest = ROOT / "results/computer" / f"{args.identity}.json"

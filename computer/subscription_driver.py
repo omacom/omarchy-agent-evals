@@ -10,6 +10,75 @@ import sys
 import tempfile
 
 
+LIMIT = re.compile(r"quota|usage limit|rate.limit|too many requests|\b429\b", re.I)
+AGY_SETTINGS = {"permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
+
+
+class ServiceLimit(RuntimeError):
+    pass
+
+
+def agy_image(model, prompt, image, work):
+    config = Path.home() / ".gemini/antigravity-cli/settings.json"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(json.dumps(AGY_SETTINGS))
+    command = ["agy", "acp", "--sandbox", "--stdio", "--include-default-customizations=false"]
+    process = subprocess.Popen(command, cwd=work, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL)
+    sequence, answer = 0, []
+
+    def send(message):
+        process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+        process.stdin.flush()
+
+    def request(method, params):
+        nonlocal sequence
+        sequence += 1
+        send({"id": sequence, "method": method, "params": params})
+        for line in process.stdout:
+            message = json.loads(line)
+            incoming = message.get("method")
+            if incoming == "session/request_permission":
+                send({"id": message["id"], "result": {"outcome": {"outcome": "cancelled"}}})
+            elif incoming and "id" in message:
+                send({"id": message["id"], "error": {"code": -32601, "message": "Client tool unavailable"}})
+            elif incoming == "session/update":
+                update = message["params"]["update"]
+                if update.get("sessionUpdate") == "agent_message_chunk" and update.get("content", {}).get("type") == "text":
+                    answer.append(update["content"]["text"])
+            elif message.get("id") == sequence:
+                if "error" in message:
+                    if LIMIT.search(json.dumps(message["error"])):
+                        raise ServiceLimit
+                    raise RuntimeError(f"Antigravity rejected {method}")
+                return message["result"]
+        raise RuntimeError("Antigravity closed the ACP connection")
+
+    try:
+        hello = request("initialize", {"protocolVersion": 1, "clientCapabilities": {}})
+        if not hello.get("agentCapabilities", {}).get("promptCapabilities", {}).get("image"):
+            raise RuntimeError("The Antigravity CLI does not advertise ACP image support")
+        session = request("session/new", {"cwd": str(work), "mcpServers": []})
+        session_id = session["sessionId"]
+        request("session/set_mode", {"sessionId": session_id, "modeId": "plan"})
+        request("session/set_model", {"sessionId": session_id, "modelId": model})
+        mime = "image/png" if image.suffix == ".png" else "image/jpeg"
+        prompt = [{"type": "text", "text": prompt},
+                  {"type": "image", "data": b64encode(image.read_bytes()).decode(), "mimeType": mime}]
+        done = request("session/prompt", {"sessionId": session_id, "prompt": prompt})
+        if done.get("stopReason") not in ("end_turn", "max_tokens"):
+            raise RuntimeError("Antigravity did not complete the image prompt")
+        return "".join(answer)
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
 def ask(agent, model, prompt, image, work):
     if agent == "claude":
         command = ["claude", "-p", "--model", model, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
@@ -27,14 +96,15 @@ def ask(agent, model, prompt, image, work):
             command.extend(["-i", str(image)])
         command.append("-")
     else:
-        settings = {"permissions": {"deny": ["command(*)", "read_file(*)", "write_file(*)", "execute_url(*)", "mcp(*)"]}}
-        command = ["agy", "--sandbox", "--mode", "plan", "--disable-slash-commands", "--settings", json.dumps(settings),
+        if image:
+            return agy_image(model, prompt, image, work)
+        command = ["agy", "--sandbox", "--mode", "plan", "--disable-slash-commands", "--settings", json.dumps(AGY_SETTINGS),
                    "--model", model, "--input-format", "stream-json", "--output-format", "stream-json"]
         prompt = json.dumps({"event": "user", "message": {"content": prompt}}) + "\n"
     result = subprocess.run(command, input=prompt, cwd=work, text=True, capture_output=True)
     if result.returncode:
-        if re.search(r"quota|usage limit|rate.limit|too many requests|\b429\b", result.stderr[-4000:], re.I):
-            print("Subscription service limit", file=sys.stderr)
+        if LIMIT.search(result.stderr[-4000:] + result.stdout[-4000:]):
+            raise ServiceLimit
         raise RuntimeError(f"{agent} exited {result.returncode}")
     if agent == "codex":
         return (work / "reply").read_text()
@@ -53,6 +123,12 @@ def screenshot(result):
         if path.parent == root and path.is_file() and not path.is_symlink() and path.stat().st_size <= 10 * 1024 * 1024:
             return path
     return None
+
+
+def emit(answer):
+    print(json.dumps({"type": "message_end", "message": {
+        "role": "assistant", "content": [{"type": "text", "text": answer}],
+    }}), flush=True)
 
 
 def run(args):
@@ -77,6 +153,7 @@ def run(args):
             if step == steps:
                 instruction += "\nThe tool budget is spent. Give your final answer."
             text = ask(args.agent, args.model, instruction, image, work).strip()
+            emit("")
             if text.startswith("\x60\x60\x60"):
                 text = re.sub(r"^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$", "", text)
             try:
@@ -107,7 +184,10 @@ if __name__ == "__main__":
     try:
         answer = run(args)
         # The existing runner reads the same assistant event on all routes.
-        print(json.dumps({"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": answer}]}}))
+        emit(answer)
+    except ServiceLimit:
+        print("Subscription usage limit", file=sys.stderr)
+        sys.exit(3)
     except (RuntimeError, ValueError, OSError, KeyError, StopIteration, subprocess.SubprocessError) as error:
         print(f"Subscription CLI failed ({type(error).__name__})", file=sys.stderr)
         sys.exit(1)

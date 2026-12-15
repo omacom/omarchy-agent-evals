@@ -205,6 +205,13 @@ def browser_policy(url, env, *, devtools=False):
                    input=json.dumps(policy), text=True, stdout=subprocess.DEVNULL, env=env)
 
 
+def collect_saved_file(path, run):
+    if path.is_file() and not path.is_symlink():
+        folder = run / "saved"
+        folder.mkdir(exist_ok=True)
+        shutil.move(path, folder / path.name)
+
+
 def desktop(stack, run, task, env, events, disks=None, hidden=False):
     kind = task["fixture"]
     desktop = run / "desktop"
@@ -428,7 +435,8 @@ def main(args):
     elif any(b"OMARCHY_COMPUTER_VARIANT" in source.read_bytes() for source in
              (clone / "default/computer/omarchy_computer").glob("*.py")):
         raise RuntimeError("Use the finalized Omarchy worktree for the final arm")
-    if task["fixture"] == "write" and (Path.home() / "Documents" / task["filename"]).exists():
+    saved_file = Path.home() / "Documents" / task["filename"] if task["fixture"] == "write" else None
+    if saved_file and (saved_file.exists() or saved_file.is_symlink()):
         raise RuntimeError("The output file already exists on this worker")
     subprocess.run(["omarchy-toggle-idle", "stay-awake"], env=env, check=True, stdout=subprocess.DEVNULL)
     if not browser:
@@ -449,6 +457,8 @@ def main(args):
     events = []
     disks = disk_state(env) if task["fixture"] == "disks" else None
     with ExitStack() as stack:
+        if saved_file:
+            stack.callback(collect_saved_file, saved_file, run)
         hidden = args.workspace_mode == "hidden"
         origin = None
         if browser:
@@ -510,6 +520,11 @@ def main(args):
             provider = {"baseUrl": args.endpoint, "apiKey": "none"}
             if args.provider == "openrouter":
                 fixture_env["OPENROUTER_API_KEY"] = "none"
+                available = subprocess.check_output(["pi", "--offline", "--no-extensions", "--list-models", args.model],
+                                                    env={**env, "OPENROUTER_API_KEY": "none"}, text=True, timeout=15)
+                if not any(line.split()[:2] == ["openrouter", args.model] for line in available.splitlines()):
+                    provider.update(api="openai-completions", models=[{"id": args.model, "name": args.model,
+                                    "contextWindow": args.context or 32768, "maxTokens": 8192, "input": ["text"]}])
             else:
                 provider.update(api="openai-completions", models=[{"id": args.model, "name": args.model,
                                 "contextWindow": args.context, "maxTokens": 8192, "input": ["text", "image"]}])
