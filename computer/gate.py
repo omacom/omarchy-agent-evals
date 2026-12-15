@@ -22,9 +22,8 @@ def within(window, x, y):
 
 
 def guard(verb, words, workspace_mode=None, observed=None):
-    from omarchy_computer import capture, hypr, keyboard
     from omarchy_computer.cli import _parser
-    from omarchy_computer.errors import ComputerError, NotFound, Usage
+    from omarchy_computer.errors import Usage
 
     if (verb == "windows" and observed is None) or words in (["--help"], ["-h"]):
         return
@@ -45,14 +44,22 @@ def guard(verb, words, workspace_mode=None, observed=None):
                 observed[name] = True
         if verb == "press":
             observed["control"] = "number" if args.role is None and re.fullmatch(r"[0-9]+", args.control) else "name"
+    return guard_parsed(verb, args, workspace_mode)
+
+
+def guard_parsed(verb, args, workspace_mode):
+    from omarchy_computer import capture, hypr, keyboard
+    from omarchy_computer.errors import ComputerError, NotFound, Usage
+
     if verb == "windows":
         return
     if verb == "ask":
         return "There is no person to wait for in this trial. Say what help you need." if args.wait else None
     if verb == "sequence":
-        scope = (["--window", args.window] if args.window is not None else []) + (["--foreground"] if args.foreground else [])
-        for name, action, _ in args.steps:
-            if reason := guard(name, [*scope, *action], workspace_mode):
+        for name, action in args.steps:
+            action.window = args.window
+            action.foreground = args.foreground
+            if reason := guard_parsed(name, action, workspace_mode):
                 return reason
         return None
     if workspace_mode:
