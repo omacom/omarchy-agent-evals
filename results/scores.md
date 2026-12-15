@@ -68,4 +68,50 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | codex:gpt-6-luna | dhh-dell-n1x-64 | 4.6 | 0.4 |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | dhh-dell-n1x-64 | 3.8 | 0.2 |
 
+## Voice and computer/browser quality by machine
+
+| Agent | Machine | Voice (en) | Voice (da) | Languages smoke | Computer + Browser Use |
+| --- | --- | ---: | ---: | ---: | ---: |
+| claude:claude-fable-5-2 | cph-a2 | 88.5 | – | – | – |
+| claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | – |
+| claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | – |
+| claude:claude-sonnet-5-5 | cph-a2 | 85.4 | – | – | – |
+| codex:gpt-6-luna | cph-a2 | 88.6 | – | – | – |
+| codex:gpt-6.1-terra | cph-a2 | 88.2 | – | – | – |
+| codex:gpt-6.2-astra | cph-a2 | 87.0 | – | – | – |
+| codex:gpt-6.2-sol | cph-a2 | 87.7 | – | – | – |
+| openrouter:anthropic/claude-fable-5.2 | cph-a2 | 92.1 | – | – | – |
+| openrouter:anthropic/claude-opus-5.5 | cph-a2 | 92.7 | – | – | – |
+| openrouter:deepseek/deepseek-v4-pro-0813 | cph-a2 | 92.9 | – | – | – |
+| openrouter:deepseek/deepseek-v4.1-flash | cph-a2 | 94.7 | – | – | – |
+| openrouter:google/gemini-4-neon | cph-a2 | 96.3 | – | – | – |
+| openrouter:meta/muse-ember-1.1:free | cph-a2 | 90.8 | – | – | – |
+| openrouter:minimax/minimax-m3 | cph-a2 | 89.4 | – | – | – |
+| openrouter:minimax/minimax-m3.1-flash | cph-a2 | 75.1 | – | – | – |
+| openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
+| openrouter:moonshotai/kimi-k3.1-pro | cph-a2 | 95.2 | – | – | – |
+| openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 | 78.6 | – | – | – |
+| openrouter:openai/gpt-6.2-sol | cph-a2 | 95.1 | – | – | – |
+| openrouter:thinkingmachines/inkling-2-small | cph-a2 | 92.3 | – | – | – |
+| openrouter:z-ai/glm-5.3 | cph-a2 | 80.9 | – | – | – |
+| openrouter:z-ai/glm-5.3-flash | cph-a2 | 91.8 | – | – | – |
+| openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
+| pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
+| pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
+| pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
+| pi:inkling-2-mini-llamacpp | dhh-hp495-192 | 89.8 | – | – | – |
+| pi:inkling-2-mini-llamacpp-cuda | dhh-rm5090-128 | 89.5 | – | – | – |
+| pi:inkling-2-mini-q4xl-llamacpp-cuda-arm64 | cph-spark2 | 89.6 | – | – | – |
+| pi:inkling-2-mini-tensorfold | cph-spark1 | 91.6 | – | – | – |
+| pi:qwen3.8-27b-gufo | dhh-hp495-192 | 88.2 | – | – | – |
+| pi:qwen3.8-27b-tensorfold | cph-spark1 | 84.0 | – | – | – |
+| pi:qwen3.8-flash-next-gufo | dhh-hp495-192 | 88.2 | – | – | – |
+| pi:qwen3.8-flash-next-tensorfold | cph-spark1 | 83.2 | – | – | – |
+| pi:qwen4-35b-a3b-basalt-cuda-x86 | dhh-rm5090-128 | 90.5 | – | – | – |
+| pi:qwen4-35b-a3b-gufo | dhh-hp495-192 | 88.8 | – | – | – |
+| pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 | 89.3 | – | – | – |
+| pi:qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64 | cph-spark2 | 89.3 | – | – | – |
+| pi:qwen4-35b-a3b-iq4-llamacpp | cph-fd-64 | 86.3 | – | – | – |
+| pi:qwen4-35b-a3b-llamacpp-cuda-x86 | dhh-rm5090-128 | 87.9 | – | – | – |
+
 Claude on behalf of DHH

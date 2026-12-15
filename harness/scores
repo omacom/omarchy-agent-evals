@@ -179,7 +179,7 @@ for (agent, host, checker), usd in UNFINISHED.items():
         without_runs[agent] += usd
 out["api_usd_without_runs"] = {a: r1(v) for a, v in without_runs.items() if v}
 os.makedirs(RESULTS, exist_ok=True)
-lb = leaderboard(out, ROSTER, groups)
+lb, machine_tracks = leaderboard(out, ROSTER, groups)
 json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
 order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
@@ -205,7 +205,7 @@ md += ["", "\\* not every task has a scored run, or some runs are unscored (a ch
 for a in order:
     for host, v in out["agents"][a]["minutes_median"].items():
         md.append(f"| {a} | {host} | {fmt(v['make'])} | {fmt(v['config'])} |")
-md += ["", "Claude on behalf of DHH"]
+md += ["", *machine_tracks, "", "Claude on behalf of DHH"]
 open(f"{RESULTS}/scores.md", "w").write("\n".join(md) + "\n")
 
 lb += ["", "## Where each model loses points (dev tasks)", "", "Points are the item's share of its task's score times what was missed, averaged over the model's runs of the task.", ""]
