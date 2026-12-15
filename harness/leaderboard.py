@@ -106,7 +106,7 @@ def voice_category(languages, smoke_locales, image, legacy_host=None):
                    (not image or runtime_digest(record["meta"].get("runtime_image")) == image)]
         if not current and language == "en" and legacy_host:
             current = [record for record in records if record["current"] and
-                       record["meta"]["host"] == legacy_host and not record["meta"].get("runtime_image")
+                       serving_host(record["meta"]["host"]) == legacy_host and not record["meta"].get("runtime_image")
                        and not record["meta"].get("comparison_route")]
         if current:
             selected[language] = max(current, key=lambda r: (r["meta"].get("written") or "", r["tag"]))
@@ -190,13 +190,16 @@ def leaderboard(out, roster, groups):
                 languages[language].extend(records)
         trials = [trial for key, trial in desktop.items() if key[:2] in members]
         image = record_image(record) if record else ""
+        legacy_voice_host = serving_host(machine) if record else ""
         if machine_class and not record:
-            observed = [(trial.get("written") or "", runtime_digest(trial["serving"].get("image")))
+            observed = [(trial.get("written") or "", runtime_digest(trial["serving"]["image"]),
+                         serving_host(trial["machine"]))
                         for trial in trials if trial["quality"] is not None and trial.get("serving", {}).get("image")]
-            observed.extend((r["meta"].get("written") or "", runtime_digest(r["meta"]["runtime_image"]))
+            observed.extend((r["meta"].get("written") or "", runtime_digest(r["meta"]["runtime_image"]),
+                             serving_host(r["meta"]["host"]))
                             for records in languages.values() for r in records
                             if r["current"] and r["meta"].get("runtime_image"))
-            _, image = max(observed, default=("", ""))
+            _, image, legacy_voice_host = max(observed, default=("", "", ""))
         host = serving_host(machine)
         card = roster.get(f"{agent}@{host}") or roster.get(agent, {})
         options = [make_scores(r["agent"], r["machine"], groups, record_image(r)) for r in campaigns
@@ -206,7 +209,7 @@ def leaderboard(out, roster, groups):
                              default=score(None, None, "No scored campaign"))
                   for track in MAKE_TRACKS}
         scores["voice"] = voice_category(languages, voicebench.smoke.LOCALES, image,
-                                         legacy_host=machine if image and record and machine_class else None)
+                                         legacy_host=legacy_voice_host if image and machine_class else None)
         compatible = [trial for trial in trials if not machine_class or
                       (runtime_digest(trial.get("serving", {}).get("image")) or "") == image]
         scores["computer"] = max(compatible, key=computer_order, default=score(
