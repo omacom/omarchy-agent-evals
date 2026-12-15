@@ -82,10 +82,13 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | codex:gpt-6-luna | cph-a2 | 88.6 | – | – | – |
 | codex:gpt-6.1-terra | cph-a2 | 88.2 | – | – | – |
 | codex:gpt-6.2-astra | cph-a2 | 87.0 | – | – | – |
+| codex:gpt-6.2-astra | dhh-rm5090-128 | – | – | – | 87.6 |
 | codex:gpt-6.2-sol | cph-a2 | 87.7 | – | – | – |
+| codex:gpt-6.2-sol | dhh-rm5090-128 | – | – | – | 91.6 |
 | openrouter:anthropic/claude-fable-5.2 | cph-a2 | 92.1 | – | – | – |
 | openrouter:anthropic/claude-opus-5.5 | cph-a2 | 92.7 | – | – | – |
 | openrouter:deepseek/deepseek-v4-pro-0813 | cph-a2 | 92.9 | – | – | – |
+| openrouter:deepseek/deepseek-v4-pro-0813 | cph-a2 via 3-85c8 | – | – | – | 57.0 |
 | openrouter:deepseek/deepseek-v4.1-flash | cph-a2 | 94.7 | – | – | – |
 | openrouter:deepseek/deepseek-v4.1-flash-1017 | cph-a2 via 3-85c8 | – | – | – | 90.9 |
 | openrouter:google/gemini-4-neon | cph-a2 | 96.3 | – | – | – |
@@ -96,20 +99,28 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 | 75.1 | – | – | – |
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 via 8-4213 | – | – | – | 87.9 |
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
+| openrouter:mistralai/mistral-large-4-0 | cph-a2 via 2-440d | – | – | – | 72.7 |
 | openrouter:moonshotai/kimi-k3.1-pro | cph-a2 | 95.2 | – | – | – |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 | 78.6 | – | – | – |
+| openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 via 7-ff46 | – | – | – | 60.6 |
 | openrouter:openai/gpt-6.2-sol | cph-a2 | 95.1 | – | – | – |
+| openrouter:qwen/qwen4-max | evals-worker | 94.0 | – | – | – |
 | openrouter:thinkingmachines/inkling-2-small | cph-a2 | 92.3 | – | – | – |
 | openrouter:thinkingmachines/inkling-2-small | cph-a2 via 3-85c8 | – | – | – | 69.7 |
+| openrouter:x-ai/grok-4.7 | cph-a2 via 6-faaa | – | – | – | 69.7 |
+| openrouter:x-ai/grok-4.7 | evals-worker | 94.7 | – | – | – |
 | openrouter:z-ai/glm-5.3 | cph-a2 | 80.9 | – | – | – |
+| openrouter:z-ai/glm-5.3 | cph-a2 via 8-4213 | – | – | – | 68.9 |
 | openrouter:z-ai/glm-5.3-flash | cph-a2 | 91.8 | – | – | – |
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
 | pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
+| pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 via 5-7e33 | – | – | – | 84.8 |
 | pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | 91.5 | – | – | 78.8 |
 | pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
 | pi:inkling-2-mini-llamacpp | dhh-hp495-192 | 89.8 | – | – | – |
 | pi:inkling-2-mini-llamacpp-cuda | dhh-rm5090-128 | 89.5 | – | – | – |
+| pi:inkling-2-mini-llamacpp-cuda | dhh-rm5090-128 via 5-7e33 | – | – | – | 87.7 |
 | pi:inkling-2-mini-q4xl-llamacpp-cuda-arm64 | cph-spark2 | 89.6 | – | – | – |
 | pi:inkling-2-mini-tensorfold | cph-spark1 | 91.6 | – | – | – |
 | pi:qwen3.8-27b-gufo | dhh-hp495-192 | 88.2 | – | – | – |
