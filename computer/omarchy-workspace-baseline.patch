@@ -1,0 +1,104 @@
+diff --git a/default/computer/omarchy_computer/cli.py b/default/computer/omarchy_computer/cli.py
+index d4b58d75be..6ef52a4414 100644
+--- a/default/computer/omarchy_computer/cli.py
++++ b/default/computer/omarchy_computer/cli.py
+@@ -6,6 +6,11 @@ Exit statuses: 0 done, 1 failed, 2 bad arguments, 3 nothing (or more than one th
+
+ import argparse
++import contextlib
+ import json
++import math
++import os
++import stat
+ import sys
++import time
+
+ from .errors import ComputerError, Usage
+@@ -117,5 +122,5 @@ def _parser(verb: str) -> Parser:
+
+
+-def run(verb: str, argv: list):
++def run(verb: str, argv: list, observed=None):
+   """The verb's result and whether to print it as JSON. After press, key and type, unless --no-changes
+   or --json (which reports only the action), it adds what changed in the window, saving a listing."""
+@@ -123,4 +128,6 @@ def run(verb: str, argv: list):
+
+   a = _parser(verb).parse_args(argv)
++  if observed is not None:
++    observed.update(_log_args(a))
+   foreground, hypr.FOREGROUND = hypr.FOREGROUND, getattr(a, "foreground", False)
+   try:
+@@ -216,4 +223,66 @@ def _act(verb: str, a):
+
+ def main(argv: list) -> int:
++  path = os.getenv("OMARCHY_COMPUTER_LOG")
++  if not path:
++    return _main(argv)
++  started = time.monotonic_ns()
++  stdout, stderr = _CountedStream(sys.stdout), _CountedStream(sys.stderr)
++  args = {}
++  status = 1
++  try:
++    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
++      status = _main(argv, args)
++    return status
++  except SystemExit as error:
++    status = error.code
++    raise
++  finally:
++    verb = argv[0] if argv and argv[0] in (*IN_FOREGROUND, "windows", "show", "hide", "ask") else None
++    row = {"verb": verb, "args": args, "exit": status, "output_bytes": stdout.size + stderr.size,
++           "stdout_bytes": stdout.size, "stderr_bytes": stderr.size,
++           "ms": (time.monotonic_ns() - started) / 1_000_000}
++    try:
++      fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
++      try:
++        if stat.S_ISREG(os.fstat(fd).st_mode):
++          os.write(fd, (json.dumps(row, separators=(",", ":")) + "\n").encode())
++      finally:
++        os.close(fd)
++    except OSError:
++      pass
++
++
++class _CountedStream:
++  def __init__(self, stream):
++    self.stream = stream
++    self.size = 0
++
++  def __getattr__(self, name):
++    return getattr(self.stream, name)
++
++  def write(self, text):
++    result = self.stream.write(text)
++    self.size += len(text.encode(self.stream.encoding or "utf-8", self.stream.errors or "replace"))
++    return result
++
++
++def _log_args(parsed) -> dict:
++  args = {}
++  for name, value in vars(parsed).items():
++    if value is None:
++      continue
++    if name == "control":
++      number = value.isascii() and value.isdigit() and getattr(parsed, "role", None) is None
++      args[name] = "number" if number else "name"
++    elif name == "combos":
++      args[name] = len(value)
++    elif isinstance(value, (int, float)) and math.isfinite(value):
++      args[name] = value
++    else:
++      args[name] = "<redacted>"
++  return args
++
++
++def _main(argv: list, observed=None) -> int:
+   if not argv:
+     print("Usage: omarchy computer <verb> [args]", file=sys.stderr)
+@@ -225,5 +294,5 @@ def main(argv: list) -> int:
+   as_json = "--json" in rest  # for an error raised before the arguments are parsed
+   try:
+-    result, as_json = run(verb, rest)
++    result, as_json = run(verb, rest, observed)
+     if as_json:
+       result.pop("boxes", None)

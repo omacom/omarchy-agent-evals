@@ -1,0 +1,48 @@
+# Computer-use tuning
+
+This track measures which parts of `omarchy computer` help Qwen4 35B-A3B and Inkling 2 Mini drive Omarchy apps. It produces paired runs and transcripts for API decisions. The make/config and voice rankings use their own tracks.
+
+## Setup
+
+Apply [omarchy-variants.patch](omarchy-variants.patch) to an Omarchy worktree at `dc7cf31dc1b8f24558a802004a0098a0d4362230`. Create a fresh Omarchy ISO worker for each run with `omabot worker create`. Link the Omarchy worktree with `omabot worker link` and copy this checkout with `omabot worker sync`. Run the agent and desktop in that worker. Destroy the worker after collecting its evidence.
+
+Use the local-model recipes in [the roster](../harness/roster.json). Claim the machine before starting its model. Generate the native pi overlay with `omarchy-models overlay pi RECIPE`. Its model metadata and reasoning map match `omarchy agent --local-model`. Replace the selected model's base URL with the worker-local tunnel endpoint and set the overlay's `apiKey` to the literal `none`. The runner verifies that value and loads only the selected model. For an authenticated server, `model-relay.py LISTEN BACKEND RECIPE` reads the key on the model host and binds to loopback. Forward that port to the worker over the two SSH connections. The relay accepts model listing and chat completions for that recipe.
+
+Use `computer/run --help` in the worker. Pass the native overlay, task, exact model recipe and toolchain provenance. For example:
+
+```bash
+computer/run --task search --split dev --variant baseline --rep 1 \
+  --model qwen4-35b-a3b-basalt-cuda-x86 --overlay ~/computer-model.ts \
+  --model-host model-host --worker worker-id --omarchy-rev "$OMARCHY_REV" \
+  --harness-rev "$EVALS_REV" --out ~/computer-result
+```
+
+The runner mounts a fresh home using the shared sandbox and connects to this worker's visible Hyprland. The pi bash tool passes one parsed command directly to `omarchy computer` without shell evaluation. The gate limits input to task windows and the native Save File chooser. The read tool opens the skill or a screenshot. Browser fixtures are served outside the sandbox and record trusted UI events. The worker's Chromium policy limits browsing to the fixture and disables developer tools. Checkers use the event record, files created by the target app, calculator state, disk metadata and the model's final answer as appropriate.
+
+## Comparison
+
+Use the same task and budget in every arm. Take three repetitions per task and arm in each round. Balance the order of arms across repetitions and keep model serving, pi version and worker configuration fixed. Omabot can promote a new base while a wave is running. Each run hashes its installed package names and versions before and after the task. A change within the run is an infrastructure error. If the tally finds different package sets within one task repetition, rerun that repetition's arms on a common base. Records without a fingerprint leave the package comparison unverified. Use the worker template history to verify the base image and track configuration changes. Run a second dev round for any proposed change. The tally expects each arm's three repetitions and allows the final arm to have its own Omarchy source hash.
+
+For the held-out comparison, run one `--split heldout` round using `--workspace-mode foreground` for both arms. Start both Omarchy worktrees from the same checkout with agent workspaces, such as `8d35c24a2c1b8b9bfd5e94919e9b85d2894a48e9`. Apply the [telemetry patch](omarchy-workspace-baseline.patch) to the worktree used with `--variant baseline`. Link the finalized worktree for `--variant final`.
+
+| Arm | Change from baseline |
+| --- | --- |
+| `baseline` | Shipped lines, default limit 150, action reports and stable numbers |
+| `json-controls` | JSON only for the controls listing, with action output unchanged |
+| `limit-24` | 24 controls per default listing |
+| `limit-60` | 60 controls per default listing |
+| `compact-lines` | Omit focused and editable state badges in lines |
+| `no-changes` | Skip the post-action walk and report, including its refresh of numbered references |
+| `listing-refs` | Show references scoped to one listing, with stale references refused |
+| `recovery-hints` | Give a next command for ambiguous and absent controls |
+| `short-skill` | Load the short skill with the baseline CLI |
+
+A provider limit returns status 3 before a result is written. Wait and rerun it on a fresh worker. A provider or setup error is an infrastructure result. A run that reaches its task budget can still pass if the deterministic checker verifies the requested outcome.
+
+Keep `result.json`, `calls.jsonl`, `events.json`, and sample `turn.jsonl` files outside Git. Run `computer/tally EVIDENCE` on a credential-free worker. Repeat `--task ID` to report a planned subset. Read transcripts around exit 3 and refusals to check actual recovery. The tally's recovery field counts a successful same-verb retry within three calls and cannot tell whether an action affected the intended control. Call timings measure a QEMU guest. Pair comparisons on identical workers and report laptop runtime separately.
+
+## Agent workspaces
+
+Link an Omarchy checkout that has `omarchy computer` agent workspaces. Run the same dev tasks on fresh workers with `--variant final --workspace-mode foreground` and `--variant final --workspace-mode hidden`. The runner launches the guest app on the requested workspace. It samples compositor focus, pointer, workspace visibility, and visible windows before and after the model acts. For hidden runs it also listens for focus, workspace and visible-window changes during the task. A hidden run fails if any of these checks find a difference. On the two-window task, the owner's app stays in the foreground. The model can request help through a notification. The trial has no person to take over or reveal the hidden workspace while it runs. The calculator verifier reveals the hidden workspace only after the measured action sequence ends. Screen captures are scoped to task windows. The tally reports isolation observations and violations by task, including observations on infrastructure attempts. It labels hidden canvas trials as requiring pointer input, which is unavailable in that mode.
+
+Claude on behalf of DHH

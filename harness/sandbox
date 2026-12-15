@@ -8,6 +8,11 @@
 # namespace, so hyprctl reports the display off and the look tools draw
 # offscreen, inside it.
 set -euo pipefail
+live_desktop=0
+if [[ ${1:-} == "--live-desktop" ]]; then
+  live_desktop=1
+  shift
+fi
 run=$(realpath "$1"); shift
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
@@ -58,6 +63,9 @@ done
 # caught: the real ones stay reachable to the stubs under $E/eval-real.
 over=()
 for n in systemctl systemd-run loginctl omarchy-system hyprctl uwsm uwsm-app; do
+  if (( live_desktop )) && [[ $n == "hyprctl" ]]; then
+    continue
+  fi
   [[ -f /usr/bin/$n && ! -L /usr/bin/$n ]] || continue
   over+=(--ro-bind "/usr/bin/$n" "$E/eval-real/$n" --ro-bind "$here/stubs/$n" "/usr/bin/$n")
 done
@@ -66,7 +74,17 @@ private_sources=()
 if [[ -d $EVAL_SOURCE_ROOT ]]; then
   private_sources=(--tmpfs "$EVAL_SOURCE_ROOT")
 fi
-exec bwrap --die-with-parent --unshare-pid --dev-bind / / --proc /proc \
+desktop=(--dev-bind / /)
+display=(--unsetenv WAYLAND_DISPLAY --unsetenv DISPLAY)
+command_path="$E/eval-harness/stubs:$E/eval-harness/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin"
+if (( live_desktop )); then
+  computer_runtime="$XDG_RUNTIME_DIR/omarchy-computer"
+  mkdir -m 700 -p "$computer_runtime"
+  desktop=(--ro-bind / / --dev /dev --tmpfs /tmp --bind "$computer_runtime" "$computer_runtime")
+  display=(--unsetenv DISPLAY)
+  command_path="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin"
+fi
+exec bwrap --die-with-parent --unshare-pid "${desktop[@]}" --proc /proc \
   "${private_sources[@]}" \
   --bind "$H" "$U" \
   --ro-bind "$CLONE" "$CLONE" \
@@ -86,8 +104,8 @@ exec bwrap --die-with-parent --unshare-pid --dev-bind / / --proc /proc \
   --setenv XDG_CACHE_HOME "$U/.cache" \
   --setenv OMARCHY_PATH /usr/share/omarchy \
   --setenv EVAL_STUB_LOG "$E/eval-run/stubs.log" \
-  --setenv PATH "$E/eval-harness/stubs:$E/eval-harness/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin" \
+  --setenv PATH "$command_path" \
   --setenv TMPDIR /tmp \
   --setenv HYPRLAND_INSTANCE_SIGNATURE "$sig" \
-  --unsetenv WAYLAND_DISPLAY --unsetenv DISPLAY \
+  "${display[@]}" \
   "$@"
