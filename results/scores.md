@@ -1,6 +1,6 @@
 # Omarchy agent evals: scores
 
-Campaigns: mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-haiku, mk-n1x, mk-opus, mk-rm5090, mk-sol, mk-sonnet. Omarchy 70a1063c4f01, rubric make ad4faea891f5, config 6c5efcc1c9fe, checks c8a454f6ea86. Judged blind by agy (gemini-4-neon-high) and codex (gpt-6.2-sol), each run scored alone.
+Campaigns: mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-haiku, mk-n1x, mk-opus, mk-rm5090, mk-sol, mk-sonnet. Omarchy 70a1063c4f01, rubric make 65cd89968275, config 58ecc07ac8e2, checks 635b11eec56d (verified) and c8a454f6ea86 (December). Judged blind by agy (gemini-4-neon-high) and codex (gpt-6.2-sol), each run scored alone.
 
 | Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
