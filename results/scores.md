@@ -74,7 +74,9 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | --- | --- | ---: | ---: | ---: | ---: |
 | claude:claude-fable-5-2 | cph-a2 | 88.5 | – | – | – |
 | claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | – |
+| claude:claude-haiku-5-5 | cph-fd-64 | – | – | – | 69.5 |
 | claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | – |
+| claude:claude-opus-5-5 | cph-fd-64 | – | – | – | 40.4 |
 | claude:claude-sonnet-5-5 | cph-a2 | 85.4 | – | – | – |
 | claude:claude-sonnet-5-5 | cph-fd-64 | – | – | – | 53.3 |
 | codex:gpt-6-luna | cph-a2 | 88.6 | – | – | – |
@@ -91,11 +93,13 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:meta/muse-ember-1.1:free | evals-worker | – | – | – | 81.8 |
 | openrouter:minimax/minimax-m3 | cph-a2 | 89.4 | – | – | – |
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 | 75.1 | – | – | – |
+| openrouter:minimax/minimax-m3.1-flash | cph-a2 via 8-4213 | – | – | – | 87.9 |
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
 | openrouter:moonshotai/kimi-k3.1-pro | cph-a2 | 95.2 | – | – | – |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 | 78.6 | – | – | – |
 | openrouter:openai/gpt-6.2-sol | cph-a2 | 95.1 | – | – | – |
 | openrouter:thinkingmachines/inkling-2-small | cph-a2 | 92.3 | – | – | – |
+| openrouter:thinkingmachines/inkling-2-small | cph-a2 via 3-85c8 | – | – | – | 69.7 |
 | openrouter:z-ai/glm-5.3 | cph-a2 | 80.9 | – | – | – |
 | openrouter:z-ai/glm-5.3-flash | cph-a2 | 91.8 | – | – | – |
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
