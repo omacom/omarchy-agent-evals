@@ -86,6 +86,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:deepseek/deepseek-v4.1-flash | cph-a2 | 94.7 | – | – | – |
 | openrouter:google/gemini-4-neon | cph-a2 | 96.3 | – | – | – |
 | openrouter:meta/muse-ember-1.1:free | cph-a2 | 90.8 | – | – | – |
+| openrouter:meta/muse-ember-1.1:free | evals-worker | – | – | – | 81.8 |
 | openrouter:minimax/minimax-m3 | cph-a2 | 89.4 | – | – | – |
 | openrouter:minimax/minimax-m3.1-flash | cph-a2 | 75.1 | – | – | – |
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
@@ -98,6 +99,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
 | pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
+| pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | – | – | – | 78.8 |
 | pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
 | pi:inkling-2-mini-llamacpp | dhh-hp495-192 | 89.8 | – | – | – |
 | pi:inkling-2-mini-llamacpp-cuda | dhh-rm5090-128 | 89.5 | – | – | – |
