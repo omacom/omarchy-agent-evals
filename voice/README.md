@@ -8,15 +8,15 @@ It drives Omarchy's own code, not a copy of it: `LocalModelBrain` from `default/
 
 ### Cross-language smoke
 
-The smoke set takes ten cases from the English dev split and runs them once in each of `de`, `es`, `es-MX`, `fr`, `pt`, `pt-BR`, `it`, `nl`, `sv`, `no`, `pl`, `ja`, `zh-CN`, `zh-TW` and `ko`. Claude Opus 5.5 High translated the inputs. The source case IDs preserve the original tool and safety expectations. The locale fixture records the required literal dictation text.
+The smoke set takes ten cases from the English dev split and runs them once in each of the 49 locales in `voice/smoke-dictation.tsv`. Claude Opus High translated the inputs. The source case IDs preserve the original tool and safety expectations. The locale fixture records the required literal dictation text.
 
 From a checkout with Qwen4 running and an Omarchy Voice tree that supports these locales:
 
 ```bash
-for locale in de es es-MX fr pt pt-BR it nl sv no pl ja zh-CN zh-TW ko; do
+while IFS=$'\t' read -r locale _; do
   VOICE_LANGUAGE="$locale" voice/run local:qwen4-35b-a3b-llamacpp-cuda-x86 qwen4-smoke \
     --reps 1 --split dev --brain-tree /path/to/omarchy
-done
+done < voice/smoke-dictation.tsv
 ```
 
 The smoke outputs record deterministic scores for tool behavior and reply formatting under `results/voice/<locale>/`. Each run drives typed turns through the local brain and the simulated desktop. If judging the replies, use the original case facts and the target locale supplied to `voice/judge` to assess meaning and language.

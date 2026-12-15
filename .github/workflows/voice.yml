@@ -20,7 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: omacom/omarchy
+          ref: 1ffb0a724e9cab39d38bb0c37a93781c9ad55d02
+          path: .omarchy-voice-smoke
+          persist-credentials: false
       - run: |
-          for locale in de es es-MX fr pt pt-BR it nl sv no pl ja zh-CN zh-TW ko; do
-            VOICE_LANGUAGE="$locale" voice/run --lint --split dev
+          locales=$(PYTHONPATH=voice python3 -c 'from smoke import LOCALES; print(*LOCALES)')
+          for locale in $locales; do
+            VOICE_LANGUAGE="$locale" voice/run --lint --split dev --brain-tree .omarchy-voice-smoke
           done
