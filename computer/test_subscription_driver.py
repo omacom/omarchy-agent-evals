@@ -1,7 +1,9 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -58,6 +60,15 @@ class SubscriptionDriverTest(unittest.TestCase):
 
 
 class NativeToolTest(unittest.TestCase):
+    def test_outer_timeout_retains_native_progress(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "turn.jsonl"
+            path.write_text('{"type":"native_tool_progress"}\n')
+            with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "harness"), *sys.path]):
+                read = runpy.run_path(str(Path(__file__).with_name("run")))["transcript"]
+            turns, _, answer, error, interaction = read(path)
+            self.assertEqual((turns, answer, error, interaction), (1, "", False, "native"))
+
     def test_native_comparison_refuses_text_fallback(self):
         args = SimpleNamespace(endpoint="http://127.0.0.1:1", gate=Path("gate.py"),
                                request="Read the window.", native_gate_port=0, native_required=True)
