@@ -16,3 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: VOICE_LANGUAGE=da voice/run --lint
+  cross-language-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for locale in de es es-MX fr pt pt-BR it nl sv no pl ja zh-CN zh-TW ko; do
+            VOICE_LANGUAGE="$locale" voice/run --lint --split dev
+          done
