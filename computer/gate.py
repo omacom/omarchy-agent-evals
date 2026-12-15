@@ -12,7 +12,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-VERBS = {"windows", "controls", "press", "read", "type", "key", "click", "move", "scroll", "drag", "screenshot"}
+VERBS = {"windows", "controls", "press", "read", "type", "key", "sequence", "click", "click-at", "move", "scroll", "drag", "screenshot"}
 OMARCHY = "/usr/share/omarchy/bin/omarchy"
 sys.path.insert(0, "/usr/share/omarchy/default/computer")
 
@@ -49,11 +49,17 @@ def guard(verb, words, workspace_mode=None, observed=None):
         return
     if verb == "ask":
         return "There is no person to wait for in this trial. Say what help you need." if args.wait else None
+    if verb == "sequence":
+        scope = (["--window", args.window] if args.window is not None else []) + (["--foreground"] if args.foreground else [])
+        for name, action, _ in args.steps:
+            if reason := guard(name, [*scope, *action], workspace_mode):
+                return reason
+        return None
     if workspace_mode:
         if workspace_mode == "hidden" and args.foreground:
             return "Work on the agent's hidden workspace for this task."
         hypr.FOREGROUND = args.foreground
-        if verb in ("click", "move", "scroll", "drag") and not args.foreground:
+        if verb in ("click", "click-at", "move", "scroll", "drag") and not args.foreground:
             return  # Let the CLI explain why it cannot move the pointer.
         if verb == "screenshot" and (args.window is None or args.monitor is not None or args.region is not None):
             return "Capture the task window with --window."
@@ -69,13 +75,18 @@ def guard(verb, words, workspace_mode=None, observed=None):
                 chooser and window["class"] == "folio-chooser" and window["title"] == "Save File"
             )
 
-        if verb in ("click", "move", "scroll", "drag"):
+        if verb in ("click", "click-at", "move", "scroll", "drag"):
             focused = hypr.find(None, windows)
             if not allowed(focused):
                 return "The focused window is outside this task."
             if verb == "drag":
                 points = [(args.x1 + (args.x2 - args.x1) * i / args.steps,
                            args.y1 + (args.y2 - args.y1) * i / args.steps) for i in range(args.steps + 1)]
+            elif verb == "click-at":
+                x, y, photographed = capture.screenshot_point(args.shot, args.x, args.y)
+                if photographed["address"] != focused["address"]:
+                    return "Use a screenshot of the focused task window."
+                points = [(x, y)]
             else:
                 points = [(args.x, args.y)]
             if verb == "scroll" and points == [(None, None)]:
@@ -106,21 +117,19 @@ def guard(verb, words, workspace_mode=None, observed=None):
             if any("Mod4" in mods or ("Mod1" in mods and key in ("Tab", "F2", "F4")) for mods, key in parsed):
                 return "Use app keys in the task window."
     except NotFound:
-        if verb in ("click", "move", "scroll", "drag") or (verb in ("key", "type") and args.window is None):
+        if verb in ("click", "click-at", "move", "scroll", "drag") or (verb in ("key", "type") and args.window is None):
             return "Choose a focused task window first."
         return  # Keep the CLI's ambiguity and missing-window output.
     except ComputerError as error:
         return str(error)
 
 
-def observed_workspace_command(words, observed):
-    from omarchy_computer.cli import main as computer_main
-
+def observed_command(entry, words, observed):
     log_path = os.environ.pop("OMARCHY_COMPUTER_LOG")  # The gate records this call for both workspace arms.
     started = time.monotonic()
     try:
         with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
-            status = computer_main(words)
+            status = entry(words)
     except SystemExit as error:
         status = error.code
     stdout, stderr = output.getvalue(), errors.getvalue()
@@ -142,9 +151,9 @@ def main(command):
         if words[:3] != ["omarchy", "agent", "browser"]:
             return "Use one omarchy agent browser command per call."
         browser = words[3:]
-        verbs = {"open", "controls", "press", "read", "scroll", "back", "forward", "reload", "tabs", "tab"}
+        verbs = {"open", "controls", "press", "read", "scroll", "back", "forward", "reload", "tabs", "tab", "download"}
         if not browser or browser[0] not in verbs:
-            return "Use open, controls, press, read, scroll, back, forward, reload, tabs or tab."
+            return "Use open, controls, press, read, scroll, back, forward, reload, tabs, tab or download."
         if browser[0] == "open":
             site = urlsplit(os.environ["EVAL_BROWSER_ORIGIN"])
             try:
@@ -153,7 +162,18 @@ def main(command):
                 url = None
             if not url or (url.scheme, url.netloc) != (site.scheme, site.netloc):
                 return "Open the assigned fixture URL."
-        os.execv(OMARCHY, ["omarchy", "agent", "browser", *browser])
+        if browser[0] == "download":
+            from omarchy_computer.browser import _parser
+            from omarchy_computer.errors import Usage
+            try:
+                parsed = _parser("download").parse_args(browser[1:])
+            except (Usage, SystemExit):
+                return "Use download CONTROL --folder NAME."
+            folder = os.environ.get("EVAL_DOWNLOAD_FOLDER")
+            if not folder or parsed.folder != folder:
+                return "Use the assigned Downloads folder for this task."
+        from omarchy_computer.browser import main as browser_main
+        observed_command(browser_main, browser, {})
     if words[:3] == ["omarchy", "agent", "computer"]:
         words = words[3:]
     elif words[:2] == ["omarchy", "computer"]:
@@ -167,12 +187,15 @@ def main(command):
     observed = {} if workspace_mode else None
     if words and words[0] not in verbs | {"--help", "-h"}:
         return "Choose a verb from the omarchy-computer skill."
+    if workspace_mode == "foreground" and words and words[0] in VERBS:
+        words.insert(1, "--foreground")
     if words and words[0] in verbs:
         blocked = guard(words[0], words[1:], workspace_mode, observed)
         if blocked:
             return blocked
     if workspace_mode and words and words[0] in verbs:
-        observed_workspace_command(words, observed)
+        from omarchy_computer.cli import main as computer_main
+        observed_command(computer_main, words, observed)
     prefix = ["omarchy", "agent", "computer"] if Path("/usr/share/omarchy/bin/omarchy-agent-computer").is_file() else ["omarchy", "computer"]
     os.execv(OMARCHY, [*prefix, *words])
 
