@@ -73,6 +73,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | Agent | Machine | Voice (en) | Voice (da) | Languages smoke | Computer + Browser Use |
 | --- | --- | ---: | ---: | ---: | ---: |
 | claude:claude-fable-5-2 | cph-a2 | 88.5 | – | – | – |
+| claude:claude-fable-5-2 | cph-fd-64 | – | – | – | 85.8 |
 | claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | – |
 | claude:claude-haiku-5-5 | cph-fd-64 | – | – | – | 69.5 |
 | claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | – |
@@ -104,6 +105,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 | 78.6 | – | – | – |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 via 7-ff46 | – | – | – | 60.6 |
 | openrouter:openai/gpt-6.2-sol | cph-a2 | 95.1 | – | – | – |
+| openrouter:qwen/qwen4-max | cph-a2 via 8-4213 | – | – | – | 84.7 |
 | openrouter:qwen/qwen4-max | evals-worker | 94.0 | – | – | – |
 | openrouter:thinkingmachines/inkling-2-small | cph-a2 | 92.3 | – | – | – |
 | openrouter:thinkingmachines/inkling-2-small | cph-a2 via 3-85c8 | – | – | – | 69.7 |
@@ -112,6 +114,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:z-ai/glm-5.3 | cph-a2 | 80.9 | – | – | – |
 | openrouter:z-ai/glm-5.3 | cph-a2 via 8-4213 | – | – | – | 68.9 |
 | openrouter:z-ai/glm-5.3-flash | cph-a2 | 91.8 | – | – | – |
+| openrouter:z-ai/glm-5.3-flash | evals-worker | – | – | – | 82.4 |
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
 | pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
@@ -135,6 +138,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 | 89.3 | – | – | – |
 | pi:qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64 | cph-spark2 | 89.3 | – | – | – |
 | pi:qwen4-35b-a3b-iq4-llamacpp | cph-fd-64 | 86.3 | – | – | – |
+| pi:qwen4-35b-a3b-iq4-llamacpp | cph-fd-64 via 4-e60e | – | – | – | 72.7 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86 | dhh-rm5090-128 | 87.9 | – | – | – |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86 | dhh-rm5090-128 via 5-7e33 | – | – | – | 81.8 |
 
