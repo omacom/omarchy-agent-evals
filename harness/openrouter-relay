@@ -25,7 +25,7 @@ class Budget:
         "temperature", "top_p", "top_k", "min_p", "seed", "stop", "frequency_penalty", "presence_penalty",
         "repetition_penalty", "logit_bias", "logprobs", "top_logprobs", "reasoning", "reasoning_effort",
         "include_reasoning", "tools", "tool_choice", "parallel_tool_calls", "response_format", "provider",
-        "cache_prompt", "chat_template_kwargs", "usage", "prompt_cache_key", "user", "modalities",
+        "cache_prompt", "chat_template_kwargs", "usage", "prompt_cache_key", "user", "modalities", "store",
     }
     ROUTING_FIELDS = {"order", "only", "ignore", "quantizations", "data_collection", "require_parameters", "zdr", "sort"}
 
@@ -49,7 +49,8 @@ class Budget:
         tools = data.get("tools", [])
         if (set(data) - self.FIELDS or not isinstance(data.get("messages"), list) or not isinstance(tools, list)
                 or any(not isinstance(tool, dict) or tool.get("type") != "function" for tool in tools)
-                or data.get("n", 1) != 1 or data.get("modalities", ["text"]) != ["text"] or data.get("stream") is not True):
+                or data.get("n", 1) != 1 or data.get("modalities", ["text"]) != ["text"]
+                or data.get("store", False) is not False or type(data.get("stream", False)) is not bool):
             raise ValueError("Only ordinary chat completions and client functions are priced for this budget")
         for message in data["messages"]:
             if not isinstance(message, dict):
@@ -72,7 +73,11 @@ class Budget:
         data["provider"].update(max_price=self.rates, allow_fallbacks=False)
         data["n"] = 1
         data["plugins"] = []
-        data["stream_options"] = {"include_usage": True}
+        data["usage"] = {"include": True}
+        if data.get("stream"):
+            data["stream_options"] = {"include_usage": True}
+        else:
+            data.pop("stream_options", None)
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             total, = db.execute("SELECT COALESCE(SUM(COALESCE(charged, reserved)), 0) FROM requests").fetchone()
@@ -97,7 +102,14 @@ class Budget:
 
 def charge(payload):
     try:
-        return json.loads(payload).get("usage", {}).get("cost")
+        usage = json.loads(payload).get("usage", {})
+        cost = usage.get("cost")
+        if usage.get("is_byok") is True:
+            upstream = usage.get("cost_details", {}).get("upstream_inference_cost")
+            if type(cost) not in (int, float) or type(upstream) not in (int, float) or min(cost, upstream) < 0:
+                return None
+            cost += upstream
+        return cost
     except (ValueError, AttributeError):
         return None
 

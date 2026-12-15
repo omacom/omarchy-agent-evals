@@ -76,6 +76,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | – |
 | claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | – |
 | claude:claude-sonnet-5-5 | cph-a2 | 85.4 | – | – | – |
+| claude:claude-sonnet-5-5 | cph-fd-64 | – | – | – | 53.3 |
 | codex:gpt-6-luna | cph-a2 | 88.6 | – | – | – |
 | codex:gpt-6.1-terra | cph-a2 | 88.2 | – | – | – |
 | codex:gpt-6.2-astra | cph-a2 | 87.0 | – | – | – |
@@ -84,6 +85,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:anthropic/claude-opus-5.5 | cph-a2 | 92.7 | – | – | – |
 | openrouter:deepseek/deepseek-v4-pro-0813 | cph-a2 | 92.9 | – | – | – |
 | openrouter:deepseek/deepseek-v4.1-flash | cph-a2 | 94.7 | – | – | – |
+| openrouter:deepseek/deepseek-v4.1-flash-1017 | cph-a2 via 3-85c8 | – | – | – | 90.9 |
 | openrouter:google/gemini-4-neon | cph-a2 | 96.3 | – | – | – |
 | openrouter:meta/muse-ember-1.1:free | cph-a2 | 90.8 | – | – | – |
 | openrouter:meta/muse-ember-1.1:free | evals-worker | – | – | – | 81.8 |
@@ -99,7 +101,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
 | pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
-| pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | – | – | – | 78.8 |
+| pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | 91.5 | – | – | 78.8 |
 | pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
 | pi:inkling-2-mini-llamacpp | dhh-hp495-192 | 89.8 | – | – | – |
 | pi:inkling-2-mini-llamacpp-cuda | dhh-rm5090-128 | 89.5 | – | – | – |
