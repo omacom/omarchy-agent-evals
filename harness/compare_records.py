@@ -29,6 +29,10 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def runtime_digest(image):
+    return image.rsplit("@", 1)[-1] if image else None
+
+
 def campaign_version(record):
     version = dict(record.get("version") or {})
     if (record.get("manifest") or {}).get("omarchy_worktree"):
@@ -78,11 +82,12 @@ def voice_summaries():
                 yield language, agent, meta["host"], tag, model, valid
 
 
-def eligible_voice(model, valid, language, commit, cases_sha, fixtures_sha, reps):
+def eligible_voice(model, valid, language, commit, cases_sha, fixtures_sha, reps, image=None):
     meta = model["meta"]
     return (valid and model["headline"] is not None and meta.get("omarchy_commit") == commit
             and meta.get("cases_sha") == cases_sha and meta.get("fixtures_sha") == fixtures_sha
             and model.get("locale", language) == language and not meta.get("asr")
+            and (image is None or runtime_digest(meta.get("runtime_image")) == image)
             and meta.get("brain_tree_diff_sha256") is None and meta.get("reps", 0) >= reps)
 
 

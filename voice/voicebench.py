@@ -17,7 +17,7 @@ if TRACK_LANGUAGE not in ("en", "da", *smoke.LOCALES):
     raise SystemExit(f"unknown VOICE_LANGUAGE: {TRACK_LANGUAGE}")
 RUN_IDENTITY = ("omarchy_commit", "brain_tree_diff_sha256", "spec", "endpoint", "model", "mode",
                 "router_compat", "openrouter_provider", "host", "machine", "parallel", "asr",
-                "asr_models", "audio_source", "comparison_route")
+                "asr_models", "audio_source", "comparison_route", "runtime_image")
 SPLIT_AUDIO_IDENTITY = ("audio_sha", "asr_transcripts_sha")
 
 
