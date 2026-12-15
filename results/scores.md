@@ -102,6 +102,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 | 88.7 | – | – | – |
 | openrouter:mistralai/mistral-large-4-0 | cph-a2 via 2-440d | – | – | – | 72.7 |
 | openrouter:moonshotai/kimi-k3.1-pro | cph-a2 | 95.2 | – | – | – |
+| openrouter:moonshotai/kimi-k3.1-pro | cph-a2 via 6-6abd | – | – | – | 90.9 |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 | 78.6 | – | – | – |
 | openrouter:nvidia/nemotron-3-ultra-550b-a55b | cph-a2 via 7-ff46 | – | – | – | 60.6 |
 | openrouter:openai/gpt-6.2-sol | cph-a2 | 95.1 | – | – | – |
@@ -116,6 +117,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:z-ai/glm-5.3-flash | cph-a2 | 91.8 | – | – | – |
 | openrouter:z-ai/glm-5.3-flash | evals-worker | – | – | – | 82.4 |
 | openrouter:z-ai/glm-5.4 | cph-a2 | 90.9 | – | – | – |
+| openrouter:z-ai/glm-5.4 | cph-a2 via 6-6abd | – | – | – | 87.7 |
 | pi:hy4-flash-llamacpp-hy4 | cph-spark1 | 91.5 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 | 91.7 | – | – | – |
 | pi:inkling-2-mini-basalt-cuda-x86 | dhh-rm5090-128 via 5-7e33 | – | – | – | 84.8 |
