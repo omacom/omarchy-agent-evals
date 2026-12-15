@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: spend [campaign...]   (default: every campaign here)
 #        spend --run <run-dir>
+#        spend --relay <sqlite-ledger>
 # What the API models' runs cost, from what each provider billed per message
 # (pi records it): per campaign and in all, counting runs since deleted to be
 # made again (spend-discarded.log). Subscriptions (Claude Code, Codex, agy) and
@@ -8,6 +9,15 @@
 set -uo pipefail
 here=$(dirname "$(realpath "$0")")
 source "$here/common.sh"
+if [[ ${1:-} == --relay ]]; then
+  exec sqlite3 -readonly -json "$2" "
+    SELECT model, COUNT(*) AS requests,
+           COALESCE(SUM(charged), 0) AS billed_usd,
+           COALESCE(SUM(CASE WHEN charged IS NULL THEN reserved ELSE 0 END), 0) AS reserved_usd
+    FROM requests GROUP BY model
+    UNION ALL SELECT 'total', COUNT(*), COALESCE(SUM(charged), 0),
+           COALESCE(SUM(CASE WHEN charged IS NULL THEN reserved ELSE 0 END), 0) FROM requests;"
+fi
 cost() {  # line by line, so a line cut off mid-write costs nothing extra
   cat "$@" 2>/dev/null | jq -R 'fromjson? | select(.type? == "message") | .message.usage.cost.total // 0' | awk '{s += $1} END {printf "%.4f\n", s}'
 }
