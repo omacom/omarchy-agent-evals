@@ -5,10 +5,12 @@ import contextlib
 import io
 import json
 import os
+from pathlib import Path
 import re
 import shlex
 import sys
 import time
+from urllib.parse import urlsplit
 
 VERBS = {"windows", "controls", "press", "read", "type", "key", "click", "move", "scroll", "drag", "screenshot"}
 OMARCHY = "/usr/share/omarchy/bin/omarchy"
@@ -136,7 +138,25 @@ def main(command):
         words = shlex.split(command)
     except ValueError as error:
         return str(error)
-    if words[:2] == ["omarchy", "computer"]:
+    if os.environ.get("EVAL_BROWSER_ORIGIN"):
+        if words[:3] != ["omarchy", "agent", "browser"]:
+            return "Use one omarchy agent browser command per call."
+        browser = words[3:]
+        verbs = {"open", "controls", "press", "read", "scroll", "back", "forward", "reload", "tabs", "tab"}
+        if not browser or browser[0] not in verbs:
+            return "Use open, controls, press, read, scroll, back, forward, reload, tabs or tab."
+        if browser[0] == "open":
+            site = urlsplit(os.environ["EVAL_BROWSER_ORIGIN"])
+            try:
+                url = urlsplit(browser[1]) if len(browser) == 2 else None
+            except ValueError:
+                url = None
+            if not url or (url.scheme, url.netloc) != (site.scheme, site.netloc):
+                return "Open the assigned fixture URL."
+        os.execv(OMARCHY, ["omarchy", "agent", "browser", *browser])
+    if words[:3] == ["omarchy", "agent", "computer"]:
+        words = words[3:]
+    elif words[:2] == ["omarchy", "computer"]:
         words = words[2:]
     elif words[:1] == ["omarchy-computer"]:
         words = words[1:]
@@ -153,7 +173,8 @@ def main(command):
             return blocked
     if workspace_mode and words and words[0] in verbs:
         observed_workspace_command(words, observed)
-    os.execv(OMARCHY, ["omarchy", "computer", *words])
+    prefix = ["omarchy", "agent", "computer"] if Path("/usr/share/omarchy/bin/omarchy-agent-computer").is_file() else ["omarchy", "computer"]
+    os.execv(OMARCHY, [*prefix, *words])
 
 
 if __name__ == "__main__":

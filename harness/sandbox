@@ -81,6 +81,11 @@ if (( live_desktop )); then
   computer_runtime="$XDG_RUNTIME_DIR/omarchy-computer"
   mkdir -m 700 -p "$computer_runtime"
   desktop=(--ro-bind / / --dev /dev --tmpfs /tmp --bind "$computer_runtime" "$computer_runtime")
+  if [[ -n ${EVAL_BROWSER_ORIGIN:-} ]]; then
+    browser_runtime="$XDG_RUNTIME_DIR/omarchy-browser"
+    mkdir -m 700 -p "$browser_runtime"
+    desktop+=(--bind "$browser_runtime" "$browser_runtime")
+  fi
   display=(--unsetenv DISPLAY)
   command_path="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin"
 fi

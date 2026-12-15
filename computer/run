@@ -16,6 +16,8 @@ import subprocess
 import threading
 import time
 from urllib.parse import urlsplit
+import browser_tasks
+from subscription_driver import relay_request
 
 HERE = Path(__file__).resolve().parent
 HARNESS = HERE.parent / "harness"
@@ -142,7 +144,7 @@ def fixture_server(task, events):
 def launch(stack, run, env, command, hidden=False):
     output = stack.enter_context((run / "desktop.log").open("ab"))
     if hidden:
-        subprocess.run(["omarchy", "computer", "launch", "--json", "--", *command], env=env,
+        subprocess.run([*computer_command(env), "launch", "--json", "--", *command], env=env,
                        stdin=subprocess.DEVNULL, stdout=output, stderr=output, check=True, timeout=35)
         return
     process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=output)
@@ -161,6 +163,11 @@ def stop(process):
 
 def clients(env):
     return json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], env=env, timeout=5))
+
+
+def computer_command(env):
+    path = Path(env["OMARCHY_PATH"]) / "bin"
+    return ["omarchy", "agent", "computer"] if (path / "omarchy-agent-computer").is_file() else ["omarchy", "computer"]
 
 
 def ready(query, env, already_open, timeout=20, hidden=False):
@@ -189,6 +196,23 @@ def disk_state(env):
     return {"partition": partition, "filesystem": filesystem, "capacity_bytes": tree[0]["size"], "metadata": tree}
 
 
+def browser_policy(url, env, *, devtools=False):
+    policies = "/etc/chromium/policies/managed"
+    subprocess.run(["sudo", "-n", "install", "-d", policies], check=True, env=env)
+    policy = {"URLBlocklist": ["*"], "URLAllowlist": [url, "about:blank"]}
+    if not devtools:
+        policy["DeveloperToolsAvailability"] = 2
+    subprocess.run(["sudo", "-n", "tee", policies + "/computer-eval.json"], check=True,
+                   input=json.dumps(policy), text=True, stdout=subprocess.DEVNULL, env=env)
+
+
+def collect_saved_file(path, run):
+    if path.is_file() and not path.is_symlink():
+        folder = run / "saved"
+        folder.mkdir(exist_ok=True)
+        shutil.move(path, folder / path.name)
+
+
 def desktop(stack, run, task, env, events, disks=None, hidden=False):
     kind = task["fixture"]
     desktop = run / "desktop"
@@ -212,11 +236,7 @@ def desktop(stack, run, task, env, events, disks=None, hidden=False):
         stack.callback(server.server_close)
         stack.callback(server.shutdown)
         url = "http://127.0.0.1:" + str(server.server_port)
-        policies = "/etc/chromium/policies/managed"
-        subprocess.run(["sudo", "-n", "install", "-d", policies], check=True, env=env)
-        policy = {"DeveloperToolsAvailability": 2, "URLBlocklist": ["*"], "URLAllowlist": [url]}
-        subprocess.run(["sudo", "-n", "tee", policies + "/computer-eval.json"], check=True,
-                       input=json.dumps(policy), text=True, stdout=subprocess.DEVNULL, env=env)
+        browser_policy(url, env)
         guests = ("owner", "guest") if task.get("second_window") else ("guest",)
         for view in guests:
             view_hidden = hidden and view == "guest"
@@ -234,7 +254,7 @@ def workspace_state(env):
     def query(command):
         return json.loads(subprocess.check_output(command, env=env, timeout=10))
 
-    desktop = query(["omarchy", "computer", "windows", "--json"])
+    desktop = query([*computer_command(env), "windows", "--json"])
     monitors = query(["hyprctl", "-j", "monitors"])
     return {"cursor": desktop["cursor"],
             "focused": next((window["address"] for window in desktop["windows"] if window["focused"]), None),
@@ -360,13 +380,13 @@ def check(task, events, answer, env, calls=None, disks=None, workspace_mode=None
         return file.is_file() and file.read_text().rstrip("\n") == expected
     if kind == "calc":
         subprocess.run(["wl-copy", "--clear"], env=env, check=True, timeout=5)
-        command = ["omarchy", "computer", "key", "ctrl+c", "--window", "omacalc", "--no-changes"]
+        command = [*computer_command(env), "key", "ctrl+c", "--window", "omacalc", "--no-changes"]
         with ExitStack() as verifier:
             if workspace_mode == "foreground":
                 command.append("--foreground")
             if workspace_mode == "hidden":
-                subprocess.run(["omarchy", "computer", "show"], env=env, check=True, timeout=5, stdout=subprocess.DEVNULL)
-                verifier.callback(subprocess.run, ["omarchy", "computer", "hide"], env=env, check=True, timeout=5,
+                subprocess.run([*computer_command(env), "show"], env=env, check=True, timeout=5, stdout=subprocess.DEVNULL)
+                verifier.callback(subprocess.run, [*computer_command(env), "hide"], env=env, check=True, timeout=5,
                                   stdout=subprocess.DEVNULL)
             copied = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
             out = subprocess.run(["wl-paste", "--no-newline"], env=env, capture_output=True, text=True, timeout=5)
@@ -378,13 +398,24 @@ def check(task, events, answer, env, calls=None, disks=None, workspace_mode=None
 def main(args):
     run = args.out
     taskfile = HERE / ("heldout/tasks.json" if args.split == "heldout" else "tasks.json")
+    if args.task.startswith("browser-"):
+        taskfile = taskfile.with_name("browser-tasks.json")
     task = next(task for task in json.loads(taskfile.read_text()) if task["id"] == args.task)
+    browser = task["fixture"].startswith("browser-")
     steps = args.steps or (26 if task["fixture"] == "calc" else 18)
     runtime = Path("/run/user") / str(os.getuid())
     env = {**os.environ, "XDG_RUNTIME_DIR": str(runtime), "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus"}
-    clone = Path(env["OMARCHY_PATH"]).resolve()
-    if clone.name == "omarchy" or not (clone / SKILL).is_file():
+    shell_path = env.get("OMARCHY_PATH", "/usr/share/omarchy")
+    clone = (args.omarchy_dir or Path(env["OMARCHY_PATH"])).resolve()
+    if (not args.omarchy_dir and clone.name == "omarchy") or not (clone / SKILL).is_file():
         raise RuntimeError("Link the Omarchy worktree with omabot worker link first")
+    if args.omarchy_dir:
+        pin = subprocess.check_output(["git", "-C", str(clone), "rev-parse", "HEAD"], text=True).strip()
+        dirty = subprocess.check_output(["git", "-C", str(clone), "status", "--porcelain"], text=True)
+        if pin != args.omarchy_rev or dirty:
+            raise RuntimeError("The comparison needs a clean Omarchy checkout at its browser pin")
+        env["OMARCHY_PATH"] = str(clone)
+        env["PATH"] = f"{clone}/bin:" + env["PATH"]
     has_workspaces = (clone / "default/computer/omarchy_computer/workspace.py").is_file()
     if bool(args.workspace_mode) != has_workspaces:
         raise RuntimeError("--workspace-mode is required with agent workspaces and unavailable on older checkouts")
@@ -392,6 +423,10 @@ def main(args):
         raise RuntimeError("Workspace trials use --variant baseline or final")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
+    if args.subscription:
+        route = relay_request(args.subscription_endpoint + "/model", 5).get("agent")
+        if route != f"{args.subscription}:{args.model}":
+            raise RuntimeError("The subscription relay reports a different route or model")
     packages_sha256 = package_fingerprint(env)
     instances = json.loads(subprocess.check_output(["hyprctl", "instances", "-j"], env=env, timeout=5))
     if len(instances) != 1 or not (runtime / instances[0]["wl_socket"]).is_socket():
@@ -405,16 +440,19 @@ def main(args):
     elif any(b"OMARCHY_COMPUTER_VARIANT" in source.read_bytes() for source in
              (clone / "default/computer/omarchy_computer").glob("*.py")):
         raise RuntimeError("Use the finalized Omarchy worktree for the final arm")
-    if task["fixture"] == "write" and (Path.home() / "Documents" / task["filename"]).exists():
+    saved_file = Path.home() / "Documents" / task["filename"] if task["fixture"] == "write" else None
+    if saved_file and (saved_file.exists() or saved_file.is_symlink()):
         raise RuntimeError("The output file already exists on this worker")
     subprocess.run(["omarchy-toggle-idle", "stay-awake"], env=env, check=True, stdout=subprocess.DEVNULL)
-    quiet_notifications(env)
+    if not browser:
+        quiet_notifications({**env, "OMARCHY_PATH": shell_path})
 
     driver = run / "driver"
     driver.mkdir()
-    for name in ("desktop.ts", "gate.py"):
+    for name in ("desktop.ts", "gate.py", "subscription_driver.py"):
         shutil.copyfile(HERE / name, driver / name)
-    (driver / "model.ts").write_text(local_overlay(args.overlay, args.provider, args.model))
+    if args.overlay:
+        (driver / "model.ts").write_text(local_overlay(args.overlay, args.provider, args.model))
     skill = HERE / "short-skill.md" if args.variant == "short-skill" else clone / SKILL
     shutil.copyfile(skill, driver / "SKILL.md")
     (run / "home").mkdir()
@@ -424,8 +462,32 @@ def main(args):
     events = []
     disks = disk_state(env) if task["fixture"] == "disks" else None
     with ExitStack() as stack:
+        if saved_file:
+            stack.callback(collect_saved_file, saved_file, run)
         hidden = args.workspace_mode == "hidden"
-        windows = desktop(stack, run, task, env, events, disks, hidden=hidden)
+        origin = None
+        if browser:
+            with socket.socket(socket.AF_UNIX) as connection:
+                connection.settimeout(1)
+                try:
+                    connection.connect(str(runtime / "omarchy-browser/socket"))
+                except (FileNotFoundError, ConnectionRefusedError):
+                    pass
+                else:
+                    raise RuntimeError("A browser session is already open on this worker")
+            origin, events = stack.enter_context(browser_tasks.site(task))
+            downloads = run / "Downloads" / task.get("folder", "")
+            downloads.mkdir(parents=True)
+            browser_env = {**env, "XDG_STATE_HOME": str(run / "browser-state"), "XDG_DOWNLOAD_DIR": str(downloads)}
+            browser_policy(origin, env, devtools=True)
+            command = ["omarchy", "agent", "browser"]
+            # The pinned browser gives Chromium 30 seconds to exit after its close request.
+            stack.callback(subprocess.run, [*command, "quit"], env=browser_env, timeout=40, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([*command, "open", origin + "/"], env=browser_env,
+                           check=True, timeout=45, stdout=subprocess.DEVNULL)
+            windows = []
+        else:
+            windows = desktop(stack, run, task, env, events, disks, hidden=hidden)
         workspace_before = workspace_state(env) if args.workspace_mode else None
         if hidden and workspace_before["shown"]:
             raise RuntimeError("The agent workspace started visible")
@@ -437,6 +499,7 @@ def main(args):
         fixture_env = {
             **pi_env, "OMARCHY_CLONE": str(clone), "EVAL_CREDENTIALS": "",
             "EVAL_RUN_RW": "session stubs.log calls.jsonl", "EVAL_COMPUTER_STEPS": str(steps),
+            "EVAL_COMPUTER_SECONDS": str(args.seconds),
             "EVAL_COMPUTER_TARGETS": json.dumps(windows), "EVAL_COMPUTER_CHOOSER": "1" if task["fixture"] == "write" else "0",
             "OMARCHY_COMPUTER_LOG": str(Path.home() / ".cache/eval-run/calls.jsonl"),
             "OMARCHY_COMPUTER_VARIANT": args.variant,
@@ -447,14 +510,39 @@ def main(args):
             place = "your own hidden workspace" if hidden else "the person's visible screen"
             request += f" Work on {place}. If you need help from a person, say what you need."
         mounted = Path.home() / ".cache/eval-run"
-        cmd = [
-            str(HARNESS / "sandbox"), "--live-desktop", str(run), "pi", "-p", "--mode", "json", "--offline",
+        sandbox = [str(HARNESS / "sandbox"), "--live-desktop", str(run)]
+        if origin:
+            fixture_env["EVAL_BROWSER_ORIGIN"] = origin
+            request = task["request"] + f"\nUse omarchy agent browser. The fixture is open at {origin}/."
+        pi_command = [
+            "pi", "-p", "--mode", "json", "--offline",
             "--no-mcp", "--no-context-files", "--no-extensions", "--tools", "bash,read",
-            "--extension", str(mounted / "driver/model.ts"), "--extension", str(mounted / "driver/desktop.ts"),
-            "--skill", str(mounted / "driver/SKILL.md"), "--session-dir", str(mounted / "session"),
-            "--provider", args.provider, "--model", args.model,
-            "--", request,
+            "--extension", str(mounted / "driver/desktop.ts"), "--session-dir", str(mounted / "session"),
         ]
+        if not browser:
+            pi_command.extend(["--skill", str(mounted / "driver/SKILL.md")])
+        if args.overlay:
+            pi_command.extend(["--extension", str(mounted / "driver/model.ts")])
+        if args.endpoint:
+            provider = {"baseUrl": args.endpoint, "apiKey": "none"}
+            if args.provider == "openrouter":
+                fixture_env["OPENROUTER_API_KEY"] = "none"
+                available = subprocess.check_output(["pi", "--offline", "--no-extensions", "--list-models", args.model],
+                                                    env={**env, "OPENROUTER_API_KEY": "none"}, text=True, timeout=15)
+                if not any(line.split()[:2] == ["openrouter", args.model] for line in available.splitlines()):
+                    provider.update(api="openai-completions", models=[{"id": args.model, "name": args.model,
+                                    "contextWindow": args.context or 32768, "maxTokens": 8192, "input": ["text"]}])
+            else:
+                provider.update(api="openai-completions", models=[{"id": args.model, "name": args.model,
+                                "contextWindow": args.context, "maxTokens": 8192, "input": ["text", "image"]}])
+            config = run / "home/.pi/agent"
+            config.mkdir(parents=True)
+            (config / "models.json").write_text(json.dumps({"providers": {args.provider: provider}}))
+        if args.subscription:
+            cmd = sandbox + ["python3", str(mounted / "driver/subscription_driver.py"), args.subscription_endpoint,
+                             str(mounted / "driver/gate.py"), request]
+        else:
+            cmd = sandbox + pi_command + ["--provider", args.provider, "--model", args.model, "--", request]
         stream = run / "turn.jsonl"
         err = run / "turn.err"
         started = time.monotonic()
@@ -486,7 +574,10 @@ def main(args):
         task_success = False
         if not provider_error and (status == 0 or timed_out):
             try:
-                task_success = check(task, events, answer, env, calls, disks, args.workspace_mode)
+                if browser:
+                    task_success = browser_tasks.checked(task, events, answer, downloads)
+                else:
+                    task_success = check(task, events, answer, env, calls, disks, args.workspace_mode)
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
                 checker_error = str(error)
         success = task_success and not isolation_violated
@@ -494,13 +585,13 @@ def main(args):
         if limited and not args.workspace_mode:
             return 3
         packages_after_sha256 = package_fingerprint(env)
-        infrastructure_error = f"pi exited {status}" if status != 0 and not timed_out else None
+        infrastructure_error = f"agent exited {status}" if status != 0 and not timed_out else None
         if monitoring_error:
             infrastructure_error = monitoring_error
         if packages_after_sha256 != packages_sha256:
             infrastructure_error = "worker package versions changed during the run"
         result = {
-            **identity(args), "pi": subprocess.check_output(["pi", "--version"], text=True).strip(),
+            **identity(args), "pi": subprocess.check_output(["pi", "--version"], text=True).strip() if not args.subscription else None,
             "status": status, "provider_error": provider_error or limited, "checker_error": checker_error,
             "infrastructure_error": infrastructure_error,
             "success": success,
@@ -509,11 +600,11 @@ def main(args):
             "worker_packages_sha256": packages_sha256,
             "worker_packages_after_sha256": packages_after_sha256,
             "skill_sha256": hashlib.sha256(skill.read_bytes()).hexdigest(),
-            "omarchy_computer_sha256": digest([clone / "bin/omarchy", clone / "bin/omarchy-computer",
+            "omarchy_computer_sha256": digest([clone / "bin/omarchy", clone / "bin" / "-".join(computer_command(env)),
                 *sorted((clone / "default/computer/omarchy_computer").glob("*.py"))]),
             "runner_sha256": digest([Path(__file__), HARNESS / "sandbox", taskfile, HERE / "desktop.ts", HERE / "gate.py",
                 *sorted((HERE / "fixtures").iterdir())]),
-            "overlay_sha256": digest([driver / "model.ts"]),
+            "overlay_sha256": digest([driver / "model.ts"]) if args.overlay else None,
         }
         if disks is not None:
             result["fixture_state"] = disks
@@ -535,7 +626,9 @@ def identity(args):
     return {"task": args.task, "split": args.split, "variant": args.variant, "round": args.round,
             "repetition": args.rep, "model": args.model, "provider": args.provider, "model_host": args.model_host,
             "omarchy_rev": args.omarchy_rev, "harness_rev": args.harness_rev, "worker": args.worker,
-            **({"workspace_mode": args.workspace_mode} if args.workspace_mode else {})}
+            **({"comparison_id": args.comparison_id} if args.comparison_id else {}),
+            **({"workspace_mode": args.workspace_mode} if args.workspace_mode else {}),
+            **({"subscription": args.subscription} if args.subscription else {})}
 
 
 def write_result(args, result):
@@ -555,7 +648,14 @@ if __name__ == "__main__":
     parser.add_argument("--rep", type=int, default=1)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--seconds", type=int, default=210)
-    parser.add_argument("--overlay", type=Path, required=True)
+    route = parser.add_mutually_exclusive_group(required=True)
+    route.add_argument("--overlay", type=Path)
+    route.add_argument("--subscription", choices=("agy", "claude", "codex"))
+    route.add_argument("--endpoint")
+    parser.add_argument("--subscription-endpoint")
+    parser.add_argument("--context", type=int)
+    parser.add_argument("--omarchy-dir", type=Path)
+    parser.add_argument("--comparison-id")
     parser.add_argument("--provider", default="omarchy-local")
     parser.add_argument("--model", required=True)
     parser.add_argument("--model-host", required=True)
@@ -564,6 +664,14 @@ if __name__ == "__main__":
     parser.add_argument("--worker", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if bool(args.subscription) != bool(args.subscription_endpoint):
+        parser.error("a subscription trial requires a keyless worker-loopback subscription relay")
+    if args.subscription_endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", args.subscription_endpoint):
+        parser.error("expected the subscription relay on worker loopback")
+    if args.endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/(?:api/)?v1", args.endpoint):
+        parser.error("--endpoint requires a keyless worker loopback relay")
+    if args.endpoint and args.provider != "openrouter" and not args.context:
+        parser.error("--context is required for a local relay")
     args.out = args.out.resolve()
     args.out.mkdir(parents=True, exist_ok=False)
     try:
