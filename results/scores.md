@@ -72,14 +72,10 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 
 | Agent | Machine | Voice (en) | Voice (da) | Languages smoke | Computer + Browser Use |
 | --- | --- | ---: | ---: | ---: | ---: |
-| claude:claude-fable-5-2 | cph-a2 | 88.5 | – | – | – |
-| claude:claude-fable-5-2 | cph-fd-64 | – | – | – | 85.8 |
-| claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | – |
-| claude:claude-haiku-5-5 | cph-fd-64 | – | – | – | 69.5 |
-| claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | – |
-| claude:claude-opus-5-5 | cph-fd-64 | – | – | – | 40.4 |
-| claude:claude-sonnet-5-5 | cph-a2 | 85.4 | – | – | – |
-| claude:claude-sonnet-5-5 | cph-fd-64 | – | – | – | 53.3 |
+| claude:claude-fable-5-2 | cph-a2 | 88.5 | – | – | 84.8 |
+| claude:claude-haiku-5-5 | cph-a2 | 89.2 | – | – | 84.2 |
+| claude:claude-opus-5-5 | cph-a2 | 85.4 | – | – | 66.7 |
+| claude:claude-sonnet-5-5 | cph-a2 | 85.4 | – | – | 90.9 |
 | codex:gpt-6-luna | cph-a2 | 88.6 | – | – | – |
 | codex:gpt-6.1-terra | cph-a2 | 88.2 | – | – | – |
 | codex:gpt-6.2-astra | cph-a2 | 87.0 | – | – | – |
