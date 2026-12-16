@@ -103,11 +103,13 @@ class LocalMatrixTest(unittest.TestCase):
                 measurement_sources(results, entry)
             (results / "bench.toml").write_text(
                 f'recipe = "recipe"\nimage = "{self.image}"\nctx = {self.context}\n'
-                '[short]\ndecode_tok_s = 50\n[memory]\n',
+                '[short]\ndecode_tok_s = 50\n[memory]\npeak_gpu_gib = 16\n',
             )
             self.assertEqual(measurement_sources(results, entry), ["bench.toml"])
             with self.assertRaisesRegex(ValueError, "throughput does not match"):
                 measurement_sources(results, entry | {"short_tok_s": 60})
+            with self.assertRaisesRegex(ValueError, "GPU memory does not match"):
+                measurement_sources(results, entry | {"peak_memory": "20 GiB GPU"})
 
 
 if __name__ == "__main__":

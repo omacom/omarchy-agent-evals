@@ -27,8 +27,8 @@ def measurement_sources(results, entry):
                 raise ValueError(f"Local matrix measurement does not match the recipe, image or context: {name}")
             if "short_tok_s" in entry and measurement["short"]["decode_tok_s"] != entry["short_tok_s"]:
                 raise ValueError(f"Local matrix throughput does not match the measurement: {name}")
-            peak = measurement["memory"].get("peak_gpu_gib")
-            if peak is not None and entry.get("peak_memory") != f"{peak:g} GiB GPU":
+            peak = measurement.get("memory", {}).get("peak_gpu_gib")
+            if peak is not None and "peak_memory" in entry and entry["peak_memory"] != f"{peak:g} GiB GPU":
                 raise ValueError(f"Local matrix GPU memory does not match the measurement: {name}")
     return sources
 
