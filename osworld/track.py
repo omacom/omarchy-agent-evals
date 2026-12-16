@@ -2,8 +2,9 @@
 """Verify and freeze an OSWorld 2.1 subset, or tally recorded worker trials."""
 
 import argparse
+import ast
 from collections import Counter, defaultdict
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import json
 import math
 from pathlib import Path
@@ -19,6 +20,9 @@ UPSTREAM_PINS = {
     "website_commit": "60c89fe6a8ed934668619d8d26132848239eb8ee",
 }
 TASK_MANIFEST_HASH = "c54d428329be5ca72742a6becd49ee83cf739df5dea429bba182e1f3f21badfb"
+ASSET_MANIFEST_HASH = "a009e3ff72fe79e2e5657e50a4a1873ba6a4910f5c7572fb7cfa16c44b2299f0"
+ASSET_COUNT = 1084
+OFFLINE_LIST_HASH = "a14975fe0972530993d634d380ba574ecbd19b730d14716a392efe02faa62257"
 TASK_IDS = {f"{number:03}" for number in range(1, 109)}
 DOMAINS = {
     "chrome", "calc", "writer", "impress", "vscode", "gimp", "vlc", "thunderbird",
@@ -49,6 +53,79 @@ def verify_tasks(manifest_path, task_dir):
         if len(data) != expected["size"] or sha256(data).hexdigest() != expected["sha256"]:
             raise ValueError(f"release hash mismatch for {name}")
     return TASK_IDS
+
+
+def verify_assets(manifest_path, asset_dir):
+    manifest = manifest_path.read_bytes()
+    if sha256(manifest).hexdigest() != ASSET_MANIFEST_HASH:
+        raise ValueError("expected the verified OSWorld 2.1 fixture checksum list")
+    files = {}
+    for line in manifest.decode().splitlines():
+        digest, separator, path = line.partition("  assets/")
+        relative = Path(path)
+        if (not separator or not valid_hex(digest, 64) or not relative.parts
+                or relative.is_absolute() or ".." in relative.parts or relative in files):
+            raise ValueError("invalid fixture checksum entry")
+        files[relative] = digest
+    entries = list(asset_dir.rglob("*"))
+    if (not asset_dir.is_dir() or asset_dir.is_symlink()
+            or any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in entries)
+            or len(files) != ASSET_COUNT
+            or set(files) != {path.relative_to(asset_dir) for path in entries if path.is_file()}):
+        raise ValueError("fixture directory must contain exactly the verified release files")
+    for relative, expected in files.items():
+        with (asset_dir / relative).open("rb") as fixture:
+            if file_digest(fixture, "sha256").hexdigest() != expected:
+                raise ValueError(f"release hash mismatch for fixture {relative}")
+    return len(files)
+
+
+def task_requirements(path, task_id):
+    tree = ast.parse(path.read_bytes(), filename=path.name)
+    task = next((node for node in tree.body if isinstance(node, ast.ClassDef)
+                 and node.name == f"Task{task_id}"), None)
+    if task is None:
+        raise ValueError(f"missing task class for {task_id}")
+    fields = {}
+    for node in task.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+            fields[node.target.id] = node.value
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    fields[target.id] = node.value
+
+    declared_apps = fields.get("related_apps")
+    try:
+        apps = ast.literal_eval(declared_apps) if declared_apps else []
+    except (ValueError, TypeError):
+        apps = None
+    simulator = fields.get("user_simulator")
+    proxy = fields.get("proxy")
+    return {
+        "id": task_id,
+        "declared_apps": apps if isinstance(apps, list) and all(isinstance(app, str) for app in apps) else None,
+        "declares_user_simulator": simulator is not None and not (isinstance(simulator, ast.Constant) and not simulator.value),
+        "declares_proxy": proxy is not None and not (isinstance(proxy, ast.Constant) and not proxy.value),
+        "declares_multiphase": any((isinstance(base, ast.Name) and base.id == "MultiPhaseTask")
+                                   or (isinstance(base, ast.Attribute) and base.attr == "MultiPhaseTask")
+                                   for base in task.bases),
+    }
+
+
+def inventory(manifest, task_dir, offline_list):
+    ids = verify_tasks(manifest, task_dir)
+    offline_bytes = offline_list.read_bytes()
+    if sha256(offline_bytes).hexdigest() != OFFLINE_LIST_HASH:
+        raise ValueError("expected the official OSWorld 2.1 offline list")
+    offline_ids = json.loads(offline_bytes)["tasks"]
+    offline = set(offline_ids)
+    if len(offline_ids) != 82 or len(offline) != 82 or not offline <= ids:
+        raise ValueError("unexpected OSWorld 2.1 offline task IDs")
+    return {"release": RELEASE, "tasks": [
+        {**task_requirements(task_dir / f"task_{task_id}.py", task_id), "official_offline": task_id in offline}
+        for task_id in sorted(ids)
+    ]}
 
 
 def classify(rows):
@@ -101,10 +178,12 @@ def select_tasks(rows):
     return selected
 
 
-def freeze(manifest, task_dir, classification):
+def freeze(manifest, task_dir, asset_manifest, asset_dir, classification):
     verify_tasks(manifest, task_dir)
+    verify_assets(asset_manifest, asset_dir)
     rows = classify(read_json(classification))
     return {"release": RELEASE, "pins": UPSTREAM_PINS, "seed": SEED, "task_hash_manifest": TASK_MANIFEST_HASH,
+            "asset_manifest_sha256": ASSET_MANIFEST_HASH,
             "max_steps": MAX_STEPS, "max_seconds": MAX_SECONDS, "classification": rows, "selected": select_tasks(rows)}
 
 
@@ -187,13 +266,15 @@ def tally(frozen_path, evidence_path, registered_sha256):
     if (frozen["release"] != RELEASE or frozen["pins"] != UPSTREAM_PINS or frozen["seed"] != SEED
             or frozen["max_steps"] != MAX_STEPS or frozen["max_seconds"] != MAX_SECONDS
             or frozen["task_hash_manifest"] != TASK_MANIFEST_HASH
+            or frozen["asset_manifest_sha256"] != ASSET_MANIFEST_HASH
             or evidence["subset_sha256"] != registered_sha256
             or registered_sha256 != sha256(frozen_bytes).hexdigest()):
         raise ValueError("evidence does not match the frozen OSWorld 2.1 subset and budget")
     provenance = evidence["provenance"]
     worker_hashes = ("worker_image_sha256", "packages_sha256", "adapter_sha256")
-    if (set(provenance) != {*UPSTREAM_PINS, "omarchy_commit", *worker_hashes}
+    if (set(provenance) != {*UPSTREAM_PINS, "omarchy_commit", "asset_manifest_sha256", *worker_hashes}
             or any(provenance.get(key) != value for key, value in UPSTREAM_PINS.items())
+            or provenance["asset_manifest_sha256"] != ASSET_MANIFEST_HASH
             or not valid_hex(provenance.get("omarchy_commit"), 40)
             or any(not valid_hex(provenance.get(key), 64) for key in worker_hashes)):
         raise ValueError("evidence is missing release, worker, or port provenance")
@@ -229,10 +310,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     preflight = commands.add_parser("verify-tasks", help="check all 108 task hashes without importing task code")
+    assets_parser = commands.add_parser("verify-assets", help="check the complete pinned fixture snapshot")
+    assets_parser.add_argument("manifest", type=Path)
+    assets_parser.add_argument("asset_dir", type=Path)
+    inventory_parser = commands.add_parser("inventory", help="read declared task requirements without importing task code")
     freeze_parser = commands.add_parser("freeze", help="sample a classified and verified release before running")
-    for command in (preflight, freeze_parser):
+    for command in (preflight, inventory_parser, freeze_parser):
         command.add_argument("manifest", type=Path)
         command.add_argument("task_dir", type=Path)
+    inventory_parser.add_argument("offline_list", type=Path)
+    freeze_parser.add_argument("asset_manifest", type=Path)
+    freeze_parser.add_argument("asset_dir", type=Path)
     freeze_parser.add_argument("classification", type=Path)
     tally_parser = commands.add_parser("tally", help="summarize scored results and show unscored coverage")
     tally_parser.add_argument("subset", type=Path)
@@ -244,11 +332,15 @@ def main():
         if args.command == "verify-tasks":
             ids = verify_tasks(args.manifest, args.task_dir)
             result = {"release": RELEASE, "verified_tasks": len(ids)}
+        elif args.command == "verify-assets":
+            result = {"release": RELEASE, "verified_assets": verify_assets(args.manifest, args.asset_dir)}
+        elif args.command == "inventory":
+            result = inventory(args.manifest, args.task_dir, args.offline_list)
         elif args.command == "freeze":
-            result = freeze(args.manifest, args.task_dir, args.classification)
+            result = freeze(args.manifest, args.task_dir, args.asset_manifest, args.asset_dir, args.classification)
         else:
             result = tally(args.subset, args.evidence, args.registered_sha256)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, SyntaxError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"osworld: {error}\n")
     print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
 

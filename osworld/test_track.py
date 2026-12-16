@@ -25,6 +25,16 @@ class TrackTest(unittest.TestCase):
         manifest_pin = patch.object(track, "TASK_MANIFEST_HASH", sha256(self.manifest.read_bytes()).hexdigest())
         manifest_pin.start()
         self.addCleanup(manifest_pin.stop)
+        self.assets = self.directory / "assets"
+        self.assets.mkdir()
+        self.fixture = self.assets / "input file.odt"
+        self.fixture.write_bytes(b"fixture bytes")
+        self.asset_manifest = self.directory / "assets.sha256"
+        self.asset_manifest.write_text(f"{sha256(self.fixture.read_bytes()).hexdigest()}  assets/{self.fixture.name}\n")
+        asset_pins = patch.multiple(track, ASSET_MANIFEST_HASH=sha256(self.asset_manifest.read_bytes()).hexdigest(),
+                                    ASSET_COUNT=1)
+        asset_pins.start()
+        self.addCleanup(asset_pins.stop)
         self.rows = [
             {"id": f"{number:03}", "domain": "writer" if number < 100 else "vlc",
              "port": "unchanged", "infeasible": number in {1, 106}, "reason": "",
@@ -38,13 +48,54 @@ class TrackTest(unittest.TestCase):
         return path
 
     def freeze(self):
-        return track.freeze(self.manifest, self.tasks, self.write_json("classification.json", self.rows))
+        return track.freeze(self.manifest, self.tasks, self.asset_manifest, self.assets,
+                            self.write_json("classification.json", self.rows))
 
     def test_release_validation_rejects_tampered_task(self):
         self.assertEqual(len(track.verify_tasks(self.manifest, self.tasks)), 108)
         (self.tasks / "task_001.py").write_text("# different task\n")
         with self.assertRaisesRegex(ValueError, "release hash mismatch for task_001.py"):
             self.freeze()
+
+    def test_fixture_verification_requires_the_original_bytes(self):
+        self.assertEqual(track.verify_assets(self.asset_manifest, self.assets), 1)
+        self.fixture.write_bytes(b"altered bytes")
+        with self.assertRaisesRegex(ValueError, "release hash mismatch for fixture"):
+            self.freeze()
+
+    def test_fixture_verification_rejects_unlisted_entries_and_manifests(self):
+        link = self.assets / "unexpected"
+        link.symlink_to(self.fixture)
+        with self.assertRaisesRegex(ValueError, "exactly the verified release files"):
+            track.verify_assets(self.asset_manifest, self.assets)
+        link.unlink()
+        self.asset_manifest.write_text("")
+        with self.assertRaisesRegex(ValueError, "expected the verified OSWorld 2.1 fixture"):
+            track.verify_assets(self.asset_manifest, self.assets)
+
+    def test_inventory_reads_task_declarations_without_running_python(self):
+        files = {}
+        for path in self.tasks.glob("*.py"):
+            task_id = path.stem.removeprefix("task_")
+            path.write_text(
+                "raise RuntimeError('do not execute the task file')\n"
+                f"class Task{task_id}(task_base.MultiPhaseTask):\n"
+                "    related_apps: list[str] = ['chrome', 'vs_code']\n"
+                "    user_simulator = {'enabled': True}\n"
+                "    proxy = False\n"
+            )
+            data = path.read_bytes()
+            files[path.name] = {"size": len(data), "sha256": sha256(data).hexdigest()}
+        manifest = self.write_json("inventory-manifest.json", {"files": files})
+        offline = self.write_json("offline.json", {"tasks": sorted(track.TASK_IDS)[:82]})
+        with patch.multiple(track, TASK_MANIFEST_HASH=sha256(manifest.read_bytes()).hexdigest(),
+                            OFFLINE_LIST_HASH=sha256(offline.read_bytes()).hexdigest()):
+            result = track.inventory(manifest, self.tasks, offline)
+        self.assertEqual(sum(task["official_offline"] for task in result["tasks"]), 82)
+        self.assertEqual(result["tasks"][0], {
+            "id": "001", "declared_apps": ["chrome", "vs_code"], "official_offline": True,
+            "declares_user_simulator": True, "declares_proxy": False, "declares_multiphase": True,
+        })
 
     def test_freeze_is_order_independent_and_keeps_infeasible_share(self):
         self.rows[9].update(port="excluded", reason="upstream app unavailable")
@@ -76,7 +127,8 @@ class TrackTest(unittest.TestCase):
         registered = sha256(subset_path.read_bytes()).hexdigest()
         evidence = {"contestant": "synthetic", "arm": "synthetic",
                     "subset_sha256": registered, "trials": trials,
-                    "provenance": {**track.UPSTREAM_PINS, "omarchy_commit": "a" * 40,
+                    "provenance": {**track.UPSTREAM_PINS, "asset_manifest_sha256": track.ASSET_MANIFEST_HASH,
+                                   "omarchy_commit": "a" * 40,
                                    "worker_image_sha256": "b" * 64, "packages_sha256": "c" * 64,
                                    "adapter_sha256": "d" * 64}}
         evidence_path = self.write_json("evidence.json", evidence)
@@ -90,6 +142,11 @@ class TrackTest(unittest.TestCase):
         self.assertEqual(overall["minutes"]["mean"], 16)
         self.assertEqual(overall["steps"]["median"], 256)
         self.assertEqual(overall["see_to_act_seconds"]["median"], 2)
+
+        evidence["provenance"]["asset_manifest_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "missing release, worker, or port provenance"):
+            track.tally(subset_path, self.write_json("evidence.json", evidence), registered)
+        evidence["provenance"]["asset_manifest_sha256"] = track.ASSET_MANIFEST_HASH
 
         evidence["trials"] = trials[:2]
         with self.assertRaisesRegex(ValueError, "absent from the evidence index"):
