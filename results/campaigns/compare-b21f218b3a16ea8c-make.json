@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b21f218b3a16ea8c-make",
   "file": "compare-b21f218b3a16ea8c-make.tar.zst",
-  "sha256": "9092e84485e912076898811ee87097f21d555d69e16a763085add0e176d19833",
-  "bytes": 4734802,
-  "made": "2026-12-16T18:32:54+00:00",
+  "sha256": "47e055b85ef34fb63be5203809b2412243d1273ee83b965c955af54dba5f2511",
+  "bytes": 14925337,
+  "made": "2026-12-16T20:00:57+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-9092e84485e9/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-47e055b85ef3/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -171,7 +171,8 @@
    "compare-cfg-window",
    "compare-fix-bar",
    "compare-fix-bindings",
-   "compare-fix-terminal"
+   "compare-fix-terminal",
+   "compare-game-snake"
   ],
   "manifest": {
    "campaign": "compare-b21f218b3a16ea8c-make",
@@ -1406,6 +1407,203 @@
    "score_by_judge": {
     "agy": 73.31,
     "codex": 82.31
+   }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare-game-snake",
+   "label": "game-snake-5374f0",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "game-snake",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 14.32,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 859,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 670,
+     "tools": 103,
+     "model": 567,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 96,
+     "tools": 23,
+     "model": 73,
+     "measured": true
+    }
+   },
+   "tool_calls": 53,
+   "failed_calls": 0,
+   "output_tokens": 56381,
+   "input_tokens": 3108924,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "4 fps median, p95 frame 500 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0403509"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.title": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frame 1 shows a clean NEON SNAKE start screen explaining the goal, hazards, arrow/WASD steering, and Space to start.",
+      "codex": "pre/shots/play-sheet.jpg explains the objective, steering keys, collision hazards, and how to start."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show grid movement, food spawning, and self-collision game over, but eating/growing and wall deaths are never shown (score stays 0, no source code supplied) and biting yourself at length 4 is suspect.",
+      "codex": "pre/shots/play-sheet.jpg shows food and a self-collision, but the supplied play sequence does not demonstrate growth or a wall collision."
+     }
+    },
+    "spec.look": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg has 3D perspective and neon bloom, but the blinding perimeter walls overpower the dim snake body and the bare primitive-cube board (especially in pre/shots/light.png) still looks like a tech demo.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D neon board, but the bright perimeter competes with the snake and washes out the grid."
+     }
+    },
+    "spec.speed": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No source code is present in the supplied evidence (pre/made/ is absent) and the snake never eats or grows in pre/shots/play-sheet.jpg (score stays 0), so speed-up cannot be verified beyond start-screen text.",
+      "codex": "pre/shots/play-sheet.jpg states that each bite increases speed, but no supplied code or timed sequence verifies it."
+     }
+    },
+    "spec.over": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frames 5-6 show a GAME OVER modal and working quick restart via Space, but the modal only reports length 4 instead of the score (left in the dim top-left HUD).",
+      "codex": "pre/shots/play-sheet.jpg shows the round result, a Space-to-restart prompt, and a fresh round afterward."
+     }
+    },
+    "spec.feel": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/icon.png is crisp and fitting and turns register in pre/shots/play-sheet.jpg frames 2-4, but 4 fps with 500 ms p95 frame times in pre/metrics.json severely hurts responsiveness and eating feedback is never shown or verifiable.",
+      "codex": "pre/shots/icon.png fits the game and the play sheet shows turns, but pre/metrics.json records a 4 fps median and the footage shows no eating feedback."
+     }
+    },
+    "feedback.high": {
+     "auto": 1,
+     "why": "localStorage after play [], code saves a best: True"
+    },
+    "feedback.head": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/play-sheet.jpg (frames 2, 6), final/shots/reload-sheet.jpg (frame 1), and final/shots/light.png, the enlarged elongated white-hot head is unmistakably distinct from the dim cubic body segments compared to pre/.",
+      "codex": "final/shots/light.png shows a larger, pale snout that stands out clearly against the darker square body segments."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show the full flow (title, steering, game over, Space restart, light mode, zero errors) working as before with no regressions.",
+      "codex": "Both play sheets show steering, a self-collision game over, and a fresh round after restarting."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.8333333333333334,
+    "judged_share": 0.65625,
+    "spec": 0.625,
+    "feedback": 1.0
+   },
+   "score": 77.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 76.0,
+    "codex": 79.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The crisp icon (pre/shots/icon.png), clean title/restart flow, and the unmistakable elongated white-hot snake head added in final/shots/play-sheet.jpg and final/shots/light.png.",
+      "worst": "Severely sluggish 4 fps / 500 ms p95 performance (pre/metrics.json, final/metrics.json) paired with overblown neon border walls that outshine the dim snake body."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The revised head makes the snake\u2019s direction clear at a glance, especially in the light theme.",
+      "worst": "Both builds run at a median of 4 fps, making it difficult to time turns reliably."
+     }
+    ]
    }
   }
  ]
