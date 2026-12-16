@@ -133,14 +133,16 @@ def guard_parsed(verb, args, workspace_mode):
 
 def observed_command(entry, words, observed):
     log_path = os.environ.pop("OMARCHY_COMPUTER_LOG")  # The gate records this call for both workspace arms.
-    started = time.monotonic()
+    started = time.monotonic_ns()
     try:
         with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
             status = entry(words)
     except SystemExit as error:
         status = error.code
     stdout, stderr = output.getvalue(), errors.getvalue()
-    row = {"verb": words[0] if words else None, "exit": status, "ms": (time.monotonic() - started) * 1000,
+    finished = time.monotonic_ns()
+    row = {"verb": words[0] if words else None, "exit": status, "ms": (finished - started) / 1_000_000,
+           "started_ns": started, "finished_ns": finished,
            "output_bytes": len(stdout.encode()) + len(stderr.encode()), "args": observed}
     with open(log_path, "a") as log:
         log.write(json.dumps(row) + "\n")

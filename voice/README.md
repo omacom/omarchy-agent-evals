@@ -6,6 +6,21 @@ It drives Omarchy's own code, not a copy of it: `LocalModelBrain` from `default/
 
 ## What it measures
 
+### Voice-driven desktop
+
+`voice/computer-eval` feeds audio in real time through Omarchy Voice, connects an OpenAI-compatible model through a loopback relay, and checks the resulting state of a GTK fixture. Run it inside a disposable Omarchy worker. The tools are scoped to that fixture. The runner creates a virtual output sink for the replies and restores the worker's previous sink when it exits.
+
+Provide one 16 kHz mono signed 16-bit WAV per case in `voice/computer-cases.json` and a `source.txt` that identifies the recordings or synthesis recipe. Connect the worker's loopback speech relay to Parakeet and Kokoro and its model relay to the candidate. The runner starts the clock with the first audio frame. `first_action_ms` measures dispatch of the first successful action, `see_to_act_ms` measures the gap between an observation and the next successful action, and `done_ms` includes the spoken reply. A trial can have no action or no observation-action pair. The GTK outcome is scored separately from those timings.
+
+```bash
+voice/computer-eval --omarchy /path/to/omarchy --speech http://127.0.0.1:29043/v1 \
+  --endpoint http://127.0.0.1:29041/v1 --model MODEL --audio /path/to/wav --out trials.jsonl
+```
+
+The JSON lines record the model, case, outcome, audio source, audio SHA-256 and tool timings. Run three repetitions per case and report the number passing beside the timings. Pin the source tree, serving recipe and recordings beside a published result.
+
+For a frontier reference, use `--subscription http://127.0.0.1:29055 --native-gate-port 29057 --model codex:gpt-6.2-sol` in place of the local model options. Run `computer/subscription-relay` on the signed-in host and tunnel its loopback endpoint and gate to the worker. The native CLI receives only the synthetic transcript and fixture tool output. Its latency includes CLI startup. Local voice runs use Omarchy's own streaming tool loop and can prepare from partial speech.
+
 ### Cross-language smoke
 
 The smoke set takes ten cases from the English dev split and runs them once in each of the 49 locales in `voice/smoke-dictation.tsv`. Claude Opus High translated the inputs. The source case IDs preserve the original tool and safety expectations. The locale fixture records the required literal dictation text.

@@ -1,0 +1,269 @@
+#!/usr/bin/python3
+"""Feed real-time WAV frames to Omarchy Voice and check its GUI effects in a disposable worker."""
+
+import argparse
+import hashlib
+import io
+import itertools
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlsplit
+import wave
+
+HERE = Path(__file__).resolve().parent
+
+
+def endpoint(value):
+    url = urlsplit(value)
+    if (url.scheme != "http" or url.hostname != "127.0.0.1" or not url.port or url.path != "/v1"
+            or url.username or url.password or url.query or url.fragment):
+        raise argparse.ArgumentTypeError("use a keyless HTTP relay on worker loopback ending in /v1")
+    return value
+
+
+def subscription_endpoint(value):
+    endpoint(value + "/v1")
+    return value
+
+
+def stop(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=3)
+
+
+def digest_files(root, files):
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(str(path.relative_to(root)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def load_audio(path, rate, limit):
+    data = path.read_bytes()
+    with wave.open(io.BytesIO(data)) as wav:
+        fields = wav.getnchannels(), wav.getsampwidth(), wav.getframerate()
+        if fields != (1, 2, rate) or not 0 < wav.getnframes() <= rate * limit:
+            raise ValueError(f"{path} needs mono signed 16-bit audio at {rate} Hz, up to {limit:g} seconds")
+        pcm = wav.readframes(wav.getnframes())
+        if len(pcm) != wav.getnframes() * 2 or not any(pcm):
+            raise ValueError(f"{path} contains truncated or silent audio")
+    return pcm, hashlib.sha256(data).hexdigest()
+
+
+def main(args):
+    if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
+        raise RuntimeError("This runner requires a disposable Omarchy ISO worker")
+    omarchy = args.omarchy.resolve()
+    os.environ.update(OMARCHY_PATH=str(omarchy), PATH=f"{omarchy}/bin:{os.environ['PATH']}")
+    sys.path.insert(0, str(omarchy / "default/voice"))
+    from omarchy_voice import computer, engine
+    from omarchy_voice.audio import AudioPlayer
+    from omarchy_voice.brain import LocalModelBrain
+    from omarchy_voice.client import VoiceAPIClient, VoiceEndpoint
+    sys.path.insert(0, str(HERE.parent / "computer"))
+    from subscription_driver import ServiceLimit
+    from subscription_computer import Brain as SubscriptionBrain
+
+    if args.subscription:
+        make_brain = lambda: SubscriptionBrain(args.subscription, args.native_gate_port, args.model, computer)
+    else:
+        make_brain = lambda: LocalModelBrain(args.endpoint, args.model, "", allow_preview=True, screen_capturer=lambda: None)
+
+    cases = json.loads((HERE / "computer-cases.json").read_text())
+    cases = [case for case in cases if args.case is None or case["id"] == args.case]
+    if not cases:
+        raise ValueError("unknown voice computer case")
+    audio_source = (args.audio / "source.txt").read_text().strip()
+    if not audio_source:
+        raise ValueError("source.txt must describe the speech recordings")
+    clips = {case["id"]: load_audio(args.audio / (case["id"] + ".wav"), engine.SAMPLE_RATE, engine.MAX_UTTERANCE_SECS)
+             for case in cases}
+    sources = [omarchy / "bin" / name for name in ("omarchy", "omarchy-agent-computer", "omarchy-voice")]
+    sources.extend((omarchy / "default/voice/omarchy_voice").glob("*.py"))
+    sources.extend((omarchy / "default/computer/omarchy_computer").glob("*.py"))
+    omarchy_sha256 = digest_files(omarchy, sources)
+    harness_sha256 = digest_files(HERE.parent, [Path(__file__).resolve(), HERE / "computer-cases.json",
+                                             HERE / "fixtures/computer-fixture.py", HERE / "subscription_computer.py",
+                                             HERE.parent / "computer/subscription_driver.py", HERE.parent / "harness/pins.json"])
+
+    trace = []
+    original = computer.Session._run
+    fixture_address = None
+
+    def set_fixture_address(address):
+        nonlocal fixture_address
+        fixture_address = address
+
+    def timed(session, *words):
+        if words[0] != "windows" and ("--window" not in words or words[words.index("--window") + 1] != fixture_address):
+            return False, "The benchmark tool can act only on its assigned fixture."
+        dispatch = time.monotonic_ns()
+        result = original(session, *words)
+        if words[0] == "windows" and result[0]:
+            payload = json.loads(result[1])
+            payload["windows"] = [window for window in payload["windows"] if window["address"] == fixture_address]
+            result = True, json.dumps(payload)
+        trace.append({"verb": words[0], "started_ns": dispatch, "finished_ns": time.monotonic_ns(),
+                      "exit": 0 if result[0] else 1})
+        return result
+
+    computer.Session._run = timed
+    sink = "skydive-eval-" + str(os.getpid())
+    previous = subprocess.check_output(["pactl", "get-default-sink"], text=True).strip()
+    module = subprocess.check_output(["pactl", "load-module", "module-null-sink", f"sink_name={sink}"], text=True).strip()
+    try:
+        subprocess.run(["pactl", "set-default-sink", sink], check=True)
+        with args.out.open("x") as output:
+            for case in cases:
+                for repetition in range(1, args.reps + 1):
+                    trace.clear()
+                    pcm, audio_sha256 = clips[case["id"]]
+                    while True:
+                        try:
+                            record = run_case(case, pcm, args, engine, AudioPlayer, make_brain, VoiceAPIClient, VoiceEndpoint,
+                                              trace, set_fixture_address)
+                            break
+                        except ServiceLimit:
+                            print("Subscription at its usage limit. Waiting five minutes before retrying the trial.", file=sys.stderr, flush=True)
+                            trace.clear()
+                            time.sleep(300)
+                    print(json.dumps({**record, "audio_source": audio_source, "audio_sha256": audio_sha256,
+                                      "repetition": repetition, "worker": socket.gethostname(),
+                                      "runtime_id": args.runtime_id, "frame_ms": engine.FRAME_MS, "sample_rate": engine.SAMPLE_RATE,
+                                      "omarchy_sha256": omarchy_sha256, "harness_sha256": harness_sha256}), file=output, flush=True)
+    finally:
+        subprocess.run(["pactl", "set-default-sink", previous], check=False)
+        subprocess.run(["pactl", "unload-module", module], check=False)
+
+
+def run_case(case, pcm, args, engine, Player, make_brain, Client, Endpoint, trace, set_fixture_address):
+    with tempfile.TemporaryDirectory(prefix="voice-computer-") as directory:
+        state = Path(directory)
+        fixture_path = state / "fixture.json"
+        client = Client(Endpoint("speech", args.speech, "", ""))
+        fixture = None
+        try:
+            fixture = subprocess.Popen([sys.executable, HERE / "fixtures/computer-fixture.py", fixture_path],
+                                       stdin=subprocess.DEVNULL)
+            deadline = time.monotonic() + 10
+            while not fixture_path.exists():
+                if fixture.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError("voice computer fixture did not open")
+                time.sleep(0.05)
+            while True:
+                clients = json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], timeout=2))
+                if address := next((window["address"] for window in clients if window["pid"] == fixture.pid), None):
+                    set_fixture_address(address)
+                    break
+                if fixture.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError("Hyprland did not report the voice computer fixture")
+                time.sleep(0.05)
+            props = client.connect()
+            brain = make_brain()
+            overlay = engine.ShellOverlayBridge(state, enable_ipc=False)
+            voice = engine.VoiceEngine(client, brain, Player(), overlay, once=True, idle_timeout_secs=8)
+            frame_bytes = engine.FRAME_SAMPLES * 2
+            silence = bytes(frame_bytes)
+            started_ns = time.monotonic_ns()
+
+            def frames():
+                chunks = (pcm[i:i + frame_bytes].ljust(frame_bytes, b"\0") for i in range(0, len(pcm), frame_bytes))
+                for index, frame in enumerate(itertools.chain(chunks, itertools.repeat(silence, 3200))):
+                    delay = started_ns / 1e9 + index * engine.FRAME_MS / 1000 - time.monotonic()
+                    if delay > 0:
+                        time.sleep(delay)
+                    yield frame
+
+            try:
+                voice.run_frames(frames())
+                finished = time.monotonic_ns()
+            finally:
+                voice.stop()
+                voice._wait_active_turn(timeout=3)
+                if voice._turn_thread is not None and voice._turn_thread.is_alive():
+                    raise RuntimeError("The voice turn did not stop after the deadline")
+                if preview := voice._preview_worker:
+                    preview.cancel()
+                    deadline = time.monotonic() + 1
+                    while preview.busy and time.monotonic() < deadline:
+                        time.sleep(0.02)
+                    if preview.busy:
+                        raise RuntimeError("The partial voice preview did not stop after the deadline")
+            if getattr(brain, "failure", None):
+                raise brain.failure
+            calls = sorted((row for row in trace if started_ns <= row["started_ns"] <= row["finished_ns"] <= finished),
+                           key=lambda row: row["started_ns"])
+            expected = case["expected"]
+            actual = json.loads(fixture_path.read_text())
+            deadline = time.monotonic() + 0.5
+            while expected != actual and time.monotonic() < deadline:
+                time.sleep(0.05)
+                actual = json.loads(fixture_path.read_text())
+            successful = [call for call in calls if call["exit"] == 0]
+            actions = {"launch", "press", "key"}
+            observations = {"windows", "controls", "read"}
+            first = next((call["started_ns"] for call in successful if call["verb"] in actions), None)
+            first_observation = next((call["started_ns"] for call in successful if call["verb"] in observations), None)
+            observed = None
+            samples = []
+            for call in successful:
+                if call["verb"] in observations:
+                    observed = call["finished_ns"]
+                elif call["verb"] in actions and observed is not None and call["started_ns"] >= observed:
+                    samples.append(round((call["started_ns"] - observed) / 1e6, 2))
+                    observed = None
+            return {
+                "case": case["id"], "model": args.model, "ok": expected == actual, "expected": expected, "actual": actual,
+                "interaction": "native-subscription" if args.subscription else "local-voice",
+                "subscription_host": getattr(brain, "manifest", None),
+                "speech_models": props.get("models"),
+                "speech_ms": round(len(pcm) / 2 / engine.SAMPLE_RATE * 1000, 2),
+                "first_observation_ms": round((first_observation - started_ns) / 1e6, 2) if first_observation is not None else None,
+                "first_action_ms": round((first - started_ns) / 1e6, 2) if first is not None else None,
+                "see_to_act_ms": samples, "done_ms": round((finished - started_ns) / 1e6, 2),
+                "calls": [{**call, "started_ns": call["started_ns"] - started_ns,
+                           "finished_ns": call["finished_ns"] - started_ns} for call in calls],
+                "history": voice.history,
+            }
+        finally:
+            set_fixture_address(None)
+            try:
+                client.close()
+            finally:
+                if fixture is not None:
+                    stop(fixture)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--omarchy", type=Path, required=True)
+    parser.add_argument("--speech", type=endpoint, required=True)
+    model_route = parser.add_mutually_exclusive_group(required=True)
+    model_route.add_argument("--endpoint", type=endpoint)
+    model_route.add_argument("--subscription", type=subscription_endpoint)
+    parser.add_argument("--native-gate-port", type=int)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--runtime-id", help="published runtime image digest for a local model run")
+    parser.add_argument("--audio", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--case")
+    pins = json.loads((HERE.parent / "harness/pins.json").read_text())
+    parser.add_argument("--reps", type=int, default=pins["voice_computer"]["repetitions"])
+    args = parser.parse_args()
+    if args.reps < 1:
+        parser.error("repetitions must be positive")
+    if bool(args.subscription) != (args.native_gate_port is not None) or (
+            args.native_gate_port is not None and not 1 <= args.native_gate_port <= 65535):
+        parser.error("a valid --native-gate-port is required with --subscription")
+    main(args)

@@ -297,19 +297,23 @@ class WorkerGate(BaseHTTPRequestHandler):
         else:
             print(json.dumps({"type": "native_tool_progress"}), flush=True)
             try:
-                run = subprocess.run([sys.executable, str(server.gate), command], text=True, stdin=subprocess.DEVNULL,
-                                     capture_output=True, timeout=remaining)
-                output = (run.stdout + run.stderr)[:6000]
-                error = run.returncode != 0
-                text = output + f"\nExit code {run.returncode}" if error else output
-                content.append({"type": "text", "text": text or "(no output)"})
-                if not error and " screenshot" in command and (image := screenshot(output)):
-                    content.append({"type": "image", "data": b64encode(image.read_bytes()).decode(),
-                                    "mimeType": "image/png" if image.suffix == ".png" else "image/jpeg"})
+                content, error = self.run_desktop(command, remaining)
             except (subprocess.TimeoutExpired, OSError):
                 content = [{"type": "text", "text": "The worker command did not finish within its budget."}]
                 error = True
         self.respond({"content": content, "isError": error})
+
+    def run_desktop(self, command, remaining):
+        run = subprocess.run([sys.executable, str(self.server.gate), command], text=True, stdin=subprocess.DEVNULL,
+                             capture_output=True, timeout=remaining)
+        output = (run.stdout + run.stderr)[:6000]
+        error = run.returncode != 0
+        text = output + f"\nExit code {run.returncode}" if error else output
+        content = [{"type": "text", "text": text or "(no output)"}]
+        if not error and " screenshot" in command and (image := screenshot(output)):
+            content.append({"type": "image", "data": b64encode(image.read_bytes()).decode(),
+                            "mimeType": "image/png" if image.suffix == ".png" else "image/jpeg"})
+        return content, error
 
     def respond(self, payload):
         data = json.dumps(payload).encode()
