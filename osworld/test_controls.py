@@ -1,12 +1,14 @@
 import argparse
 from hashlib import sha1, sha256
 from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
 from control_inputs import desktop_lock, generated_control, verify_code
+from judge_queue import subscription_judge
 from native_desktop import Desktop
 from office_control import DOCUMENTS, main as office_control
 from pilot_metrics import summarize
@@ -28,6 +30,26 @@ def fake_desktop_parser(verb):
 
 
 class ControlTest(unittest.TestCase):
+    def test_judge_queue_keeps_image_bytes_and_checks_the_request_contract(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            queue = root / "judge"
+            queue.mkdir()
+            first = root / "first.bin"
+            second = root / "second.bin"
+            first.write_bytes(b"\x89PNG\r\n\x1a\nexample")
+            second.write_bytes(b"\xff\xd8\xffexample")
+            paths = [str(first), str(second)]
+            (queue / "1.answer").write_text("YES")
+            judge = subscription_judge(root, queue, expected_options={"max_tokens": 5}, image_count=2)
+            with self.assertRaises(ValueError):
+                judge("check", paths, {"max_tokens": 6}, default_model="gpt-5.2")
+            self.assertEqual(judge("check", paths, {"max_tokens": 5}, default_model="gpt-5.2"), "YES")
+            request = json.loads((queue / "1.json").read_text())
+            self.assertEqual(request["images"], ["1-0.png", "1-1.jpg"])
+            self.assertEqual((queue / "1-0.png").read_bytes(), first.read_bytes())
+            self.assertEqual((queue / "1-1.jpg").read_bytes(), second.read_bytes())
+
     def test_office_setup_uses_the_pinned_sources_for_renamed_documents(self):
         self.assertEqual(DOCUMENTS["004"][1]["stanford-nlp-seminar-talk-v2.pptx"][0],
                          "stanford-nlp-seminar-talk-v2_2.pptx")

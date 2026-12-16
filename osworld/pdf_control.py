@@ -2,41 +2,15 @@
 
 import argparse
 from hashlib import sha256
-from itertools import count
 import json
 import os
 from pathlib import Path
 import sys
-import time
 from types import SimpleNamespace
 
 from actor import Actor, HOME
 from control_inputs import desktop_lock, score_environment, task_environment, verified_path, verify_inputs
-
-
-def subscription_judge(directory):
-    sequence = count(1)
-
-    def judge(prompt, image_paths=None, options=None, *, system=None, default_model):
-        if image_paths or options != {"max_tokens": 1500, "temperature": 0.0} or default_model != "gpt-5.2":
-            raise ValueError("Use the declared text-only GPT-5.2 judge")
-        index = next(sequence)
-        request = directory / f"{index}.json"
-        temp = directory / f"{index}.tmp"
-        temp.write_text(json.dumps({"model": default_model, "system": system, "prompt": prompt, "options": options}))
-        temp.rename(request)
-        reply = directory / f"{index}.answer"
-        deadline = time.monotonic() + 3600
-        while time.monotonic() < deadline:
-            if reply.exists():
-                response = verified_path(directory, reply)
-                if not response.is_file() or not 0 < response.stat().st_size <= 1024 * 1024:
-                    raise ValueError("Provide a regular judge reply of at most 1 MiB")
-                return response.read_text()
-            time.sleep(0.2)
-        raise TimeoutError("The protected subscription judge did not return a response")
-
-    return judge
+from judge_queue import subscription_judge
 
 
 def qualify(args, actor, root):
@@ -103,7 +77,8 @@ def qualify(args, actor, root):
         files.FILES_BASELINE_DIR = str(baseline_dir)
         directory = verified_path(root, args.judge_dir)
         directory.mkdir(mode=0o700)
-        sys.modules[type(task).__module__].generate_text = subscription_judge(directory)
+        sys.modules[type(task).__module__].generate_text = subscription_judge(
+            root, directory, expected_options={"max_tokens": 1500, "temperature": 0.0}, image_count=0)
         print(score_environment(env, args.output))
 
 
