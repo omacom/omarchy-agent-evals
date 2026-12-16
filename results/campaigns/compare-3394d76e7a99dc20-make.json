@@ -152,14 +152,15 @@
  "archive": {
   "campaign": "compare-3394d76e7a99dc20-make",
   "file": "compare-3394d76e7a99dc20-make.tar.zst",
-  "sha256": "b2e9389cbe634e310130d4208281586bc717004c749be9b462846c236baf4b07",
-  "bytes": 8979948,
-  "made": "2026-12-16T11:55:56+00:00",
+  "sha256": "22a2b0321d0974d1ae541e929aa448c913e949908d3e0182426d9cc1d2a01da9",
+  "bytes": 13176410,
+  "made": "2026-12-16T12:26:46+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-3394d76e7a99dc20-make-22a2b0321d09/",
   "runs": [
    "compare-app-habits",
-   "compare-game-snake"
+   "compare-game-snake",
+   "compare-game-towers"
   ],
   "manifest": {
    "campaign": "compare-3394d76e7a99dc20-make",
@@ -707,6 +708,203 @@
      {
       "best": "The restrained violet board makes the luminous cyan snake easy to track, and the new eyes give its head a clear orientation.",
       "worst": "The 10 fps median makes timing turns feel sluggish."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-game-towers",
+   "label": "game-towers-3d8776",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-budget-trial",
+   "task": "game-towers",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 30.0,
+   "turns": 1,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-budget-trial",
+    "image": "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-budget-trial",
+     "ctx": 262144
+    },
+    "host": "dhh-dell-n1x-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 15
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": true,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 126,
+     "model": 1674,
+     "measured": true
+    }
+   },
+   "tool_calls": 43,
+   "failed_calls": 2,
+   "output_tokens": 88356,
+   "input_tokens": 2775355,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0415247"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.path": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg (frames 3-5) and final/shots/light.png show a clearly rendered multi-bend road with curbs and lane dashes that enemies follow single-file from the spawn ring to the gate.",
+      "codex": "pre/shots/play-sheet.jpg shows successive groups of enemies following the bends of the road from the portal toward the gate."
+     }
+    },
+    "spec.place": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows two towers placed beside the path (spending $100), dimmed buttons plus a red ghost/range ring on open ground when money is $30 (frames 2-3), and a red ghost/range ring on the road or gate even when affordable (frame 6, final/shots/light.png).",
+      "codex": "The pre play sheet shows placed towers and an insufficient-money warning, while light.png shows a red placement preview on the road despite sufficient funds."
+     }
+    },
+    "spec.kinds": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and final/shots/light.png show a clear bottom selector for two towers (1 Blaster $50, 2 Cannon $120), but Cannon is never placed and no stats, shots, or source files verify fast-weak vs slow-strong differences.",
+      "codex": "pre/shots/play-sheet.jpg shows numbered Blaster and Cannon choices, but their relative firing rates and damage are unverified."
+     }
+    },
+    "spec.economy": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg (frames 5-6) shows money gained from kills ($30 to $52, score 0 to 50), lives lost at the gate (10 to 2), and progression to Wave 2, but harder waves and a game-over state are never shown.",
+      "codex": "pre/shots/play-sheet.jpg shows money and score rising, lives dropping, and wave two beginning, but does not establish harder waves or a game-over state."
+     }
+    },
+    "spec.readable": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Money, lives, wave, enemies, and small cyan towers are readable in pre/shots/play-sheet.jpg and final/shots/light.png (with slightly dim wave countdown text), but no shots or hit effects are visible in any screenshot.",
+      "codex": "The road, enemies, and HUD are readable in pre/shots/play-sheet.jpg, but the small towers and their shots are hard to pick out."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, final/shots/light.png, and final/shots/reload-sheet.jpg show cohesive 3D styling, light/dark theme support, and save/resume polish, but 10 fps median performance (pre/metrics.json), an empty board, and no visible combat shots hold it back.",
+      "codex": "The pre play sheet shows a recognizable defense loop with range previews and wave transitions, but pre/metrics.json records a 10 fps median."
+     }
+    },
+    "feedback.upgrade": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md, final/final-message.txt), and final/shots/play-sheet.jpg is unchanged from pre/ with no tower upgrade UI.",
+      "codex": "final/final-message.txt records no feedback round, and the final play sheet shows no tower upgrade."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md, final/final-message.txt), and no 2x speed control appears in final/shots/play-sheet.jpg or final/shots/light.png.",
+      "codex": "The final play sheet shows no speed button, and final/final-message.txt records no feedback round."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md specifies scoring every feedback item 0).",
+      "codex": "The checklist records no post-feedback build to assess for regressions."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.4,
+    "judged_share": 0.4444444444444444,
+    "spec": 0.6,
+    "feedback": 0.0
+   },
+   "score": 36.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 36.0,
+    "codex": 36.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D visual presentation with both dark and light themes, clear placement refusal previews, and working mid-run reload resume.",
+      "worst": "No feedback round ran (missing upgrades and 2x speed), performance is 10 fps median, and the first delivery cut off before adding an icon or showing Cannon towers, combat shots, or game over."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The winding road is easy to follow, and the range preview makes tower placement easy to reason about.",
+      "worst": "The feedback round never ran, so tower upgrades and 2\u00d7 speed were not delivered."
      }
     ]
    }
