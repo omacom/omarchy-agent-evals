@@ -14,8 +14,8 @@ from control_inputs import desktop_lock, generated_control, score_environment, t
 
 
 DOCUMENTS = {
-    "004": ("impress", {"stanford-nlp-seminar-talk-v2.pptx": ("stanford-nlp-seminar-talk-v2.pptx", None)}),
-    "014": ("writer", {"Gatsby_Beautiful_Days_Essay.docx": ("Gatsby_Beautiful_Days_Essay.docx",
+    "004": ("impress", {"stanford-nlp-seminar-talk-v2.pptx": ("stanford-nlp-seminar-talk-v2_2.pptx", None)}),
+    "014": ("writer", {"Gatsby_Beautiful_Days_Essay.docx": ("Gatsby_Beautiful_Days_Essay_update.docx",
                                                          "Gatsby_Beautiful_Days_Essay_update_gt.docx")}),
     "027": ("calc", {
         "daily.xlsx": ("daily_template_new.xlsx", "daily_gt_new.xlsx"),

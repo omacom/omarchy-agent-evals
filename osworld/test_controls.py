@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from control_inputs import desktop_lock, generated_control, verify_code
 from native_desktop import Desktop
-from office_control import main as office_control
+from office_control import DOCUMENTS, main as office_control
 from pilot_metrics import summarize
 
 
@@ -28,6 +28,12 @@ def fake_desktop_parser(verb):
 
 
 class ControlTest(unittest.TestCase):
+    def test_office_setup_uses_the_pinned_sources_for_renamed_documents(self):
+        self.assertEqual(DOCUMENTS["004"][1]["stanford-nlp-seminar-talk-v2.pptx"][0],
+                         "stanford-nlp-seminar-talk-v2_2.pptx")
+        self.assertEqual(DOCUMENTS["014"][1]["Gatsby_Beautiful_Days_Essay.docx"][0],
+                         "Gatsby_Beautiful_Days_Essay_update.docx")
+
     def test_pilot_metrics_require_a_finished_log_and_keep_unpaired_actions(self):
         log = (b'{"event":"observation","sent":10}\n'
                b'{"event":"tool","verb":"type","see_to_act_seconds":1}\n'
