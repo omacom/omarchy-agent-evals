@@ -278,6 +278,134 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "idle"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "RMSE played vs idle 0.00953763"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows single flips, non-matching pairs flipping back, and matching crescent moons staying face up, but no mid-flip animation frame is visible and pre/made/ code is absent to verify animation.",
+      "codex": "pre/shots/play-sheet.jpg shows mismatched tiles turning back down and matched moons staying up, but does not show the flip animation in progress."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg never shows more than two unmatched tiles up and keeps moves at 4 across frames 4-6, but without pre/made/ code the mismatch click-lock and no-reclick guards cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg does not show an attempted third reveal or a repeat click on a face-up tile."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows four distinct recognizable icons (triangle, lightning, flower, crescent pair) and pre/shots/reload-sheet.jpg with pre/metrics.json indicates shuffling across games, but the other four pairs cannot be seen without pre/made/ code.",
+      "codex": "pre/shots/play-sheet.jpg shows several recognizable symbols and a matched pair, but does not establish all eight pairs or reshuffling between games."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show live moves, time, and BEST \u2014 while pre/metrics.json reports saves_best true, but no win screen, saved best display, or play-again control is shown or verifiable without pre/made/ code.",
+      "codex": "pre/shots/play-sheet.jpg shows move and time counters, but pre/shots/reload-sheet.jpg shows the timer going backward and no restored best result."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png present a clean, cohesive 3D board with dark/light themes, hover lift, and readable icons, but 9 fps performance (pre/metrics.json) and sparse flat visuals keep it from feeling fully polished.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D board and clear matching feedback, but pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md, final/final-message.txt), and final/shots/play-sheet.jpg is unchanged with no 6x6 mode picker.",
+      "codex": "final/final-message.txt records no feedback round, and final/shots/play-sheet.jpg shows only the original 4\u00d74 board."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md, final/final-message.txt), so separate per-mode best results were never implemented.",
+      "codex": "final/metrics.json shows only the original game-state key and no separate best results."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md explicitly directs scoring every feedback item 0).",
+      "codex": "The checklist records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery\u2019s footage."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "A clean, cohesive 3D board with dark and light themes, hover-lifted patterned tiles, bright matched-pair highlighting, and working core flip/match gameplay in pre/shots/play-sheet.jpg and pre/shots/light.png.",
+      "worst": "The run stalled before finishing (pre/final-message.txt) with 9 fps median performance and no icon (pre/metrics.json), no source files in pre/made/, and no feedback turn at all (final/final-message.txt) leaving the 6x6 hard mode completely missing."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The beveled board and brightly colored face symbols make matches easy to recognize.",
+      "worst": "The feedback round never ran, so the requested 6\u00d76 mode and its separate best result were never delivered."
+     }
+    ]
+   },
+   "label": "game-memory-add3b7",
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 17,
+     "model": 1783,
+     "measured": true
+    }
+   }
   }
  ]
 }
