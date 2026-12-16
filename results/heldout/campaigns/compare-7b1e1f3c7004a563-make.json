@@ -150,6 +150,134 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0484561"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/play-sheet.jpg frames 2-6 and pre/shots/reload-sheet.jpg frame 1, the ball rebounds off paddle and walls to break bricks across multiple rows and sides and falls past the bottom cleanly when missed.",
+      "codex": "pre/shots/play-sheet.jpg shows a moving ball and bricks disappearing, but the sampled frames do not establish believable bounces off all three surfaces."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Four rows of 3D bricks break and add score in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg, but no bricks look visibly tougher or damaged in pre/shots/light.png and no break effects are visible.",
+      "codex": "pre/shots/play-sheet.jpg shows colored rows and bricks disappearing as the score rises, but does not show a tougher brick taking two hits."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "A dropped power-up capsule is visible mid-court behind the overlay in pre/shots/play-sheet.jpg frames 4-6, but catching it and widening the paddle is never shown in any screenshot.",
+      "codex": "pre/shots/play-sheet.jpg describes green capsules on the title screen but does not show one dropping, being caught, or widening the paddle."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives decrementing to Game Over with saved best score are clear in pre/shots/play-sheet.jpg and pre/metrics.json, but clearing a level and advancing to harder levels are never shown.",
+      "codex": "pre/shots/play-sheet.jpg shows three starting lives and a game-over screen, but no captured round clears level one."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It presents as a real 3D game with title, Game Over, icon, and light/dark themes in pre/shots/light.png and pre/shots/play-sheet.jpg, but the dark-mode level/lives HUD is dim, bricks lack visual feedback, and pre/metrics.json records only 10 fps.",
+      "codex": "pre/shots/light.png shows a clear 3D court and HUD, but pre/metrics.json records a choppy 10 fps median for a timing-sensitive game."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, and final/shots/play-sheet.jpg is unchanged from pre/.",
+      "codex": "final/final-message.txt records that no feedback round ran, so no split-ball power-up was delivered."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, and final/shots/play-sheet.jpg is unchanged from pre/.",
+      "codex": "final/final-message.txt records that no feedback round ran, so rally acceleration and its reset were not demonstrated."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, so all feedback items score 0.",
+      "codex": "The checklist records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery\u2019s play sequence."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D arena with soft shadows, cohesive light and dark themes, a crisp icon, and complete title, Game Over, and high-score presentation.",
+      "worst": "No feedback round ran (leaving multiball and rally speedup unbuilt), performance is only 10 fps (200 ms p95), and tougher two-hit bricks, paddle widening, and progression beyond level 1 are not shown."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The clean 3D court makes the ball, paddle, and colored brick rows easy to distinguish.",
+      "worst": "The 10 fps median makes paddle timing choppy, and neither requested feedback feature was delivered."
+     }
+    ]
+   },
+   "label": "game-bricks-3df2d8",
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 330,
+     "model": 1470,
+     "measured": true
+    }
+   }
   }
  ]
 }
