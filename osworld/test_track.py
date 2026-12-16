@@ -83,6 +83,10 @@ class TrackTest(unittest.TestCase):
                 "    related_apps: list[str] = ['chrome', 'vs_code']\n"
                 "    user_simulator = {'enabled': True}\n"
                 "    proxy = False\n"
+                "    def setup(self, setup_controller):\n"
+                "        setup_controller.launch(['chrome'])\n"
+                "    def evaluate(self, env):\n"
+                "        env.controller.get_file('/home/user/result')\n"
             )
             data = path.read_bytes()
             files[path.name] = {"size": len(data), "sha256": sha256(data).hexdigest()}
@@ -94,6 +98,7 @@ class TrackTest(unittest.TestCase):
         self.assertEqual(sum(task["official_offline"] for task in result["tasks"]), 82)
         self.assertEqual(result["tasks"][0], {
             "id": "001", "declared_apps": ["chrome", "vs_code"], "official_offline": True,
+            "setup_calls": ["launch"], "evaluator_controller_calls": ["controller.get_file"],
             "declares_user_simulator": True, "declares_proxy": False, "declares_multiphase": True,
         })
 

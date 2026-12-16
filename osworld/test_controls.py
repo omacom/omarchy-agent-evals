@@ -1,0 +1,74 @@
+import argparse
+from hashlib import sha1, sha256
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+
+from control_inputs import generated_control, verify_code
+from native_desktop import Desktop
+
+
+class UsageError(ValueError):
+    pass
+
+
+def fake_desktop_parser(verb):
+    class Parser(argparse.ArgumentParser):
+        def error(self, message):
+            raise UsageError(message)
+
+    parser = Parser(prog=verb)
+    parser.add_argument("--out")
+    parser.add_argument("--confirm", action="store_true")
+    return parser
+
+
+class ControlTest(unittest.TestCase):
+    def test_gate_rejects_output_and_confirmation_without_running_desktop_commands(self):
+        actor = Mock()
+        desktop = Desktop(actor, StringIO(), 30, 10, fake_desktop_parser, UsageError)
+        for command in (
+            "omarchy agent computer screenshot --out /tmp/image.png",
+            "omarchy agent computer screenshot --ou /tmp/image.png",
+            "omarchy agent computer press --confirm",
+        ):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                desktop.command(command)
+        result, observation = desktop.command("omarchy agent computer --help")
+        self.assertFalse(result["isError"])
+        self.assertFalse(observation)
+        actor.run.assert_not_called()
+
+    def test_generated_control_requires_owned_location_and_exact_digest(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            controls = root / "controls"
+            controls.mkdir()
+            reference = controls / "reference.txt"
+            reference.write_bytes(b"reference")
+            digest = sha256(b"reference").hexdigest()
+            self.assertEqual(generated_control(root, reference, digest), b"reference")
+            alias = controls / "alias.txt"
+            alias.symlink_to(reference)
+            with self.assertRaises(ValueError):
+                generated_control(root, alias, digest)
+            with self.assertRaises(ValueError):
+                generated_control(root, reference, "0" * 64)
+
+    def test_release_verification_rejects_untracked_compiled_modules(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            release = root / "release"
+            release.mkdir()
+            manifest = root / "code-tree.manifest"
+            (release / "module.py").write_bytes(b"pass\n")
+            git_blob = sha1(b"blob 5\0pass\n").hexdigest()
+            tree = f"100644 blob {git_blob}\tmodule.py\0".encode()
+            manifest.write_bytes(tree)
+            with patch("control_inputs.CODE_MANIFEST_SHA256", sha256(tree).hexdigest()):
+                verify_code(release, manifest)
+                (release / "module.so").write_bytes(b"unexpected binary")
+                with self.assertRaises(ValueError):
+                    verify_code(release, manifest)

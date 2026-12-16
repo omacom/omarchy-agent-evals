@@ -55,7 +55,7 @@ def verify_tasks(manifest_path, task_dir):
     return TASK_IDS
 
 
-def verify_assets(manifest_path, asset_dir):
+def verify_assets(manifest_path, asset_dir, *, task_id=None):
     manifest = manifest_path.read_bytes()
     if sha256(manifest).hexdigest() != ASSET_MANIFEST_HASH:
         raise ValueError("expected the verified OSWorld 2.1 fixture checksum list")
@@ -67,10 +67,20 @@ def verify_assets(manifest_path, asset_dir):
                 or relative.is_absolute() or ".." in relative.parts or relative in files):
             raise ValueError("invalid fixture checksum entry")
         files[relative] = digest
-    entries = list(asset_dir.rglob("*"))
+    if len(files) != ASSET_COUNT:
+        raise ValueError("unexpected fixture count")
+    if task_id is None:
+        entries = list(asset_dir.rglob("*"))
+    else:
+        if task_id not in TASK_IDS:
+            raise ValueError("unknown fixture task")
+        task_folder = asset_dir / f"task_{task_id}"
+        if not task_folder.is_dir() or task_folder.is_symlink():
+            raise ValueError("expected a regular fixture directory")
+        entries = list(task_folder.rglob("*"))
+        files = {path: digest for path, digest in files.items() if path.parts[0] == task_folder.name}
     if (not asset_dir.is_dir() or asset_dir.is_symlink()
             or any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in entries)
-            or len(files) != ASSET_COUNT
             or set(files) != {path.relative_to(asset_dir) for path in entries if path.is_file()}):
         raise ValueError("fixture directory must contain exactly the verified release files")
     for relative, expected in files.items():
@@ -95,6 +105,18 @@ def task_requirements(path, task_id):
                 if isinstance(target, ast.Name):
                     fields[target.id] = node.value
 
+    setup_calls = set()
+    evaluator_calls = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        receiver = node.func.value
+        if isinstance(receiver, ast.Name) and receiver.id == "setup_controller":
+            setup_calls.add(node.func.attr)
+        if (isinstance(receiver, ast.Attribute) and receiver.attr in {"controller", "setup_controller"}
+                and isinstance(receiver.value, ast.Name) and receiver.value.id == "env"):
+            evaluator_calls.add(f"{receiver.attr}.{node.func.attr}")
+
     declared_apps = fields.get("related_apps")
     try:
         apps = ast.literal_eval(declared_apps) if declared_apps else []
@@ -105,6 +127,8 @@ def task_requirements(path, task_id):
     return {
         "id": task_id,
         "declared_apps": apps if isinstance(apps, list) and all(isinstance(app, str) for app in apps) else None,
+        "setup_calls": sorted(setup_calls),
+        "evaluator_controller_calls": sorted(evaluator_calls),
         "declares_user_simulator": simulator is not None and not (isinstance(simulator, ast.Constant) and not simulator.value),
         "declares_proxy": proxy is not None and not (isinstance(proxy, ast.Constant) and not proxy.value),
         "declares_multiphase": any((isinstance(base, ast.Name) and base.id == "MultiPhaseTask")

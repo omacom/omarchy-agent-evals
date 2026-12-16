@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $(cat /sys/class/dmi/id/sys_vendor) != QEMU ]]; then
+  printf '%s\n' 'Use a fresh, disposable Omabot worker.' >&2
+  exit 1
+fi
+
+source_tree=$(realpath "${1:?Provide the selected Omarchy checkout}")
+test -x "$source_tree/bin/omarchy"
+test -d "$source_tree/default/computer"
+test "$(stat -c '%a' "$HOME")" = 700
+if getent passwd user >/dev/null || sudo test -e /opt/osworld-omarchy; then
+  printf '%s\n' 'The worker already has a benchmark desktop.' >&2
+  exit 1
+fi
+
+sudo -n useradd --create-home --user-group --shell /bin/bash user
+sudo -n install -d -m 0700 -o user -g user /home/user/.config /home/user/Desktop
+for directory in hypr kitty omarchy xdg-desktop-portal; do
+  sudo -n rsync -a --safe-links --no-devices --no-specials --chown=user:user \
+    "$HOME/.config/$directory" /home/user/.config/
+done
+
+sudo -n rsync -a --safe-links --no-devices --no-specials --exclude=.git --chown=root:root \
+  "$source_tree/" /opt/osworld-omarchy/
+sudo -n chmod -R a-s,go-w /opt/osworld-omarchy
+printf '%s\n' 'export OMARCHY_PATH=/opt/osworld-omarchy' | sudo -n tee /etc/omarchy.conf >/dev/null
+
+sudo -n sed -i 's/^user = "omarchy"$/user = "user"/' /etc/greetd/config.toml
+sudo -n grep -qx 'user = "user"' /etc/greetd/config.toml
+if [[ $(id -Gn user) != user ]] || sudo -n -l -U user >/dev/null 2>&1 ||
+    sudo -n -u user -- test -x "$HOME"; then
+  printf '%s\n' 'The desktop account can reach the control identity.' >&2
+  exit 1
+fi
+
+printf '%s\n' 'Reboot this worker to start the isolated desktop.'

@@ -1,0 +1,22 @@
+# OSWorld 2.1 port qualification
+
+This pilot exercised original scorers after Omarchy desktop tool runs. It used Tasks 020 and 004, reserved in that order with seed `20261216` before the contestants received their prompts. The registration SHA-256 was `b17f92f0e7173f67fb59829110dc0deaeb2c9cdaa572cf77ae1b7faae09f4f65`. Tasks 004, 014, and 020 were reserved for port qualification. The larger stratified draw is pending. [Registration](pilot-registration.json)
+
+Quattro was `007f56cdf42421c9b805c42f10b8b39e0827deb5`. The combined arm was `00ca5635c496cc8743e2166ffa61a8bcbb0d85f9`, tree `ba1fbcce59034558599408ff8aef71e6e5060865`. Its five PR heads were `6a19474df6ce35842f1ce0f1d7fc581f525aec98`, `759e716e71a3eb57f0ac5db12cd94b09f9776959`, `00c298237c28bbe397bb220bf169e3b6dad46859`, `977be1eccf3fc68ecdd0db1ceb0402b0f88fce13` and `64ab09095b3c328f1a99884ba6e021810108b362`. The replayed patch against quattro has SHA-256 `96a17caca4a5152242951fff327e449e7cc0530fe47dac6e1e5f4284039a9d8c`.
+
+Both arms used 1920×1080 at scale 1. The initial quattro worker had 8 GiB and the combined arm worker had 4 GiB. The application versions included LibreOffice 26.8.3.1, Hyprland 0.57.2 and Google Chrome 159.0.8154.107. Chrome used the local package's launcher and its default extensions. The graphical actor could reach the mock app locally. Its network egress was blocked for the two offline workflows.
+
+| Task | Arm | Contestant at medium effort | Reward | Minutes | MCP calls | Median see-to-act |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 020 | Combined | GPT-6.2 Sol via Codex | 0.1000 | 2.25 | 66 | 2.18 s |
+| 020 | Combined | Claude Fable 5.2 via Claude Code | 0.1000 | 1.56 | 76 | 1.90 s |
+| 004 | Quattro | Claude Fable 5.2 via Claude Code | 0.6556 | 4.29 | 285 | 2.51 s |
+| 004 | Combined | Claude Fable 5.2 via Claude Code | 0.6556 | 5.84 | 343 | 2.48 s |
+
+On Task 020, both models reached checkout. The grader requires a six-month BudgetWise Plus family plan, while the pinned app offers that plan monthly. The remaining checkpoints depend on that requirement. Both models reached the intended UI's 0.1 ceiling. A constructed backend state can exercise the full scorer and tells us nothing about UI reachability. The Task 004 attempts met most formatting requirements and earned zero credit for reference formatting or links. Fable's first Task 004 connection closed on a help call before any desktop action. The raw trace for that infrastructure failure has SHA-256 `9882d1a6a5331e3ccb5f05269d2b46baf4b41ca36c0e3e8f0014ce6f1a889aed`. The table uses its retry. [Epoch AI's Task 020 audit](https://epoch.ai/benchmarks/osworld-2-1/review#representative-errors)
+
+On a separate synthetic Writer prompt, the application aborted after a full-sentence type action on both arms. The coredump showed LibreOffice exiting with SIGABRT. Sol recovered and read back the sentence on quattro. The same test could not verify the sentence on the combined arm. This diagnostic exercised one command path and leaves the cause of the app crash unresolved.
+
+The gate's calls include repeats, rejections and observations. The wall time runs from the first observation to the gate closing. A see-to-act sample runs from an observation leaving the worker to the next attempted mutating call reaching it. OSWorld's default counts prediction cycles, which may batch actions. The pilot uses too few tasks to estimate strict success or distinguish an arm effect from model and environment variation.
+
+Claude on behalf of DHH

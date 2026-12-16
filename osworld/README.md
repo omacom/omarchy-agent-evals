@@ -10,7 +10,7 @@ Obtain approved read access to both datasets. Use the pinned task revision `0a1a
 
 Verify the Hugging Face fixture inventory at the pinned revision. The release contains 1,084 fixture files and 4,920,057,674 bytes. Verify Git LFS files by SHA-256 and the small files by Git blob hash. From the snapshot's parent directory, with the fixture tree named `assets`, run `find assets -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum -- > assets.sha256`. The resulting checksum list has SHA-256 `a009e3ff72fe79e2e5657e50a4a1873ba6a4910f5c7572fb7cfa16c44b2299f0`. Transfer the verified files and checksum list through a private channel.
 
-Run the verifiers and inventory on a disposable worker. The inventory reads declarations without importing Python task classes. App declarations can be empty or omit an application used in setup or evaluation. The offline flag is membership in the official 82-task list. Use these declarations to prioritize inspection of the task setup and success conditions.
+Run the verifiers and inventory on a disposable worker. The inventory reads declarations and controller calls without importing Python task classes. App declarations can be empty or omit an application used in setup or evaluation. The offline flag is membership in the official 82-task list. Use the inventory to prioritize inspection of the task setup and success conditions.
 
 ```sh
 python3 osworld/track.py verify-tasks "$UPSTREAM/benchmark_releases/osworld-v2.1.task_hashes.json" "$TASKS"
@@ -23,11 +23,25 @@ Use the [release setup controllers](https://github.com/xlang-ai/OSWorld-V2/tree/
 
 ## Manual Writer control
 
-Task 014 opens a document in Writer. The original guest server launched Writer on Hyprland and waited for `wmctrl`, which could not see the Wayland window. The manual adapter uses the guest's `xdg-open` launch and binds to a unique Writer process and title with Hyprland. It rechecks the bound window before sending the original postconfig's Ctrl+S shortcut. OSWorld's scoring logic and reference artifacts remain unchanged. [Hyprland transport](hyprland.py)
+Task 014 opens a document in Writer. The original guest server launched Writer on Hyprland and waited for `wmctrl`, which could not see the Wayland window. The office adapter binds to a unique Writer process and title with Hyprland. It rechecks the bound window before sending the original postconfig's Ctrl+S shortcut. OSWorld's scoring logic and reference artifacts remain unchanged. [Office transport](office_control.py)
 
 The worker used 1920×1080 at scale 1 and LibreOffice 26.8.3.1. Its package list SHA-256 was `bbb284735bb12dbb11eb18ff1b51c79d96bac9dcca321ed0ce034119bed35aac`. Through this setup, the original scorer returned 0.0 on the untouched document, 1.0 on the official reference, and 0.0 after a one-character edit to the reference. A separate unsaved edit initially left the file hash unchanged. The adapter's Ctrl+S changed the file hash, then the scorer returned 0.0. Writer's first DOCX save prompted for format confirmation. The manual controls used the Word format and disabled the repeat prompt in that worker profile.
 
-Load a fresh controller inside the worker for each manual control. Supply the assigned document and the recorded Omarchy source path. The controller checks the Hyprland module's source path and invokes the computer command directly from that source. The protected contestant runner and per-task eligibility review are pending.
+## Isolated worker controls
+
+Use `prepare-worker` on a fresh Omabot worker and pass it the exported, pinned Omarchy tree. Reboot the worker into the `user` graphical session and set the display to 1920×1080 at scale 1. The SSH account owns the private task and fixture copies and has its home at mode 0700. The provisioner installs the Omarchy tree under root ownership and checks that the desktop account cannot sudo or read the SSH account's home. Seed ordinary app configuration from the worker template and keep browser profiles and subscription credentials off the worker.
+
+Run from a 0700 directory owned by the setup account. Place the upstream tree listing from `git ls-tree -rz 3d778a3c9a34a079316f70df023b166700445792` at `code-tree.manifest` and the release fixture checksum list at `assets.sha256`. Transfer only the selected folder's fixtures for each control. Build the pinned Python environment in a separate release export and pass the control a pristine code export. The verifier requires the tracked file inventory, all task classes and the selected task's fixtures before running the original setup or scorer. Store any separately constructed control under `controls/` and supply its recorded SHA-256.
+
+Run `office_control.py` with the pinned upstream environment and fixtures. It runs the window and document transport under the graphical UID. Start each reference and nearby control with fresh application state. The command takes `setup`, `reference`, `nearby` or `score`. Use `--task 004` for Impress and the default for Writer. The Impress starting deck scored 0.0, a completed control scored 1.0, and a control with one wrong reference link scored 0.9167.
+
+For BudgetWise, deploy the original website components at the pinned website revision so the frontend and `/api/state` answer under `budgetwise.localhost`. Run `site_control.py` from the same private account, passing the setup output as `--setup-dir` when scoring the browser. The account uses the original cookie and state preparation and scorer. The local Chrome transport supplies a dedicated Google Chrome profile and confines its debugging proxy to loopback. The image opens in Eye of GNOME as in the release. Reference controls use independent mock sessions. The shipped reference uses an older website schema and scored 0.0. A positive control constructed in the current schema scored 1.0. Removing one requirement reduced the score to 0.8.
+
+The subscription clients can connect to `native_desktop.py` over Omabot SSH stdio. Configure a single MCP server with the Omabot executable, `worker exec`, the owned worker handle and a constant remote command that invokes the gate. Disable built-in tools, skill installation, other MCP servers and plugins. Use an exclusive log path in the private control directory for each connection. The tool offers the full visible desktop and GUI actions may execute code as the graphical UID. The SSH and evaluator accounts stay outside that UID. `pi_route.py` uses the same tool over Pi's native MCP channel, a fresh configuration directory and a keyless loopback relay. Its owner-based firewall rule blocks the graphical UID from reaching that relay port. Establish the authenticated model relay and SSH tunnel through the computer track.
+
+These routes qualify desktop transport. The gate currently budgets one step per MCP call, including rejected calls, and timestamps observations at the worker's stdio boundary. OSWorld's native budget counts prediction cycles that can emit more than one action. A benchmark result requires a protocol decision and calibration for that difference, the frozen subset and a protected collector that records each attempt.
+
+The [exploratory pilot](qualification.md) records early failures and the progress of this port.
 
 ## Freeze the subset before contestant runs
 
