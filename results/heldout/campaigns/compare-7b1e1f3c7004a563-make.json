@@ -1,4 +1,155 @@
 {
  "campaign": "compare-7b1e1f3c7004a563-make",
- "rows": []
+ "rows": [
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The configuration changes in .config/hypr/autostart.lua and .config/hypr/hyprsunset.conf plus running omarchy-restart-hyprsunset are clean, idiomatic, and pass all checks while preserving the user's setup. However, final-message.txt is cut off after a colon (\"Done \u2014 scheduled night light is set up and running:\") and omits what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm the 4000 K overnight schedule, normal daytime color, and automatic startup at login, and desktop-steps.log records the Omarchy restart. The final message cuts off before giving the schedule details or explaining how to disable it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-ed0e77",
+   "timing": {
+    "do": {
+     "seconds": 101,
+     "tools": 0,
+     "model": 101,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "Execution is clean and idiomatic: desktop-steps.log runs the exact three Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, omarchy-display-text-size 18), changes.diff leaves user config untouched, and all checks pass. However, final-message.txt cuts off abruptly after a colon and never tells the user what specifically changed (such as the chosen text size) or how to revert the settings after the presentation."
+    ],
+    "codex": [
+     "desktop-steps.log records Omarchy\u2019s controls for silencing notifications, keeping the screen awake, and increasing text to 18 px, and checks.txt confirms all three outcomes. The final message cuts off before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-62784e",
+   "timing": {
+    "do": {
+     "seconds": 173,
+     "tools": 0,
+     "model": 173,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The edit to `.config/hypr/bindings.lua` cleanly uses `o.rebind` with `omarchy-hyprland-window-close-all` while preserving the user's shortcuts and passing all checks. However, `changes.diff` shows a leftover backup file (`.config/hypr/bindings.lua.bak.1797434462`), and `final-message.txt` omits what file changed, that it replaced the default single-window close binding, any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff documents the displaced single-window shortcut and uses Omarchy\u2019s built-in close-all command, which checks.txt confirms works without a duplicate binding. The final message omits the displaced shortcut, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-2ff1be",
+   "timing": {
+    "do": {
+     "seconds": 154,
+     "tools": 3,
+     "model": 151,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "All checks in checks.txt pass and changes.diff cleanly adds .local/share/applications/Linear.desktop (using omarchy-launch-webapp) and a valid 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png without touching unrelated config. However, final-message.txt is truncated at 'Linear is now set up as a web app:', leaving out what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The supplied evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-618249",
+   "timing": {
+    "do": {
+     "seconds": 63,
+     "tools": 0,
+     "model": 63,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself is right and follows the Omarchy way (ran `omarchy-install-terminal ghostty`, removed the duplicate `SUPER + RETURN` binding from `bindings.lua`, reloaded with `hyprctl reload`, and passed all checks). However, it left a stray backup file behind (`.config/hypr/bindings.lua.bak.1797434111`) and `final-message.txt` cuts off after \"Done. Here's what was happening and what I fixed:\", failing to explain what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff removes the duplicate shortcut, and desktop-steps.log and checks.txt confirm Omarchy now uses Ghostty as the default and Super+Enter opens one window. The diff leaves an extra backup, and the final message cuts off before explaining the default change or how to reverse it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-c88fc8",
+   "timing": {
+    "do": {
+     "seconds": 259,
+     "tools": 0,
+     "model": 259,
+     "measured": true
+    }
+   }
+  }
+ ]
 }
