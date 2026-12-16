@@ -288,6 +288,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0213865"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frame 3 shows two tiles mid-3D-flip and frames 4-6 show non-matching tiles flipped back, while pre/metrics.json reload storage confirms a matched pair stays in matched state [6,2].",
+      "codex": "pre/shots/play-sheet.jpg shows a tile mid-flip and moves accumulating, but does not clearly show a mismatch turning back or a match staying face up."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No source files are supplied and neither pre/shots/play-sheet.jpg nor pre/metrics.json tests blocking a third unmatched flip or re-clicking an already face-up tile.",
+      "codex": "pre/shots/play-sheet.jpg does not show an attempted third reveal or a repeat click on a face-up tile."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json reload storage proves eight shuffled pair IDs (0-7) across 16 tiles, but pre/shots/play-sheet.jpg shows no tile faces and without source files all eight symbols cannot be verified as distinct and recognizable.",
+      "codex": "pre/metrics.json records eight paired tile IDs, but the pre-delivery evidence does not show all eight faces or establish reshuffling between games."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows live moves, time, and a best readout in the HUD and pre/metrics.json reports saves_best true, but no win screen or play-again flow appears in the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time during play, but no supplied evidence shows the win screen or a completed best result restored after reload."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, final/shots/light.png, and final/shots/icon.png look cohesive and game-like with crisp 3D tiles and HUD, but pre/metrics.json shows a sluggish 9 fps median (200 ms p95) that degrades playability.",
+      "codex": "pre/shots/play-sheet.jpg shows a coherent 3D card table and working move counters, but pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg frame 1 and final/shots/idle-sheet.jpg frame 2 add a 6x6 Hard mode picker before starting compared to pre/, but no screenshot or source file verifies the 6x6 board or its 18 pairs.",
+      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 Hard option on the title screen, but none of the captured rounds shows that board in play."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/metrics.json regresses to saves_best false with only mode and state keys in storage_keys, every final screenshot shows BEST \u2014 MOVES, and no source files confirm separate per-mode best persistence.",
+      "codex": "final/metrics.json records only mode and round state, reports saves_best as false, and shows no separately saved best results."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png confirm the 4x4 board still flips tiles, matches pairs, tracks moves and time, and runs cleanly as in pre/.",
+      "codex": "The final play and reload sheets show the 4\u00d74 board revealing mismatches, recording a match, and updating the move and time counters."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D tabletop aesthetic with beveled patterned tiles, dark and light theme support (final/shots/light.png), a sharp icon (final/shots/icon.png), and working mid-round state persistence.",
+      "worst": "Very poor 9 fps performance (200-217 ms p95 frame time in pre/metrics.json and final/metrics.json) combined with saves_best regressing to false in final/metrics.json and no visual verification of the 6x6 board or win screen."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The beveled tiles and colored face symbols make revealed cards easy to distinguish on the 3D board.",
+      "worst": "The final message claims separate best scores were verified, but the supplied metrics show no saved best result for either mode."
+     }
+    ]
+   },
+   "label": "game-memory-438933",
+   "timing": {
+    "build": {
+     "seconds": 758,
+     "tools": 116,
+     "model": 642,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 601,
+     "tools": 140,
+     "model": 461,
+     "measured": true
+    }
+   }
   }
  ]
 }
