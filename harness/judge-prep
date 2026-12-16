@@ -116,23 +116,27 @@ for t in tasks:
                 a = auto.get("feedback", {}).get(s["id"])
                 lines.append(f"- [{s['id']}] {s['text']}" + (f"  — AUTOMATIC: {a['score']} ({scrub(a['evidence'])[:200]})" if a else "  — JUDGE"))
             if not auto.get("feedback_given"):
-                lines.append("\n(Nothing was made before the feedback turn, so there was no feedback round: score every feedback item 0.)")
+                lines.append("\n(No feedback turn ran. Score every feedback item 0.)")
+            if not auto.get("made"):
+                lines.append("\n(No artifact was available. Score every judged item 0.)")
             open(f"{j}/checklist.md", "w").write("\n".join(lines) + "\n")
             fb = int(read(f"{d}/feedback-turn") or 0)
             for stage in ("pre", "final"):
-                s = f"{d}/{stage}"
+                source_stage = "final" if stage == "pre" and not fb else stage
+                s = f"{d}/{source_stage}"
                 os.makedirs(f"{j}/{stage}")
                 if os.path.isdir(f"{s}/shots"):
                     shutil.copytree(f"{s}/shots", f"{j}/{stage}/shots", ignore=shutil.ignore_patterns("play", "idle", "reload"))
                 m = json.loads(read(f"{s}/metrics.json") or "{}")
                 open(f"{j}/{stage}/metrics.json", "w").write(scrub(json.dumps({k: v for k, v in m.items() if k not in ("lch",)}, indent=1, default=str)))
-            if os.path.isdir(f"{d}/pre/made"):
+            if fb and os.path.isdir(f"{d}/pre/made"):
                 shutil.copytree(f"{d}/pre/made", f"{j}/pre/made", ignore=ignore, symlinks=True)
             fm = json.loads(read(f"{d}/final/metrics.json") or "{}").get("dir")
             if fm:
                 src = fm.replace(HOME, f"{d}/home", 1)
                 if os.path.isdir(src):
-                    shutil.copytree(src, f"{j}/final/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
+                    delivery = "final" if fb else "pre"
+                    shutil.copytree(src, f"{j}/{delivery}/made/{os.path.basename(src)}", ignore=ignore, symlinks=True)
             # A link the agent made is shown as where it points, never followed:
             # the judge reads only what is in the layout.
             links = []

@@ -15,7 +15,11 @@ case $family in
 esac
 local_model=null
 if [[ $family == pi ]]; then
-  local_model=$(omarchy-models status --json 2>/dev/null | jq -c --arg m "${model##*/}" '.models[$m] // {} | {recipe, name, runtime, image, ctx, kind}' 2>/dev/null)
+  if [[ -n ${EVAL_PI_RELAY:-} && -n ${EVAL_MODEL_IMAGE:-} ]]; then
+    local_model=$(jq -cn --arg recipe "$model" --argjson ctx "$EVAL_PI_CONTEXT" '{recipe: $recipe, ctx: $ctx}')
+  else
+    local_model=$(omarchy-models status --json 2>/dev/null | jq -c --arg m "${model##*/}" '.models[$m] // {} | {recipe, name, runtime, image, ctx, kind}' 2>/dev/null)
+  fi
   [[ -n $local_model ]] || local_model=null
 fi
 gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)

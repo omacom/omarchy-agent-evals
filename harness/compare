@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from common import CLONE, DATA, HARNESS, PINS, ROOT, load_tasks, write_json
-from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, digest, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries
+from compare_records import COMPARABLE, CURRENT, campaign_version, campaigns, comparable_duration, digest, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries
 
 sys.path.insert(0, str(Path(ROOT) / "voice"))
 import voicebench as voice
@@ -90,22 +90,22 @@ def arguments():
     return args
 
 
-def make_plan(agent, machine, wanted, image=None):
-    scored = {CURRENT["checks"]: set(), DECEMBER["checks"]: set()}
+def make_plan(agent, machine, wanted, image=None, context=None):
+    scored = set()
     for record in campaigns():
         version = campaign_version(record)
-        if version not in (CURRENT, DECEMBER):
+        if version not in COMPARABLE:
             continue
         for row in record["rows"]:
-            if (row["agent"] == agent and row["score"] is not None and
-                    row["provenance"].get("host") == machine and
-                    (image is None or runtime_digest(row["provenance"].get("image")) == image)):
-                scored[version["checks"]].add((row["task"], row["rep"]))
-    # A completed December cohort stays usable. Partial cohorts need a single checker for the whole track.
-    return {
-        track: [] if wanted_runs <= scored[DECEMBER["checks"]] else sorted(wanted_runs - scored[CURRENT["checks"]])
-        for track, wanted_runs in wanted.items()
-    }
+            provenance = row["provenance"]
+            serving_host = (provenance.get("host") or "").split(" via ", 1)[0]
+            observed_context = (provenance.get("local") or {}).get("ctx")
+            if (row["agent"] == agent and row["score"] is not None and comparable_duration(row) and
+                    (not agent.startswith("pi:") or serving_host == machine.split(" via ", 1)[0]) and
+                    (context is None or observed_context in (None, context)) and
+                    (image is None or runtime_digest(provenance.get("image")) == image)):
+                scored.add((row["task"], row["rep"]))
+    return {track: sorted(wanted_runs - scored) for track, wanted_runs in wanted.items()}
 
 
 def voice_plan(agent, machine, selection, image=None):
@@ -190,7 +190,7 @@ def print_plan(make, voice_runs, suites, computer, card, local):
 def make_run(args, todo, label, env, reps):
     campaign = label + "-make"
     env = {**env, "CAMPAIGN": campaign, "CAMPAIGN_DIR": str(DATA / "campaigns" / campaign),
-           "REPS": str(reps), "JUDGES": "codex agy", "JUDGE_HERE": "", "EVAL_COMPARE_ROUTE": args.agent}
+           "REPS": str(reps), "PARALLEL": "1", "JUDGES": "codex agy", "JUDGE_HERE": "", "EVAL_COMPARE_ROUTE": args.agent}
     directory = Path(env["CAMPAIGN_DIR"])
     directory.mkdir(parents=True, exist_ok=True)
     if not (directory / "manifest.json").exists():
@@ -326,7 +326,7 @@ def main():
                       if (t["kind"] == "config" if track == "config" else t["id"].startswith(track + "-"))}
               for track in ("config", *MAKE) if track in args.tracks}
     env = {**os.environ, "EVAL_MACHINE": model_machine, "OMARCHY_CLONE": CLONE, "EVAL_DATA": str(DATA)}
-    for variable in ("OMARCHY_WORKTREE", "CAMPAIGN_DIR", "EVAL_TASK_SPLIT", "JUDGING_DIR", "RUN_FILTER", "PASS", "RANK", "N",
+    for variable in ("OMARCHY_WORKTREE", "CAMPAIGN_DIR", "EVAL_TASK_SPLIT", "JUDGING_DIR", "TURN_TIMEOUT", "RUN_FILTER", "PASS", "RANK", "N",
                      "OPENROUTER_API_KEY", "EVAL_OPENROUTER_KEY", "FIREWORKS_API_KEY", "EVAL_FIREWORKS_KEY",
                      "EVAL_KEY", "VOICE_API_KEY", "EVAL_PI_RELAY", "EVAL_OPENROUTER_RELAY", "EVAL_MODEL_IMAGE"):
         env.pop(variable, None)
@@ -357,11 +357,11 @@ def main():
             args.runtime_id = image
     args.context = context
     voice_runs = voice_plan(args.agent, model_machine, args.tracks, image)
-    make = make_plan(args.agent, model_machine, wanted, image)
+    make = make_plan(args.agent, model_machine, wanted, image, context)
     suites = [] if "quality" not in args.tracks else [
         suite for suite in SUITES if not suite.startswith("needle") or
         (context or 0) >= (65536 if suite == "needle64k" else 200000)]
-    label = "compare-" + digest([args.agent, model_machine, CURRENT, image])
+    label = "compare-" + digest([args.agent, model_machine, CURRENT, image, context, PINS["task_timeout"]])
     if "quality" in args.tracks:
         quality = read(ROOT / "results/quality" / f"{label}.json", {})
         ready = quality.get("suites", {})

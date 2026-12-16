@@ -19,7 +19,8 @@ if unverified:
 if missing:
     sys.exit("probe results missing: rerun probe (bench does)")
 fin = measurements["final"]
-pre = measurements.get("pre", fin)
+first_delivery = "pre" if os.path.exists(f"{run}/feedback-turn") else "final"
+pre = measurements[first_delivery]
 task = open(f"{run}/task").read().strip()
 spec = next(t for t in load_tasks() if t["id"] == task)
 E = spec.get("expect", {})
@@ -152,7 +153,8 @@ def item(name, M, P=None):
     if name == "app_installed":
         return (1 if M.get("installed") else 0), ""
     if name == "app_running_differs":
-        v = rmse(f"{run}/pre/shots/idle.png", f"{run}/pre/shots/running.png")
+        shots = f"{run}/{first_delivery}/shots"
+        v = rmse(f"{shots}/idle.png", f"{shots}/running.png")
         return (1 if v and v > 0.002 else 0), f"RMSE idle vs running {v}"
     if name == "app_saves_xdg":
         return (1 if M.get("saves_xdg") else 0), ""

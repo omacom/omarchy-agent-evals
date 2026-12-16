@@ -313,6 +313,96 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads((self.campaign / "manifest.json").read_text())["campaign"], "fixture")
 
+    def test_make_feedback_uses_remaining_task_time(self):
+        harness, env = self.pinned_harness()
+        pin_file = harness / "pins.json"
+        pins = json.loads(pin_file.read_text())
+        self.write(pin_file, json.dumps(dict(pins, task_timeout=3)))
+        fixtures = {
+            "sandbox": """#!/bin/bash
+[[ $2 == env ]] && exit 0
+if [[ -d $1/home/Work/example ]]; then
+  touch "$1/feedback-started"
+  sleep 2
+  touch "$1/feedback-ended"
+else
+  touch "$1/opened"
+  if [[ $* == *--continue* ]]; then
+    mkdir "$1/home/Work/example"
+    sleep 1.5
+  fi
+fi
+""",
+            "make-prompt": "#!/bin/bash\necho fixture\n",
+            "probe": "#!/bin/bash\nexit 0\n",
+        }
+        for name, script in fixtures.items():
+            self.write(harness / name, script)
+            (harness / name).chmod(0o755)
+        task = next(task["id"] for task in json.loads((harness / "tasks.json").read_text()) if task["id"].startswith("app-"))
+        result = subprocess.run([harness / "run", "pi:fixture", task, "test"],
+                                env=dict(env, EVAL_PI_RELAY="http://127.0.0.1:1234/v1",
+                                         EVAL_PI_CONTEXT="1024", EVAL_COMPARE_ROUTE="pi:fixture"),
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run = self.campaign / "runs/test"
+        self.assertEqual((run / "wall-seconds").read_text().strip(), "3")
+        self.assertEqual((run / "feedback-turn").read_text().strip(), "2")
+        self.assertTrue((run / "timed-out").is_file())
+        self.assertTrue((run / "home/Work/example").is_dir())
+        self.assertTrue((run / "feedback-started").is_file())
+        self.assertFalse((run / "feedback-ended").exists())
+
+    def test_capped_first_delivery_is_presented_as_spec_evidence(self):
+        harness, env = self.pinned_harness()
+        task = next(task["id"] for task in json.loads((harness / "tasks.json").read_text()) if task["id"].startswith("app-"))
+        run = self.campaign / "runs" / f"fixture-{task}"
+        self.write(run / "log", "done\n")
+        self.write(run / "agent", "pi:fixture\n")
+        self.write(run / "auto.json", json.dumps({"made": True, "feedback_given": False}))
+        self.write(run / "home/Work/example/source.qml", "fixture\n")
+        self.write(run / "final/shots/artifact.png", "fixture\n")
+        self.write(run / "final/metrics.json", json.dumps({"dir": f"{self.root}/home/Work/example"}))
+        result = subprocess.run([harness / "judge-prep"], env=dict(env, HOME=f"{self.root}/home"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        layout = next((self.campaign / "judging/make" / task).glob("*/checklist.md")).parent
+        self.assertTrue((layout / "pre/made/example/source.qml").is_file())
+        self.assertTrue((layout / "pre/shots/artifact.png").is_file())
+        self.assertIn("No feedback turn ran", (layout / "checklist.md").read_text())
+
+    def test_stopwatch_without_feedback_uses_final_screenshots(self):
+        harness, env = self.pinned_harness()
+        run = self.campaign / "runs/test"
+        self.write(run / "task", "app-stopwatch\n")
+        self.write(run / "final/metrics.json", json.dumps({
+            "dir": "stopwatch",
+            "provenance": {"omarchy_verified_pin": self.pin},
+        }))
+        self.write(run / "final/shots/idle.png", "idle\n")
+        self.write(run / "final/shots/running.png", "running\n")
+        command = self.root / "bin/magick"
+        self.write(command, "#!/bin/bash\nprintf '3276 (0.05)\\n' >&2\n")
+        command.chmod(0o755)
+        result = subprocess.run([harness / "check-make", run],
+                                env=dict(env, PATH=f"{command.parent}:{env['PATH']}"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        items = json.loads((run / "auto.json").read_text())["spec"]
+        self.assertEqual(items["runs"]["score"], 1)
+        self.assertIn("RMSE idle vs running", items["runs"]["evidence"])
+
+        self.write(run / "feedback-turn", "2\n")
+        self.write(run / "pre/metrics.json", (run / "final/metrics.json").read_text())
+        for name in ("idle.png", "running.png"):
+            (run / "final/shots" / name).rename(run / name)
+            self.write(run / "pre/shots" / name, "fixture\n")
+        result = subprocess.run([harness / "check-make", run],
+                                env=dict(env, PATH=f"{command.parent}:{env['PATH']}"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads((run / "auto.json").read_text())["spec"]["runs"]["score"], 1)
+
     def test_bench_rejects_duplicate_ids_before_dispatch(self):
         harness, env = self.pinned_harness()
         task = json.loads((harness / "tasks.json").read_text())[0]["id"]

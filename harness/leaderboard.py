@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from common import HARNESS, PINS, RESULTS, load_tasks
-from compare_records import CURRENT, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries
+from compare_records import CURRENT, comparable_duration, eligible_voice, read, runtime_digest, voice_fingerprint, voice_summaries, wall_seconds
 
 
 RULES = PINS["comparison"]
@@ -47,37 +47,42 @@ def score(quality, pace, reason=None):
     }
 
 
+def make_track_rows(agent, machine, groups, image, track):
+    kind = "config" if track == "config" else "make"
+    expected = {t["id"] for t in TASKS if t["kind"] == kind and
+                (kind == "config" or t["id"].startswith(track + "-"))}
+    rows = {}
+    for (identifier, host, checkers, cohort_image), cohort in groups.items():
+        if (identifier, cohort_image) != (agent, image) or (agent.startswith("pi:") and host != machine):
+            continue
+        for row in cohort:
+            if row["task"] in expected and row["score"] is not None and comparable_duration(row):
+                key = (row["task"], row["rep"])
+                priority = (checkers == CURRENT["checks"], bool(row.get("task_timeout_seconds")),
+                            row.get("campaign_started", ""), row["run"])
+                if key not in rows or priority > rows[key][0]:
+                    rows[key] = (priority, row, (identifier, host, checkers, cohort_image))
+    return expected, [row for _, row, _ in rows.values()], sorted({source for _, _, source in rows.values()})
+
+
 def make_scores(agent, machine, groups, image):
     result = {}
     for track in MAKE_TRACKS:
         kind = "config" if track == "config" else "make"
-        expected = {t["id"] for t in TASKS if t["kind"] == kind and
-                    (kind == "config" or t["id"].startswith(track + "-"))}
-        variants = []
-        for (identifier, host, checkers, cohort_image), cohort in groups.items():
-            if (identifier, host, cohort_image) != (agent, machine, image):
-                continue
-            matching = [row for row in cohort if row["task"] in expected and row["score"] is not None]
-            coverage = defaultdict(set)
-            for row in matching:
-                coverage[row["task"]].add(row["rep"])
-            priority = (len(coverage), min(map(len, coverage.values()), default=0), checkers == CURRENT["checks"])
-            variants.append((priority, matching, checkers))
-        _, rows, version = max(variants, key=lambda variant: variant[0], default=((), [], None))
+        expected, rows, sources = make_track_rows(agent, machine, groups, image, track)
         durations, qualities = defaultdict(list), defaultdict(list)
         for row in rows:
             qualities[row["task"]].append(row["score"])
-            seconds = row.get("wall_seconds")
-            if seconds is None and row.get("minutes") is not None:
-                seconds = row["minutes"] * 60
-            pace = speed(seconds, RULES["seconds"][kind])
+            pace = speed(wall_seconds(row), RULES["seconds"][kind])
             if pace is not None:
                 durations[row["task"]].append(pace)
         quality = mean([mean(values) for values in qualities.values()])
         result[track] = {**score(
             quality, mean([mean(values) for values in durations.values()]) if durations.keys() == expected else None,
             f"{len(qualities)}/{len(expected)} tasks scored" if qualities.keys() != expected else None,
-        ), "checkers": version, "task_count": len(qualities), "machine": machine, "agent": agent, "image": image}
+        ), "sources": sources, "task_count": len(qualities),
+           "wall_times": [wall_seconds(row) for row in rows],
+           "campaigns": sorted({row["run"].split("/", 1)[0] for row in rows if "/" in row["run"]})}
     return result
 
 
@@ -93,7 +98,7 @@ def voice_scores(voice):
                      speed(total, RULES["seconds"]["voice_whole_turn"])]) if None not in (first, total) else None
         by_route[(agent, machine)][language].append({
             **score(model["headline"], pace, "Pending complete scoring" if model["headline"] is None else None),
-            "tag": tag, "meta": model["meta"], "first_clause_p50": first, "total_p50": total,
+            "tag": tag, "meta": model["meta"], "source": model["source"], "first_clause_p50": first, "total_p50": total,
             "cost_usd": model.get("cost_usd"), "current": current,
         })
     return by_route
@@ -159,22 +164,31 @@ def scored_quality(track):
     return track["quality"] if track["reason"] in (None, "No measured speed") else None
 
 
-def leaderboard(out, roster, groups):
-    from sys import path
-
-    path.insert(0, str(Path(RESULTS).parent / "voice"))
-    import voicebench as voicebench
-
-    voice = voice_scores(voicebench)
-    legacy = {(value["agent"], value["machine"]): value for value in out["agents"].values()}
+def computer_scores():
     desktop = {}
     for path in sorted((Path(RESULTS) / "computer").glob("*.json")):
         trial = read(path, {})
         if not trial.get("agent") or trial.get("pins") != PINS.get("computer"):
             continue
-        key = trial["agent"], trial["machine"], runtime_digest(trial.get("serving", {}).get("image")) or ""
+        serving = trial.get("serving", {})
+        key = trial["agent"], trial["machine"], runtime_digest(serving.get("image")) or "", serving.get("context")
         if key not in desktop or computer_order(trial) > computer_order(desktop[key]):
-            desktop[key] = {**trial, **score(trial["quality"], trial["speed"], trial.get("reason"))}
+            desktop[key] = {**trial, **score(trial["quality"], trial["speed"], trial.get("reason")),
+                            "source": path.relative_to(RESULTS).as_posix()}
+    return desktop
+
+
+def scored_tracks():
+    from sys import path
+
+    path.insert(0, str(Path(RESULTS).parent / "voice"))
+    import voicebench as voicebench
+
+    return voice_scores(voicebench), computer_scores(), voicebench.smoke.LOCALES
+
+
+def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
+    legacy = {(value["agent"], value["machine"]): value for value in out["agents"].values()}
     cohorts = defaultdict(list)
     for agent, machine in sorted(legacy.keys() | voice.keys() | {key[:2] for key in desktop}):
         cohorts[row_key(agent, machine)].append((agent, machine))
@@ -205,10 +219,10 @@ def leaderboard(out, roster, groups):
         options = [make_scores(r["agent"], r["machine"], groups, record_image(r)) for r in campaigns
                    if not machine_class or record_image(r) == image]
         scores = {track: max((s[track] for s in options),
-                             key=lambda s: (s["task_count"], s["checkers"] == CURRENT["checks"]),
+                             key=lambda s: (s["task_count"], any(source[2] == CURRENT["checks"] for source in s["sources"])),
                              default=score(None, None, "No scored campaign"))
                   for track in MAKE_TRACKS}
-        scores["voice"] = voice_category(languages, voicebench.smoke.LOCALES, image,
+        scores["voice"] = voice_category(languages, smoke_locales, image,
                                          legacy_host=legacy_voice_host if image and machine_class else None)
         compatible = [trial for trial in trials if not machine_class or
                       (runtime_digest(trial.get("serving", {}).get("image")) or "") == image]
@@ -219,10 +233,7 @@ def leaderboard(out, roster, groups):
         coverage = sum(value is not None for value in qualities.values())
         quality = weighted(qualities, RULES["weights"])
         combined = weighted({key: s["combined"] for key, s in scores.items()}, RULES["weights"]) if quality is not None else None
-        make_sources = {
-            (s["agent"], s["machine"], s["checkers"], s["image"])
-            for track, s in scores.items() if track in MAKE_TRACKS and s["quality"] is not None
-        }
+        make_sources = {source for track in MAKE_TRACKS for source in scores[track].get("sources", ())}
         if record:
             make_sources.add((record["agent"], record["machine"], record["checks"], record_image(record)))
         make_costs = [
@@ -233,6 +244,8 @@ def leaderboard(out, roster, groups):
         charges = [*make_costs, scores["computer"].get("cost_usd"),
                    *(r["cost_usd"] for r in scores["voice"]["locales"].values())]
         known_charges = [cost for cost in charges if cost is not None]
+        make_minutes = [seconds / 60 for track in ("game", "plugin", "app", "theme")
+                        for seconds in scores[track].get("wall_times", ())]
         models.append({
             "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
             "route": route_name(agent), "machine_class": machine_class,
@@ -241,7 +254,7 @@ def leaderboard(out, roster, groups):
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
             "make_config_heldout": record["heldout"] if record else None,
-            "make_minutes": record["minutes_median"].get(machine, {}).get("make") if record else None,
+            "make_minutes": statistics.median(make_minutes) if make_minutes else None,
             "recorded_api_usd": sum(known_charges) if known_charges else None,
         })
     models.sort(key=lambda m: (
@@ -250,7 +263,7 @@ def leaderboard(out, roster, groups):
         -m["categories_scored"], m["name"].casefold(), m["route"], m["machine_class"],
     ))
     out["comparison"] = {"rules": RULES, "models": models}
-    return render(models), render_machine_tracks(voice, desktop, voicebench.smoke.LOCALES)
+    return render(models), render_machine_tracks(voice, desktop, smoke_locales)
 
 
 def render_machine_tracks(voice, desktop, smoke_locales):
@@ -284,12 +297,14 @@ def render(models):
 
     labels = ["Model", "Route", "Local machine class", "Machines", "Overall quality", "Overall adjusted",
               "Categories scored", *CATEGORIES.values(),
-              "Theme", "Make", "Dev (make/config)", "Held-out (make/config)", "Voice (en)", "Voice (da)",
+              "Theme", "Legacy make", "Legacy dev (make/config)", "Legacy held-out (make/config)", "Voice (en)", "Voice (da)",
               "Languages smoke", "First clause (s)", "Whole turn (s)",
               "Make minutes/run", "Recorded API $", "Coverage"]
     lines = [
         "# Omarchy agent evals: leaderboard", "",
         "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Voice uses English, with Danish and language smoke reported separately. Local rows identify a recipe and its hardware class. The machines column lists the hosts behind each row. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the selected records.", "",
+        "Cloud make and config combine comparable repetitions of the same model route, including replays from other workers. The source records retain each run’s worker. Median Make time uses the category runs. The legacy columns use the selected historical make/config cohort.", "",
+        f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier 60-minute-per-turn runs use archive wall time when available and agent-turn time otherwise. Longer runs remain in the campaign records.", "",
         "Historical English Voice scores for the same local recipe on the same serving host appear with a note when the runtime image was unrecorded.", "",
         row(labels), row(["---"] * len(labels)),
     ]
