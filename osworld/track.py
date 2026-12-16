@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Verify and freeze an OSWorld 2.1 subset, or tally recorded worker trials."""
+
+import argparse
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import re
+from statistics import mean, median
+
+
+RELEASE = "osworld-v2.1"
+UPSTREAM_PINS = {
+    "benchmark_commit": "3d778a3c9a34a079316f70df023b166700445792",
+    "task_revision": "0a1aadad95aa79b00b3783e717d865089ab06e26",
+    "asset_revision": "384b3834faba5700a7b589e6cc181490c9808949",
+    "website_commit": "60c89fe6a8ed934668619d8d26132848239eb8ee",
+}
+TASK_MANIFEST_HASH = "c54d428329be5ca72742a6becd49ee83cf739df5dea429bba182e1f3f21badfb"
+TASK_IDS = {f"{number:03}" for number in range(1, 109)}
+DOMAINS = {
+    "chrome", "calc", "writer", "impress", "vscode", "gimp", "vlc", "thunderbird",
+    "os-terminal", "multi-app", "other-desktop",
+}
+SEED = "20261216"
+TARGET_FEASIBLE = 80
+MIN_FEASIBLE = 60
+MAX_STEPS = 500
+MAX_SECONDS = 1800
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+
+def verify_tasks(manifest_path, task_dir):
+    manifest = manifest_path.read_bytes()
+    if sha256(manifest).hexdigest() != TASK_MANIFEST_HASH:
+        raise ValueError("expected the official OSWorld 2.1 task hash manifest")
+    files = json.loads(manifest)["files"]
+    if set(files) != {f"task_{task_id}.py" for task_id in TASK_IDS}:
+        raise ValueError("unexpected release task IDs")
+    if set(files) != {path.name for path in task_dir.glob("task_*.py")}:
+        raise ValueError("task directory must contain exactly the 108 release task files")
+    for name, expected in sorted(files.items()):
+        data = (task_dir / name).read_bytes()
+        if len(data) != expected["size"] or sha256(data).hexdigest() != expected["sha256"]:
+            raise ValueError(f"release hash mismatch for {name}")
+    return TASK_IDS
+
+
+def classify(rows):
+    if not isinstance(rows, list) or {row["id"] for row in rows} != TASK_IDS or len(rows) != len(TASK_IDS):
+        raise ValueError("classify every release task exactly once")
+    for row in rows:
+        if set(row) != {"id", "domain", "infeasible", "port", "reason", "equivalence_evidence_sha256"}:
+            raise ValueError(f"unexpected classification fields for {row['id']}")
+        if (row["domain"] not in DOMAINS
+                or type(row["infeasible"]) is not bool or not isinstance(row["reason"], str)
+                or row["port"] not in {"unchanged", "adapted", "excluded"}
+                or (row["port"] != "unchanged" and not row["reason"].strip())):
+            raise ValueError(f"invalid classification for {row['id']}")
+        if not valid_hex(row["equivalence_evidence_sha256"], 64):
+            raise ValueError(f"missing or invalid port review evidence hash for {row['id']}")
+    return sorted(rows, key=lambda row: row["id"])
+
+
+def stratified_sample(rows, count, minimum_per_domain):
+    pools = defaultdict(list)
+    for row in rows:
+        pools[row["domain"]].append(row)
+    if not minimum_per_domain * len(pools) <= count <= len(rows):
+        raise ValueError(f"cannot select {count} tasks across {len(pools)} domains from {len(rows)} eligible tasks")
+
+    for pool in pools.values():
+        pool.sort(key=lambda row: (sha256(f"{SEED}/{row['id']}".encode()).digest(), row["id"]))
+    quotas = {domain: minimum_per_domain for domain in pools}
+    for _ in range(count - sum(quotas.values())):
+        available = [domain for domain in pools if quotas[domain] < len(pools[domain])]
+        domain = min(available, key=lambda d: (quotas[d] * len(rows) - count * len(pools[d]), d))
+        quotas[domain] += 1
+    return [row["id"] for domain in sorted(pools) for row in pools[domain][:quotas[domain]]]
+
+
+def select_tasks(rows):
+    original_infeasible = sum(row["infeasible"] for row in rows)
+    eligible = [row for row in rows if row["port"] != "excluded"]
+    feasible = [row for row in eligible if not row["infeasible"]]
+    infeasible = [row for row in eligible if row["infeasible"]]
+    count = min(TARGET_FEASIBLE, len(feasible))
+    if count < MIN_FEASIBLE:
+        raise ValueError(f"only {count} feasible equivalent tasks, need at least {MIN_FEASIBLE}")
+    original_feasible = len(rows) - original_infeasible
+    # Round up to retain the release's infeasible share without dropping its only case.
+    infeasible_count = (count * original_infeasible + original_feasible - 1) // original_feasible
+    selected = stratified_sample(feasible, count, minimum_per_domain=1)
+    if infeasible_count:
+        selected += stratified_sample(infeasible, infeasible_count, minimum_per_domain=0)
+    return selected
+
+
+def freeze(manifest, task_dir, classification):
+    verify_tasks(manifest, task_dir)
+    rows = classify(read_json(classification))
+    return {"release": RELEASE, "pins": UPSTREAM_PINS, "seed": SEED, "task_hash_manifest": TASK_MANIFEST_HASH,
+            "max_steps": MAX_STEPS, "max_seconds": MAX_SECONDS, "classification": rows, "selected": select_tasks(rows)}
+
+
+def wilson(successes, total):
+    if not total:
+        return None
+    z = 1.95996398454
+    p = successes / total
+    scale = 1 + z ** 2 / total
+    center = (p + z ** 2 / (2 * total)) / scale
+    half_width = z * math.sqrt(p * (1 - p) / total + z ** 2 / (4 * total ** 2)) / scale
+    return [max(0, center - half_width), min(1, center + half_width)]
+
+
+def within(value, ceiling):
+    return type(value) in (int, float) and 0 <= value <= ceiling
+
+
+def valid_hex(value, length):
+    return isinstance(value, str) and len(value) == length and re.fullmatch("[0-9a-f]+", value)
+
+
+def verify_artifact(path, expected_hash):
+    data = path.read_bytes()
+    if sha256(data).hexdigest() != expected_hash:
+        raise ValueError(f"artifact hash mismatch for {path}")
+    return data
+
+
+def check_trial(trial, directory):
+    result_path = directory / "result.txt"
+    if "reward" in trial:
+        raise ValueError("store evaluator output in result.txt")
+    if trial["status"] in {"infrastructure", "provider-limit"}:
+        if result_path.exists():
+            raise ValueError("an unscored attempt has evaluator output")
+        verify_artifact(directory / "attempt.log", trial["artifact_sha256"])
+        return trial
+    if trial["status"] != "scored":
+        raise ValueError("expected scored, infrastructure, or provider-limit")
+    reward = float(verify_artifact(result_path, trial["artifact_sha256"]))
+    latencies = trial["see_to_act_seconds"]
+    if (not within(reward, 1) or not within(trial["elapsed_seconds"], MAX_SECONDS) or trial["elapsed_seconds"] == 0
+            or type(trial["steps"]) is not int or not within(trial["steps"], MAX_STEPS)
+            or type(trial["actions"]) is not int or trial["actions"] < 0
+            or not isinstance(latencies, list) or len(latencies) > trial["actions"]
+            or any(not within(seconds, trial["elapsed_seconds"]) for seconds in latencies)):
+        raise ValueError(f"invalid score or telemetry for {trial['id']}")
+    return {**trial, "reward": reward}
+
+
+def summarize(ids, records):
+    attempts = [trial for task_id in ids for trial in records.get(task_id, [])]
+    scored = [trial for trial in attempts if trial["status"] == "scored"]
+    rewards = [trial["reward"] for trial in scored]
+    passes = rewards.count(1)
+    complete = bool(ids) and len(scored) == len(ids)
+    return {
+        "planned": len(ids), "missing": sum(task_id not in records for task_id in ids), "complete": complete,
+        "scored": len(scored), "unscored": dict(Counter(t["status"] for t in attempts if t["status"] != "scored")),
+        "passes": passes, "success_rate": passes / len(scored) if complete else None,
+        "wilson_95": wilson(passes, len(scored)) if complete else None,
+        "mean_partial_reward": mean(rewards) if complete else None,
+        "minutes": distribution([trial["elapsed_seconds"] / 60 for trial in scored]),
+        "steps": distribution([trial["steps"] for trial in scored]),
+        "actions": sum(trial["actions"] for trial in scored),
+        "see_to_act_seconds": distribution([t for trial in scored for t in trial["see_to_act_seconds"]]),
+    }
+
+
+def distribution(values):
+    return {"count": len(values), "mean": mean(values) if values else None,
+            "median": median(values) if values else None}
+
+
+def tally(frozen_path, evidence_path, registered_sha256):
+    frozen_bytes = frozen_path.read_bytes()
+    frozen = json.loads(frozen_bytes)
+    evidence = read_json(evidence_path)
+    if (frozen["release"] != RELEASE or frozen["pins"] != UPSTREAM_PINS or frozen["seed"] != SEED
+            or frozen["max_steps"] != MAX_STEPS or frozen["max_seconds"] != MAX_SECONDS
+            or frozen["task_hash_manifest"] != TASK_MANIFEST_HASH
+            or evidence["subset_sha256"] != registered_sha256
+            or registered_sha256 != sha256(frozen_bytes).hexdigest()):
+        raise ValueError("evidence does not match the frozen OSWorld 2.1 subset and budget")
+    provenance = evidence["provenance"]
+    worker_hashes = ("worker_image_sha256", "packages_sha256", "adapter_sha256")
+    if (set(provenance) != {*UPSTREAM_PINS, "omarchy_commit", *worker_hashes}
+            or any(provenance.get(key) != value for key, value in UPSTREAM_PINS.items())
+            or not valid_hex(provenance.get("omarchy_commit"), 40)
+            or any(not valid_hex(provenance.get(key), 64) for key in worker_hashes)):
+        raise ValueError("evidence is missing release, worker, or port provenance")
+    rows = classify(frozen["classification"])
+    if frozen["selected"] != select_tasks(rows):
+        raise ValueError("frozen subset differs from the seeded sample")
+    classification = {row["id"]: row for row in rows}
+    selected = set(frozen["selected"])
+    attempt_root = evidence_path.parent / "attempts"
+    records = defaultdict(list)
+    accounted = set()
+    for trial in evidence["trials"]:
+        task_id = trial["id"]
+        if task_id not in selected or (records[task_id] and records[task_id][-1]["status"] == "scored"):
+            raise ValueError(f"unexpected task or repeat after a score for {task_id}")
+        directory = attempt_root / task_id / str(len(records[task_id]) + 1)
+        records[task_id].append(check_trial(trial, directory))
+        accounted.add(directory)
+    if any(path.is_dir() and path not in accounted for path in attempt_root.glob("*/*")):
+        raise ValueError("some saved attempt directories are absent from the evidence index")
+
+    domains = defaultdict(set)
+    for task_id in selected:
+        domains[classification[task_id]["domain"]].add(task_id)
+    return {"release": RELEASE, "subset_sha256": evidence["subset_sha256"],
+            "contestant": evidence["contestant"], "arm": evidence["arm"],
+            "provenance": provenance, "evaluator_attestation": "requires independent runner review",
+            "overall": summarize(sorted(selected), records),
+            "domains": {domain: summarize(sorted(ids), records) for domain, ids in sorted(domains.items())}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    preflight = commands.add_parser("verify-tasks", help="check all 108 task hashes without importing task code")
+    freeze_parser = commands.add_parser("freeze", help="sample a classified and verified release before running")
+    for command in (preflight, freeze_parser):
+        command.add_argument("manifest", type=Path)
+        command.add_argument("task_dir", type=Path)
+    freeze_parser.add_argument("classification", type=Path)
+    tally_parser = commands.add_parser("tally", help="summarize scored results and show unscored coverage")
+    tally_parser.add_argument("subset", type=Path)
+    tally_parser.add_argument("evidence", type=Path)
+    tally_parser.add_argument("--registered-sha256", required=True)
+    args = parser.parse_args()
+
+    try:
+        if args.command == "verify-tasks":
+            ids = verify_tasks(args.manifest, args.task_dir)
+            result = {"release": RELEASE, "verified_tasks": len(ids)}
+        elif args.command == "freeze":
+            result = freeze(args.manifest, args.task_dir, args.classification)
+        else:
+            result = tally(args.subset, args.evidence, args.registered_sha256)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"osworld: {error}\n")
+    print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

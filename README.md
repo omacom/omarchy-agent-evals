@@ -8,6 +8,8 @@ The December 2026 results are in the [leaderboard](results/leaderboard.md) and [
 
 The [computer-use track](computer/README.md) compares `omarchy computer` API variants on a live Omarchy desktop, with deterministic checks for app outcomes.
 
+The [OSWorld track](osworld/README.md) pins the 2.1 release and defines how to freeze and score an Omarchy subset.
+
 ## Compare a new model
 
 Run from a dedicated benchmark machine, or use --machine with an eval checkout at the same revision on a claimed SSH host. A dry run reads the records already in this checkout and estimates the remaining model runs, judge sessions, time and provider cost.
