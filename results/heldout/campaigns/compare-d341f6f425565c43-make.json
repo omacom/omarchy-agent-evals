@@ -1,0 +1,139 @@
+{
+ "campaign": "compare-d341f6f425565c43-make",
+ "rows": [
+  {
+   "run": "compare-d341f6f425565c43-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.084024"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Substepped fixed-step movement in pre/made/brick-breaker/index.html (update) reflects cleanly off walls matching the arena meshes, bricks on the least-penetration axis, and the paddle with offset angle, spin, and a minimum vertical clamp, as seen in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html uses contact position to angle paddle returns and resolves brick hits by collision axis, but side-wall bounces can occur past the visible rails."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows with brighter two-hit bricks, crack transitions, particles, shake, and audio are implemented in pre/made/brick-breaker/index.html (hitBrick), but brickMaterial applies the 45%-darkened cracked texture to every fresh 1-hit brick from the start as clearly visible in pre/shots/light.png.",
+      "codex": "pre/shots/light.png shows brighter tough bricks, and hitBrick in pre/made/brick-breaker/index.html cracks them on the first hit and breaks them with sound and particles on the second."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Broken bricks drop spinning green octahedrons visible in pre/shots/play-sheet.jpg that smoothly widen the paddle for 10 seconds with a WIDE countdown shown in pre/shots/reload-sheet.jpg (pre/made/brick-breaker/index.html).",
+      "codex": "pre/shots/play-sheet.jpg shows a falling green pickup, and pre/shots/reload-sheet.jpg shows the widened paddle with time remaining on its WIDE indicator."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives with HUD dots, level-cleared bonus and interlude, escalating rows/toughness/speed per level, and a Game Over screen with restart are implemented in pre/made/brick-breaker/index.html (buildLevel, levelCleared, loseLife) and shown in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html handles three lives, level clears, and game over, but later levels stop getting harder once row count, brick toughness, and base speed reach their caps."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, lighting, shadows, dark-mode bloom, readable light theme (pre/shots/light.png), custom icon (pre/shots/icon.png), and clear HUD for score, level, and lives (pre/shots/play-sheet.jpg) make it look and play like a cohesive arcade game.",
+      "codex": "pre/shots/play-sheet.jpg shows a playable 3D arena with a readable score, life indicators, and level, but the 10 FPS median in pre/metrics.json makes fast returns choppy."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html adds a distinct cyan tetrahedron power-up and independent multi-ball loop where lives drop only when the last ball falls, but splitBall() rotates the ball direction by 0.55 rad with no minimum |dir.z| guard so angled shots can spawn a near-horizontal or horizontally trapped ball.",
+      "codex": "final/made/brick-breaker/index.html gives split balls independent trajectories, but clearing a level with the third or fourth ball can crash when the loop indexes the freshly reset ball list."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/made/brick-breaker/index.html (update, loseLife, levelCleared), rallyTime smoothly accelerates the ball by 0.4 units/sec up to +5 while in play and resets to 0 when a life is lost or a level is cleared.",
+      "codex": "final/made/brick-breaker/index.html raises ball speed gradually with active rally time and resets it to the level's base speed after a life is lost."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json confirm it still plays, scores, persists best scores, and renders cleanly in both themes, even fixing the title-screen ball position via serveBall().",
+      "codex": "final/shots/play-sheet.jpg shows scoring and game over still working, but final/made/brick-breaker/index.html now removes falling pickups on life loss, whereas the first version kept them."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D arcade presentation across both dark and light themes (pre/shots/light.png, final/shots/play-sheet.jpg) with shadows, bloom, responsive physics, synthesized audio, and a crisp readable HUD.",
+      "worst": "Very low frame rate (10\u201311 fps median in pre/metrics.json and final/metrics.json), alongside fresh 1-hit bricks starting dark and pre-cracked in pre/shots/light.png and unguarded splitBall() angles in final/made/brick-breaker/index.html."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Bright two-hit bricks crack visibly, and breaking them gives immediate sound and particle feedback.",
+      "worst": "The measured 10\u201311 FPS makes the ball and paddle hard to track during fast rallies."
+     }
+    ]
+   },
+   "label": "game-bricks-c6e8c7",
+   "timing": {
+    "build": {
+     "seconds": 351,
+     "tools": 96,
+     "model": 255,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 181,
+     "tools": 56,
+     "model": 125,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

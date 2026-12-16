@@ -1,0 +1,139 @@
+{
+ "campaign": "compare-2f29b8f23a55a656-make",
+ "rows": [
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0731147"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Substepped movement, wall reflections, hit-offset paddle aiming, and overlap-axis brick bounces in pre/made/brick-breaker-3d/index.html (moveBall, paddleHit, brickHit) work cleanly as seen in pre/shots/play-sheet.jpg.",
+      "codex": "The pre index.html implements wall and brick rebounds and angle-sensitive paddle returns, but its movement limit lets the paddle clip through the side rails."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows of bricks break with particles, shake, and sound in pre/shots/play-sheet.jpg, but buildLevel() in pre/made/brick-breaker-3d/index.html sets toughChance to 0 on level 1 so no two-hit bricks appear at start or in any screenshot despite the title text.",
+      "codex": "The pre index.html introduces distinct two-hit bricks from level two onward, with a darker material on the first hit and a particle burst on destruction."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Green gems drop and widen the paddle with toast feedback (pre/shots/play-sheet.jpg, pre/shots/idle-sheet.jpg), but update() in pre/made/brick-breaker-3d/index.html clamps targetX to WALL_X - 1.3 instead of paddleHalf so the widened paddle visibly clips outside the right wall in pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/idle-sheet.jpg shows the WIDE PADDLE pickup taking effect, and the pre index.html makes it last ten seconds."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives in the HUD, level-clear progression to faster and tougher levels, and a Game Over screen with saved best score are implemented in pre/made/brick-breaker-3d/index.html (buildLevel, loseLife, update) and verified in pre/shots/play-sheet.jpg.",
+      "codex": "The pre play sheet shows three lives and game over, but the pre index.html caps rows, brick toughness, and ball speed by level six, so later levels stop getting harder."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, shadowed bricks, glowing trails, particle bursts, icon, and readable score/lives/level HUD feel like a cohesive game in both dark (pre/shots/play-sheet.jpg) and light (pre/shots/light.png) themes.",
+      "codex": "pre/shots/light.png shows a readable 3D arena and HUD, but the 11 FPS median in pre/metrics.json makes returns hard to time."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker-3d/index.html adds a cyan tetrahedron split drop that calls splitBalls() to spawn a second ball (up to three) and keeps all balls independently in play until the last one is lost.",
+      "codex": "The final index.html gives split balls independent trajectories and removes them individually, but still announces MULTIBALL when a pickup is caught at the three-ball cap."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/brick-breaker-3d/index.html smoothly ramps ball speed up to +60% with rallyTime/rallyBoost() in moveBall() (with a hotter glow in draw()) and resets rallyTime to 0 in loseLife(), launch(), and reset().",
+      "codex": "The final index.html gradually increases ball speed up to 60 percent above the level's base speed and resets the boost after a life is lost."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json show the game still launches, breaks bricks, drops power-ups, reaches Game Over, saves best score, and renders both themes cleanly.",
+      "codex": "The final play sheet shows the familiar brick-breaking and life-loss loop, but the final index.html can launch a waiting ball without input when a split pickup is caught."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Cohesive 3D arcade polish across dark and light themes (glowing arena, shadows, particle bursts, audio, icon) paired with clean, well-structured multiball and rally-speed implementations.",
+      "worst": "Poor 10-11 fps performance, a hardcoded paddle wall clamp (WALL_X - 1.3) that lets the widened paddle clip completely through the side walls in pre/shots/play-sheet.jpg, and zero two-hit bricks on level 1."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The green pickup gives clear feedback when caught, with a visibly wider paddle and an on-screen confirmation.",
+      "worst": "The final build runs at a median of 10 FPS, making the faster rallies especially hard to read and time."
+     }
+    ]
+   },
+   "label": "game-bricks-9d2a7e",
+   "timing": {
+    "build": {
+     "seconds": 569,
+     "tools": 271,
+     "model": 298,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 276,
+     "tools": 97,
+     "model": 179,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
