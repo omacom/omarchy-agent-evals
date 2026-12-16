@@ -17,6 +17,7 @@ from control_inputs import desktop_lock, generated_control, score_environment, t
 SITE_INPUTS = {
     "013": ("prize-items_fig.pdf", "prize-items.pdf"),
     "020": ("bill.jpg", "bill.jpg"),
+    "073": None,
     "101": ("answers.xlsx", "answers.xlsx"),
 }
 CALC_SAVE = ["python", "-c", "import pyautogui, time; pyautogui.hotkey('ctrl', 's'); time.sleep(1); pyautogui.press('enter')"]
@@ -52,7 +53,7 @@ def main():
     if args.operation == "score" and args.setup_dir is None:
         parser.error("Provide the protected setup directory for this browser")
     if args.operation == "reference" and args.task != "020":
-        parser.error("Use the active browser session for Task 101 controls")
+        parser.error("Use the active browser session for this workflow's controls")
     actor = Actor()
     root = verify_inputs(args, args.task)
     with desktop_lock(root):
@@ -70,8 +71,8 @@ def qualify(args, actor, root):
         os.environ["TMPDIR"] = tempfile.tempdir = str(temp)
     os.environ["WEBSITE_HOST_SUFFIX"] = "localhost"
     env, task = task_environment(args, args.task)
-    fixture, filename = SITE_INPUTS[args.task]
-    document = HOME / "Desktop" / filename
+    fixture, filename = SITE_INPUTS[args.task] or (None, None)
+    document = HOME / "Desktop" / filename if filename else None
 
     from desktop_env.controllers.setup import SetupController
     from desktop_env.controllers.website import prepare_stateful_website_urls
@@ -93,6 +94,8 @@ def qualify(args, actor, root):
             return True
 
         def download(self, files):
+            if fixture is None:
+                raise ValueError("This workflow has no desktop file fixture")
             expected = assets / f"task_{args.task}" / fixture
             if len(files) != 1 or (Path(files[0]["url"]), Path(files[0]["path"])) != (expected, document):
                 raise ValueError("Use the pinned website workflow's file fixture")

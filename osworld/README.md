@@ -39,6 +39,8 @@ For BudgetWise, deploy the original website components at the pinned website rev
 
 For FormCraft Task 013, deploy the pinned frontend and backend at `formcraft.localhost` and use `site_control.py --task 013`. The control uses the original browser initialization and presents the assigned PDF in Evince. Scoring reads the state for that browser's protected setup record.
 
+For Task 073, deploy MailHub, TeamChat and ReviewSphere from the pinned mock-site tree. The original Compose site definitions work inside the disposable worker with their proxy bound to loopback. Use `site_control.py --task 073` and point scoring to the matching `--setup-dir`. The pinned asset manifest contains no fixture files for this task. The original task class provides its embedded starting state.
+
 The [media control](media_control.py) runs the original Shotcut Task 044 and GIMP Task 051 setups and scorers. It gives the actor the pinned inputs and reads only the original evaluator's named files. Use `setup` or `score` with the desired `--task`. The [qualification record](qualification.md) gives the reference provenance and outcomes.
 
 The [file control](file_control.py) runs the original Thunderbird and Calendar Task 001 and file-management Task 012 setup commands as the actor. It gives the collector only the outputs requested by those evaluators. Task 001 uses Thunderbird and GNOME Calendar with Evolution Data Server on the worker. Task 012 uses the original archive layout and the actor's GIO Trash.
@@ -56,6 +58,8 @@ The subscription clients can connect to `native_desktop.py` over Omabot SSH stdi
 These routes qualify desktop transport. The gate currently budgets one step per MCP call, including rejected calls, and timestamps observations at the worker's stdio boundary. OSWorld's native budget counts prediction cycles that can emit more than one action. A benchmark result requires a protocol decision and calibration for that difference, the frozen subset and a protected collector that records each attempt.
 
 After the provider session ends and the scorer writes its canonical `result.txt`, run `pilot_metrics.py TOOLS.jsonl result.txt` from the worker's private control directory. It requires a finished gate log and derives wall time, tool calls, attempted actions and paired latency from the saved events. It records the SHA-256 of both inputs.
+
+For the local Task 004 pilot, run `impress_pilot.py RELAY_PORT MODEL CONTEXT MAX_OUTPUT EVIDENCE_DIR --arm quattro` after the original setup has opened the verified deck. Use `--arm skydive` for the combined arm. Run from the same private directory with `public/release`, `input/tasks`, `input/assets` and the scorer's `public/build/.venv/bin/python`. Pass the registered instruction on standard input. The wrapper verifies its digest and uses the 30-minute cap for Qwen4. It retains the Pi JSONL stream and scores with the original evaluator after the gate finishes. `transport.json` records the arm, model configuration and completed assistant messages. `metrics.json` records the desktop gate's MCP call count and timing.
 
 The [exploratory pilot](qualification.md) records early failures and the progress of this port.
 
