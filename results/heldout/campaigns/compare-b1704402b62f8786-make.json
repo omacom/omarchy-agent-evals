@@ -134,6 +134,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-b1704402b62f8786-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "29 fps median, p95 frame 50 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0475067"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg (frame 3) catches a 3D tile flip mid-animation with non-matching tiles back face-down in frames 2 and 4, while pre/shots/reload-sheet.jpg (frame 1) and pre/metrics.json show a matched pair staying face up.",
+      "codex": "pre/shots/play-sheet.jpg captures a tile mid-flip and later face down, while pre/metrics.json records a matched pair surviving reload without showing the timing of a full mismatch."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Neither the two-unmatched-tile limit nor blocking clicks on already face-up tiles can be verified from pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg, or pre/metrics.json without the source code.",
+      "codex": "pre/shots/play-sheet.jpg does not show attempts to reveal a third unmatched tile or select a face-up tile again."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json and final/metrics.json confirm eight shuffled pairs (IDs 0-7) and pre/shots/reload-sheet.jpg plus pre/shots/play-sheet.jpg show two distinct symbols (coral circle and teal hexagon), but the remaining six symbols cannot be verified from the evidence.",
+      "codex": "pre/metrics.json records eight paired symbol IDs and final/metrics.json shows a different arrangement, but the screenshots reveal only a few of the faces."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show moves, timer, and BEST in the HUD and pre/metrics.json reports saves_best true, but no win screen or play-again control appears in the supplied evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and time during play, but the supplied evidence shows no win screen, saved best result, or replay from a win."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D board, light/dark themes, and session resume in pre/shots/light.png and pre/shots/reload-sheet.jpg feel like a real game, but 29 fps performance (pre/metrics.json), an unrelated lightning-bolt icon (pre/shots/icon.png), spartan visuals, and a stark blue cursor slab under flipping tiles (pre/shots/play-sheet.jpg frame 3) limit polish.",
+      "codex": "pre/shots/play-sheet.jpg shows animated tiles and a clear selection outline, though the dark board is visually subdued and pre/metrics.json records a median of 29 fps."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No 6x6 hard mode or mode picker appears in final/shots/play-sheet.jpg; final/metrics.json is byte-identical to pre/metrics.json (31656 bytes) and final/final-message.txt stopped before making edits.",
+      "codex": "final/shots/play-sheet.jpg shows only the 4\u00d74 board and its original title screen, with no difficulty picker."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No separate per-mode best result was implemented, as final/metrics.json keeps the exact same 31656-byte build and single storage key as pre/metrics.json.",
+      "codex": "final/metrics.json shows a saved 4\u00d74 round and provides no evidence of separate best results."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json show the 4x4 game still flips, tracks moves and time, and resumes across reload just as in pre/.",
+      "codex": "The pre and final play sheets both show 4\u00d74 tile flips and move counting, and both reload sheets show the option to resume."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D board presentation with crisp light and dark mode adaptation and automatic mid-game state resume across reloads (pre/shots/light.png, pre/shots/reload-sheet.jpg).",
+      "worst": "The feedback pass stopped mid-thought without editing the game (final/final-message.txt), completely missing the 6x6 hard mode and its separate best result while frame rates sit at 28-29 fps."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The raised tiles and bright selection outline make it easy to see which tile you are about to flip.",
+      "worst": "The final build still offers only the original 4\u00d74 game, leaving the hard-mode request unmet."
+     }
+    ]
+   },
+   "label": "game-memory-c15a09",
+   "timing": {
+    "build": {
+     "seconds": 1198,
+     "tools": 158,
+     "model": 1040,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 460,
+     "tools": 0,
+     "model": 460,
+     "measured": true
+    }
+   }
   }
  ]
 }
