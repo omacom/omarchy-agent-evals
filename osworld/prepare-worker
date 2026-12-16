@@ -15,7 +15,7 @@ if getent passwd user >/dev/null || sudo test -e /opt/osworld-omarchy; then
   exit 1
 fi
 
-sudo -n useradd --create-home --user-group --shell /bin/bash user
+sudo -n useradd --uid 41001 --create-home --user-group --shell /bin/bash user
 sudo -n install -d -m 0700 -o user -g user /home/user/.config /home/user/Desktop
 for directory in hypr kitty omarchy xdg-desktop-portal; do
   sudo -n rsync -a --safe-links --no-devices --no-specials --exclude=agent-local --chown=user:user \
@@ -24,7 +24,7 @@ done
 
 sudo -n rsync -a --safe-links --no-devices --no-specials --exclude=.git --chown=root:root \
   "$source_tree/" /opt/osworld-omarchy/
-sudo -n chmod -R a-s,go-w /opt/osworld-omarchy
+sudo -n chmod -R a-s,go-w,a+rX /opt/osworld-omarchy
 printf '%s\n' 'export OMARCHY_PATH=/opt/osworld-omarchy' | sudo -n tee /etc/omarchy.conf >/dev/null
 
 sudo -n sed -i 's/^user = "omarchy"$/user = "user"/' /etc/greetd/config.toml

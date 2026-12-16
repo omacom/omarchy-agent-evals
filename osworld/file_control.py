@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the pinned calendar and file-management setups and evaluators as isolated controls."""
+"""Run pinned file-management and workbook workflows on the isolated actor."""
 
 import argparse
 from pathlib import Path
@@ -8,9 +8,10 @@ from actor import Actor, HOME
 from control_inputs import desktop_lock, score_environment, task_environment, verify_inputs
 
 
-CALENDAR = HOME / ".local/share/evolution/calendar/system/calendar.ics"
 PDF_OUTPUTS = HOME / "Desktop/final_review"
-SETUP_COMMANDS = {"001": {"bash", "mkdir", "tar"}, "012": {"bash", "rm", "rmdir", "unzip"}}
+VALUATION_Q4 = HOME / "Desktop/Valuation_Reporting_2024/2024_Q4"
+VALUATION_OUTPUTS = {VALUATION_Q4 / name for name in ("BEL_Cal_vFinal.xlsx", "Market_Data_Yield_Curve_Dec24.xlsx")}
+SETUP_COMMANDS = {"012": {"bash", "rm", "rmdir", "unzip"}, "040": {"unzip"}}
 
 
 def qualify(args, actor):
@@ -27,11 +28,13 @@ def qualify(args, actor):
             return True
 
         def execute(self, command):
-            if not command or command[0] not in commands:
+            if args.operation != "setup" or not command or command[0] not in commands:
                 raise ValueError("Unsupported file setup command")
             actor.run([f"/usr/bin/{command[0]}", *command[1:]])
 
         def download(self, files):
+            if args.operation != "setup":
+                raise ValueError("The file scorer only reads the staged task state")
             for file in files:
                 source = Path(file["url"])
                 path = Path(file["path"])
@@ -42,7 +45,10 @@ def qualify(args, actor):
 
         def get_file(self, path):
             path = Path(path)
-            allowed = path == CALENDAR if args.task == "001" else path.parent == PDF_OUTPUTS and path.suffix == ".pdf"
+            if args.task == "040":
+                allowed = path in VALUATION_OUTPUTS
+            else:
+                allowed = path.parent == PDF_OUTPUTS and path.suffix == ".pdf"
             if not allowed:
                 raise ValueError("Read only the assigned task output")
             return actor.read_file(path)
@@ -51,8 +57,6 @@ def qualify(args, actor):
     if args.operation == "setup":
         if not env._setup_task(task, False)[0]:
             raise RuntimeError("The original file setup did not complete")
-        if args.task == "001":
-            actor.launch("/usr/bin/thunderbird")
     else:
         print(score_environment(env, args.output))
 

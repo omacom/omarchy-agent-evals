@@ -24,6 +24,8 @@ class Actor:
                        f"DBUS_SESSION_BUS_ADDRESS=unix:path={runtime}/bus", "LANG=C.UTF-8",
                        f"OMARCHY_PATH={OMARCHY}", f"PATH={OMARCHY}/bin:/usr/bin",
                        "XDG_CURRENT_DESKTOP=Hyprland", "XDG_SESSION_TYPE=wayland", "NO_AT_BRIDGE=0"]
+        if os.environ.get("OSWORLD_FROZEN_DESKTOP") == "1":
+            return
         variables = self.run(["/usr/bin/systemctl", "--user", "show-environment"], text=True).stdout
         desktop = {line.split("=", 1)[0]: line for line in variables.splitlines()
                    if line.partition("=")[0] in DESKTOP_ENVIRONMENT}
@@ -37,6 +39,9 @@ class Actor:
 
     def computer(self, verb, *args):
         return self.run([str(OMARCHY / "bin/omarchy-agent-computer"), verb, *args], text=True)
+
+    def trial_command(self, args, **options):
+        return self.run(["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--collect", "--", *args], **options)
 
     def launch(self, *args):
         self.run(["/usr/bin/systemd-run", "--user", "--collect", "--quiet", "--", *args])

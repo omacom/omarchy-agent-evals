@@ -76,6 +76,7 @@ def main():
     parser.add_argument("operation", choices=("setup", "score"))
     for field in ("release_code", "task_files", "assets", "output"):
         parser.add_argument(field, type=Path)
+    parser.add_argument("--task", choices=("084",), default="084")
     args = parser.parse_args()
     os.umask(0o077)
     actor = Actor()

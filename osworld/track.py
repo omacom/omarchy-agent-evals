@@ -11,6 +11,8 @@ from pathlib import Path
 import re
 from statistics import mean, median
 
+from ports import ADAPTERS
+
 
 RELEASE = "osworld-v2.1"
 UPSTREAM_PINS = {
@@ -30,8 +32,7 @@ DOMAINS = {
 }
 SEED = "20261216"
 RESERVED_IDS = {"004", "014", "020"}
-TARGET_FEASIBLE = 80
-MIN_FEASIBLE = 60
+SELECTION = "eligible-offline-census"
 MAX_STEPS = 500
 MAX_SECONDS = 1800
 
@@ -141,15 +142,20 @@ def task_requirements(path, task_id):
     }
 
 
-def inventory(manifest, task_dir, offline_list):
-    ids = verify_tasks(manifest, task_dir)
+def official_offline_ids(offline_list):
     offline_bytes = offline_list.read_bytes()
     if sha256(offline_bytes).hexdigest() != OFFLINE_LIST_HASH:
         raise ValueError("expected the official OSWorld 2.1 offline list")
     offline_ids = json.loads(offline_bytes)["tasks"]
     offline = set(offline_ids)
-    if len(offline_ids) != 82 or len(offline) != 82 or not offline <= ids:
+    if len(offline_ids) != 82 or len(offline) != 82 or not offline <= TASK_IDS:
         raise ValueError("unexpected OSWorld 2.1 offline task IDs")
+    return offline
+
+
+def inventory(manifest, task_dir, offline_list):
+    ids = verify_tasks(manifest, task_dir)
+    offline = official_offline_ids(offline_list)
     return {"release": RELEASE, "tasks": [
         {**task_requirements(task_dir / f"task_{task_id}.py", task_id), "official_offline": task_id in offline}
         for task_id in sorted(ids)
@@ -174,47 +180,46 @@ def classify(rows):
     return sorted(rows, key=lambda row: row["id"])
 
 
-def stratified_sample(rows, count, minimum_per_domain):
-    pools = defaultdict(list)
-    for row in rows:
-        pools[row["domain"]].append(row)
-    if not minimum_per_domain * len(pools) <= count <= len(rows):
-        raise ValueError(f"cannot select {count} tasks across {len(pools)} domains from {len(rows)} eligible tasks")
-
-    for pool in pools.values():
-        pool.sort(key=lambda row: (sha256(f"{SEED}/{row['id']}".encode()).digest(), row["id"]))
-    quotas = {domain: minimum_per_domain for domain in pools}
-    for _ in range(count - sum(quotas.values())):
-        available = [domain for domain in pools if quotas[domain] < len(pools[domain])]
-        domain = min(available, key=lambda d: (quotas[d] * len(rows) - count * len(pools[d]), d))
-        quotas[domain] += 1
-    return [row["id"] for domain in sorted(pools) for row in pools[domain][:quotas[domain]]]
-
-
 def select_tasks(rows):
-    original_infeasible = sum(row["infeasible"] for row in rows)
-    eligible = [row for row in rows if row["port"] != "excluded"]
-    feasible = [row for row in eligible if not row["infeasible"]]
-    infeasible = [row for row in eligible if row["infeasible"]]
-    count = min(TARGET_FEASIBLE, len(feasible))
-    if count < MIN_FEASIBLE:
-        raise ValueError(f"only {count} feasible equivalent tasks, need at least {MIN_FEASIBLE}")
-    original_feasible = len(rows) - original_infeasible
-    # Round up to retain the release's infeasible share without dropping its only case.
-    infeasible_count = (count * original_infeasible + original_feasible - 1) // original_feasible
-    selected = stratified_sample(feasible, count, minimum_per_domain=1)
-    if infeasible_count:
-        selected += stratified_sample(infeasible, infeasible_count, minimum_per_domain=0)
-    return selected
+    eligible = [row["id"] for row in rows if row["port"] != "excluded"]
+    if not eligible:
+        raise ValueError("no equivalent tasks to register")
+    return sorted(eligible, key=lambda task_id: sha256(f"{SEED}/{task_id}".encode()).digest())
 
 
-def freeze(manifest, task_dir, asset_manifest, asset_dir, classification):
+def adapter_digest():
+    root = Path(__file__).resolve().parent
+    scripts = sorted({root / "prepare-worker", root / "site-images.json",
+                      *(path for path in root.glob("*.py") if not path.name.startswith("test_"))})
+    manifest = [(path.name, sha256(path.read_bytes()).hexdigest()) for path in scripts]
+    return sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
+
+
+def qualification_digest():
+    return sha256(Path(__file__).with_name("census-qualification.md").read_bytes()).hexdigest()
+
+
+def freeze(manifest, task_dir, asset_manifest, asset_dir, offline_list, classification):
     verify_tasks(manifest, task_dir)
-    verify_assets(asset_manifest, asset_dir)
+    offline = official_offline_ids(offline_list)
     rows = classify(read_json(classification))
-    return {"release": RELEASE, "pins": UPSTREAM_PINS, "seed": SEED, "task_hash_manifest": TASK_MANIFEST_HASH,
+    evidence_digest = qualification_digest()
+    if any(row["equivalence_evidence_sha256"] != evidence_digest for row in rows):
+        raise ValueError("The screening decisions must name the exact reviewed qualification record")
+    selected = select_tasks(rows)
+    if not set(selected) <= offline:
+        raise ValueError("eligible tasks must belong to the official offline subset")
+    root = Path(__file__).resolve().parent
+    if unsupported := {task_id for task_id in selected if not (root / ADAPTERS.get(task_id, "missing")).is_file()}:
+        raise ValueError(f"missing worker adapters for {', '.join(sorted(unsupported))}")
+    for task_id in selected:
+        verify_assets(asset_manifest, asset_dir, task_id=task_id)
+    return {"release": RELEASE, "pins": UPSTREAM_PINS, "seed": SEED, "selection": SELECTION,
+            "official_offline_sha256": OFFLINE_LIST_HASH, "task_hash_manifest": TASK_MANIFEST_HASH,
             "asset_manifest_sha256": ASSET_MANIFEST_HASH,
-            "max_steps": MAX_STEPS, "max_seconds": MAX_SECONDS, "classification": rows, "selected": select_tasks(rows)}
+            "adapter_sha256": adapter_digest(),
+            "equivalence_sha256": evidence_digest,
+            "max_steps": MAX_STEPS, "max_seconds": MAX_SECONDS, "classification": rows, "selected": selected}
 
 
 def wilson(successes, total):
@@ -226,6 +231,12 @@ def wilson(successes, total):
     center = (p + z ** 2 / (2 * total)) / scale
     half_width = z * math.sqrt(p * (1 - p) / total + z ** 2 / (4 * total ** 2)) / scale
     return [max(0, center - half_width), min(1, center + half_width)]
+
+
+def bounded_mean_interval(values):
+    center = mean(values)
+    radius = math.sqrt(math.log(40) / (2 * len(values)))
+    return [max(0, center - radius), min(1, center + radius)]
 
 
 def within(value, ceiling):
@@ -243,7 +254,7 @@ def verify_artifact(path, expected_hash):
     return data
 
 
-def check_trial(trial, directory):
+def check_trial(trial, directory, registered_adapter):
     result_path = directory / "result.txt"
     if "reward" in trial:
         raise ValueError("store evaluator output in result.txt")
@@ -257,6 +268,10 @@ def check_trial(trial, directory):
     reward = float(verify_artifact(result_path, trial["artifact_sha256"]))
     latencies = trial["see_to_act_seconds"]
     if (not within(reward, 1) or not within(trial["elapsed_seconds"], MAX_SECONDS) or trial["elapsed_seconds"] == 0
+            or trial["adapter_sha256"] != registered_adapter or trial["outcome"] not in {"completed", "timeout"}
+            or not within(trial["raw_elapsed_seconds"], MAX_SECONDS + 2)
+            or trial["elapsed_seconds"] != min(trial["raw_elapsed_seconds"], MAX_SECONDS)
+            or type(trial["mcp_calls"]) is not int or trial["steps"] != min(trial["mcp_calls"], MAX_STEPS)
             or type(trial["steps"]) is not int or not within(trial["steps"], MAX_STEPS)
             or type(trial["actions"]) is not int or trial["actions"] < 0
             or not isinstance(latencies, list) or len(latencies) > trial["actions"]
@@ -277,6 +292,7 @@ def summarize(ids, records):
         "passes": passes, "success_rate": passes / len(scored) if complete else None,
         "wilson_95": wilson(passes, len(scored)) if complete else None,
         "mean_partial_reward": mean(rewards) if complete else None,
+        "partial_reward_hoeffding_95": bounded_mean_interval(rewards) if complete else None,
         "minutes": distribution([trial["elapsed_seconds"] / 60 for trial in scored]),
         "steps": distribution([trial["steps"] for trial in scored]),
         "actions": sum(trial["actions"] for trial in scored),
@@ -294,6 +310,7 @@ def tally(frozen_path, evidence_path, registered_sha256):
     frozen = json.loads(frozen_bytes)
     evidence = read_json(evidence_path)
     if (frozen["release"] != RELEASE or frozen["pins"] != UPSTREAM_PINS or frozen["seed"] != SEED
+            or frozen["selection"] != SELECTION or frozen["official_offline_sha256"] != OFFLINE_LIST_HASH
             or frozen["max_steps"] != MAX_STEPS or frozen["max_seconds"] != MAX_SECONDS
             or frozen["task_hash_manifest"] != TASK_MANIFEST_HASH
             or frozen["asset_manifest_sha256"] != ASSET_MANIFEST_HASH
@@ -305,12 +322,15 @@ def tally(frozen_path, evidence_path, registered_sha256):
     if (set(provenance) != {*UPSTREAM_PINS, "omarchy_commit", "asset_manifest_sha256", *worker_hashes}
             or any(provenance.get(key) != value for key, value in UPSTREAM_PINS.items())
             or provenance["asset_manifest_sha256"] != ASSET_MANIFEST_HASH
+            or provenance.get("adapter_sha256") != frozen["adapter_sha256"]
             or not valid_hex(provenance.get("omarchy_commit"), 40)
             or any(not valid_hex(provenance.get(key), 64) for key in worker_hashes)):
         raise ValueError("evidence is missing release, worker, or port provenance")
     rows = classify(frozen["classification"])
+    if any(row["equivalence_evidence_sha256"] != frozen["equivalence_sha256"] for row in rows):
+        raise ValueError("The classification evidence does not match the registered qualification record")
     if frozen["selected"] != select_tasks(rows):
-        raise ValueError("frozen subset differs from the seeded sample")
+        raise ValueError("frozen subset differs from the eligible census")
     classification = {row["id"]: row for row in rows}
     selected = set(frozen["selected"])
     attempt_root = evidence_path.parent / "attempts"
@@ -321,7 +341,7 @@ def tally(frozen_path, evidence_path, registered_sha256):
         if task_id not in selected or (records[task_id] and records[task_id][-1]["status"] == "scored"):
             raise ValueError(f"unexpected task or repeat after a score for {task_id}")
         directory = attempt_root / task_id / str(len(records[task_id]) + 1)
-        records[task_id].append(check_trial(trial, directory))
+        records[task_id].append(check_trial(trial, directory, frozen["adapter_sha256"]))
         accounted.add(directory)
     if any(path.is_dir() and path not in accounted for path in attempt_root.glob("*/*")):
         raise ValueError("some saved attempt directories are absent from the evidence index")
@@ -344,13 +364,14 @@ def main():
     assets_parser.add_argument("manifest", type=Path)
     assets_parser.add_argument("asset_dir", type=Path)
     inventory_parser = commands.add_parser("inventory", help="read declared task requirements without importing task code")
-    freeze_parser = commands.add_parser("freeze", help="sample a classified and verified release before running")
+    freeze_parser = commands.add_parser("freeze", help="register every equivalent offline task before running")
     for command in (preflight, inventory_parser, freeze_parser):
         command.add_argument("manifest", type=Path)
         command.add_argument("task_dir", type=Path)
     inventory_parser.add_argument("offline_list", type=Path)
     freeze_parser.add_argument("asset_manifest", type=Path)
     freeze_parser.add_argument("asset_dir", type=Path)
+    freeze_parser.add_argument("offline_list", type=Path)
     freeze_parser.add_argument("classification", type=Path)
     tally_parser = commands.add_parser("tally", help="summarize scored results and show unscored coverage")
     tally_parser.add_argument("subset", type=Path)
@@ -367,7 +388,8 @@ def main():
         elif args.command == "inventory":
             result = inventory(args.manifest, args.task_dir, args.offline_list)
         elif args.command == "freeze":
-            result = freeze(args.manifest, args.task_dir, args.asset_manifest, args.asset_dir, args.classification)
+            result = freeze(args.manifest, args.task_dir, args.asset_manifest, args.asset_dir, args.offline_list,
+                            args.classification)
         else:
             result = tally(args.subset, args.evidence, args.registered_sha256)
     except (OSError, SyntaxError, ValueError, KeyError, TypeError) as error:

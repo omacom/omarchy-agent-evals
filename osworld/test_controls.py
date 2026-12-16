@@ -4,14 +4,17 @@ from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import time
 import unittest
 from unittest.mock import Mock, patch
 
+from client_outcome import client_outcome
 from control_inputs import desktop_lock, generated_control, verify_code
 from judge_queue import subscription_judge
 from native_desktop import Desktop
 from office_control import DOCUMENTS, main as office_control
 from pilot_metrics import summarize
+from ports import ADAPTERS, SITES, WEBSITE_ONLY
 
 
 class UsageError(ValueError):
@@ -30,6 +33,37 @@ def fake_desktop_parser(verb):
 
 
 class ControlTest(unittest.TestCase):
+    def test_census_routes_exist_and_website_only_routes_have_site_scope(self):
+        self.assertLessEqual(WEBSITE_ONLY, SITES.keys())
+        for task_id, adapter in ADAPTERS.items():
+            self.assertTrue(Path(__file__).with_name(adapter).is_file())
+            self.assertEqual(adapter == "site_control.py", task_id in SITES)
+
+    def test_terminal_action_seals_the_desktop_and_rejects_later_actions(self):
+        actor, log = Mock(), StringIO()
+        desktop = Desktop(actor, log, 1800, 500, fake_desktop_parser, UsageError,
+                          start=time.monotonic(), state_boundary=("desktop", Path("trial")))
+        with patch("native_desktop.quiesce") as seal:
+            reply, observation = desktop.command("finish FAIL")
+            self.assertFalse(reply["isError"])
+            self.assertFalse(observation)
+            seal.assert_called_once_with(actor, "desktop", Path("trial"))
+            self.assertEqual(json.loads(log.getvalue())["action"], "FAIL")
+            with self.assertRaisesRegex(ValueError, "already ended"):
+                desktop.command("omarchy agent computer key Return")
+        actor.trial_command.assert_not_called()
+
+    def test_client_limit_after_tool_connection_is_not_a_score(self):
+        with TemporaryDirectory() as directory:
+            trace = Path(directory) / "client.jsonl"
+            trace.write_text('{"type":"thread.started"}\n'
+                             '{"type":"error","message":"You have reached your usage limit"}\n')
+            self.assertEqual(client_outcome(trace, "sol", 124)["outcome"], "provider-limit")
+            trace.write_text('{"type":"thread.started"}\n')
+            self.assertEqual(client_outcome(trace, "sol", 1)["outcome"], "infrastructure")
+            trace.write_text('{"type":"turn.completed"}\n')
+            self.assertEqual(client_outcome(trace, "sol", 0)["outcome"], "completed")
+
     def test_judge_queue_keeps_image_bytes_and_checks_the_request_contract(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

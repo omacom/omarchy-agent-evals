@@ -23,6 +23,8 @@ def main():
     parser.add_argument("attempt", type=Path)
     parser.add_argument("--seconds", type=int, default=MAX_SECONDS)
     parser.add_argument("--thinking", choices=("low", "high", "xhigh"), default="high")
+    parser.add_argument("--browser-hosts", type=Path)
+    parser.add_argument("--started", type=Path)
     args = parser.parse_args()
     if (not 1024 <= args.relay_port <= 65535 or not 0 < args.seconds <= MAX_SECONDS
             or not 0 < args.max_tokens < args.context or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", args.model_id)):
@@ -32,7 +34,8 @@ def main():
     if not prompt:
         parser.error("Read the trial prompt on standard input")
 
-    attempt = verified_path(private_root(), args.attempt)
+    root = private_root()
+    attempt = verified_path(root, args.attempt)
     attempt.mkdir(mode=0o700)
     listeners = subprocess.check_output(["/usr/bin/ss", "-H", "-ltn", f"sport = :{args.relay_port}"],
                                         text=True, timeout=5)
@@ -68,6 +71,10 @@ def main():
     gate = str(Path(__file__).with_name("native_desktop.py").resolve())
     server = {"command": "/usr/bin/python3", "args": ["-E", "-s", gate, str(attempt / "tools.jsonl"),
                                                      "--seconds", str(args.seconds)], "exposure": "direct"}
+    if args.browser_hosts is not None:
+        server["args"] += ["--browser-hosts", str(verified_path(root, args.browser_hosts))]
+    if args.started is not None:
+        server["args"] += ["--started", str(verified_path(root, args.started))]
     (agent_dir / "models.json").write_text(json.dumps({"providers": {"osworld-loopback": provider}}))
     (agent_dir / "mcp.json").write_text(json.dumps({"mcpServers": {"omarchy": server}}))
     env = {"HOME": str(attempt), "PATH": "/usr/bin", "LANG": "C.UTF-8"}

@@ -27,10 +27,11 @@ class TrackTest(unittest.TestCase):
         self.addCleanup(manifest_pin.stop)
         self.assets = self.directory / "assets"
         self.assets.mkdir()
-        self.fixture = self.assets / "input file.odt"
+        self.fixture = self.assets / "task_028/input file.odt"
+        self.fixture.parent.mkdir()
         self.fixture.write_bytes(b"fixture bytes")
         self.asset_manifest = self.directory / "assets.sha256"
-        self.asset_manifest.write_text(f"{sha256(self.fixture.read_bytes()).hexdigest()}  assets/{self.fixture.name}\n")
+        self.asset_manifest.write_text(f"{sha256(self.fixture.read_bytes()).hexdigest()}  assets/task_028/{self.fixture.name}\n")
         asset_pins = patch.multiple(track, ASSET_MANIFEST_HASH=sha256(self.asset_manifest.read_bytes()).hexdigest(),
                                     ASSET_COUNT=1)
         asset_pins.start()
@@ -41,9 +42,21 @@ class TrackTest(unittest.TestCase):
              "equivalence_evidence_sha256": "a" * 64}
             for number in range(1, 109)
         ]
+        self.offline = self.write_json("offline.json", {"tasks": sorted(track.TASK_IDS)[26:]})
+        offline_pin = patch.object(track, "OFFLINE_LIST_HASH", sha256(self.offline.read_bytes()).hexdigest())
+        offline_pin.start()
+        self.addCleanup(offline_pin.stop)
+        adapters = patch.dict(track.ADAPTERS, {task_id: "file_control.py" for task_id in track.TASK_IDS})
+        adapters.start()
+        self.addCleanup(adapters.stop)
+        notes = patch.object(track, "qualification_digest", return_value="a" * 64)
+        notes.start()
+        self.addCleanup(notes.stop)
         for row in self.rows:
-            if row["id"] in {"004", "014", "020"}:
+            if row["id"] in track.RESERVED_IDS:
                 row.update(port="excluded", reason="reserved for qualification")
+            elif int(row["id"]) <= 26:
+                row.update(port="excluded", reason="outside the offline set")
 
     def write_json(self, name, data):
         path = self.directory / name
@@ -51,7 +64,7 @@ class TrackTest(unittest.TestCase):
         return path
 
     def freeze(self):
-        return track.freeze(self.manifest, self.tasks, self.asset_manifest, self.assets,
+        return track.freeze(self.manifest, self.tasks, self.asset_manifest, self.assets, self.offline,
                             self.write_json("classification.json", self.rows))
 
     def test_release_validation_rejects_tampered_task(self):
@@ -113,13 +126,12 @@ class TrackTest(unittest.TestCase):
             "declares_user_simulator": True, "declares_proxy": False, "declares_multiphase": True,
         })
 
-    def test_freeze_is_order_independent_and_keeps_infeasible_share(self):
-        self.rows[9].update(port="excluded", reason="upstream app unavailable")
+    def test_freeze_is_order_independent_and_keeps_every_eligible_task(self):
+        self.rows[26].update(port="excluded", reason="upstream app unavailable")
         frozen = self.freeze()
         selected = set(frozen["selected"])
-        self.assertEqual(len(selected), 82)
-        self.assertTrue({"001", "106"} <= selected)
-        self.assertNotIn("010", selected)
+        self.assertEqual(selected, set(sorted(track.TASK_IDS)[27:]))
+        self.assertIn("106", selected)
         self.assertTrue(selected.isdisjoint({"004", "014", "020"}))
         self.assertTrue(any(row["domain"] == "vlc" and row["id"] in selected for row in self.rows))
         self.rows.reverse()
@@ -130,9 +142,9 @@ class TrackTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "task 004 is reserved for qualification"):
             self.freeze()
 
-    def test_exclusion_cannot_remove_infeasible_coverage(self):
-        self.rows[0].update(port="excluded", reason="user simulator unavailable")
-        with self.assertRaisesRegex(ValueError, "cannot select 2 tasks"):
+    def test_freeze_refuses_eligible_tasks_outside_the_official_offline_set(self):
+        self.rows[0].update(port="adapted", reason="local setup reproduced")
+        with self.assertRaisesRegex(ValueError, "official offline subset"):
             self.freeze()
 
     def test_tally_keeps_partial_scores_and_unscored_coverage(self):
@@ -145,20 +157,24 @@ class TrackTest(unittest.TestCase):
             reward, elapsed, steps = (1, 120, 12) if index % 2 == 0 else (0.5, 1800, 500)
             result_hash = self.artifact(task_id, 2 if index == 0 else 1, "result.txt", str(reward))
             trials.append({"id": task_id, "status": "scored", "artifact_sha256": result_hash,
-                           "elapsed_seconds": elapsed, "steps": steps, "actions": 5, "see_to_act_seconds": [1, 3]})
+                           "elapsed_seconds": elapsed, "steps": steps, "actions": 5, "see_to_act_seconds": [1, 3],
+                           "outcome": "completed", "adapter_sha256": frozen["adapter_sha256"],
+                           "raw_elapsed_seconds": elapsed, "mcp_calls": steps})
         registered = sha256(subset_path.read_bytes()).hexdigest()
         evidence = {"contestant": "synthetic", "arm": "synthetic",
                     "subset_sha256": registered, "trials": trials,
                     "provenance": {**track.UPSTREAM_PINS, "asset_manifest_sha256": track.ASSET_MANIFEST_HASH,
                                    "omarchy_commit": "a" * 40,
                                    "worker_image_sha256": "b" * 64, "packages_sha256": "c" * 64,
-                                   "adapter_sha256": "d" * 64}}
+                                   "adapter_sha256": frozen["adapter_sha256"]}}
         evidence_path = self.write_json("evidence.json", evidence)
         overall = track.tally(subset_path, evidence_path, registered)["overall"]
         self.assertTrue(overall["complete"])
         self.assertEqual(overall["unscored"], {"provider-limit": 1})
         self.assertEqual(overall["success_rate"], 0.5)
         self.assertEqual(overall["mean_partial_reward"], 0.75)
+        self.assertLess(overall["partial_reward_hoeffding_95"][0], 0.75)
+        self.assertGreater(overall["partial_reward_hoeffding_95"][1], 0.75)
         self.assertLess(overall["wilson_95"][0], 0.5)
         self.assertGreater(overall["wilson_95"][1], 0.5)
         self.assertEqual(overall["minutes"]["mean"], 16)
@@ -191,7 +207,7 @@ class TrackTest(unittest.TestCase):
         subset_path = self.write_json("subset.json", frozen)
         registered = sha256(subset_path.read_bytes()).hexdigest()
         evidence["subset_sha256"] = registered
-        with self.assertRaisesRegex(ValueError, "differs from the seeded sample"):
+        with self.assertRaisesRegex(ValueError, "differs from the eligible census"):
             track.tally(subset_path, self.write_json("evidence.json", evidence), registered)
 
     def artifact(self, task_id, attempt, name, text):
