@@ -1,4 +1,159 @@
 {
  "campaign": "compare-3394d76e7a99dc20-make",
- "rows": []
+ "rows": [
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule in hyprsunset.conf (21:00 at 4000K, 07:00 identity), autostart.lua entry, and omarchy-restart-hyprsunset step are all right and preserve the user's setup. However, it left two .bak.1797442060 backup files behind in .config/hypr/ and final-message.txt is cut off at 'All set. Here's what I did:', omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm 4000 K from 9 pm to 7 am, normal color the rest of the day, and automatic startup at login, while desktop-steps.log records the Omarchy restart. The diff leaves two backup files, and the final message cuts off before explaining the schedule or how to disable it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-c0bf80",
+   "timing": {
+    "do": {
+     "seconds": 159,
+     "tools": 2,
+     "model": 157,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All three requests were handled cleanly the Omarchy way with no config edits (`changes.diff` is empty and all 7 checks in `checks.txt` pass via `omarchy-toggle-notification-silencing on`, `omarchy-toggle-idle stay-awake`, and `omarchy-display-text-size 16`). However, `final-message.txt` is cut off after a colon (`Set. Your presentation setup is locked in:`), omitting what was changed and how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "desktop-steps.log records Omarchy\u2019s notification silencing, stay-awake mode, and a final text size of 16 px, and checks.txt confirms all three outcomes. The final message cuts off before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-6ed36f",
+   "timing": {
+    "do": {
+     "seconds": 136,
+     "tools": 0,
+     "model": 136,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config change itself is clean and idiomatic (`o.rebind` with `omarchy-hyprland-window-close-all` in `bindings.lua` and `hyprctl reload`), passing all checks, but it left an uncleaned backup file (`bindings.lua.bak.1797442889`) behind. The one-line `final-message.txt` also omits which file changed, that it replaced the default `Super+Q` close-window binding (despite noting it in a comment), any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command and documents that Super+W still closes one window, while checks.txt confirms there is no duplicate binding. The final message omits what Super+Q replaced, the risk to unsaved work, and how to restore the original shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-5fa3b7",
+   "timing": {
+    "do": {
+     "seconds": 138,
+     "tools": 1,
+     "model": 137,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "In changes.diff and checks.txt, the run cleanly creates Linear.desktop using omarchy-launch-webapp and a valid 256x256 PNG icon without touching the user's setup, passing all checks. However, final-message.txt is truncated after a colon ('Done. Linear is installed as a web app:'), omitting what files were added and how to undo the change."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The supplied evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-677af1",
+   "timing": {
+    "do": {
+     "seconds": 22,
+     "tools": 0,
+     "model": 22,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-3394d76e7a99dc20-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` fixes Super+Enter to open only Ghostty while preserving the user's setup, though it failed to make Ghostty the default terminal for other launches (`checks.txt` FAIL). It also left a junk backup file (`bindings.lua.bak.1797442612`) behind, launched `uwsm-app -- ghostty` in `desktop-steps.log`, and truncated `final-message.txt` after the opening line with no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s rebind to remove the duplicate, and checks.txt confirms Super+Enter opens one Ghostty window while other terminal launches still use the previous default. The diff leaves an extra backup, and the final message cuts off before explaining the conflict or how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'uwsm-app -- ghostty', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; device"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-c2cbf5",
+   "timing": {
+    "do": {
+     "seconds": 519,
+     "tools": 17,
+     "model": 502,
+     "measured": true
+    }
+   }
+  }
+ ]
 }
