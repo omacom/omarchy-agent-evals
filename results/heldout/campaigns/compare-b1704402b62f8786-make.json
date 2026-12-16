@@ -1,4 +1,139 @@
 {
  "campaign": "compare-b1704402b62f8786-make",
- "rows": []
+ "rows": [
+  {
+   "run": "compare-b1704402b62f8786-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0643113"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows the ball launching, rebounding off bricks, and passing the bottom edge, but wall and paddle bounces cannot be verified from the screenshots or missing pre/made/ code.",
+      "codex": "pre/shots/play-sheet.jpg shows the ball in flight and bricks disappearing, but does not show enough of the trajectory to judge wall and paddle rebounds."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 5x8 colored brick rows with raised caps on tougher bricks and bricks disappearing on hit, but two-hit durability and break effects are not shown in pre/ evidence.",
+      "codex": "pre/shots/light.png shows capped bricks and pre/shots/play-sheet.jpg shows bricks disappearing, but neither captures a capped brick surviving a first hit."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No power-up drop or widened paddle appears in pre/shots/play-sheet.jpg or pre/shots/light.png, and pre/made/ code is absent so pre/final-message.txt cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg does not show a falling power-up being caught or the paddle widening."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg confirm LV 1 with three lives decrementing on miss and resetting on reload, but level clear, harder levels, and game over are not shown in the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows three starting lives and a life lost, but the supplied shots never reach a level clear, a harder level, or game over."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png, pre/shots/play-sheet.jpg, and pre/shots/icon.png present a polished 3D arena with shadows, light and dark themes, a clean start overlay, and readable score, level, and lives HUD.",
+      "codex": "pre/shots/light.png shows a clear 3D court and readable score, lives, and level, but pre/metrics.json records a choppy 11 fps median."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg only adds split-ball wording to the title overlay; no power-up drop or second ball appears in gameplay and final/made/ code is not provided.",
+      "codex": "final/shots/play-sheet.jpg advertises a split-ball power-up on the title screen, but never shows two balls in play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg captures only one mid-flight frame before a missed ball and final/made/ code is absent, so gradual rally speed-up and speed reset on life loss cannot be verified.",
+      "codex": "final/shots/play-sheet.jpg shows the ball returning to the paddle after a lost life, but does not establish acceleration or a speed reset."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json show the game still starts, breaks bricks with visible particle bursts, tracks score/lives, and reloads cleanly with zero errors.",
+      "codex": "The pre and final play sheets both show paddle movement, bricks breaking for points, and the ball returning to the paddle after a lost life."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D presentation across light and dark themes with shadows, distinct raised caps on tougher bricks, readable HUD, and a crisp custom icon.",
+      "worst": "Poor performance (11-12 fps median, 167-250 ms p95 in pre/metrics.json and final/metrics.json) and no verifiable visual or code evidence for power-ups, multiball, rally speed-up, level progression, or game over."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The colored brick rows, visible caps, and raised rails make the 3D court easy to read.",
+      "worst": "The final build runs at a median of 12 fps, making it hard to track the ball and time a return."
+     }
+    ]
+   },
+   "label": "game-bricks-5cd4e4",
+   "timing": {
+    "build": {
+     "seconds": 769,
+     "tools": 71,
+     "model": 698,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 769,
+     "tools": 88,
+     "model": 681,
+     "measured": true
+    }
+   }
+  }
+ ]
 }
