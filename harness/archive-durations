@@ -1,0 +1,116 @@
+#!/usr/bin/python3
+"""Recover task wall times from archived run logs without extracting a workspace."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import tarfile
+from pathlib import Path, PurePosixPath
+
+
+def clock_seconds(clock):
+    hours, minutes, seconds = map(int, clock.split(":"))
+    if hours >= 24 or minutes >= 60 or seconds >= 60:
+        raise ValueError("Invalid clock")
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def durations(log):
+    first = last_exit = turn_start = None
+    expected, turn_seconds = 1, 0
+    active = False
+    lines = log.splitlines()
+    for index, line in enumerate(lines):
+        match = re.fullmatch(r"(\d\d:\d\d:\d\d) (done|turn (\d+)(?: exit \d+ in (\d+)s)?)", line)
+        if not match:
+            return None
+        try:
+            at = clock_seconds(match[1])
+        except ValueError:
+            return None
+        if match[2] == "done":
+            if first is not None and last_exit is not None and not active and index == len(lines) - 1:
+                return {"wall_seconds": (last_exit - first) % 86400, "turn_seconds": turn_seconds}
+            return None
+        if int(match[3]) != expected or active != (match[4] is not None):
+            return None
+        if first is None:
+            first = at
+        if active:
+            reported = int(match[4])
+            if abs((at - turn_start) % 86400 - reported) > 2:
+                return None
+            last_exit = at
+            expected += 1
+            turn_seconds += reported
+        else:
+            turn_start = at
+        active = not active
+
+
+def read_archive(path, campaign):
+    manifest = path.with_name(f"{campaign}.json")
+    metadata = json.loads(manifest.read_text())
+    if (metadata.get("campaign"), metadata.get("file")) != (campaign, path.name):
+        raise ValueError(f"Archive identity differs from {manifest}")
+    with path.open("rb") as source:
+        sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+        if sha256 != metadata.get("sha256"):
+            raise ValueError(f"Archive digest differs from {manifest}")
+        source.seek(0)
+        recovered = archive_logs(source, campaign)
+        source.seek(0)
+        if hashlib.file_digest(source, "sha256").hexdigest() != sha256:
+            raise ValueError(f"Archive changed while it was read: {path}")
+    if not any(recovered.values()):
+        raise ValueError(f"No completed run logs in {path}")
+    return {"archive_sha256": sha256, "runs": recovered}
+
+
+def archive_logs(source, campaign):
+    recovered = {}
+    with subprocess.Popen(["zstd", "-dc"], stdin=source, stdout=subprocess.PIPE) as decoder:
+        with decoder.stdout:
+            with tarfile.open(fileobj=decoder.stdout, mode="r|") as archive:
+                for entry in archive:
+                    parts = PurePosixPath(entry.name).parts
+                    if len(parts) != 4 or parts[:2] != (campaign, "runs") or parts[-1] != "log":
+                        continue
+                    run = parts[2]
+                    if run in recovered:
+                        raise ValueError(f"Duplicate run log in {campaign}: {run}")
+                    recovered[run] = (durations(archive.extractfile(entry).read().decode(errors="replace"))
+                                      if entry.isfile() and entry.size <= 65536 else None)
+            while decoder.stdout.read(65536):
+                pass
+        if decoder.wait():
+            raise ValueError(f"Could not decode {campaign}")
+    return recovered
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archives", type=Path, nargs="*")
+    parser.add_argument("--log", type=Path, help="print the wall time of one run log")
+    args = parser.parse_args()
+    if args.log and not args.archives:
+        with args.log.open("rb") as log:
+            text = log.read(65537)
+        measured = durations(text.decode(errors="replace")) if len(text) <= 65536 else None
+        if measured:
+            print(measured["wall_seconds"])
+        return
+    if args.log or not args.archives:
+        parser.error("provide one or more campaign archives or one --log")
+    records = {}
+    for path in args.archives:
+        campaign = path.name.removesuffix(".tar.zst")
+        if campaign in records or not path.name.endswith(".tar.zst"):
+            parser.error(f"Expected a unique campaign archive: {path}")
+        records[campaign] = read_archive(path, campaign)
+    print(json.dumps(records, sort_keys=True, indent=1))
+
+
+if __name__ == "__main__":
+    main()

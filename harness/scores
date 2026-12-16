@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, load_tasks
-from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest
+from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest, wall_seconds
 from leaderboard import leaderboard, scored_tracks
 from local_matrix import local_matrix
 
@@ -30,6 +30,7 @@ current = CURRENT
 names = sys.argv[1:]
 rows, used, skipped = [], [], []
 excluded_duration = []
+unbound_archive_runs = []
 UNFINISHED = collections.defaultdict(float)
 for record in campaigns(names):
     version = campaign_version(record)
@@ -42,6 +43,8 @@ for record in campaigns(names):
     for agent, usd in (record.get("unfinished_api_usd") or {}).items():
         UNFINISHED[(agent, record["manifest"].get("host"), stamp)] += usd
     for row in record["rows"]:
+        if row.get("archive_matched_by_turn_duration"):
+            unbound_archive_runs.append(row["run"])
         if not comparable_duration(row):
             excluded_duration.append(row["run"])
             continue
@@ -123,6 +126,7 @@ def losses(rs, n=8):
 
 out = {"campaigns": used, "skipped_other_version": skipped, "version": current, "verified_pre_cap_version": VERIFIED_PRE_CAP,
        "skipped_incomparable_duration": excluded_duration, "task_timeout_seconds": PINS["task_timeout"],
+       "archive_matched_by_run_and_turn_duration": unbound_archive_runs,
        "december_version": DECEMBER, "weights": W, "judges": PINS["judges"], "agents": {}}
 groups = collections.defaultdict(list)
 for row in rows:
@@ -162,8 +166,10 @@ for (identifier, host, checker, image), rs in sorted(groups.items()):
     # Speed is a property of the machine as much as the model: one number per host.
     for host in sorted({r["provenance"].get("host", "?") for r in rs}):
         hr = [r for r in rs if r["provenance"].get("host", "?") == host]
-        A["minutes_median"][host] = {k: r1(statistics.median([r["minutes"] for r in hr if r["kind"] == k])) if any(r["kind"] == k for r in hr) else None
-                                     for k in ("make", "config")}
+        A["minutes_median"][host] = {}
+        for kind in ("make", "config"):
+            minutes = [wall_seconds(row) / 60 for row in hr if row["kind"] == kind]
+            A["minutes_median"][host][kind] = r1(statistics.median(minutes)) if minutes else None
     A.update(agent=identifier, machine=host, checks=checker)
     cohorts[(identifier, host)].append((A, max(row["campaign_started"] for row in rs)))
 
@@ -198,6 +204,8 @@ judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges
 md = ["# Omarchy agent evals: scores", "",
       f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']} (verified) and {DECEMBER['checks']} (December). Judged blind by {judges}, each run scored alone.", ""]
 md += [f"Total task limit: {PINS['task_timeout'] // 60} minutes. {len(excluded_duration)} runs with incomparable durations remain in their original campaign records.", ""]
+if unbound_archive_runs:
+    md += [f"{len(unbound_archive_runs)} recovered timings match the run ID and agent-turn duration in campaign records that omit the archive digest.", ""]
 if skipped:
     md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
 md += ["| Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",

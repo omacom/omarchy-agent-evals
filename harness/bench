@@ -67,15 +67,6 @@ one() {
   fi
   local finished=false
   [[ -f $r/log ]] && grep -q done "$r/log" && finished=true
-  if $finished; then
-    local duration
-    duration=$(cat "$r/wall-seconds" 2>/dev/null ||
-      awk '/ turn [0-9]+ exit [0-9]+ in [0-9]+s$/ {total += $NF} END {print total + 0}' "$r/log")
-    if [[ $duration =~ ^[0-9]+$ ]] && (( duration > TASK_LIMIT )); then
-      echo "$(date +%T) $id archived: $duration seconds exceeds the task limit. Use Compare or a new campaign to replay it."
-      return
-    fi
-  fi
   if $finished && [[ $OMARCHY_SOURCE == "null" ]] &&
       ! jq -e --arg pin "$OMARCHY_REV" '.omarchy_verified_pin == $pin' "$r/provenance.json" >/dev/null 2>&1; then
     echo "$(date +%T) $id FAILED: the original pinned source is unverified. Use a new campaign" >&2
@@ -85,6 +76,25 @@ one() {
       ! jq -e --argjson source "$OMARCHY_SOURCE" '(.omarchy_worktree // null) == $source' "$r/provenance.json" >/dev/null; then
     echo "$(date +%T) $id FAILED: it was made with a different Omarchy source" >&2
     return 255
+  fi
+  if $finished; then
+    local duration
+    if [[ -s $r/task-timeout && -s $r/wall-seconds ]]; then
+      duration=$(cat "$r/wall-seconds" 2>/dev/null)
+    else
+      duration=$("$here/archive-durations" --log "$r/log")
+    fi
+    if [[ ! $duration =~ ^[0-9]+$ ]]; then
+      duration=$(awk '/ turn [0-9]+ exit [0-9]+ in [0-9]+s$/ {total += $NF; count++} END {if (count) print total + 0}' "$r/log")
+    fi
+    if [[ ! $duration =~ ^[0-9]+$ ]]; then
+      echo "$(date +%T) $id archived: task duration unavailable."
+      return
+    fi
+    if (( duration > TASK_LIMIT )); then
+      echo "$(date +%T) $id archived: $duration seconds exceeds the task limit. Use Compare or a new campaign to replay it."
+      return
+    fi
   fi
   if ! $finished; then
     discard "$r"

@@ -25,6 +25,8 @@ COMPARABLE = (CURRENT, VERIFIED_PRE_CAP, DECEMBER)
 
 
 def wall_seconds(row):
+    if row.get("legacy_wall_seconds") is not None:
+        return row["legacy_wall_seconds"]
     if row.get("wall_seconds") is not None:
         return row["wall_seconds"]
     if row.get("minutes") is not None:
@@ -66,11 +68,29 @@ def campaign_version(record):
 
 
 def campaigns(names=()):
-    folder = Path(RESULTS) / "campaigns"
+    result_dir = Path(RESULTS)
+    legacy = read(result_dir / "legacy-task-durations.json", {})
+    folder = result_dir / "campaigns"
     paths = [folder / f"{name}.json" for name in names] if names else sorted(folder.glob("*.json"))
     for path in paths:
         if names or not path.name.startswith("smoke-"):
-            yield json.loads(path.read_text())
+            record = json.loads(path.read_text())
+            recovered = legacy.get(record["campaign"], {})
+            archive = record.get("archive") or {}
+            expected = archive.get("sha256")
+            digest = recovered.get("archive_sha256")
+            if digest and (expected is None or digest == expected):
+                for row in record["rows"]:
+                    run = row["run"].split("/", 1)[-1]
+                    timing = recovered.get("runs", {}).get(run)
+                    if timing and not row.get("task_timeout_seconds"):
+                        if expected is None:
+                            original = wall_seconds(row)
+                            if original is None or abs(original - timing["turn_seconds"]) > .31:
+                                continue
+                            row["archive_matched_by_turn_duration"] = True
+                        row["legacy_wall_seconds"] = timing["wall_seconds"]
+            yield record
 
 
 def voice_agent(meta):

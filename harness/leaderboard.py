@@ -298,7 +298,7 @@ def render(models):
     lines = [
         "# Omarchy agent evals: leaderboard", "",
         "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Voice uses English, with Danish and language smoke reported separately. Local rows identify a recipe and its hardware class. The machines column lists the hosts behind each row. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the selected records.", "",
-        f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier 60-minute-per-turn runs use recorded agent-turn time as their duration. Longer runs remain in the campaign records.", "",
+        f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier 60-minute-per-turn runs use archive wall time when available and agent-turn time otherwise. Longer runs remain in the campaign records.", "",
         "Historical English Voice scores for the same local recipe on the same serving host appear with a note when the runtime image was unrecorded.", "",
         row(labels), row(["---"] * len(labels)),
     ]

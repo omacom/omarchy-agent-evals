@@ -34,7 +34,7 @@ The leaderboard groups cloud results by model and route and local results by rec
 
 Speed uses fixed linear scales from harness/pins.json. The fast and slow ends are 30 seconds and 5 minutes for config, and 3 and 30 minutes for make. Both use each run’s recorded duration. Voice averages the first-clause and whole-turn scales, from 1 to 6 seconds and 2 to 12 seconds respectively. The desktop and browser budgets give a fact lookup less time than a multi-step GUI task.
 
-Make gets one 30-minute wall-clock budget from the opening turn through feedback. Config keeps its per-turn limit within the same 30-minute ceiling. The harness checks the files left at the deadline. Earlier 60-minute-per-turn runs are comparable when their recorded agent turns total at most 30 minutes. This legacy duration excludes the harness work between turns. Longer runs stay in their original campaign records and need a new run for the leaderboards.
+Make gets one 30-minute wall-clock budget from the opening turn through feedback. Config keeps its per-turn limit within the same 30-minute ceiling. The harness checks the files left at the deadline. For earlier 60-minute-per-turn runs, run `harness/archive-durations data/archive/*.tar.zst > results/legacy-task-durations.json` to recover the archived first-turn and last-turn timestamps. An archived run whose campaign record lacks the archive digest must match the original run ID and recorded agent-turn duration. Where timestamps are unavailable, the recorded agent-turn duration is the fallback. Longer runs stay in their original campaign records and need a new run for the leaderboards.
 
 ## The score
 

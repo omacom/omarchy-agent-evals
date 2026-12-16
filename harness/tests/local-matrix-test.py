@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import runpy
 import sys
 import unittest
 from pathlib import Path
@@ -78,6 +79,20 @@ class LocalMatrixTest(unittest.TestCase):
         groups[archived] = [dict(record, score=0, run="archived-game")]
         row = matrix_row(entry, groups, voices, desktop, unique_context)
         self.assertEqual(row["scores"]["game"]["quality"], 80)
+
+    def test_archive_duration_includes_time_between_turns(self):
+        script = Path(__file__).resolve().parents[1] / "archive-durations"
+        durations = runpy.run_path(str(script))["durations"]
+        log = ("23:41:00 turn 1\n"
+               "23:57:00 turn 1 exit 0 in 960s\n"
+               "00:02:00 turn 2\n"
+               "00:12:00 turn 2 exit 0 in 600s\n")
+        self.assertIsNone(durations(log))
+        self.assertIsNone(durations(log.replace("00:12:00 ", "") + "00:12:01 done\n"))
+        self.assertIsNone(durations(log.replace("00:02:00", "25:00:00") + "00:12:01 done\n"))
+        self.assertIsNone(durations(log.replace("turn 2", "turn 1") + "00:12:01 done\n"))
+        self.assertIsNone(durations("23:41:00 done\n" + log))
+        self.assertEqual(durations(log + "00:12:01 done\n")["wall_seconds"], 31 * 60)
 
 
 if __name__ == "__main__":

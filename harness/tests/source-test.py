@@ -371,6 +371,38 @@ fi
         self.assertTrue((layout / "pre/shots/artifact.png").is_file())
         self.assertIn("No feedback turn ran", (layout / "checklist.md").read_text())
 
+    def test_stopwatch_without_feedback_uses_final_screenshots(self):
+        harness, env = self.pinned_harness()
+        run = self.campaign / "runs/test"
+        self.write(run / "task", "app-stopwatch\n")
+        self.write(run / "final/metrics.json", json.dumps({
+            "dir": "stopwatch",
+            "provenance": {"omarchy_verified_pin": self.pin},
+        }))
+        self.write(run / "final/shots/idle.png", "idle\n")
+        self.write(run / "final/shots/running.png", "running\n")
+        command = self.root / "bin/magick"
+        self.write(command, "#!/bin/bash\nprintf '3276 (0.05)\\n' >&2\n")
+        command.chmod(0o755)
+        result = subprocess.run([harness / "check-make", run],
+                                env=dict(env, PATH=f"{command.parent}:{env['PATH']}"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        items = json.loads((run / "auto.json").read_text())["spec"]
+        self.assertEqual(items["runs"]["score"], 1)
+        self.assertIn("RMSE idle vs running", items["runs"]["evidence"])
+
+        self.write(run / "feedback-turn", "2\n")
+        self.write(run / "pre/metrics.json", (run / "final/metrics.json").read_text())
+        for name in ("idle.png", "running.png"):
+            (run / "final/shots" / name).rename(run / name)
+            self.write(run / "pre/shots" / name, "fixture\n")
+        result = subprocess.run([harness / "check-make", run],
+                                env=dict(env, PATH=f"{command.parent}:{env['PATH']}"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads((run / "auto.json").read_text())["spec"]["runs"]["score"], 1)
+
     def test_bench_rejects_duplicate_ids_before_dispatch(self):
         harness, env = self.pinned_harness()
         task = json.loads((harness / "tasks.json").read_text())[0]["id"]
