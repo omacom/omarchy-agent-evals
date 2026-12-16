@@ -14,10 +14,13 @@ from control_inputs import desktop_lock, generated_control, score_environment, t
 
 
 DOCUMENTS = {
-    "004": ("stanford-nlp-seminar-talk-v2.pptx", "impress",
-            None),
-    "014": ("Gatsby_Beautiful_Days_Essay.docx", "writer",
-            "task_014/Gatsby_Beautiful_Days_Essay_update_gt.docx"),
+    "004": ("impress", {"stanford-nlp-seminar-talk-v2.pptx": ("stanford-nlp-seminar-talk-v2.pptx", None)}),
+    "014": ("writer", {"Gatsby_Beautiful_Days_Essay.docx": ("Gatsby_Beautiful_Days_Essay.docx",
+                                                         "Gatsby_Beautiful_Days_Essay_update_gt.docx")}),
+    "027": ("calc", {
+        "daily.xlsx": ("daily_template_new.xlsx", "daily_gt_new.xlsx"),
+        "summary.xlsx": ("summary_template_new.xlsx", "summary_gt_new.xlsx"),
+    }),
 }
 SAVE_WITH_PYAUTOGUI = re.compile(
     r"import pyautogui;\s*import time;\s*pyautogui\.hotkey\('ctrl',\s*'s'\);\s*time\.sleep\(0\.5\);?"
@@ -29,9 +32,11 @@ def run_control(args, actor):
     env, task = task_environment(args, args.task)
     from desktop_env.controllers.setup import SetupController
 
-    filename, app, reference_path = DOCUMENTS[args.task]
-    document = HOME / "Desktop" / filename
-    titles = {filename, f"{filename} — LibreOffice {app.title()}", f"{filename} - LibreOffice {app.title()}"}
+    app, documents = DOCUMENTS[args.task]
+    desktop = HOME / "Desktop"
+    fixtures = args.assets / f"task_{args.task}"
+    titles = {filename: {filename, f"{filename} — LibreOffice {app.title()}", f"{filename} - LibreOffice {app.title()}"}
+              for filename in documents}
 
     class Controller:
         def ensure_ready(self, use_proxy=False):
@@ -42,26 +47,31 @@ def run_control(args, actor):
 
         def download(self, files):
             for file in files:
-                source = Path(file["url"]).resolve(strict=True)
-                if not source.is_relative_to(args.assets / f"task_{args.task}") or Path(file["path"]) != document:
+                source = Path(file["url"])
+                document = Path(file["path"])
+                if (document.parent != desktop or document.name not in documents
+                        or source != fixtures / documents[document.name][0]):
                     raise ValueError("Use the assigned office fixture and destination")
-                self.place(source.read_bytes())
+                self.place(document, source.read_bytes())
 
-        def place(self, data):
+        def place(self, document, data):
             actor.run(["/usr/bin/mkdir", "-p", str(document.parent)])
             actor.run(["/usr/bin/tee", str(document)], input=data)
 
         def _open_setup(self, path):
-            if Path(path) != document:
+            document = Path(path)
+            if document.parent != desktop or document.name not in documents:
                 raise ValueError("Open the assigned office document")
             actor.launch("/usr/bin/libreoffice", f"--{app}", path)
-            self._activate_window_setup(filename)
+            self._activate_window_setup(document.name)
 
         def _activate_window_setup(self, window_name, strict=False, by_class=False):
-            if by_class or window_name not in titles:
+            candidates = [filename for filename, variations in titles.items() if window_name in variations]
+            if by_class or len(candidates) != 1:
                 raise ValueError("Focus the assigned office document")
+            filename = candidates[0]
             # An exact Ubuntu title and an exact Wayland title may use different separators.
-            match_titles = titles - {filename} if strict and window_name != filename else titles
+            match_titles = titles[filename] - {filename} if strict and window_name != filename else titles[filename]
             self.bound = None
             deadline = time.monotonic() + 15
             while time.monotonic() < deadline:
@@ -102,9 +112,10 @@ def run_control(args, actor):
         _sleep_setup = SetupController._sleep_setup
 
         def get_file(self, path):
-            if Path(path) != document:
-                raise ValueError("Read only the assigned office document")
-            return actor.read_file(path)
+            document = Path(path)
+            if document.parent != desktop or document.name not in documents:
+                raise ValueError("Read only the assigned office documents")
+            return actor.read_file(document)
 
     env.action_history = [args.finish] if args.finish else []
     env.setup_controller = env.controller = Controller()
@@ -115,19 +126,21 @@ def run_control(args, actor):
     elif args.operation == "score":
         return score_environment(env, args.output)
     else:
-        data = (generated_control(args.root, args.reference, args.reference_sha256) if args.reference
-                else (args.assets / reference_path).read_bytes())
-        if args.operation == "nearby":
-            from docx import Document
+        for filename, (_, reference) in documents.items():
+            data = (generated_control(args.root, args.reference, args.reference_sha256) if args.reference
+                    else (fixtures / reference).read_bytes())
+            if args.operation == "nearby":
+                from docx import Document
 
-            doc = Document(BytesIO(data))
-            first_run = next(run for p in doc.paragraphs for run in p.runs if len(run.text) >= 2)
-            first_run.text = first_run.text[0] + "x" + first_run.text[1:]
-            nearby = BytesIO()
-            doc.save(nearby)
-            data = nearby.getvalue()
-        env.setup_controller.place(data)
-        env.setup_controller._open_setup(str(document))
+                doc = Document(BytesIO(data))
+                first_run = next(run for p in doc.paragraphs for run in p.runs if len(run.text) >= 2)
+                first_run.text = first_run.text[0] + "x" + first_run.text[1:]
+                nearby = BytesIO()
+                doc.save(nearby)
+                data = nearby.getvalue()
+            document = desktop / filename
+            env.setup_controller.place(document, data)
+            env.setup_controller._open_setup(str(document))
 
 
 def main():
@@ -146,6 +159,8 @@ def main():
         parser.error("Task 004 requires --reference and --reference-sha256 for its completed deck")
     if args.operation == "nearby" and args.task != "014":
         parser.error("The built-in nearby control is for Task 014")
+    if args.task == "027" and args.reference:
+        parser.error("Task 027 uses its two pinned reference workbooks")
     actor = Actor()
     args.root = verify_inputs(args, args.task)
     try:

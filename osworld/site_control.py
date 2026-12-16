@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Calibrate the pinned BudgetWise and GLB viewer workflows on an isolated desktop."""
+"""Calibrate pinned local website workflows on an isolated desktop."""
 
 import argparse
 import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 from urllib.request import urlopen
 
@@ -13,7 +14,11 @@ from actor import Actor, HOME
 from control_inputs import desktop_lock, generated_control, score_environment, task_environment, verified_path, verify_inputs
 
 
-SITE_INPUTS = {"020": "bill.jpg", "101": "answers.xlsx"}
+SITE_INPUTS = {
+    "013": ("prize-items_fig.pdf", "prize-items.pdf"),
+    "020": ("bill.jpg", "bill.jpg"),
+    "101": ("answers.xlsx", "answers.xlsx"),
+}
 CALC_SAVE = ["python", "-c", "import pyautogui, time; pyautogui.hotkey('ctrl', 's'); time.sleep(1); pyautogui.press('enter')"]
 GLB_URL = "http://glbviewer.localhost/osworld-fixtures/model.glb"
 
@@ -58,9 +63,14 @@ def qualify(args, actor, root):
     assets = args.assets
     output = args.output
     output.mkdir(mode=0o700)
+    if args.task == "013":
+        # The original evaluator builds temporary reference files.
+        temp = output / "tmp"
+        temp.mkdir(mode=0o700)
+        os.environ["TMPDIR"] = tempfile.tempdir = str(temp)
     os.environ["WEBSITE_HOST_SUFFIX"] = "localhost"
     env, task = task_environment(args, args.task)
-    filename = SITE_INPUTS[args.task]
+    fixture, filename = SITE_INPUTS[args.task]
     document = HOME / "Desktop" / filename
 
     from desktop_env.controllers.setup import SetupController
@@ -83,7 +93,7 @@ def qualify(args, actor, root):
             return True
 
         def download(self, files):
-            expected = assets / f"task_{args.task}" / filename
+            expected = assets / f"task_{args.task}" / fixture
             if len(files) != 1 or (Path(files[0]["url"]), Path(files[0]["path"])) != (expected, document):
                 raise ValueError("Use the pinned website workflow's file fixture")
             actor.run(["/usr/bin/mkdir", "-p", str(document.parent)])
@@ -104,13 +114,27 @@ def qualify(args, actor, root):
             else:
                 raise ValueError("Unsupported website workflow launch")
 
+        def _open_setup(self, path):
+            if args.task != "013" or Path(path) != document:
+                raise ValueError("Open the assigned FormCraft PDF")
+            actor.launch("/usr/bin/evince", path)
+
         def _activate_window_setup(self, window_name, strict=False):
-            if args.task != "101" or window_name != filename or strict:
-                raise ValueError("Focus the assigned Calc worksheet")
             clients = json.loads(actor.run(["/usr/bin/hyprctl", "clients", "-j"], text=True).stdout)
-            titles = {filename, f"{filename} — LibreOffice Calc", f"{filename} - LibreOffice Calc"}
-            self.window, = [window for window in clients if window["class"] == "libreoffice-calc" and window["title"] in titles]
-            actor.run(["/usr/bin/hyprctl", "dispatch", f'hl.dsp.focus({{window = "address:{self.window["address"]}"}})'])
+            if args.task == "013" and window_name == "Google Chrome" and not strict:
+                matches = [window for window in clients if window["class"] == "google-chrome"
+                           and window["title"].endswith(" - Google Chrome")]
+            elif args.task == "101" and window_name == filename and not strict:
+                titles = {filename, f"{filename} — LibreOffice Calc", f"{filename} - LibreOffice Calc"}
+                matches = [window for window in clients if window["class"] == "libreoffice-calc" and window["title"] in titles]
+            else:
+                raise ValueError("Focus the assigned website workflow window")
+            self.window, = matches
+            address = self.window["address"]
+            actor.run(["/usr/bin/hyprctl", "dispatch", f'hl.dsp.focus({{window = "address:{address}"}})'])
+            active = json.loads(actor.run(["/usr/bin/hyprctl", "activewindow", "-j"], text=True).stdout)
+            if active["address"] != address:
+                raise RuntimeError("The assigned website workflow window failed to acquire focus")
 
         def _execute_setup(self, command):
             if args.task != "101" or command != CALC_SAVE:

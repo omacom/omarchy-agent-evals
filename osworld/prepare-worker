@@ -18,7 +18,7 @@ fi
 sudo -n useradd --create-home --user-group --shell /bin/bash user
 sudo -n install -d -m 0700 -o user -g user /home/user/.config /home/user/Desktop
 for directory in hypr kitty omarchy xdg-desktop-portal; do
-  sudo -n rsync -a --safe-links --no-devices --no-specials --chown=user:user \
+  sudo -n rsync -a --safe-links --no-devices --no-specials --exclude=agent-local --chown=user:user \
     "$HOME/.config/$directory" /home/user/.config/
 done
 

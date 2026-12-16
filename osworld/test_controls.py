@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 from control_inputs import desktop_lock, generated_control, verify_code
 from native_desktop import Desktop
 from office_control import main as office_control
+from pilot_metrics import summarize
 
 
 class UsageError(ValueError):
@@ -27,6 +28,18 @@ def fake_desktop_parser(verb):
 
 
 class ControlTest(unittest.TestCase):
+    def test_pilot_metrics_require_a_finished_log_and_keep_unpaired_actions(self):
+        log = (b'{"event":"observation","sent":10}\n'
+               b'{"event":"tool","verb":"type","see_to_act_seconds":1}\n'
+               b'{"event":"tool","verb":"click","see_to_act_seconds":null}\n')
+        with self.assertRaisesRegex(ValueError, "completed native tool log"):
+            summarize(log, b"0.5\n")
+        result = summarize(log + b'{"event":"finish","received":13,"calls":3}\n', b"0.5\n")
+        self.assertEqual(result["elapsed_seconds"], 3)
+        self.assertEqual(result["mcp_calls"], 3)
+        self.assertEqual(result["attempted_actions"], 2)
+        self.assertEqual(result["see_to_act_seconds"], {"count": 1, "mean": 1, "median": 1})
+
     def test_desktop_lock_rejects_a_second_holder_until_released(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
