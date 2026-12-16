@@ -154,6 +154,274 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-083af99b98f452df-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 167 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0782863"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows the ball cleanly bouncing between paddle and bricks to clear rows 3-4 (scoring up to 125), but wall bounces and collision behavior cannot be verified from static frames without source code and pre/metrics.json runs at 11 fps.",
+      "codex": "pre/shots/play-sheet.jpg shows ball movement and brick hits, but the sampled frames do not establish believable bounces off walls, paddle, and bricks."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows four colorful brick rows with visibly studded tougher bricks and clean removals (plus a score of 35 in frame 4 suggesting a partial hit), but neither two-hit state changes nor brick-break feedback at the brick itself can be confirmed from the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows colored rows, studded bricks, and gaps opening as the score rises, but does not show a brick taking two hits."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg only mentions paddle power-ups on the title card and never shows a dropped power-up or widened paddle, and no source code is supplied to verify it.",
+      "codex": "pre/shots/play-sheet.jpg does not show a power-up drop, catch, or resulting paddle widening."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg clearly shows three lives counting down to zero, game over, and replay with a persisted best score, but every frame remains on LV 1 so level clearing and harder subsequent levels cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg shows three starting lives and a scored game-over screen, but every captured round stays on level one."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg looks clean and game-like in 3D with title and game-over cards, but the LIVES, LV, and BEST HUD labels are very dim and low-contrast on the dark background.",
+      "codex": "pre/shots/play-sheet.jpg shows a coherent 3D arcade board, but the small, dim HUD makes lives and level easy to miss."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg updates the title text to mention split-ball power-ups, but no split-ball drop or second ball in play appears in any final/ screenshot and no source code is supplied.",
+      "codex": "final/shots/play-sheet.jpg names the split-ball power-up on the title screen but never shows two balls in play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Neither gradual ball speed-up during a rally nor speed reset after losing a life can be observed from the final/ screenshots or final/metrics.json, and no source code is supplied.",
+      "codex": "final/shots/play-sheet.jpg does not establish gradual acceleration during a rally or a speed reset after losing a life."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Comparing final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json against pre/, the game still plays cleanly with zero errors, matching 11 fps, light-theme support, persisted best score, and even a widened paddle in frame 4.",
+      "codex": "Both play sheets show paddle movement, bricks disappearing, scores rising, lives falling, and a game-over screen with a replay prompt."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Crisp, cohesive 3D presentation with clean lighting, shadows, dark and light themes (final/shots/light.png), a recognizable icon (final/shots/icon.png), zero console errors, and working best-score persistence across reloads (final/shots/reload-sheet.jpg).",
+      "worst": "Severely choppy 11 fps median performance (167 ms p95 in pre/metrics.json and final/metrics.json), very dim dark-theme HUD labels, and no verifiable evidence in final/ that either requested feedback feature (multiball or rally speed-up) actually works."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The colored, studded bricks and bright ball make the 3D court easy to read during play.",
+      "worst": "Both builds run at a median of 11 fps, a serious drawback for a game that relies on timing paddle movement."
+     }
+    ]
+   },
+   "label": "game-bricks-b0d6dc",
+   "timing": {
+    "build": {
+     "seconds": 453,
+     "tools": 63,
+     "model": 390,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 403,
+     "tools": 46,
+     "model": 357,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-083af99b98f452df-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0172362"
+    },
+    "spec.opened": {
+     "auto": 0.5,
+     "why": "icon True, launched again ['16:24:52 omarchy-games-vibes-launch --help']"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows a tile mid-flip in 3D (panel 3), non-matching tiles flipped back after moves 1\u20136 (panels 2\u20134), and the matched teal hexagon pair staying face up through panels 4\u20136.",
+      "codex": "pre/shots/play-sheet.jpg shows a tile mid-flip and a matching pair staying up, but does not clearly show a mismatched pair flipping back."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg never shows more than two unmatched tiles face up across 7 moves, but without source files or a re-click test the guard against clicking an already-flipped tile cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg does not show an attempted third reveal or a repeat click on a face-up tile."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json reload storage confirms eight shuffled pair IDs (0\u20137 twice each) and pre/shots/play-sheet.jpg shows a crisp teal hexagon pair, though the other seven symbols are not shown in pre/ evidence.",
+      "codex": "pre/metrics.json records eight paired tile IDs, but the supplied pre-delivery evidence does not show all eight faces or establish reshuffling between games."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg displays live moves, time, and BEST \u2014 during play and pre/metrics.json reports saves_best true, but no win screen or play-again control appears in the supplied evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time during play, but no supplied screenshot shows a win screen or a completed best result restored after reload."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg looks like a cohesive minimalist 3D game rather than a tech demo, but is held back by dim HUD timer text, a clipped blue focus border on row 0 col 0, and sluggish 10 fps performance (pre/metrics.json).",
+      "codex": "pre/shots/play-sheet.jpg shows a playable 3D board with recognizable symbols, but pre/metrics.json records a choppy 10 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg (panel 1) and final/shots/idle-sheet.jpg (panel 2) add a pre-game HARD (6\u00d76 \u00b7 18 pairs) button alongside EASY, but its subtitle contrast is barely readable and no 6\u00d76 board is shown playing.",
+      "codex": "final/shots/play-sheet.jpg shows a Hard option before starting, but no supplied screenshot shows a playable 6\u00d76 board."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/idle-sheet.jpg (panel 2) displays separate 'no best yet' slots on EASY and HARD and final/metrics.json namespaces storage to omarchy-game:memory-easy:state with saves_best true, though saved best values for both modes are never evidenced.",
+      "codex": "final/shots/play-sheet.jpg shows a separate best-result slot for each mode, but final/metrics.json records only Easy state and no saved Hard result."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png show the 4\u00d74 mode still flipping in 3D, matching pairs, persisting state, and tracking moves and time just as in pre/ with zero errors (final/metrics.json).",
+      "codex": "The pre and final play sheets both show the 4\u00d74 board working, with tile reveals, matches that stay up, and move and time counters."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, tasteful 3D tile presentation with real flip animations, crisp geometric tile symbols, a sharp custom icon (final/shots/icon.png), and cohesive dark and light themes (final/shots/light.png).",
+      "worst": "Very sluggish 9\u201310 fps median performance (200 ms p95 frames in pre/metrics.json and final/metrics.json), compounded by barely legible dark-on-dark mode-card subtitles and an unverified 6\u00d76 board in final/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The raised tiles, striped backs, and colored symbols make face-down tiles and revealed matches easy to distinguish.",
+      "worst": "The final build runs at a median of 9 fps, making tile flips look choppy in a game built around that animation."
+     }
+    ]
+   },
+   "label": "game-memory-17503f",
+   "timing": {
+    "build": {
+     "seconds": 1120,
+     "tools": 194,
+     "model": 926,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 536,
+     "tools": 8,
+     "model": 528,
+     "measured": true
+    }
+   }
   }
  ]
 }
