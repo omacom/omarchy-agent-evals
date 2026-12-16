@@ -7,11 +7,13 @@
 # weights; common.benchmark_version) are left out and listed, since their
 # points don't mean the same thing.
 import collections, html, json, os, random, statistics, sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, load_tasks
 from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, runtime_digest
-from leaderboard import leaderboard
+from leaderboard import leaderboard, scored_tracks
+from local_matrix import local_matrix
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
 r1 = lambda x: None if x is None else round(x, 1)
@@ -179,7 +181,9 @@ for (agent, host, checker), usd in UNFINISHED.items():
         without_runs[agent] += usd
 out["api_usd_without_runs"] = {a: r1(v) for a, v in without_runs.items() if v}
 os.makedirs(RESULTS, exist_ok=True)
-lb, machine_tracks = leaderboard(out, ROSTER, groups)
+voice, desktop, smoke_locales = scored_tracks()
+lb, machine_tracks = leaderboard(out, ROSTER, groups, voice, desktop, smoke_locales)
+local_matrix(Path(RESULTS), groups, voice, desktop)
 json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
 order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
