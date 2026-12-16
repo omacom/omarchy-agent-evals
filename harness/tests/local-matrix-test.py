@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compare_records import DECEMBER, comparable_duration
-from leaderboard import CURRENT, TASKS, score
+from leaderboard import CURRENT, TASKS, make_scores, score
 from local_matrix import matrix_row, measurement_sources
 
 
@@ -80,6 +80,24 @@ class LocalMatrixTest(unittest.TestCase):
         groups[archived] = [dict(record, score=0, run="archived-game")]
         row = matrix_row(entry, groups, voices, desktop, unique_context)
         self.assertEqual(row["scores"]["game"]["quality"], 80)
+
+    def test_cloud_replay_replaces_only_the_matching_repetition(self):
+        agent = "openrouter:provider/model"
+        tasks = [t["id"] for t in TASKS if t["id"].startswith("app-")]
+        archived = [{"task": task, "rep": 1, "run": f"archive/{task}", "score": 80, "wall_seconds": 300}
+                    for task in tasks]
+        replay = dict(archived[0], run=f"replay/{tasks[0]}", score=40, wall_seconds=180)
+        groups = {(agent, "old-worker", DECEMBER["checks"], ""): archived,
+                  (agent, "new-worker", CURRENT["checks"], ""): [replay]}
+        app = make_scores(agent, "old-worker", groups, "")["app"]
+        self.assertEqual(app["task_count"], len(tasks))
+        self.assertAlmostEqual(app["quality"], 80 - 40 / len(tasks))
+        self.assertCountEqual(app["wall_times"], [180] + [300] * (len(tasks) - 1))
+        self.assertEqual(app["campaigns"], ["archive", "replay"])
+        self.assertCountEqual(app["sources"], groups.keys())
+        expected_speed = (100 + (len(tasks) - 1) * 100 * (30 - 5) / (30 - 3)) / len(tasks)
+        self.assertAlmostEqual(app["speed"], expected_speed)
+        self.assertAlmostEqual(app["combined"], .75 * app["quality"] + .25 * expected_speed)
 
     def test_archive_duration_includes_time_between_turns(self):
         script = Path(__file__).resolve().parents[1] / "archive-durations"

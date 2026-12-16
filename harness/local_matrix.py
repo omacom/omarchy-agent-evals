@@ -5,8 +5,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from common import PINS
-from compare_records import runtime_digest, wall_seconds
-from leaderboard import (CATEGORIES, RULES, computer_order, make_scores, make_track_rows,
+from compare_records import runtime_digest
+from leaderboard import (CATEGORIES, RULES, computer_order, make_scores,
                          score, scored_quality, serving_host, voice_category, weighted)
 
 
@@ -89,9 +89,8 @@ def matrix_row(entry, groups, voice, desktop, unique_context):
     scores["computer"] = max(trials, key=computer_order, default=score(None, None, "No matching computer cohort"))
     qualities = {key: scored_quality(scores[key]) for key in CATEGORIES}
     adjusted = {key: scores[key]["combined"] for key in CATEGORIES}
-    make_times = [seconds / 60 for track in ("game", "plugin", "app")
-                  for row in make_track_rows(agent, host, make_groups, image, track)[1]
-                  if (seconds := wall_seconds(row)) is not None]
+    make_times = [seconds / 60 for track in ("game", "plugin", "app", "theme")
+                  for seconds in scores[track]["wall_times"]]
     computer_times = [row["seconds"] for row in scores["computer"].get("records", ()) if "seconds" in row]
     return {
         **entry, "scores": scores,
@@ -117,7 +116,7 @@ def render_local(plan, rows):
         "# Omarchy agent evals: local model matrix", "",
         "Each category shows quality / speed / adjusted on a 0–100 scale. Adjusted scores use 75% quality and 25% speed at the leaderboard's absolute thresholds. Overall is the mean across six categories. A row needs all six adjusted scores to rank. Incomplete rows are listed by coverage.", "",
         "Rows match the serving host, recipe and runtime digest. A worker suffix on a source record identifies the client. A record without a context can contribute only when the matrix lists one context for that host, recipe and digest. English Voice requires a recorded runtime digest.", "",
-        "Short-reply throughput and peak memory come from the measurement named in the matrix input. Make timings use the selected game, plugin and app runs. Computer timings use the selected cohort's tasks.", "",
+        "Short-reply throughput and peak memory come from the measurement named in the matrix input. Make timings use selected game, plugin, app and theme runs. Computer timings use the selected cohort's tasks.", "",
         f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier runs use archive wall time when available and agent-turn time otherwise.", "",
         f"Inputs in [local-matrix.toml](local-matrix.toml). [Catalog at `{plan['catalog'][:12]}`](https://github.com/omacom/omarchy-local-ai/tree/{plan['catalog']}).", "",
         table_row(labels), table_row(["---"] * len(labels)),
@@ -126,7 +125,7 @@ def render_local(plan, rows):
         scores = row["scores"]
         missing = [f"{label} ({scores[track]['reason'] or 'no measured speed'})"
                    for track, label in CATEGORIES.items() if scores[track]["combined"] is None]
-        campaigns = {name for track in ("config", "game", "plugin", "app") for name in scores[track]["campaigns"]}
+        campaigns = {name for track in ("config", "game", "plugin", "app", "theme") for name in scores[track]["campaigns"]}
         sources = [f"[{name}](campaigns/{name}.json)" for name in sorted(campaigns)]
         sources.extend(f"[{Path(path).name}]({path})" for path in row["measurements"])
         if path := scores["voice"].get("source"):

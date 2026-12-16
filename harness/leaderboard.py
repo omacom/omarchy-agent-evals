@@ -81,6 +81,7 @@ def make_scores(agent, machine, groups, image):
             quality, mean([mean(values) for values in durations.values()]) if durations.keys() == expected else None,
             f"{len(qualities)}/{len(expected)} tasks scored" if qualities.keys() != expected else None,
         ), "sources": sources, "task_count": len(qualities),
+           "wall_times": [wall_seconds(row) for row in rows],
            "campaigns": sorted({row["run"].split("/", 1)[0] for row in rows if "/" in row["run"]})}
     return result
 
@@ -243,6 +244,8 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
         charges = [*make_costs, scores["computer"].get("cost_usd"),
                    *(r["cost_usd"] for r in scores["voice"]["locales"].values())]
         known_charges = [cost for cost in charges if cost is not None]
+        make_minutes = [seconds / 60 for track in ("game", "plugin", "app", "theme")
+                        for seconds in scores[track].get("wall_times", ())]
         models.append({
             "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
             "route": route_name(agent), "machine_class": machine_class,
@@ -251,7 +254,7 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
             "make_config_heldout": record["heldout"] if record else None,
-            "make_minutes": record["minutes_median"].get(machine, {}).get("make") if record else None,
+            "make_minutes": statistics.median(make_minutes) if make_minutes else None,
             "recorded_api_usd": sum(known_charges) if known_charges else None,
         })
     models.sort(key=lambda m: (
@@ -294,12 +297,13 @@ def render(models):
 
     labels = ["Model", "Route", "Local machine class", "Machines", "Overall quality", "Overall adjusted",
               "Categories scored", *CATEGORIES.values(),
-              "Theme", "Make", "Dev (make/config)", "Held-out (make/config)", "Voice (en)", "Voice (da)",
+              "Theme", "Legacy make", "Legacy dev (make/config)", "Legacy held-out (make/config)", "Voice (en)", "Voice (da)",
               "Languages smoke", "First clause (s)", "Whole turn (s)",
               "Make minutes/run", "Recorded API $", "Coverage"]
     lines = [
         "# Omarchy agent evals: leaderboard", "",
         "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Voice uses English, with Danish and language smoke reported separately. Local rows identify a recipe and its hardware class. The machines column lists the hosts behind each row. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the selected records.", "",
+        "Cloud make and config combine comparable repetitions of the same model route, including replays from other workers. The source records retain each run’s worker. Median Make time uses the category runs. The legacy columns use the selected historical make/config cohort.", "",
         f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier 60-minute-per-turn runs use archive wall time when available and agent-turn time otherwise. Longer runs remain in the campaign records.", "",
         "Historical English Voice scores for the same local recipe on the same serving host appear with a note when the runtime image was unrecorded.", "",
         row(labels), row(["---"] * len(labels)),
