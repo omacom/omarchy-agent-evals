@@ -6,8 +6,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from control_inputs import generated_control, verify_code
+from control_inputs import desktop_lock, generated_control, verify_code
 from native_desktop import Desktop
+from office_control import main as office_control
 
 
 class UsageError(ValueError):
@@ -26,6 +27,25 @@ def fake_desktop_parser(verb):
 
 
 class ControlTest(unittest.TestCase):
+    def test_desktop_lock_rejects_a_second_holder_until_released(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            with desktop_lock(root):
+                with self.assertRaisesRegex(RuntimeError, "desktop is in use"), desktop_lock(root):
+                    self.fail("Two clients entered the same desktop")
+            with desktop_lock(root):
+                pass
+
+    def test_impress_reference_requires_completed_deck_and_digest(self):
+        args = ["office_control.py", "reference", "release", "tasks", "fixtures", "output", "--task", "004"]
+        for additions in ([], ["--reference", "deck.pptx"]):
+            with self.subTest(additions=additions), patch("sys.argv", args + additions), \
+                 patch("sys.stderr", StringIO()) as stderr, patch("office_control.Actor") as actor:
+                with self.assertRaises(SystemExit):
+                    office_control()
+                self.assertIn("Task 004 requires --reference and --reference-sha256", stderr.getvalue())
+                actor.assert_not_called()
+
     def test_gate_rejects_output_and_confirmation_without_running_desktop_commands(self):
         actor = Mock()
         desktop = Desktop(actor, StringIO(), 30, 10, fake_desktop_parser, UsageError)

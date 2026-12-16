@@ -29,7 +29,16 @@ printf '%s\n' 'export OMARCHY_PATH=/opt/osworld-omarchy' | sudo -n tee /etc/omar
 
 sudo -n sed -i 's/^user = "omarchy"$/user = "user"/' /etc/greetd/config.toml
 sudo -n grep -qx 'user = "user"' /etc/greetd/config.toml
-if [[ $(id -Gn user) != user ]] || sudo -n -l -U user >/dev/null 2>&1 ||
+
+# The worker template explicitly denies asdcontrol to all other users.
+if policy=$(LC_ALL=C sudo -n -l -U user 2>&1); then
+  commands=$(sed -n '/^User user may run the following commands on /,$p' <<< "$policy" | tail -n +2)
+  expected='    (ALL) !/usr/bin/asdcontrol'
+else
+  commands=${policy%% on *}
+  expected='User user is not allowed to run sudo'
+fi
+if [[ $commands != "$expected" || $(id -Gn user) != user ]] ||
     sudo -n -u user -- test -x "$HOME"; then
   printf '%s\n' 'The desktop account can reach the control identity.' >&2
   exit 1

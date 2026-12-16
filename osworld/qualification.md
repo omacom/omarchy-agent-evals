@@ -12,10 +12,22 @@ Both arms used 1920×1080 at scale 1. The initial quattro worker had 8 GiB and t
 | 020 | Combined | Claude Fable 5.2 via Claude Code | 0.1000 | 1.56 | 76 | 1.90 s |
 | 004 | Quattro | Claude Fable 5.2 via Claude Code | 0.6556 | 4.29 | 285 | 2.51 s |
 | 004 | Combined | Claude Fable 5.2 via Claude Code | 0.6556 | 5.84 | 343 | 2.48 s |
+| 004 | Quattro | GPT-6.2 Sol via Codex | 0.6889 | 8.19 | 390 | 1.80 s |
+| 004 | Combined | GPT-6.2 Sol via Codex | 0.7333 | 10.15 | 503 | 3.14 s |
 
 On Task 020, both models reached checkout. The grader requires a six-month BudgetWise Plus family plan, while the pinned app offers that plan monthly. The remaining checkpoints depend on that requirement. Both models reached the intended UI's 0.1 ceiling. A constructed backend state can exercise the full scorer and tells us nothing about UI reachability. The Task 004 attempts met most formatting requirements and earned zero credit for reference formatting or links. Fable's first Task 004 connection closed on a help call before any desktop action. The raw trace for that infrastructure failure has SHA-256 `9882d1a6a5331e3ccb5f05269d2b46baf4b41ca36c0e3e8f0014ce6f1a889aed`. The table uses its retry. [Epoch AI's Task 020 audit](https://epoch.ai/benchmarks/osworld-2-1/review#representative-errors)
 
 On a separate synthetic Writer prompt, the application aborted after a full-sentence type action on both arms. The coredump showed LibreOffice exiting with SIGABRT. Sol recovered and read back the sentence on quattro. The same test could not verify the sentence on the combined arm. This diagnostic exercised one command path and leaves the cause of the app crash unresolved.
+
+Sol reached the combined-arm call cap. The gate denied the final three requests before the session ended. The evaluator gave both arms partial credit for reference styling and zero for links. The initial Sol quattro attempt was invalidated because an early scorer launch changed window focus during the session. The retry used a fresh 4 GiB worker, matching the combined arm's RAM.
+
+Shotcut 26.11.15-1 completed Task 044's launch and fixture setup. The original evaluator gave 0.0 with no export, 1.0 to an externally staged cropped export and project, and 0.6 after a geometry change. The positive video and project SHA-256 hashes are `6563d0ad9e1afd633892be38abb9746556f305d1de8c6895f9ca6dd32dc8e555` and `d63fe933e960b9f2f9953724f02077f70bb2fa7650a1b24a532f85f88ed7b346`. The nearby video and project hashes are `dc99f6aaf2c45cc39ee9650b9b600a4b02e73df964e8f01a8f85a9683d83441c` and `7f8c7f925855b1f573790a8587c702652f1eed2c463c817dcc61a46767d32409`.
+
+On Task 051, GIMP 3.2.8-2 and ImageMagick 7.1.2.38-1 scored 0.0 without a final XCF, 1.0 for the pinned reference placed in the expected output path, and 0.0 after a one-character change to a required layer name. The pinned reference SHA-256 is `17d6048cc8acc3e7241d5431ec087a32063cc5ea75f4a495116a9c7af9a36e60`. Tasks 044 and 051 have only scorer controls and remain eligible for the eventual full equivalence review and seeded draw.
+
+On Task 001, the original calendar file scorer returned 0.0 for the initial appointments, 1.0 for the pinned calendar and 0.8889 when a reference event was omitted. The pinned mail profile opened in Thunderbird 162.0-1. GNOME Calendar 51.0-2 opened alongside it with Evolution Data Server 3.62.2-1. The controls verified file transport and scoring. Calendar edits through the UI still need validation. The Task 012 untouched and completed file sets scored 0.0 and 1.0. Substituting a distractor for one output scored 0.6. The task kept its archive extraction, Trash and original file checks.
+
+Task 101's original Calc evaluator returned 0.0 on the untouched workbook, 1.0 on the completed cells and 0.75 with one incorrect cell. The official integrity endpoint set the developer-tools flag and the original evaluator returned 0.0 for that session. A Chrome F12 interaction did not reproduce the same flag. Task 101 is ineligible for contestant runs until the browser integrity behavior is reproduced on this port.
 
 The gate's calls include repeats, rejections and observations. The wall time runs from the first observation to the gate closing. A see-to-act sample runs from an observation leaving the worker to the next attempted mutating call reaching it. OSWorld's default counts prediction cycles, which may batch actions. The pilot uses too few tasks to estimate strict success or distinguish an arm effect from model and environment variation.
 

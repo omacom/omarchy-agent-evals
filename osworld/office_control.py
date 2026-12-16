@@ -10,12 +10,12 @@ import sys
 import time
 
 from actor import Actor, HOME
-from control_inputs import generated_control, score_environment, task_environment, verify_inputs
+from control_inputs import desktop_lock, generated_control, score_environment, task_environment, verify_inputs
 
 
 DOCUMENTS = {
     "004": ("stanford-nlp-seminar-talk-v2.pptx", "impress",
-            "task_004/stanford-nlp-seminar-talk-v2.pptx"),
+            None),
     "014": ("Gatsby_Beautiful_Days_Essay.docx", "writer",
             "task_014/Gatsby_Beautiful_Days_Essay_update_gt.docx"),
 }
@@ -118,8 +118,6 @@ def run_control(args, actor):
         data = (generated_control(args.root, args.reference, args.reference_sha256) if args.reference
                 else (args.assets / reference_path).read_bytes())
         if args.operation == "nearby":
-            if args.task != "014":
-                raise ValueError("There is no nearby reference control for this task")
             from docx import Document
 
             doc = Document(BytesIO(data))
@@ -144,10 +142,15 @@ def main():
     parser.add_argument("--reference-sha256")
     parser.add_argument("--finish", choices=("DONE", "FAIL"))
     args = parser.parse_args()
+    if args.operation == "reference" and args.task == "004" and not (args.reference and args.reference_sha256):
+        parser.error("Task 004 requires --reference and --reference-sha256 for its completed deck")
+    if args.operation == "nearby" and args.task != "014":
+        parser.error("The built-in nearby control is for Task 014")
     actor = Actor()
     args.root = verify_inputs(args, args.task)
     try:
-        score = run_control(args, actor)
+        with desktop_lock(args.root):
+            score = run_control(args, actor)
     except subprocess.CalledProcessError as error:
         sys.exit(f"Desktop command failed with exit status {error.returncode}")
     if score is not None:

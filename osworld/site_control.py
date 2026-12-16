@@ -1,13 +1,35 @@
 #!/usr/bin/env python3
-"""Calibrate the pinned BudgetWise task on a worker's isolated Chrome desktop."""
+"""Calibrate the pinned BudgetWise and GLB viewer workflows on an isolated desktop."""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import sys
+import time
+from urllib.request import urlopen
 
 from actor import Actor, HOME
-from control_inputs import generated_control, score_environment, task_environment, verified_path, verify_inputs
+from control_inputs import desktop_lock, generated_control, score_environment, task_environment, verified_path, verify_inputs
+
+
+SITE_INPUTS = {"020": "bill.jpg", "101": "answers.xlsx"}
+CALC_SAVE = ["python", "-c", "import pyautogui, time; pyautogui.hotkey('ctrl', 's'); time.sleep(1); pyautogui.press('enter')"]
+GLB_URL = "http://glbviewer.localhost/osworld-fixtures/model.glb"
+
+
+def localize_viewer_state(args, task):
+    fixtures = args.assets / "task_101"
+    model = (fixtures / "model.glb").read_bytes()
+    with urlopen(GLB_URL, timeout=10) as response:
+        if response.read(len(model) + 1) != model:
+            raise ValueError("Serve the verified Task 101 model at the local fixture URL")
+    state = json.loads((fixtures / "state.json").read_bytes())
+    state["data"]["glb_urls"] = [GLB_URL]
+    state_path = args.output / "state-local.json"
+    state_path.write_text(json.dumps(state))
+    # Preserve the task's original setup while supplying a worker-local copy of its model.
+    sys.modules[type(task).__module__].STATE_URL = str(state_path)
 
 
 def main():
@@ -17,19 +39,29 @@ def main():
     parser.add_argument("task_files", type=Path)
     parser.add_argument("assets", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--task", choices=SITE_INPUTS, default="020")
     parser.add_argument("--setup-dir", type=Path)
     parser.add_argument("--reference-state", type=Path)
     parser.add_argument("--reference-sha256")
     args = parser.parse_args()
     if args.operation == "score" and args.setup_dir is None:
         parser.error("Provide the protected setup directory for this browser")
+    if args.operation == "reference" and args.task != "020":
+        parser.error("Use the active browser session for Task 101 controls")
     actor = Actor()
-    root = verify_inputs(args, "020")
+    root = verify_inputs(args, args.task)
+    with desktop_lock(root):
+        qualify(args, actor, root)
+
+
+def qualify(args, actor, root):
     assets = args.assets
     output = args.output
     output.mkdir(mode=0o700)
     os.environ["WEBSITE_HOST_SUFFIX"] = "localhost"
-    env, task = task_environment(args, "020")
+    env, task = task_environment(args, args.task)
+    filename = SITE_INPUTS[args.task]
+    document = HOME / "Desktop" / filename
 
     from desktop_env.controllers.setup import SetupController
     from desktop_env.controllers.website import prepare_stateful_website_urls
@@ -38,42 +70,73 @@ def main():
         vm_ip = "127.0.0.1"
         chromium_port = 9222
         _chrome_open_tabs_setup = SetupController._chrome_open_tabs_setup
+        _sleep_setup = SetupController._sleep_setup
+        setup = SetupController.setup
 
         def __init__(self, cache_dir):
             self.cache_dir = cache_dir
 
         def ensure_ready(self, use_proxy=False):
             if use_proxy:
-                raise ValueError("The BudgetWise control uses its local website")
+                raise ValueError("The website control uses a local site")
             actor.computer("windows", "--foreground", "--json")
             return True
 
         def download(self, files):
-            image = HOME / "Desktop/bill.jpg"
-            expected = assets / "task_020/bill.jpg"
-            if len(files) != 1 or (Path(files[0]["url"]), Path(files[0]["path"])) != (expected, image):
-                raise ValueError("Use the pinned BudgetWise bill fixture")
-            actor.run(["/usr/bin/mkdir", "-p", str(image.parent)])
-            actor.run(["/usr/bin/tee", str(image)], input=expected.read_bytes())
+            expected = assets / f"task_{args.task}" / filename
+            if len(files) != 1 or (Path(files[0]["url"]), Path(files[0]["path"])) != (expected, document):
+                raise ValueError("Use the pinned website workflow's file fixture")
+            actor.run(["/usr/bin/mkdir", "-p", str(document.parent)])
+            actor.run(["/usr/bin/tee", str(document)], input=expected.read_bytes())
 
         def launch(self, command, shell=False):
             if shell:
                 raise ValueError("Use a direct application command")
             if command == ["google-chrome", "--remote-debugging-port=1337"]:
                 actor.launch("/usr/bin/google-chrome-stable", "--remote-debugging-port=1337",
-                             f"--user-data-dir={HOME}/.osworld-budgetwise-chrome", "--no-first-run")
+                             f"--user-data-dir={HOME}/.osworld-{args.task}-chrome", "--no-first-run")
             elif command == ["socat", "tcp-listen:9222,fork", "tcp:localhost:1337"]:
                 actor.launch("/usr/bin/socat", "tcp-listen:9222,bind=127.0.0.1,fork", "tcp:localhost:1337")
-            elif command == ["eog", str(HOME / "Desktop/bill.jpg")]:
+            elif args.task == "020" and command == ["eog", str(document)]:
                 actor.launch("/usr/bin/eog", command[1])
+            elif args.task == "101" and command == ["libreoffice", "--calc", str(document)]:
+                actor.launch("/usr/bin/libreoffice", *command[1:])
             else:
-                raise ValueError("Unsupported BudgetWise desktop launch")
+                raise ValueError("Unsupported website workflow launch")
 
-    env.setup_controller = Controller(env.cache_dir)
+        def _activate_window_setup(self, window_name, strict=False):
+            if args.task != "101" or window_name != filename or strict:
+                raise ValueError("Focus the assigned Calc worksheet")
+            clients = json.loads(actor.run(["/usr/bin/hyprctl", "clients", "-j"], text=True).stdout)
+            titles = {filename, f"{filename} — LibreOffice Calc", f"{filename} - LibreOffice Calc"}
+            self.window, = [window for window in clients if window["class"] == "libreoffice-calc" and window["title"] in titles]
+            actor.run(["/usr/bin/hyprctl", "dispatch", f'hl.dsp.focus({{window = "address:{self.window["address"]}"}})'])
+
+        def _execute_setup(self, command):
+            if args.task != "101" or command != CALC_SAVE:
+                raise ValueError("Use the pinned Calc postconfig")
+            active = json.loads(actor.run(["/usr/bin/hyprctl", "activewindow", "-j"], text=True).stdout)
+            if active["address"] != self.window["address"] or active["pid"] != self.window["pid"]:
+                raise ValueError("The assigned Calc worksheet lost focus")
+            actor.computer("key", "--foreground", "--window", active["address"], "ctrl+s")
+            time.sleep(1)
+            active = json.loads(actor.run(["/usr/bin/hyprctl", "activewindow", "-j"], text=True).stdout)
+            if active["pid"] != self.window["pid"]:
+                raise ValueError("The assigned Calc worksheet lost focus after saving")
+            actor.computer("key", "--foreground", "--window", active["address"], "Return")
+
+        def get_file(self, path):
+            if args.task != "101" or Path(path) != document:
+                raise ValueError("Read only the assigned Calc file")
+            return actor.read_file(path)
+
+    env.setup_controller = env.controller = Controller(env.cache_dir)
 
     if args.operation == "setup":
+        if args.task == "101":
+            localize_viewer_state(args, task)
         if not env._setup_task(task, False)[0]:
-            raise RuntimeError("The pinned BudgetWise setup did not complete")
+            raise RuntimeError("The pinned website setup did not complete")
         return
     if args.operation == "reference":
         data = (generated_control(root, args.reference_state, args.reference_sha256) if args.reference_state

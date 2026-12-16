@@ -1,5 +1,7 @@
-"""Verify the inputs before importing the pinned upstream release on a worker."""
+"""Protect and verify the inputs before importing the pinned release on a worker."""
 
+from contextlib import contextmanager
+import fcntl
 from hashlib import sha1, sha256
 import os
 from pathlib import Path
@@ -40,6 +42,16 @@ def private_root():
     if root.stat().st_uid != os.getuid() or stat.S_IMODE(root.stat().st_mode) != 0o700:
         raise ValueError("Run from a mode-0700 directory owned by the worker collector")
     return root
+
+
+@contextmanager
+def desktop_lock(root):
+    with (root / "desktop.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("The desktop is in use by another trial or evaluator") from None
+        yield
 
 
 def verified_path(root, path):

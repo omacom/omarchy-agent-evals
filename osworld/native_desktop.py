@@ -15,7 +15,7 @@ import sys
 import time
 
 from actor import Actor, OMARCHY
-from control_inputs import private_root, verified_path
+from control_inputs import desktop_lock, private_root, verified_path
 from track import MAX_SECONDS, MAX_STEPS
 
 
@@ -165,7 +165,8 @@ def main():
     from omarchy_computer.cli import _parser
     from omarchy_computer.errors import Usage
 
-    with verified_path(private_root(), args.log).open("x") as log:
+    root = private_root()
+    with desktop_lock(root), verified_path(root, args.log).open("x") as log:
         desktop = Desktop(actor, log, args.seconds, args.steps, _parser, Usage)
         try:
             serve(desktop)
