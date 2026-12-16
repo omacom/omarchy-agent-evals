@@ -1,13 +1,14 @@
 #!/usr/bin/python3
 import runpy
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compare_records import DECEMBER, comparable_duration
 from leaderboard import CURRENT, TASKS, score
-from local_matrix import matrix_row
+from local_matrix import matrix_row, measurement_sources
 
 
 class LocalMatrixTest(unittest.TestCase):
@@ -93,6 +94,20 @@ class LocalMatrixTest(unittest.TestCase):
         self.assertIsNone(durations(log.replace("turn 2", "turn 1") + "00:12:01 done\n"))
         self.assertIsNone(durations("23:41:00 done\n" + log))
         self.assertEqual(durations(log + "00:12:01 done\n")["wall_seconds"], 31 * 60)
+
+    def test_local_measurement_must_match_the_row(self):
+        entry = self.row()[0] | {"measurement": ["bench.toml"], "short_tok_s": 50}
+        with tempfile.TemporaryDirectory() as directory:
+            results = Path(directory)
+            with self.assertRaisesRegex(ValueError, "Missing local matrix measurement"):
+                measurement_sources(results, entry)
+            (results / "bench.toml").write_text(
+                f'recipe = "recipe"\nimage = "{self.image}"\nctx = {self.context}\n'
+                '[short]\ndecode_tok_s = 50\n[memory]\n',
+            )
+            self.assertEqual(measurement_sources(results, entry), ["bench.toml"])
+            with self.assertRaisesRegex(ValueError, "throughput does not match"):
+                measurement_sources(results, entry | {"short_tok_s": 60})
 
 
 if __name__ == "__main__":

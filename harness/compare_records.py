@@ -121,7 +121,7 @@ def voice_summaries():
             meta = model["meta"]
             agent = voice_agent(meta)
             if agent and meta.get("host") and meta.get("mode") != "router":
-                yield language, agent, meta["host"], tag, model, valid
+                yield language, agent, meta["host"], tag, {**model, "source": path.relative_to(RESULTS).as_posix()}, valid
 
 
 def eligible_voice(model, valid, language, commit, cases_sha, fixtures_sha, reps, image=None):

@@ -80,7 +80,8 @@ def make_scores(agent, machine, groups, image):
         result[track] = {**score(
             quality, mean([mean(values) for values in durations.values()]) if durations.keys() == expected else None,
             f"{len(qualities)}/{len(expected)} tasks scored" if qualities.keys() != expected else None,
-        ), "sources": sources, "task_count": len(qualities)}
+        ), "sources": sources, "task_count": len(qualities),
+           "campaigns": sorted({row["run"].split("/", 1)[0] for row in rows if "/" in row["run"]})}
     return result
 
 
@@ -96,7 +97,7 @@ def voice_scores(voice):
                      speed(total, RULES["seconds"]["voice_whole_turn"])]) if None not in (first, total) else None
         by_route[(agent, machine)][language].append({
             **score(model["headline"], pace, "Pending complete scoring" if model["headline"] is None else None),
-            "tag": tag, "meta": model["meta"], "first_clause_p50": first, "total_p50": total,
+            "tag": tag, "meta": model["meta"], "source": model["source"], "first_clause_p50": first, "total_p50": total,
             "cost_usd": model.get("cost_usd"), "current": current,
         })
     return by_route
@@ -171,7 +172,8 @@ def computer_scores():
         serving = trial.get("serving", {})
         key = trial["agent"], trial["machine"], runtime_digest(serving.get("image")) or "", serving.get("context")
         if key not in desktop or computer_order(trial) > computer_order(desktop[key]):
-            desktop[key] = {**trial, **score(trial["quality"], trial["speed"], trial.get("reason"))}
+            desktop[key] = {**trial, **score(trial["quality"], trial["speed"], trial.get("reason")),
+                            "source": path.relative_to(RESULTS).as_posix()}
     return desktop
 
 

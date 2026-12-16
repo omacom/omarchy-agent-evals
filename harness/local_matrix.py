@@ -2,11 +2,35 @@
 import statistics
 import tomllib
 from collections import Counter, defaultdict
+from pathlib import Path
 
 from common import PINS
 from compare_records import runtime_digest, wall_seconds
 from leaderboard import (CATEGORIES, RULES, computer_order, make_scores, make_track_rows,
                          score, scored_quality, serving_host, voice_category, weighted)
+
+
+def measurement_sources(results, entry):
+    sources = entry.get("measurement", [])
+    if isinstance(sources, str):
+        sources = [sources]
+    if ("short_tok_s" in entry or "peak_memory" in entry) and not sources:
+        raise ValueError(f"Local matrix measurement source is missing for {entry['recipe']} on {entry['machine']}")
+    for name in sources:
+        path = results / name
+        if not path.resolve().is_relative_to(results.resolve()) or not path.is_file():
+            raise ValueError(f"Missing local matrix measurement: {name}")
+        if path.suffix == ".toml":
+            measurement = tomllib.loads(path.read_text())
+            identity = (measurement["recipe"], runtime_digest(measurement["image"]), measurement["ctx"])
+            if identity != (entry["recipe"], runtime_digest(entry.get("runtime_digest")), entry["context"]):
+                raise ValueError(f"Local matrix measurement does not match the recipe, image or context: {name}")
+            if "short_tok_s" in entry and measurement["short"]["decode_tok_s"] != entry["short_tok_s"]:
+                raise ValueError(f"Local matrix throughput does not match the measurement: {name}")
+            peak = measurement["memory"].get("peak_gpu_gib")
+            if peak is not None and entry.get("peak_memory") != f"{peak:g} GiB GPU":
+                raise ValueError(f"Local matrix GPU memory does not match the measurement: {name}")
+    return sources
 
 
 def local_matrix(results, groups, voice, desktop):
@@ -22,9 +46,8 @@ def local_matrix(results, groups, voice, desktop):
         if key in identities:
             raise ValueError(f"Duplicate local matrix row: {key}")
         identities.add(key)
-        if ("short_tok_s" in entry or "peak_memory" in entry) and not entry.get("measurement"):
-            raise ValueError(f"Local matrix measurement source is missing: {key}")
-        rows.append(matrix_row(entry, groups, voice, desktop, counts[key[:3]] == 1))
+        sources = measurement_sources(results, entry)
+        rows.append({**matrix_row(entry, groups, voice, desktop, counts[key[:3]] == 1), "measurements": sources})
     rows.sort(key=lambda row: (
         row["adjusted"] is None, -(row["adjusted"] or 0), -(row["quality"] or 0),
         -row["count"], row["machine"], row["recipe"], row["context"], row.get("runtime_digest") or "",
@@ -89,22 +112,27 @@ def render_local(plan, rows):
 
     labels = ["Rank", "Model · quant", "Recipe · context", "Serving machine", "Hardware held", "Overall adjusted",
               "Overall quality", "Scored", *CATEGORIES.values(), "Short tok/s", "First clause p50 (s)",
-              "Make median (min)", "Computer median (s)", "Peak memory", "Missing"]
+              "Make median (min)", "Computer median (s)", "Peak memory", "Missing", "Notes", "Sources"]
     lines = [
         "# Omarchy agent evals: local model matrix", "",
-        "Each category shows quality / speed / adjusted on a 0–100 scale. Adjusted scores use 75% quality and 25% speed at the leaderboard's absolute thresholds. Overall is the mean across six categories. A row needs all six adjusted scores to rank.", "",
+        "Each category shows quality / speed / adjusted on a 0–100 scale. Adjusted scores use 75% quality and 25% speed at the leaderboard's absolute thresholds. Overall is the mean across six categories. A row needs all six adjusted scores to rank. Incomplete rows are listed by coverage.", "",
         "Rows match the serving host, recipe and runtime digest. A worker suffix on a source record identifies the client. A record without a context can contribute only when the matrix lists one context for that host, recipe and digest. English Voice requires a recorded runtime digest.", "",
         "Short-reply throughput and peak memory come from the measurement named in the matrix input. Make timings use the selected game, plugin and app runs. Computer timings use the selected cohort's tasks.", "",
         f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier runs use archive wall time when available and agent-turn time otherwise.", "",
-        f"Catalog pin `{plan['catalog']}`. Inputs in [local-matrix.toml](local-matrix.toml).", "",
+        f"Inputs in [local-matrix.toml](local-matrix.toml). [Catalog at `{plan['catalog'][:12]}`](https://github.com/omacom/omarchy-local-ai/tree/{plan['catalog']}).", "",
         table_row(labels), table_row(["---"] * len(labels)),
     ]
     for position, row in enumerate(rows, 1):
         scores = row["scores"]
         missing = [f"{label} ({scores[track]['reason'] or 'no measured speed'})"
                    for track, label in CATEGORIES.items() if scores[track]["combined"] is None]
-        if row.get("note"):
-            missing.append(row["note"])
+        campaigns = {name for track in ("config", "game", "plugin", "app") for name in scores[track]["campaigns"]}
+        sources = [f"[{name}](campaigns/{name}.json)" for name in sorted(campaigns)]
+        sources.extend(f"[{Path(path).name}]({path})" for path in row["measurements"])
+        if path := scores["voice"].get("source"):
+            sources.append(f"[Voice]({path})")
+        if path := scores["computer"].get("source"):
+            sources.append(f"[Computer]({path})")
         categories = [" / ".join(number(scores[track][field]) for field in ("quality", "speed", "combined"))
                       for track in CATEGORIES]
         lines.append(table_row([
@@ -113,7 +141,7 @@ def render_local(plan, rows):
             number(row["adjusted"]), number(row["quality"]), f"{row['count']}/{len(CATEGORIES)}", *categories,
             number(row.get("short_tok_s")), number(scores["voice"].get("first_clause_p50")),
             number(row["make_minutes"]), number(row["computer_seconds"]), row.get("peak_memory", "–"),
-            ", ".join(missing) or "–",
+            ", ".join(missing) or "–", row.get("note", "–"), ", ".join(sources) or "–",
         ]))
     lines.extend(["", "## Best complete row by machine", "",
                   table_row(["Serving machine", "Highest adjusted recipe", "Overall adjusted", "Catalog first pick", "Same pick"]),
