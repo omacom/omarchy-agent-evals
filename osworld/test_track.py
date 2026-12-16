@@ -41,6 +41,9 @@ class TrackTest(unittest.TestCase):
              "equivalence_evidence_sha256": "a" * 64}
             for number in range(1, 109)
         ]
+        for row in self.rows:
+            if row["id"] in {"004", "014", "020"}:
+                row.update(port="excluded", reason="reserved for qualification")
 
     def write_json(self, name, data):
         path = self.directory / name
@@ -72,6 +75,14 @@ class TrackTest(unittest.TestCase):
         self.asset_manifest.write_text("")
         with self.assertRaisesRegex(ValueError, "expected the verified OSWorld 2.1 fixture"):
             track.verify_assets(self.asset_manifest, self.assets)
+
+    def test_asset_free_task_cannot_import_an_unlisted_fixture(self):
+        self.assertEqual(track.verify_assets(self.asset_manifest, self.assets, task_id="073"), 0)
+        unlisted = self.assets / "task_073"
+        unlisted.mkdir()
+        (unlisted / "fixture").write_bytes(b"unlisted fixture")
+        with self.assertRaisesRegex(ValueError, "exactly the verified release files"):
+            track.verify_assets(self.asset_manifest, self.assets, task_id="073")
 
     def test_inventory_reads_task_declarations_without_running_python(self):
         files = {}
@@ -109,9 +120,15 @@ class TrackTest(unittest.TestCase):
         self.assertEqual(len(selected), 82)
         self.assertTrue({"001", "106"} <= selected)
         self.assertNotIn("010", selected)
+        self.assertTrue(selected.isdisjoint({"004", "014", "020"}))
         self.assertTrue(any(row["domain"] == "vlc" and row["id"] in selected for row in self.rows))
         self.rows.reverse()
         self.assertEqual(self.freeze(), frozen)
+
+    def test_freeze_refuses_an_eligible_pilot_task(self):
+        self.rows[3].update(port="adapted", reason="setup reproduced")
+        with self.assertRaisesRegex(ValueError, "task 004 is reserved for qualification"):
+            self.freeze()
 
     def test_exclusion_cannot_remove_infeasible_coverage(self):
         self.rows[0].update(port="excluded", reason="user simulator unavailable")

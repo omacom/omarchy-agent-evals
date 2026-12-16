@@ -29,6 +29,7 @@ DOMAINS = {
     "os-terminal", "multi-app", "other-desktop",
 }
 SEED = "20261216"
+RESERVED_IDS = {"004", "014", "020"}
 TARGET_FEASIBLE = 80
 MIN_FEASIBLE = 60
 MAX_STEPS = 500
@@ -69,18 +70,21 @@ def verify_assets(manifest_path, asset_dir, *, task_id=None):
         files[relative] = digest
     if len(files) != ASSET_COUNT:
         raise ValueError("unexpected fixture count")
+    if not asset_dir.is_dir() or asset_dir.is_symlink():
+        raise ValueError("expected a regular asset directory")
     if task_id is None:
         entries = list(asset_dir.rglob("*"))
     else:
         if task_id not in TASK_IDS:
             raise ValueError("unknown fixture task")
         task_folder = asset_dir / f"task_{task_id}"
+        files = {path: digest for path, digest in files.items() if path.parts[0] == task_folder.name}
+        if not files and not task_folder.exists() and not task_folder.is_symlink():
+            return 0
         if not task_folder.is_dir() or task_folder.is_symlink():
             raise ValueError("expected a regular fixture directory")
         entries = list(task_folder.rglob("*"))
-        files = {path: digest for path, digest in files.items() if path.parts[0] == task_folder.name}
-    if (not asset_dir.is_dir() or asset_dir.is_symlink()
-            or any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in entries)
+    if (any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in entries)
             or set(files) != {path.relative_to(asset_dir) for path in entries if path.is_file()}):
         raise ValueError("fixture directory must contain exactly the verified release files")
     for relative, expected in files.items():
@@ -165,6 +169,8 @@ def classify(rows):
             raise ValueError(f"invalid classification for {row['id']}")
         if not valid_hex(row["equivalence_evidence_sha256"], 64):
             raise ValueError(f"missing or invalid port review evidence hash for {row['id']}")
+        if row["id"] in RESERVED_IDS and row["port"] != "excluded":
+            raise ValueError(f"task {row['id']} is reserved for qualification")
     return sorted(rows, key=lambda row: row["id"])
 
 
