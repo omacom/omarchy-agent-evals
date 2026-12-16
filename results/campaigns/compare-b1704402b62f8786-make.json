@@ -152,15 +152,16 @@
  "archive": {
   "campaign": "compare-b1704402b62f8786-make",
   "file": "compare-b1704402b62f8786-make.tar.zst",
-  "sha256": "62aed3c9702ac6a8a70349a30dd8119be7a21626cedb2f77639c422fdc208a80",
-  "bytes": 20104835,
-  "made": "2026-12-16T21:53:52+00:00",
+  "sha256": "acec23643c69bcf395c3a1fce3a19255560853e8dd8a76173fc091661a36b717",
+  "bytes": 30253520,
+  "made": "2026-12-16T22:14:19+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-62aed3c9702a/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-acec23643c69/",
   "runs": [
    "compare-game-bricks",
    "compare-game-memory",
-   "compare-game-towers"
+   "compare-game-towers",
+   "compare2-game-snake"
   ],
   "manifest": {
    "campaign": "compare-b1704402b62f8786-make",
@@ -637,6 +638,203 @@
      {
       "best": "The winding route and range previews make it easy to plan coverage around corners and across parallel stretches.",
       "worst": "The feedback build leaves both requested features unimplemented."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-b1704402b62f8786-make/compare2-game-snake",
+   "label": "game-snake-ac1ebd",
+   "agent": "pi:inkling-2-mini-gufo",
+   "task": "game-snake",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 19.25,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 1155,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:inkling-2-mini-gufo",
+    "family": "pi",
+    "model": "inkling-2-mini-gufo",
+    "cli": "1.10.0",
+    "recipe": "inkling-2-mini-gufo",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "inkling-2-mini-gufo",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 711,
+     "tools": 66,
+     "model": 645,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 356,
+     "tools": 87,
+     "model": 269,
+     "measured": true
+    }
+   },
+   "tool_calls": 83,
+   "failed_calls": 2,
+   "output_tokens": 51058,
+   "input_tokens": 4678183,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.111362"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.title": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/shots/reload-sheet.jpg frame 2 show a clear NEON SNAKE start overlay explaining the goal, hazards, arrow/WASD steering, and Space to start.",
+      "codex": "pre/shots/play-sheet.jpg shows the objective, collision hazards, steering controls, and Space to start."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows grid movement, food orbs, and wall-collision game over, but no orb is ever eaten (Ate 0 orbs) and pre/made/ code is missing so growing and self-collision cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg shows grid movement, food, and a wall crash, but does not demonstrate growth or self-collision."
+     }
+    },
+    "spec.look": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg has a sleek glowing 3D board and vivid green snake, but heavy bloom smears the snake's 3D form into a fuzzy blob and pre/shots/light.png leaves the trailing body cubes nearly invisible on a plain grey floor.",
+      "codex": "pre/shots/play-sheet.jpg shows a 3D board whose cool blue rails frame the vivid lime snake and pink food."
+     }
+    },
+    "spec.speed": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/ source code is not supplied in the evidence and pre/shots/play-sheet.jpg never shows eating or growth (Ate 0 orbs), so speed-up cannot be verified beyond text claims.",
+      "codex": "pre/shots/play-sheet.jpg describes the speed increase, but the supplied evidence includes neither the source code nor a run that demonstrates it."
+     }
+    },
+    "spec.over": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frames 4\u20136 show a crisp GAME OVER card with the score (Ate 0 orbs) and a working Space quick-restart evidenced by the new run and moved orb in frame 6.",
+      "codex": "pre/shots/light.png shows the number of orbs eaten and a one-key restart prompt."
+     }
+    },
+    "spec.feel": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/icon.png is a clean fitting snake icon and pre/shots/play-sheet.jpg shows grid turns (plus death sparks in pre/shots/reload-sheet.jpg), but eating feedback is unseen (Ate 0 orbs, no pre/made/ code) and 10 fps / 200 ms p95 frames in pre/metrics.json hurt responsiveness.",
+      "codex": "pre/shots/play-sheet.jpg shows turns and pre/shots/icon.png fits the game, but eating feedback is unverified and pre/metrics.json records a median of 10 fps."
+     }
+    },
+    "feedback.high": {
+     "auto": 1,
+     "why": "localStorage after play [], code saves a best: True"
+    },
+    "feedback.head": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Comparing final/shots/play-sheet.jpg (frames 2, 3, 6) and final/shots/light.png against pre/, the head is now a larger glowing golden-amber block with eyes and a raised cap, clearly distinct from the smaller green body segments.",
+      "codex": "final/shots/play-sheet.jpg shows a large amber head that is easy to distinguish from the smaller green body segments."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json (11 fps, 0 errors, RMSE 0.0996) show the start screen, turns, wall death, Space restart, reload, and light mode all working as in pre/.",
+      "codex": "The pre and final play sheets show the same grid movement, wall crashes, and Space-to-restart flow."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.8333333333333334,
+    "judged_share": 0.71875,
+    "spec": 0.675,
+    "feedback": 1.0
+   },
+   "score": 80.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 79.0,
+    "codex": 82.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D neon presentation with light-theme support, clear start/game-over screens, and an unmistakably distinct glowing golden head with eyes contrasting the green body after feedback.",
+      "worst": "Choppy 10\u201311 fps median performance (183\u2013200 ms p95 frame times in pre/metrics.json and final/metrics.json), plus eating feedback, growth, self-collision, and speed-up cannot be verified because 0 orbs are eaten in the screenshots and the made/ source files are absent."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The amber head makes the snake\u2019s direction readable at a glance.",
+      "worst": "The final build runs at a median of 11 fps, making turns feel choppy in a game that depends on timing."
      }
     ]
    }
