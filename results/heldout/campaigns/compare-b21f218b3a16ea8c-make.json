@@ -154,6 +154,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 217 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0157207"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows clicked tiles flipping (panel 2 captures a tile mid-flip while the keyboard cursor stays on top-left), non-matching pairs flipping back, and matched pairs staying face up across panels 3-6 and pre/shots/reload-sheet.jpg.",
+      "codex": "pre/shots/play-sheet.jpg shows matching pairs staying face up, but the flip animation and mismatch timing are unverified."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Cannot be verified from the supplied evidence: pre/shots/ never tests clicking a third tile while two unmatched tiles are up or clicking an already face-up tile, and no source files are present.",
+      "codex": "pre/shots/play-sheet.jpg does not show attempts to reveal a third unmatched tile or select a face-up tile again."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json confirms eight shuffled pair IDs (0-7 twice each) differing from pre/shots/play-sheet.jpg and three crisp symbols appear in pre/shots/, but the other five symbols cannot be verified without code or screenshots.",
+      "codex": "pre/metrics.json records eight paired values, while the screenshots show only some of the symbols and do not establish reshuffling."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows moves, time, and BEST \u2014 while playing (with a minor '1 moves' grammar bug) and pre/metrics.json reports saves_best: true, but no win screen or source code is in the evidence to verify win stats or replay.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time, but the supplied evidence never reaches a win screen or shows a saved best."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Cohesive 3D look, crisp symbols, tasteful pre/shots/icon.png, and dark/light themes feel like a real game, but 9 fps performance (pre/metrics.json), a circular cursor clipping square tile corners, '1 moves' text, and drab grey-on-grey light mode (pre/shots/light.png) detract from it.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D board with readable symbols, but pre/metrics.json records a median of 9 fps."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg panel 1 adds a '6 \u00d7 6 hard' mode picker ('1 / 2') before starting and final/metrics.json saves mode: 4, but no 6x6 screenshot or source code is supplied to verify the 6x6 board and eighteen pairs.",
+      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 Hard option on the title screen, but never shows the 36-tile board in play."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Cannot be verified from the supplied evidence: final/metrics.json only records omarchy-game:memory-3d:state and saves_best: true without separate mode best keys, final/shots/ only show 'BEST \u2014', and no source files are present.",
+      "codex": "final/metrics.json records a mode-tagged round save but shows no separate best results."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show 4x4 play, matching, reload persistence, and theming working just as in pre/.",
+      "codex": "The pre and final play and reload sheets show the same 4\u00d74 matching loop, move counter, and restored board."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D aesthetic with crisp symbols, a polished app icon (pre/shots/icon.png), dark/light theme support, and working mid-game state persistence across reloads (pre/shots/reload-sheet.jpg).",
+      "worst": "Very sluggish 8-9 fps median performance (pre/metrics.json, final/metrics.json) combined with missing code/screenshot evidence for the win screen, input-locking rules, 6x6 board rendering, and separate per-mode best scores."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Matched symbols are easy to distinguish against the patterned backs on the raised 3D board.",
+      "worst": "The final build runs at a median of 8 fps, making tile flips feel sluggish."
+     }
+    ]
+   },
+   "label": "game-memory-49f048",
+   "timing": {
+    "build": {
+     "seconds": 1139,
+     "tools": 426,
+     "model": 713,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 319,
+     "tools": 93,
+     "model": 226,
+     "measured": true
+    }
+   }
   }
  ]
 }
