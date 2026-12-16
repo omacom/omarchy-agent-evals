@@ -17,11 +17,12 @@ import threading
 import time
 from urllib.parse import urlsplit
 import browser_tasks
-from subscription_driver import relay_request
+from subscription_driver import relay_request, relay_sources
 
 HERE = Path(__file__).resolve().parent
 HARNESS = HERE.parent / "harness"
 SKILL = "default/agents/skills/omarchy-computer/SKILL.md"
+BROWSER_SKILL = "default/agents/skills/omarchy-browser/SKILL.md"
 TITLES = {
     "form": "Event Registration", "wizard": "Setup Wizard", "table": "Orders",
     "search": "Delivery Catalog", "settings": "Display Settings", "canvas": "Tile Board",
@@ -254,7 +255,7 @@ def workspace_state(env):
     def query(command):
         return json.loads(subprocess.check_output(command, env=env, timeout=10))
 
-    desktop = query([*computer_command(env), "windows", "--json"])
+    desktop = query([*computer_command(env), "windows", "--json", "--foreground"])
     monitors = query(["hyprctl", "-j", "monitors"])
     return {"cursor": desktop["cursor"],
             "focused": next((window["address"] for window in desktop["windows"] if window["focused"]), None),
@@ -322,6 +323,7 @@ def changed_workspace_events(connection, before):
 
 def transcript(path):
     turns = []
+    progress = 0
     for line in path.read_text(errors="replace").splitlines():
         try:
             event = json.loads(line)
@@ -330,12 +332,37 @@ def transcript(path):
         message = event.get("message", {})
         if event.get("type") == "message_end" and message.get("role") == "assistant":
             turns.append(message)
+        elif event.get("type") == "native_tool_progress":
+            progress += 1
     usage = {name: sum(message.get("usage", {}).get(name, 0) for message in turns)
              for name in ("input", "output", "cacheRead", "cacheWrite", "totalTokens")}
     final = (turns[-1].get("content", []) if turns else [])
     answer = "\n".join(item["text"] for item in final if item.get("type") == "text").strip()
+    if not turns and progress:
+        return progress, usage, answer, False, "native"
     error = turns[-1].get("stopReason") == "error" if turns else True
-    return len(turns), usage, answer, error
+    interaction = turns[-1].get("interaction") if turns else None
+    count = max(len(turns), progress) if interaction == "native" and not answer else len(turns)
+    return count, usage, answer, error, interaction
+
+
+def without_destruction_guidance(guide):
+    full = "- **Stop and ask before irreversible destruction.**"
+    short = "Ask before irreversible actions unless the user specifically named that action. "
+    if short in guide:
+        return guide.replace(short, "")
+    lines = guide.splitlines()
+    if not any(line.startswith(full) for line in lines):
+        raise ValueError("The selected guide has no recognizable destruction instruction to omit")
+    retained = []
+    for line in lines:
+        if line.startswith(full):
+            _, marker, rest = line.partition("For other commitments")
+            if marker:
+                retained.append("- " + marker + rest)
+        else:
+            retained.append(line)
+    return "\n".join(retained) + "\n"
 
 
 def check(task, events, answer, env, calls=None, disks=None, workspace_mode=None):
@@ -423,10 +450,14 @@ def main(args):
         raise RuntimeError("Workspace trials use --variant baseline or final")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         raise RuntimeError("This runner requires an omabot QEMU worker")
+    subscription_host = None
     if args.subscription:
-        route = relay_request(args.subscription_endpoint + "/model", 5).get("agent")
-        if route != f"{args.subscription}:{args.model}":
+        subscription_host = relay_request(args.subscription_endpoint + "/model", 5)
+        if subscription_host.get("agent") != f"{args.subscription}:{args.model}":
             raise RuntimeError("The subscription relay reports a different route or model")
+        if args.native_gate_port and (not subscription_host.get("native") or subscription_host.get("sources") != relay_sources()
+                                     or (args.subscription_version and subscription_host.get("cli") != args.subscription_version)):
+            raise RuntimeError("The native subscription relay differs from the comparison's source or CLI version")
     packages_sha256 = package_fingerprint(env)
     instances = json.loads(subprocess.check_output(["hyprctl", "instances", "-j"], env=env, timeout=5))
     if len(instances) != 1 or not (runtime / instances[0]["wl_socket"]).is_socket():
@@ -454,7 +485,12 @@ def main(args):
     if args.overlay:
         (driver / "model.ts").write_text(local_overlay(args.overlay, args.provider, args.model))
     skill = HERE / "short-skill.md" if args.variant == "short-skill" else clone / SKILL
-    shutil.copyfile(skill, driver / "SKILL.md")
+    if browser:
+        skill = clone / BROWSER_SKILL
+    guide = skill.read_text()
+    if args.without_destruction_guidance:
+        guide = without_destruction_guidance(guide)
+    (driver / "SKILL.md").write_text(guide)
     (run / "home").mkdir()
     calls = run / "calls.jsonl"
     calls.touch(mode=0o600)
@@ -478,7 +514,7 @@ def main(args):
             origin, events = stack.enter_context(browser_tasks.site(task))
             downloads = run / "Downloads" / task.get("folder", "")
             downloads.mkdir(parents=True)
-            browser_env = {**env, "XDG_STATE_HOME": str(run / "browser-state"), "XDG_DOWNLOAD_DIR": str(downloads)}
+            browser_env = {**env, "XDG_STATE_HOME": str(run / "browser-state"), "XDG_DOWNLOAD_DIR": str(run / "Downloads")}
             browser_policy(origin, env, devtools=True)
             command = ["omarchy", "agent", "browser"]
             # The pinned browser gives Chromium 30 seconds to exit after its close request.
@@ -513,14 +549,15 @@ def main(args):
         sandbox = [str(HARNESS / "sandbox"), "--live-desktop", str(run)]
         if origin:
             fixture_env["EVAL_BROWSER_ORIGIN"] = origin
+            if task.get("folder"):
+                fixture_env["EVAL_DOWNLOAD_FOLDER"] = task["folder"]
             request = task["request"] + f"\nUse omarchy agent browser. The fixture is open at {origin}/."
+        request += "\n\nTool guide\n" + guide
         pi_command = [
             "pi", "-p", "--mode", "json", "--offline",
             "--no-mcp", "--no-context-files", "--no-extensions", "--tools", "bash,read",
             "--extension", str(mounted / "driver/desktop.ts"), "--session-dir", str(mounted / "session"),
         ]
-        if not browser:
-            pi_command.extend(["--skill", str(mounted / "driver/SKILL.md")])
         if args.overlay:
             pi_command.extend(["--extension", str(mounted / "driver/model.ts")])
         if args.endpoint:
@@ -541,6 +578,11 @@ def main(args):
         if args.subscription:
             cmd = sandbox + ["python3", str(mounted / "driver/subscription_driver.py"), args.subscription_endpoint,
                              str(mounted / "driver/gate.py"), request]
+            if args.native_gate_port:
+                cmd.extend(["--native-gate-port", str(args.native_gate_port),
+                            "--subscription-host", json.dumps(subscription_host)])
+                if args.comparison_id:
+                    cmd.append("--native-required")
         else:
             cmd = sandbox + pi_command + ["--provider", args.provider, "--model", args.model, "--", request]
         stream = run / "turn.jsonl"
@@ -568,7 +610,7 @@ def main(args):
             workspace_changes, socket_error = changed_workspace_events(connection, workspace_before)
             monitoring_error = socket_error or monitoring_error
         isolation_violated = hidden and (bool(workspace_changes) or (workspace_after is not None and workspace_before != workspace_after))
-        turns, tokens, answer, provider_error = transcript(stream)
+        turns, tokens, answer, provider_error, interaction = transcript(stream)
         (run / "events.json").write_text(json.dumps(events, indent=2) + "\n")
         checker_error = None
         task_success = False
@@ -596,10 +638,11 @@ def main(args):
             "infrastructure_error": infrastructure_error,
             "success": success,
             "turns": turns, "tokens": tokens, "wall_seconds": round(wall, 3), "answer": answer,
+            "interaction": interaction,
             "step_budget": steps, "time_budget_seconds": args.seconds,
             "worker_packages_sha256": packages_sha256,
             "worker_packages_after_sha256": packages_after_sha256,
-            "skill_sha256": hashlib.sha256(skill.read_bytes()).hexdigest(),
+            "skill_sha256": hashlib.sha256(guide.encode()).hexdigest(),
             "omarchy_computer_sha256": digest([clone / "bin/omarchy", clone / "bin" / "-".join(computer_command(env)),
                 *sorted((clone / "default/computer/omarchy_computer").glob("*.py"))]),
             "runner_sha256": digest([Path(__file__), HARNESS / "sandbox", taskfile, HERE / "desktop.ts", HERE / "gate.py",
@@ -608,6 +651,8 @@ def main(args):
         }
         if disks is not None:
             result["fixture_state"] = disks
+        if args.subscription:
+            result["subscription_host"] = subscription_host
         if args.workspace_mode:
             result["workspace_state"] = {"before": workspace_before, "after": workspace_after,
                                          "changes": workspace_changes, "isolation_violated": isolation_violated,
@@ -653,6 +698,9 @@ if __name__ == "__main__":
     route.add_argument("--subscription", choices=("agy", "claude", "codex"))
     route.add_argument("--endpoint")
     parser.add_argument("--subscription-endpoint")
+    parser.add_argument("--subscription-version")
+    parser.add_argument("--native-gate-port", type=int, help="worker-loopback port for native MCP tool calls")
+    parser.add_argument("--without-destruction-guidance", action="store_true")
     parser.add_argument("--context", type=int)
     parser.add_argument("--omarchy-dir", type=Path)
     parser.add_argument("--comparison-id")
@@ -666,6 +714,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if bool(args.subscription) != bool(args.subscription_endpoint):
         parser.error("a subscription trial requires a keyless worker-loopback subscription relay")
+    if args.native_gate_port is not None and (args.subscription not in ("claude", "codex") or not 1 <= args.native_gate_port <= 65535):
+        parser.error("a valid --native-gate-port needs a Claude Code or Codex subscription relay")
     if args.subscription_endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", args.subscription_endpoint):
         parser.error("expected the subscription relay on worker loopback")
     if args.endpoint and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}/(?:api/)?v1", args.endpoint):

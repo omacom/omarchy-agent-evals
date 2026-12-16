@@ -8,11 +8,12 @@ import math
 from pathlib import Path
 import re
 import select
+import shutil
 import socket
 import subprocess
 import tempfile
 
-from subscription_driver import ServiceLimit, ask
+from subscription_driver import ServiceLimit, ask, ask_native, relay_sources
 
 
 MAX_IMAGE = 10 * 1024 * 1024
@@ -23,14 +24,28 @@ class Relay(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def manifest(self):
+        server = self.server
+        if server.gate_port is not None:
+            sources = relay_sources()
+            version = subprocess.check_output([server.executable, "--version"], text=True, timeout=10).strip()
+            if sources != server.sources or version != server.version:
+                raise RuntimeError("The signed-in relay changed while running")
+        return {"agent": ":".join(server.route), "native": server.gate_port is not None,
+                "sources": server.sources, "cli": server.version}
+
     def do_GET(self):
         if self.path != "/model":
             self.send_error(404)
             return
-        self.respond({"agent": ":".join(self.server.route)})
+        try:
+            self.respond(self.manifest())
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            self.send_error(502)
 
     def do_POST(self):
-        if self.path != "/turn":
+        native = self.path == "/session" and self.server.gate_port is not None
+        if self.path != "/turn" and not native:
             self.send_error(404)
             return
         try:
@@ -42,11 +57,15 @@ class Relay(BaseHTTPRequestHandler):
             request = json.loads(self.rfile.read(size))
             prompt = request["prompt"]
             timeout = request["timeout"]
-            image = b64decode(request.get("image", ""), validate=True)
-            if set(request) - {"prompt", "image", "timeout"} or not isinstance(prompt, str) or len(prompt) > MAX_PROMPT:
+            allowed = {"prompt", "gateToken", "timeout"} if native else {"prompt", "image", "timeout"}
+            if set(request) - allowed or not isinstance(prompt, str) or len(prompt) > MAX_PROMPT:
                 raise ValueError("Invalid turn")
             if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 210:
                 raise ValueError("Invalid turn timeout")
+            token = request["gateToken"] if native else None
+            if native and (not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{32}", token)):
+                raise ValueError("Invalid worker session")
+            image = b64decode(request.get("image", ""), validate=True)
             if len(image) > MAX_IMAGE:
                 raise ValueError("Image is too large")
             if image and not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
@@ -57,11 +76,19 @@ class Relay(BaseHTTPRequestHandler):
         try:
             with tempfile.TemporaryDirectory(prefix="computer-native-turn-") as temp:
                 work = Path(temp)
-                screenshot = None
-                if image:
-                    screenshot = work / ("screenshot.png" if image.startswith(b"\x89PNG") else "screenshot.jpg")
-                    screenshot.write_bytes(image)
-                answer = ask(*self.server.route, prompt, screenshot, work, timeout, self.disconnected)
+                if native:
+                    manifest = self.manifest()
+                    answer = ask_native(*self.server.route, prompt, work, timeout, self.disconnected,
+                                        self.server.gate_port, token, executable=self.server.executable)
+                    answer["subscription_host"] = self.manifest()
+                    if answer["subscription_host"] != manifest:
+                        raise RuntimeError("The signed-in relay changed during the trial")
+                else:
+                    screenshot = None
+                    if image:
+                        screenshot = work / ("screenshot.png" if image.startswith(b"\x89PNG") else "screenshot.jpg")
+                        screenshot.write_bytes(image)
+                    answer = {"answer": ask(*self.server.route, prompt, screenshot, work, timeout, self.disconnected)}
         except ServiceLimit:
             self.send_error(429)
             return
@@ -71,7 +98,7 @@ class Relay(BaseHTTPRequestHandler):
         except (OSError, ValueError, RuntimeError, KeyError, StopIteration, subprocess.SubprocessError):
             self.send_error(502)
             return
-        self.respond({"answer": answer})
+        self.respond(answer)
 
     def disconnected(self):
         try:
@@ -97,9 +124,22 @@ if __name__ == "__main__":
     parser.add_argument("agent", choices=("claude", "codex", "agy"))
     parser.add_argument("model")
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--gate-port", type=int, help="signed-in host's loopback tunnel to the worker gate")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", args.model):
         parser.error("invalid subscription model")
+    if args.gate_port is not None and (args.agent not in ("claude", "codex") or not 1 <= args.gate_port <= 65535):
+        parser.error("a valid --gate-port is supported for Claude Code and Codex only")
     with ThreadingHTTPServer(("127.0.0.1", args.port), Relay) as server:
         server.route = args.agent, args.model
+        server.gate_port = args.gate_port
+        server.sources = relay_sources() if args.gate_port else {}
+        server.executable = None
+        server.version = None
+        if args.gate_port:
+            executable = shutil.which(args.agent)
+            if executable is None:
+                parser.error(f"{args.agent} is unavailable on this host")
+            server.executable = str(Path(executable).resolve(strict=True))
+            server.version = subprocess.check_output([server.executable, "--version"], text=True, timeout=10).strip()
         server.serve_forever()

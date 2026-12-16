@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "harness"))
 from common import DATA, PINS, write_json
+from subscription_driver import relay_request, relay_sources
 
 PIN = PINS["computer"]
 REASONS = {
@@ -116,11 +117,15 @@ def trial(args, task, rep, directory):
     ]
     if family in ("claude", "codex", "agy"):
         run.extend(["--subscription", family, "--subscription-endpoint", args.subscription_endpoint])
+        if args.native_gate_port:
+            run.extend(["--native-gate-port", str(args.native_gate_port), "--subscription-version", args.serving["subscription"]["cli"]])
     elif args.overlay:
         run.extend(["--overlay", str(args.overlay), "--provider", args.provider])
     else:
         run.extend(["--endpoint", args.endpoint, "--context", str(args.context or 8192),
                     "--provider", "openrouter" if family == "openrouter" else "compare-local"])
+    if args.without_destruction_guidance:
+        run.append("--without-destruction-guidance")
     done = subprocess.run(run, cwd=ROOT, stdout=subprocess.DEVNULL)
     if done.returncode == 3:
         print(f"{task['id']} hit a service limit. Retrying in five minutes.", flush=True)
@@ -153,7 +158,9 @@ def score(args, tasks, state, dest):
 
     def usable(result, task, rep):
         return (result.get("comparison_id") == args.identity and result.get("task") == task and
-                result.get("repetition") == rep and "wall_seconds" in result and not any(result.get(field) for field in
+                result.get("repetition") == rep and "wall_seconds" in result and
+                (not args.native_gate_port or (result.get("interaction") == "native" and
+                 result.get("subscription_host") == args.serving["subscription"])) and not any(result.get(field) for field in
                 ("provider_error", "checker_error", "infrastructure_error")))
 
     for task in tasks:
@@ -175,7 +182,7 @@ def score(args, tasks, state, dest):
             elapsed = result["wall_seconds"]
             pace = max(0, min(100, 100 * (slow - elapsed) / (slow - fast)))
             record = {"task": task["id"], "split": task["split"], "rep": rep, "seconds": elapsed,
-                      "outcome": result["success"], "quality": quality, "speed": pace}
+                      "outcome": result["success"], "quality": quality, "speed": pace, "turns": result["turns"]}
             records[key] = record
             publish(args, tasks, list(records.values()), dest)
             if needs_judgment and not args.run_only:
@@ -195,6 +202,10 @@ def main():
     parser.add_argument("--provider", default="omarchy-local")
     parser.add_argument("--endpoint")
     parser.add_argument("--subscription-endpoint")
+    parser.add_argument("--subscription-provenance", type=Path, help="native relay manifest from the run being judged")
+    parser.add_argument("--native-gate-port", type=int)
+    parser.add_argument("--task", action="append", default=[], help="run a subset outside the published leaderboard results")
+    parser.add_argument("--without-destruction-guidance", action="store_true", help="omit fresh-confirmation guidance for an ablation")
     parser.add_argument("--context", type=int)
     parser.add_argument("--runtime-id")
     parser.add_argument("--reps", type=int, default=1)
@@ -212,9 +223,15 @@ def main():
                 or (vendor == "google" and not model.startswith("gemma-"))):
             parser.error("use the subscription CLI for this model")
     tasks = task_set()
+    if args.native_gate_port is not None and (not args.agent.startswith(("claude:", "codex:")) or not 1 <= args.native_gate_port <= 65535):
+        parser.error("a valid --native-gate-port needs a Claude Code or Codex subscription relay")
+    if unknown := set(args.task) - {task["id"] for task in tasks}:
+        parser.error(f"unknown task IDs: {', '.join(sorted(unknown))}")
+    if args.task:
+        tasks = [task for task in tasks if task["id"] in args.task]
     inputs = [PIN, PINS["judges"], tasks]
     inputs.append(hashlib.sha256((ROOT / "harness/sandbox").read_bytes()).hexdigest())
-    for file in ("run", "gate.py", "desktop.ts", "browser_tasks.py", "subscription_driver.py", "subscription-relay", "compare"):
+    for file in ("run", "gate.py", "desktop.ts", "browser_tasks.py", "subscription_driver.py", "subscription-relay", "native_mcp.py", "compare"):
         inputs.append(hashlib.sha256((HERE / file).read_bytes()).hexdigest())
     for file in sorted((HERE / "fixtures").iterdir()):
         inputs.append(hashlib.sha256(file.read_bytes()).hexdigest())
@@ -224,9 +241,30 @@ def main():
         parser.error("the selected pi overlay must be available when running or judging its trials")
     args.serving = {"provider": args.provider, "endpoint": args.endpoint, "context": args.context, "overlay": overlay,
                     "image": args.runtime_id}
+    if args.native_gate_port:
+        args.serving["interaction"] = "native"
+        if args.judge_only:
+            if args.subscription_provenance is None:
+                parser.error("--judge-only needs the native relay's --subscription-provenance manifest")
+            status = load(args.subscription_provenance)
+        elif not args.dry_run:
+            if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", args.subscription_endpoint or ""):
+                parser.error("expected the subscription relay on worker loopback")
+            status = relay_request(args.subscription_endpoint + "/model", 5)
+        else:
+            status = None
+        if status is not None:
+            if (status.get("agent") != args.agent or not status.get("native") or not status.get("cli")
+                    or status.get("sources") != relay_sources()):
+                parser.error("the signed-in native relay does not match this runner's agent and source")
+            args.serving["subscription"] = status
+    if args.without_destruction_guidance:
+        args.serving["guidance"] = "without-fresh-confirmation"
     args.identity = stable_id([args.agent, args.machine, args.version, args.reps, args.serving])
     state = Path(DATA) / "computer" / args.identity
     dest = ROOT / "results/computer" / f"{args.identity}.json"
+    if args.task or args.without_destruction_guidance:
+        dest = state / "summary.json"
     saved = load(dest)
     if args.dry_run:
         total = len(tasks) * args.reps
