@@ -143,7 +143,10 @@ def main(args):
                                       "runtime_id": args.runtime_id, "frame_ms": engine.FRAME_MS, "sample_rate": engine.SAMPLE_RATE,
                                       "omarchy_sha256": omarchy_sha256, "harness_sha256": harness_sha256}), file=output, flush=True)
     finally:
-        subprocess.run(["pactl", "set-default-sink", previous], check=False)
+        current = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip()
+        sinks = subprocess.run(["pactl", "list", "short", "sinks"], capture_output=True, text=True).stdout
+        if current == sink and any(line.split()[1:2] == [previous] for line in sinks.splitlines()):
+            subprocess.run(["pactl", "set-default-sink", previous], check=False)
         subprocess.run(["pactl", "unload-module", module], check=False)
 
 
