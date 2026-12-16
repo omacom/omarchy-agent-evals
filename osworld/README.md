@@ -63,6 +63,8 @@ After the provider session ends and the scorer writes its canonical `result.txt`
 
 For the local Task 004 pilot, run `impress_pilot.py RELAY_PORT MODEL CONTEXT MAX_OUTPUT EVIDENCE_DIR --arm quattro` after the original setup has opened the verified deck. Use `--arm skydive` for the combined arm. Run from the same private directory with `public/release`, `input/tasks`, `input/assets` and the scorer's `public/build/.venv/bin/python`. Pass the registered instruction on standard input. The wrapper verifies its digest and uses the 30-minute cap for Qwen4. It retains the Pi JSONL stream and scores with the original evaluator after the gate finishes. `transport.json` records the arm, model configuration and completed assistant messages. `metrics.json` records the desktop gate's MCP call count and timing.
 
+Run `computer/model-relay.py` with `--max-request-mib 64` for both local pilot arms. The existing 8 MiB default rejected a request after the pilot built up a screenshot history. Retain that attempt as infrastructure and use a fresh desktop for the retry.
+
 The [exploratory pilot](qualification.md) records early failures and the progress of this port.
 
 ## Freeze the subset before contestant runs

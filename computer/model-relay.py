@@ -26,7 +26,7 @@ class ModelRelay(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
-        if not 0 < length <= 8 * 1024 * 1024:
+        if not 0 < length <= self.server.max_request_bytes:
             self.send_error(413)
             return
         body = self.rfile.read(length)
@@ -73,9 +73,13 @@ if __name__ == "__main__":
     parser.add_argument("upstream", type=int)
     parser.add_argument("model")
     parser.add_argument("--key-file", type=Path, default=Path.home() / ".config/omarchy/agent-local/key")
+    parser.add_argument("--max-request-mib", type=int, default=8)
     args = parser.parse_args()
+    if not 1 <= args.max_request_mib <= 64:
+        parser.error("The request limit must be between 1 and 64 MiB")
     with ThreadingHTTPServer(("127.0.0.1", args.listen), ModelRelay) as server:
         server.model_port = args.upstream
         server.model_id = args.model
         server.model_key = args.key_file.read_text().strip()
+        server.max_request_bytes = args.max_request_mib * 1024 * 1024
         server.serve_forever()
