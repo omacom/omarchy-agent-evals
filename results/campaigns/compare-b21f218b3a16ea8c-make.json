@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b21f218b3a16ea8c-make",
   "file": "compare-b21f218b3a16ea8c-make.tar.zst",
-  "sha256": "5c43fe191f44d64ad95c3f6b8662596ad612bd4c30b860f08cc7f637177d55d9",
-  "bytes": 21480344,
-  "made": "2026-12-16T20:30:59+00:00",
+  "sha256": "4e48b75e74fd550126d2d94839c2b0e560071569a1430013b8d86b6e2eb4917e",
+  "bytes": 34091237,
+  "made": "2026-12-16T20:49:07+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-5c43fe191f44/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-4e48b75e74fd/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -173,7 +173,8 @@
    "compare-fix-bindings",
    "compare-fix-terminal",
    "compare-game-memory",
-   "compare-game-snake"
+   "compare-game-snake",
+   "compare2-game-snake"
   ],
   "manifest": {
    "campaign": "compare-b21f218b3a16ea8c-make",
@@ -1665,6 +1666,203 @@
      {
       "best": "The revised head makes the snake\u2019s direction clear at a glance, especially in the light theme.",
       "worst": "Both builds run at a median of 4 fps, making it difficult to time turns reliably."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare2-game-snake",
+   "label": "game-snake-a9fabc",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "game-snake",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 15.55,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 933,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 685,
+     "tools": 133,
+     "model": 552,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 158,
+     "tools": 29,
+     "model": 129,
+     "measured": true
+    }
+   },
+   "tool_calls": 64,
+   "failed_calls": 0,
+   "output_tokens": 58526,
+   "input_tokens": 3904891,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.179224"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.title": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frame 1 shows a clear NEON SNAKE start screen explaining the goal, arrow/WASD controls, and Space to start.",
+      "codex": "pre/shots/play-sheet.jpg opens with the objective, steering controls, and Space to start."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg proves grid movement, food orbs, and wall death, but no orb is eaten and pre/made/ code is absent so growth and self-collision cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg shows food, grid movement, and a wall crash, while growth and self-collision are unverified."
+     }
+    },
+    "spec.look": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg delivers a 3D glowing board, but the blazing pink border walls and food orb overpower the snake and bloom blows the head out to white (with washed-out cubes in pre/shots/light.png).",
+      "codex": "pre/shots/play-sheet.jpg shows a clean 3D neon board, though the bright pink border draws more attention than the snake."
+     }
+    },
+    "spec.speed": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/ source code is missing from the supplied evidence and the snake never grows in pre/shots/play-sheet.jpg, so speed-up cannot be verified beyond title text.",
+      "codex": "pre/shots/play-sheet.jpg promises faster movement as the snake grows, but the supplied evidence includes neither source code nor a rally that demonstrates it."
+     }
+    },
+    "spec.over": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg frames 4-6 show a CRASHED screen with instant Space restart, but the modal reports segment count (4 segments) instead of the score (left dim in the top-left HUD).",
+      "codex": "pre/shots/play-sheet.jpg shows the score in the HUD, the final length on the crash screen, and a fresh run after the Space prompt."
+     }
+    },
+    "spec.feel": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/icon.png is a crisp fitting icon and turns register in pre/shots/play-sheet.jpg, but 10 fps median (183 ms p95 in pre/metrics.json) hurts feel and eating feedback cannot be verified.",
+      "codex": "pre/shots/play-sheet.jpg shows steering and pre/shots/icon.png fits the game, but no bite is captured and pre/metrics.json records only 10 fps."
+     }
+    },
+    "feedback.high": {
+     "auto": 1,
+     "why": "localStorage after play [], code saves a best: True"
+    },
+    "feedback.head": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Compared to pre/, final/shots/play-sheet.jpg and final/shots/light.png make the head unmistakably distinct in play with a larger glowing green head, snout, and eyes against a tapering cyan body.",
+      "codex": "final/shots/play-sheet.jpg shows the larger green head standing out from the cyan body, and final/shots/light.png makes its eyes and snout clear."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/metrics.json (0 errors, RMSE 0.183, 10 fps) match pre/ with intact start, steering, wall crash, and Space restart.",
+      "codex": "The pre and final play sheets both show the snake turning, crashing into a wall, and restarting with Space."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.8333333333333334,
+    "judged_share": 0.65625,
+    "spec": 0.625,
+    "feedback": 1.0
+   },
+   "score": 77.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 76.0,
+    "codex": 79.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D neon presentation with crisp start/restart overlays, dark and light theme support, and an unmistakable green-head versus tapering-cyan-body redesign in final/.",
+      "worst": "Runs at only 10 fps median (183-200 ms p95 frame times in pre/ and final/metrics.json), making real-time snake play choppy, while heavy bloom and bright pink walls overpower the snake."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The larger green head makes the snake\u2019s direction easy to read at a glance.",
+      "worst": "A median of 10 fps makes a timing-sensitive game feel choppy."
      }
     ]
    }
