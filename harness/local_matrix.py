@@ -3,9 +3,10 @@ import statistics
 import tomllib
 from collections import Counter, defaultdict
 
-from compare_records import runtime_digest
+from common import PINS
+from compare_records import runtime_digest, wall_seconds
 from leaderboard import (CATEGORIES, RULES, computer_order, make_scores, make_track_rows,
-                         score, scored_quality, serving_host, voice_category, wall_seconds, weighted)
+                         score, scored_quality, serving_host, voice_category, weighted)
 
 
 def local_matrix(results, groups, voice, desktop):
@@ -94,6 +95,7 @@ def render_local(plan, rows):
         "Each category shows quality / speed / adjusted on a 0–100 scale. Adjusted scores use 75% quality and 25% speed at the leaderboard's absolute thresholds. Overall is the mean across six categories. A row needs all six adjusted scores to rank.", "",
         "Rows match the serving host, recipe and runtime digest. A worker suffix on a source record identifies the client. A record without a context can contribute only when the matrix lists one context for that host, recipe and digest. English Voice requires a recorded runtime digest.", "",
         "Short-reply throughput and peak memory come from the measurement named in the matrix input. Make timings use the selected game, plugin and app runs. Computer timings use the selected cohort's tasks.", "",
+        f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier runs use their recorded agent-turn duration.", "",
         f"Catalog pin `{plan['catalog']}`. Inputs in [local-matrix.toml](local-matrix.toml).", "",
         table_row(labels), table_row(["---"] * len(labels)),
     ]

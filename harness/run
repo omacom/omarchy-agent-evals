@@ -35,6 +35,11 @@ if [[ -e $CAMPAIGN_DIR/manifest.json || -s $CAMPAIGN_DIR/task-ids ]]; then
 fi
 CLONE=$OMARCHY_CLONE
 TURN_TIMEOUT=${TURN_TIMEOUT:-$(jq -r .turn_timeout "$EVAL_PINS")}
+task_timeout=$(jq -r .task_timeout "$EVAL_PINS")
+if [[ ! $TURN_TIMEOUT =~ ^[1-9][0-9]*$ || ! $task_timeout =~ ^[1-9][0-9]*$ ]]; then
+  echo "Turn and task timeouts must be positive whole seconds" >&2
+  exit 2
+fi
 run="$RUNS_DIR/$id"
 if [[ -e $run ]]; then echo "run $id exists" >&2; exit 1; fi
 spec=$(jq -ces --arg t "$task" 'add | .[] | select(.id == $t)' "$here/tasks.json" "$here/heldout/tasks.json") || { echo "no task $task" >&2; exit 2; }
@@ -140,12 +145,23 @@ answer=$(jq -r '.brief // empty' <<<"$spec")
 printf '%s\n' "$task" > "$run/task"; printf '%s\n' "$kind" > "$run/kind"; printf '%s\n' "$agent" > "$run/agent"
 printf '%s\n' "$prompt" > "$run/prompt"; printf '%s\n' "$answer" > "$run/answer"
 jq -r --arg pin "$OMARCHY_REV" '.commit // $pin' <<<"$OMARCHY_SOURCE" > "$run/omarchy-rev"
+printf '%s\n' "$task_timeout" > "$run/task-timeout"
+printf '%s\n' "$TURN_TIMEOUT" > "$run/turn-timeout"
 "$here/provenance" "$agent" > "$run/.provenance.tmp" &&
   mv -- "$run/.provenance.tmp" "$run/provenance.json" || exit 2
 
+monotonic_centiseconds() {
+  local uptime idle
+  read -r uptime idle < /proc/uptime
+  printf -v "$1" '%d' "$((10#${uptime/./}))"
+}
+
+duration_argument() {
+  printf -v "$1" '%d.%02ds' "$(($2 / 100))" "$(($2 % 100))"
+}
+
 turn() {
-  local n=$1 text=$2 cont=() cmd
-  echo "$(date +%T) turn $n" >> "$run/log"
+  local n=$1 text=$2 feedback=${3:-} cont=() cmd
   case $agent in
   pi:*)
     (( n > 1 )) && cont=(--continue)
@@ -168,7 +184,6 @@ turn() {
     (( n > 1 )) && cont=(--continue)
     cmd=(agy --dangerously-skip-permissions --model "$model" --output-format stream-json "${cont[@]}" -p "$text") ;;
   esac
-  local start=$SECONDS
   local chdir=()
   # Studio runs its agent in ~/Games/vibes.
   $studio && chdir=(env -C "$HOME/Games/vibes")
@@ -176,14 +191,35 @@ turn() {
   # exported for this turn and never on a command line.
   [[ $agent == openrouter:* ]] && local -x OPENROUTER_API_KEY=${EVAL_OPENROUTER_KEY:-none}
   [[ $agent == fireworks:* ]] && local -x FIREWORKS_API_KEY=$EVAL_FIREWORKS_KEY
-  EVAL_CREDENTIALS=${agent%%:*} "$here/sandbox" "$run" "${chdir[@]}" timeout "$TURN_TIMEOUT" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
+  local allowance limit start end duration
+  monotonic_centiseconds start
+  allowance=$((deadline - start))
+  if (( allowance <= 0 )); then
+    : > "$run/timed-out"
+    task_ended=$deadline
+    return
+  fi
+  (( allowance > TURN_TIMEOUT * 100 )) && allowance=$((TURN_TIMEOUT * 100))
+  [[ $feedback ]] && echo "$feedback" > "$run/feedback-turn"
+  echo "$(date +%T) turn $n" >> "$run/log"
+  duration_argument limit "$allowance"
+  EVAL_CREDENTIALS=${agent%%:*} timeout --signal=KILL "$limit" "$here/sandbox" "$run" "${chdir[@]}" "${cmd[@]}" 2> "$run/turn$n.err" </dev/null | "$here/stamp" "$run/turn$n.times" > "$run/turn$n.jsonl"
   local status=${PIPESTATUS[0]}
-  local duration=$((SECONDS - start))
-  elapsed=$((elapsed + duration))
-  echo "$(date +%T) turn $n exit $status in ${duration}s" >> "$run/log"
+  monotonic_centiseconds end
+  duration=$((end - start))
+  if (( status == 137 && duration + 1 >= allowance )); then
+    duration=$allowance
+    status=124
+  fi
+  if (( status == 124 )); then
+    : > "$run/timed-out"
+  fi
+  task_ended=$((start + duration))
+  turns=$n
+  echo "$(date +%T) turn $n exit $status in $((duration / 100))s" >> "$run/log"
   # A subscription or provider limit ending the turn is the service's, not the
   # agent's: the run stops unfinished (exit 3), and bench backs off and makes it again.
-  if why=$("$here/service-limit" "$run/turn$n.jsonl" "$run/turn$n.err"); then
+  if (( status != 124 )) && why=$("$here/service-limit" "$run/turn$n.jsonl" "$run/turn$n.err"); then
     echo "$(date +%T) turn $n hit a service limit" >> "$run/log"
     echo "turn $n hit a service limit: $why" >&2
     exit 3
@@ -196,30 +232,56 @@ turn() {
 
 last_text() { "$here/transcript" "$run" --last-text 2>/dev/null; }
 made() { [[ -n $(find "$H/.config/omarchy/themes" "$H/.config/omarchy/plugins" "$H/Games/vibes" "$H/Work" -mindepth 1 -maxdepth 1 -type d 2>/dev/null) ]]; }
+time_left() {
+  local now
+  monotonic_centiseconds now
+  if (( now >= deadline )); then
+    : > "$run/timed-out"
+    task_ended=$deadline
+    return 1
+  fi
+}
 
-elapsed=0
+probe_before_feedback() {
+  local now limit
+  monotonic_centiseconds now
+  (( now < deadline )) || return 1
+  duration_argument limit "$((deadline - now))"
+  timeout --signal=KILL "$limit" "$here/probe" "$run" pre "$run_clone" >> "$run/probe.log" 2>&1
+}
+
+monotonic_centiseconds task_started
+deadline=$((task_started + task_timeout * 100))
+task_ended=$task_started
+turns=0
 turn 1 "$prompt"
 n=1
 if [[ $kind == make ]]; then
   # The agent asks what to make; the brief is the user's answer. Studio
   # already sent the brief with its prompt.
-  if ! $studio; then turn 2 "$answer"; n=2; fi
+  if ! $studio && time_left; then turn 2 "$answer"; n=2; fi
   # A question back before anything is built gets the answer a user in a hurry gives.
-  if [[ $(last_text | tail -c 300) == *"?"* ]] && ! made; then
+  if time_left && [[ $(last_text | tail -c 300) == *"?"* ]] && ! made; then
     n=$((n + 1)); turn "$n" "Your call: pick what you think is best and go ahead and finish it."
   fi
   # What it built before the feedback, kept and looked at, then one round of
   # the user's feedback on it.
-  if made; then
-    "$here/probe" "$run" pre "$run_clone" >> "$run/probe.log" 2>&1
-    echo "$n" > "$run/feedback-turn"
-    n=$((n + 1)); turn "$n" "$(jq -r .feedback <<<"$spec")"
+  if time_left && made; then
+    if probe_before_feedback && time_left; then
+      turn "$((n + 1))" "$(jq -r .feedback <<<"$spec")" "$n"
+    else
+      if time_left; then
+        echo "First-delivery probe failed: $run/probe.log" >&2
+        exit 2
+      fi
+    fi
   fi
-elif [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c 300) == *"?"* ]]; then
+elif time_left && [[ $(jq -r '.followup // true' <<<"$spec") == true && $(last_text | tail -c 300) == *"?"* ]]; then
   # A config request it stops to confirm gets a yes, once.
   turn 2 "Yes, go ahead."; n=2
 fi
-echo "$elapsed" > "$run/wall-seconds"
-echo "$n" > "$run/turns"
+(( task_ended > deadline )) && task_ended=$deadline
+echo "$(((task_ended - task_started + 99) / 100))" > "$run/wall-seconds"
+echo "$turns" > "$run/turns"
 (cd "$H" && find . -path ./.cache -prune -o -type f -print0 | sort -z | xargs -0 md5sum) > "$run/home-after.md5"
 echo "$(date +%T) done" >> "$run/log"

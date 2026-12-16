@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from compare_records import DECEMBER, comparable_duration
 from leaderboard import CURRENT, TASKS, score
 from local_matrix import matrix_row
 
@@ -45,6 +46,38 @@ class LocalMatrixTest(unittest.TestCase):
         row = matrix_row(*self.row(known_context=False))
         self.assertEqual(row["count"], 5)
         self.assertIsNone(row["scores"]["voice"]["quality"])
+
+    def test_legacy_overrun_must_be_replaced(self):
+        entry, groups, voices, desktop, unique_context = self.row()
+        current = next(iter(groups))
+        archived = (*current[:2], DECEMBER["checks"], current[3])
+        groups[archived] = groups.pop(current)
+        record = next(r for r in groups[archived] if r["task"].startswith("game-"))
+        record["wall_seconds"] = 1801
+        result = matrix_row(entry, groups, voices, desktop, unique_context)
+        self.assertEqual(result["count"], 5)
+        groups[current] = [dict(record, wall_seconds=1800, score=40, run="rerun", timed_out=True,
+                                task_timeout_seconds=1800, turn_timeout_seconds=3600)]
+        result = matrix_row(entry, groups, voices, desktop, unique_context)
+        game = result["scores"]["game"]
+        self.assertEqual(result["count"], 6)
+        self.assertAlmostEqual(game["quality"], 80 - 40 / game["task_count"])
+        self.assertAlmostEqual(game["speed"], 100 - 100 / game["task_count"])
+
+    def test_duration_fallback_and_short_limit(self):
+        self.assertTrue(comparable_duration({"minutes": 30}))
+        self.assertFalse(comparable_duration({"minutes": 30.01}))
+        self.assertFalse(comparable_duration({"wall_seconds": 60, "turn_timeout_seconds": 60, "timed_out": True}))
+        self.assertTrue(comparable_duration({"wall_seconds": 1800, "turn_timeout_seconds": None, "timed_out": True}))
+
+    def test_same_repetition_uses_verified_score(self):
+        entry, groups, voices, desktop, unique_context = self.row()
+        current = next(iter(groups))
+        archived = (*current[:2], DECEMBER["checks"], current[3])
+        record = next(r for r in groups[current] if r["task"].startswith("game-"))
+        groups[archived] = [dict(record, score=0, run="archived-game")]
+        row = matrix_row(entry, groups, voices, desktop, unique_context)
+        self.assertEqual(row["scores"]["game"]["quality"], 80)
 
 
 if __name__ == "__main__":

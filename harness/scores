@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, load_tasks
-from compare_records import CURRENT, DECEMBER, campaign_version, campaigns, runtime_digest
+from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest
 from leaderboard import leaderboard, scored_tracks
 from local_matrix import local_matrix
 
@@ -29,10 +29,11 @@ a, b = sorted(PINS["judges"])  # the pair whose gap is reported
 current = CURRENT
 names = sys.argv[1:]
 rows, used, skipped = [], [], []
+excluded_duration = []
 UNFINISHED = collections.defaultdict(float)
 for record in campaigns(names):
     version = campaign_version(record)
-    if version not in (current, DECEMBER):
+    if version not in COMPARABLE:
         skipped.append(record["campaign"] + " (" + ", ".join(
             k for k in sorted(current.keys() | version.keys()) if version.get(k) != current.get(k)) + ")")
         continue
@@ -41,6 +42,9 @@ for record in campaigns(names):
     for agent, usd in (record.get("unfinished_api_usd") or {}).items():
         UNFINISHED[(agent, record["manifest"].get("host"), stamp)] += usd
     for row in record["rows"]:
+        if not comparable_duration(row):
+            excluded_duration.append(row["run"])
+            continue
         host = row["provenance"].get("host") or record["manifest"].get("host") or "unknown"
         rows.append(dict(row, campaign=record["campaign"], who=who(row["agent"], host),
                          host=host, checker=stamp, campaign_started=record["manifest"].get("started", "")))
@@ -117,7 +121,8 @@ def losses(rs, n=8):
     return [{"task": t, "item": k, "points": r1(p), "text": text, "what_happened": " ".join(why.split())[:400]} for p, t, k, text, why in sorted(agg, reverse=True)[:n] if p >= 0.5]
 
 
-out = {"campaigns": used, "skipped_other_version": skipped, "version": current,
+out = {"campaigns": used, "skipped_other_version": skipped, "version": current, "verified_pre_cap_version": VERIFIED_PRE_CAP,
+       "skipped_incomparable_duration": excluded_duration, "task_timeout_seconds": PINS["task_timeout"],
        "december_version": DECEMBER, "weights": W, "judges": PINS["judges"], "agents": {}}
 groups = collections.defaultdict(list)
 for row in rows:
@@ -192,6 +197,7 @@ used_judges = sorted({j for r in rows for j in r.get("judges", [])})
 judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges) or "nobody yet"
 md = ["# Omarchy agent evals: scores", "",
       f"Campaigns: {', '.join(used) or 'none'}. Omarchy {current['omarchy'][:12]}, rubric make {current['make']}, config {current['config']}, checks {current['checks']} (verified) and {DECEMBER['checks']} (December). Judged blind by {judges}, each run scored alone.", ""]
+md += [f"Total task limit: {PINS['task_timeout'] // 60} minutes. {len(excluded_duration)} runs with incomparable durations remain in their original campaign records.", ""]
 if skipped:
     md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
 md += ["| Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",

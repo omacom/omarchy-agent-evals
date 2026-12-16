@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] [JUDGES="codex agy"] [JUDGE_HERE=codex] campaign <name> <agent>...
+# Usage: [REPS=3] [PARALLEL=1] [JUDGES="codex agy"] [JUDGE_HERE=codex] campaign <name> <agent>...
 # One command from nothing to scores: every task REPS times on each agent,
 # then blind judging, the campaign's record in results/campaigns/<name>.json,
 # the scores across campaigns, and the archive (archive). A local model
@@ -127,7 +127,7 @@ for agent in "$@"; do
     mkdir -p "$CAMPAIGN_DIR/speed"
     "$here/speed" "$ep" "$model" "$key" > "$CAMPAIGN_DIR/speed/$model.json" || say "speed probe failed"
     status=0
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-2} "$here/bench" "$agent" "$p" "${task_ids[@]}" || status=$?
+    REPS=${REPS:-3} "$here/bench" "$agent" "$p" "${task_ids[@]}" || status=$?
     omarchy-models stop || true
     (( status == 0 )) || exit "$status"
   else
@@ -136,7 +136,7 @@ for agent in "$@"; do
       claude:*) (cd /tmp && timeout 120 claude -p --model "${agent#claude:}" "Reply with: ok" >/dev/null 2>&1) || say "claude sign-in check failed" ;;
       codex:*) (cd /tmp && timeout 120 codex exec --skip-git-repo-check -m "${agent#codex:}" "Reply with: ok" >/dev/null 2>&1) || say "codex sign-in check failed" ;;
     esac
-    REPS=${REPS:-3} PARALLEL=${PARALLEL:-3} "$here/bench" "$agent" "$p" "${task_ids[@]}" || exit $?
+    REPS=${REPS:-3} "$here/bench" "$agent" "$p" "${task_ids[@]}" || exit $?
   fi
   say "$agent done"
 done

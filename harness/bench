@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: [REPS=3] [PARALLEL=3] [EVAL_TASK_SPLIT=all] bench <agent> <prefix> [task-id...]
+# Usage: [REPS=3] [PARALLEL=1] [EVAL_TASK_SPLIT=all] bench <agent> <prefix> [task-id...]
 # Runs every task in tasks.json (or the ones named) on one agent, REPS times
 # each, PARALLEL at a time, make tasks first, into the campaign's runs/
 # (CAMPAIGN, common.sh). Repetition 1 is <prefix>-<task>, repetition n is
@@ -67,6 +67,15 @@ one() {
   fi
   local finished=false
   [[ -f $r/log ]] && grep -q done "$r/log" && finished=true
+  if $finished; then
+    local duration
+    duration=$(cat "$r/wall-seconds" 2>/dev/null ||
+      awk '/ turn [0-9]+ exit [0-9]+ in [0-9]+s$/ {total += $NF} END {print total + 0}' "$r/log")
+    if [[ $duration =~ ^[0-9]+$ ]] && (( duration > TASK_LIMIT )); then
+      echo "$(date +%T) $id archived: $duration seconds exceeds the task limit. Use Compare or a new campaign to replay it."
+      return
+    fi
+  fi
   if $finished && [[ $OMARCHY_SOURCE == "null" ]] &&
       ! jq -e --arg pin "$OMARCHY_REV" '.omarchy_verified_pin == $pin' "$r/provenance.json" >/dev/null 2>&1; then
     echo "$(date +%T) $id FAILED: the original pinned source is unverified. Use a new campaign" >&2
@@ -132,7 +141,8 @@ export -f one discard current_measurement
 CHECKS=$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); from common import checks_version; print(checks_version())" "$here")
 [[ -n $CHECKS ]] || { echo "can't compute the checkers' version" >&2; exit 1; }
 CHECK_PROVENANCE=$(python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1]); from common import check_provenance; print(json.dumps(check_provenance(json.loads(sys.argv[2]))))' "$here" "$OMARCHY_SOURCE") || exit 1
-export CHECKS CHECK_PROVENANCE
+TASK_LIMIT=$(jq -er .task_timeout "$EVAL_PINS") || exit 1
+export CHECKS CHECK_PROVENANCE TASK_LIMIT
 for rep in $(seq "${REPS:-1}"); do
   p=$prefix; (( rep > 1 )) && p=$prefix$rep
   for t in "${tasks[@]}"; do
@@ -140,5 +150,5 @@ for rep in $(seq "${REPS:-1}"); do
       echo "$p-$t $t $rep"
     fi
   done
-done | A=$agent HERE=$here xargs -P "${PARALLEL:-3}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"' || exit 1
+done | A=$agent HERE=$here xargs -P "${PARALLEL:-1}" -L1 bash -c 'one "$A" "$0" "$1" "$2" "$HERE"' || exit 1
 echo "$(date +%T) bench $prefix on $agent done"

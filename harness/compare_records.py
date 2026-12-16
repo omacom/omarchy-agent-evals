@@ -1,6 +1,7 @@
 """Record identities shared by compare and scores."""
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from common import PINS, RESULTS, benchmark_version
@@ -17,6 +18,27 @@ DECEMBER = {
                 "overall": {"make": .5, "config": .5}},
 }
 CURRENT = dict(benchmark_version(), pinned_source="verified")
+# The first verified-source results predate presenting a capped first delivery to judges.
+VERIFIED_PRE_CAP = dict(DECEMBER, make="65cd89968275", config="58ecc07ac8e2",
+                        checks="635b11eec56d", pinned_source="verified")
+COMPARABLE = (CURRENT, VERIFIED_PRE_CAP, DECEMBER)
+
+
+def wall_seconds(row):
+    if row.get("wall_seconds") is not None:
+        return row["wall_seconds"]
+    if row.get("minutes") is not None:
+        return row["minutes"] * 60
+
+
+def comparable_duration(row):
+    seconds = wall_seconds(row)
+    limit = PINS["task_timeout"]
+    if not isinstance(seconds, (int, float)) or not math.isfinite(seconds) or not 0 <= seconds <= limit:
+        return False
+    recorded_limits = [row.get(key) for key in ("task_timeout_seconds", "turn_timeout_seconds")]
+    return not (row.get("timed_out") and any(isinstance(value, (int, float)) and value < limit
+                                             for value in recorded_limits))
 
 
 def read(path, default=None):
