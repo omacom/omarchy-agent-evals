@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -31,6 +32,14 @@ TOOL = {
         "required": ["command"], "additionalProperties": False,
     },
 }
+
+
+class TrialTerminated(SystemExit):
+    pass
+
+
+def stop_session(signum, _frame):
+    raise TrialTerminated(128 + signum)
 
 
 class Desktop:
@@ -64,6 +73,8 @@ class Desktop:
             parser.allow_abbrev = False
             with contextlib.redirect_stdout(io.StringIO()) as help_text:
                 parsed = parser.parse_args(args)
+        except TrialTerminated:
+            raise
         except SystemExit as error:
             return {"content": [{"type": "text", "text": help_text.getvalue()}], "isError": bool(error.code)}, False
         except self.usage_error as error:
@@ -169,6 +180,8 @@ def main():
     with desktop_lock(root), verified_path(root, args.log).open("x") as log:
         desktop = Desktop(actor, log, args.seconds, args.steps, _parser, Usage)
         try:
+            # The trial timeout sends SIGTERM. Keep the final telemetry for scoring.
+            signal.signal(signal.SIGTERM, stop_session)
             serve(desktop)
         finally:
             desktop.record(event="finish", received=time.monotonic(), calls=desktop.calls)
