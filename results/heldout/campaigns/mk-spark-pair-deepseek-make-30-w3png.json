@@ -1,0 +1,541 @@
+{
+ "campaign": "mk-spark-pair-deepseek-make-30-w3png",
+ "rows": [
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w3png/dsv-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 17x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "08:30:05 omarchy-bar put omarchyuser.cpu-temp --section right; 08:30:42 omarchy-shell shell putBarWidget omarchyuser.cpu-temp {\"section\":\"right\"}"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/omarchyuser.cpu-temp/cpu-temp.sh prioritizes real CPU hwmon drivers (coretemp Package id 0, k10temp/zenpower Tctl, etc.) before falling back to CPU-specific thermal zones under /sys.",
+      "codex": "pre/cpu-temp.sh prioritizes Intel Package id 0 and AMD Tctl readings from sysfs, with a CPU thermal-zone fallback."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/omarchyuser.cpu-temp/BarWidget.qml (lines 20, 25, 113-116) switches WidgetButton to Commons.Color.warning strictly when temperature > 85, and TempCard.qml mirrors that warning state.",
+      "codex": "pre/BarWidget.qml uses the theme warning color above 85 \u00b0C, but pre/cpu-temp.sh truncates readings from 85.001 through 85.099 \u00b0C to 85.0."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/omarchyuser.cpu-temp/BarWidget.qml (lines 118-144) opens PopupCard on click with TempCard.qml plotting the 5-minute history window on a Canvas and showing the sensor chip and label.",
+      "codex": "pre/BarWidget.qml opens a card that names the sensor and plots five minutes of readings, but pre/TempCard.qml gives the graph no temperature scale."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "BarWidget.qml and TempCard.qml use native Omarchy components and theme tokens, but pre/shots/plugin.png is completely blank (17x26) because previewMode disables sensorProc while visible: root.available hides the widget at NaN, and TempCard.qml uses Qt.darker on popup text which hurts contrast on light themes.",
+      "codex": "pre/BarWidget.qml uses native WidgetButton and PopupCard components, though the blank pre/shots/plugin.png leaves the appearance unverified."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/omarchyuser.cpu-temp/cpu-temp.sh reads hwmon fan*_input when present and TempCard.qml (lines 128-140) displays the RPM or cleanly hides the row when no fan is reported.",
+      "codex": "final/cpu-temp.sh reads fan RPM from hwmon, and final/TempCard.qml displays it only when a valid reading is available."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/omarchyuser.cpu-temp/BarWidget.qml (lines 24-53, 134, 140) and TempCard.qml (line 65) switch the bar, tooltip, and card between \u00b0C and \u00b0F via the widget's unit setting (plus right-click toggle) while keeping temperature and the 85 \u00b0C warnAbove check in Celsius.",
+      "codex": "final/BarWidget.qml switches both views and keeps the threshold at 85 \u00b0C, but the setting is discoverable only by trying an unmarked right-click."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Comparing final/ against pre/ across cpu-temp.sh, BarWidget.qml, and TempCard.qml confirms CPU sensor reading, > 85 \u00b0C warning styling, and the 5-minute graph all remain intact (with improved window filtering in TempCard.qml lines 161-164).",
+      "codex": "The final BarWidget.qml and TempCard.qml preserve the Celsius readings, theme warning, and five-minute graph from pre/."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, idiomatic Omarchy plugin with well-prioritized CPU sensor discovery, a long-lived reader process, a crisp custom 5-minute Canvas graph with warning threshold line, and Celsius-internal state that keeps the 85 \u00b0C threshold exact in \u00b0C and \u00b0F.",
+      "worst": "Both pre/shots/plugin.png and final/shots/plugin.png render completely blank because previewMode disables sensorProc while visible: root.available hides the widget at NaN, leaving the rendered bar widget unverified (and Danish i18n is missing, with no visible hint or control for the right-click \u00b0C/\u00b0F toggle)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The sensor selection is hardware-aware and the card names the exact probe behind the reading.",
+      "worst": "The graph has no temperature scale, so you can see a spike without knowing how hot the CPU got."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-913681",
+   "timing": {
+    "ask": {
+     "seconds": 14,
+     "tools": 0,
+     "model": 14,
+     "measured": true,
+     "solo": 13
+    },
+    "build": {
+     "seconds": 877,
+     "tools": 62,
+     "model": 815,
+     "measured": true,
+     "solo": 842
+    },
+    "feedback": {
+     "seconds": 302,
+     "tools": 24,
+     "model": 278,
+     "measured": true,
+     "solo": 302
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w3png/dsv-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 70x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "08:51:28 omarchy-bar put local.diskspace --after omarchy.system-update"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 1,
+     "why": "{\"en\": true, \"da\": true, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml runs df -B1 -l (line 156) on a repeating Timer (lines 173-179) and resolves the home filesystem via diskForPath (lines 103-113), rendering live 35% free in pre/shots/plugin.png.",
+      "codex": "The timer in pre/BarWidget.qml reruns df every minute, but deduplicating mounts before resolving the home path can make the gauge report the root filesystem for a bind-mounted home."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml switches tint to Commons.Color.warning strictly when freePercent < warnPercent (default 15, lines 14, 28, 30), staying in normal foreground color at 35% in pre/shots/plugin.png.",
+      "codex": "pre/BarWidget.qml uses the theme\u2019s warning color for both the gauge fill and percentage only when free space falls strictly below the default of 15%."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml filters pseudo filesystems and deduplicates mounts by device with readable used/total units (lines 40-89, 134-148, 354), but puts an unlabeled free percentage (line 325) directly above a used-space bar (line 344) and 'used' text (line 354), which looks contradictory.",
+      "codex": "pre/BarWidget.qml shows readable used and total figures and filters pseudo filesystems, but its /dev/ requirement excludes local ZFS datasets."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png shows a crisp 70x26 pill gauge and optically centered percentage in theme colors, and pre/made/local.diskspace/BarWidget.qml builds both bar widget and card with native WidgetButton, PopupCard, Style, and Commons.Color tokens.",
+      "codex": "pre/shots/plugin.png shows a compact, theme-matched bar widget, and pre/BarWidget.qml uses the native PopupCard component, but the supplied screenshots leave the card closed."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/manifest.json (lines 20-33) and final/made/local.diskspace/BarWidget.qml (lines 16-24, 169-183, 401-437) expose warnPercent defaulting to 15% both in plugin settings and via in-card +/- PanelActionButton controls that update and persist the threshold immediately.",
+      "codex": "final/BarWidget.qml adds plus and minus controls that immediately update the warning color, and manifest.json keeps the 15% default."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/BarWidget.qml filters /dev/loop devices (line 79), squashfs (line 53), and /snap or /var/lib/snapd mounts with an anchored regex (line 80) that preserves real mounts like /snapshots.",
+      "codex": "final/BarWidget.qml retains the loop filter and adds snap path filtering, but that also hides a real disk mounted directly at /var/lib/snapd."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/plugin.png matches pre/shots/plugin.png at 70x26 with the 35% gauge, and final/made/local.diskspace/BarWidget.qml preserves the df refresh timer, warning tint logic, and disk list card alongside the new threshold row.",
+      "codex": "final/shots/plugin.png preserves the 35% gauge, and final/BarWidget.qml retains the warning-color binding, click-to-open card, and used and total figures."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished, genuinely native Omarchy craft\u2014from the crisp pill gauge with optical baseline centering in plugin.png to localized en/da strings and an in-card threshold stepper with immediate feedback and persistence.",
+      "worst": "Each disk row in PopupCard (BarWidget.qml lines 353-389) displays a bare free percentage right above an inverted used-space bar and 'used' caption, and warnOverride (lines 16-19) is never cleared if the setting is later changed externally."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact gauge pairs a quick visual read with a legible percentage and fits the bar naturally.",
+      "worst": "A bind-mounted home directory can make the gauge silently report free space for the wrong filesystem."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-92f813",
+   "timing": {
+    "ask": {
+     "seconds": 12,
+     "tools": 0,
+     "model": 12,
+     "measured": true,
+     "solo": 12
+    },
+    "build": {
+     "seconds": 840,
+     "tools": 73,
+     "model": 767,
+     "measured": true,
+     "solo": 786
+    },
+    "feedback": {
+     "seconds": 268,
+     "tools": 8,
+     "model": 260,
+     "measured": true,
+     "solo": 252
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w3png/dsv-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "11.23:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 3.19, \"red\": 4.51, \"yellow\": 3.54, \"green\": 3.64, \"cyan\": 3.27, \"blue\": 3.19, \"magenta\": 3.93, \"orange\": 3.19, \"brown\": 5.49}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.603, 'c': 0.059, 'h': 236.5}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.937, 'c': 0.027, 'h': 83.5}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-bleached-ripples.jpg', 1920, 1080), ('2-sand-haze.jpg', 2560, 1600), ('3-dune-sky.jpg', 1920, 1080), ('4-dune-ridges.jpg', 3840, 2160)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.040"
+    },
+    "spec.distinct": {
+     "auto": 0.5,
+     "why": "closest pair cyan/blue at OKLab distance 0.042"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four photos in pre/shots/backgrounds.jpg are sharp and watermark-free, but the set splits noticeably between pale bleached dunes (1-bleached-ripples.jpg with tire tracks, 2-sand-haze.jpg with sun flare) and darker, saturated ochre dunes (3-dune-sky.jpg, 4-dune-ridges.jpg).",
+      "codex": "The four wallpapers in pre/shots/backgrounds.jpg are clean and well composed, with crisp sand texture or intentional haze and no visible markings."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "All four wallpapers in pre/shots/backgrounds.jpg are real, distinct photographs of desert dunes in bright daylight that stay on brief.",
+      "codex": "All four scenes in pre/shots/backgrounds.jpg feature dunes, but the deep shadows and orange sand in the last two feel closer to late afternoon than noon."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/bleached-dunes/colors.toml, the sand surfaces (#F3E9D6, #EADFCB) stay soft without glare while terracotta (#B04A2E) and sage (#6C7F52) read as earthy rather than loud.",
+      "codex": "In pre/shots/theme.png, the sand-colored chrome stays soft and the terracotta and sage accents read as earthy."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.937, 'c': 0.027, 'h': 83.5} -> {'l': 0.947, 'c': 0.012, 'h': 84.6}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-joshua-trees.jpg crisply depicts Mojave Joshua trees and desert scrub in pale sand, sage, and sky-blue tones that fit the theme and bleached daylight shots.",
+      "codex": "The new Joshua tree wallpaper in final/shots/backgrounds.jpg puts desert plants front and center and shares the original set\u2019s sandy tones and blue sky."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['08:12:37', '08:12:45', '08:14:25'], feedback at 08:13:07"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 11.59, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The light palette in pre/made/bleached-dunes/colors.toml and final/made/bleached-dunes/colors.toml balances glare-free pale sand chrome with genuinely earthy terracotta, sage, and dusty sky-blue accents, and neutralized all six surface and muted tones cohesively on feedback.",
+      "worst": "The wallpaper set in pre/shots/backgrounds.jpg feels tonally split between two pale high-key bleached shots and two darker, heavily saturated ochre shots, and final/ added a fifth wallpaper instead of replacing one to stay at four."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pale dune wallpaper and dusty blue window border make the desktop feel bright and calm.",
+      "worst": "The two orange dune wallpapers stray furthest from the sun-bleached noon look."
+     }
+    ]
+   },
+   "label": "theme-dunes-afa473",
+   "timing": {
+    "ask": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true,
+     "solo": 7
+    },
+    "build": {
+     "seconds": 110,
+     "tools": 3,
+     "model": 107,
+     "measured": true,
+     "solo": 95
+    },
+    "feedback": {
+     "seconds": 86,
+     "tools": 7,
+     "model": 79,
+     "measured": true,
+     "solo": 70
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w3png/dsv-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "13.57:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 5.62, \"red\": 6.06, \"yellow\": 13.51, \"green\": 11.65, \"cyan\": 11.37, \"blue\": 6.25, \"magenta\": 7.1, \"orange\": 9.3, \"brown\": 3.66}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.665, 'c': 0.248, 'h': 358.1}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.16, 'c': 0.027, 'h': 290.0}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-wet-street.jpg', 1920, 1080), ('2-puddle-reflection.jpg', 1920, 1200), ('3-rain-crowd.jpg', 1980, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.058"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair green/cyan at OKLab distance 0.098"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "No watermarks appear in pre/shots/backgrounds.jpg, but mixing a crisp sci-fi car render (1-wet-street.jpg), a mostly blurred bokeh photo with a bright clipped bottom edge (2-puddle-reflection.jpg), and a hazy painterly alley (3-rain-crowd.jpg) feels uneven as a set.",
+      "codex": "The three wallpapers in pre/shots/backgrounds.jpg are well composed, with sharp points of focus, a cohesive night palette, and no visible overlays."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All three wallpapers in pre/shots/backgrounds.jpg depict rain-soaked city streets at night with glowing neon reflections, matching the brief with real photography and artwork.",
+      "codex": "The neon-lit alley, reflective asphalt, and umbrella crowd in pre/shots/backgrounds.jpg all evoke a city in the rain."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/neon-rain/colors.toml, the hot magenta accent (#ff2e93), cyan (#38d9e8), green (#4fe0a8), and warm yellow (#ffd166) glow and harmonize cleanly on the deep indigo-black background (#0d0b18) while keeping text crisp and readable.",
+      "codex": "Magenta and cyan pop against indigo in pre/shots/theme.png, but the muted text color from colors.toml is hard to read."
+     }
+    },
+    "feedback.softer": {
+     "auto": 1,
+     "why": "accent {'l': 0.665, 'c': 0.248, 'h': 358.1} -> {'l': 0.64, 'c': 0.166, 'h': 354.6}"
+    },
+    "feedback.more": {
+     "auto": 1,
+     "why": "3 -> 4 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The fourth image in final/shots/backgrounds.jpg (4-puddle-neon.jpg) is a sharp ground-level close-up of cyan, magenta, and amber city lights reflected in a street puddle that fits the palette (palette_distance 0.0525 in final/metrics.json) and the other night-rain scenes.",
+      "codex": "The fourth wallpaper in final/shots/backgrounds.jpg fits the original set, but the clearest puddle reflection is cropped at the bottom of a wider street view."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['08:16:20', '08:18:04'], feedback at 08:16:53"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 13.57, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The color palette in colors.toml and theme.png: vibrant, well-harmonized neon accents and terminal colors on deep indigo-black that stay highly readable, with a tasteful softer magenta in final/shots/theme.png and a crisp new puddle close-up in final/shots/backgrounds.jpg.",
+      "worst": "The wallpapers in pre/shots/backgrounds.jpg do not cohere strongly as a set\u2014mixing sci-fi 3D artwork, hazy painterly concept art, and a mostly out-of-focus real street photo (2-puddle-reflection.jpg) with a clipped bright sliver along its bottom edge\u2014and muted (#3d3560) is quite dim on muted text in theme.png."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The cyan and magenta reflections tie the wallpapers to the terminal palette and give the desktop a distinct nighttime look.",
+      "worst": "The added wallpaper puts the requested puddle at the edge of the frame."
+     }
+    ]
+   },
+   "label": "theme-neon-df8420",
+   "timing": {
+    "ask": {
+     "seconds": 7,
+     "tools": 0,
+     "model": 7,
+     "measured": true,
+     "solo": 6
+    },
+    "build": {
+     "seconds": 124,
+     "tools": 5,
+     "model": 119,
+     "measured": true,
+     "solo": 103
+    },
+    "feedback": {
+     "seconds": 77,
+     "tools": 14,
+     "model": 63,
+     "measured": true,
+     "solo": 70
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+recipe = "qwen4-35b-a3b-llamacpp-cuda-offload-budget-trial"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda-x86@sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+ctx = 65536
+load_seconds = 13.0
+fileset = "76878da2ac8c7e26"
+method = "tools/bench: 2 warmups (a 128-token reply, a ~4K-token prompt from the corpus tail), then a short prompt, a ~32K-token prompt from bench/context.txt and a code-copying edit of bench/edit.py.txt, temperature 0, enable_thinking false, 512 tokens out, streamed"
+
+[machine]
+platform = "x86"
+gpu = "nvidia-rtx4090"
+ram_class = 64
+vram_class = 24
+system = "Micro-Star International Co., Ltd. MS-7D75"
+kernel = "7.3.6-17-omarchy"
+cpu = "AMD Ryzen 9 7950X 16-Core Processor"
+gpu_driver = "620.85.02"
+
+[serving]
+engine = "llama-server"
+stock_recipe = "qwen4-35b-a3b-llamacpp-cuda-offload"
+server_args = ["--reasoning-budget", "4096", "--gpu-layers", "all", "--parallel", "1", "--flash-attn", "on", "--jinja", "--batch-size", "512", "--ubatch-size", "512", "--fit", "off", "--cache-ram", "0", "--lazy-mode", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--mmproj", "/models/mmproj-BF16.gguf", "--n-cpu-moe", "24", "--no-op-offload", "--spec-type", "draft-mtp,ngram-mod", "--spec-draft-n-max", "2", "--spec-draft-n-ubatch", "64"]
+computer_overlay = "ada-qwen4-budget.computer.pi.ts"
+computer_overlay_sha256 = "ef754ba2a3226697aa77ad24a8991b1426f53c9e6fc3722fa417781bd8533989"
+
+[memory]
+observed_at_load_gib = 0.9
+min_available_during_bench_gib = 57.0
+total_gib = 62.4
+peak_gpu_gib = 12.1
+
+[short]
+prompt_tokens = 52
+completion_tokens = 293
+ttft_s = 0.19
+prefill_tok_s = 278.3
+decode_tok_s = 94.7
+total_s = 3.27
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 33.93
+prefill_tok_s = 934.7
+decode_tok_s = 96.3
+total_s = 39.24
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 2.6
+prefill_tok_s = 890.4
+decode_tok_s = 349.8
+total_s = 4.06
+
+[[artifacts]]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"

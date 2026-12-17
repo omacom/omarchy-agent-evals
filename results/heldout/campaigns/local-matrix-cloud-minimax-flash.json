@@ -1,0 +1,157 @@
+{
+ "campaign": "local-matrix-cloud-minimax-flash",
+ "rows": [
+  {
+   "run": "local-matrix-cloud-minimax-flash/minimax-flash3-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ogen_timestamp_deps\n[ 38%] Built target kitchen_autogen\n[ 44%] Built target kitchen_tests_autogen\n[ 72%] Built target kitchen\n[100%] Built target kitchen_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "   Start 1: kitchen_tests\n1/1 Test #1: kitchen_tests ....................   Passed    2.22 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.22 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0947843"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Time is big and visibly counts down to 07:57 in pre/shots/running.png, but pre/made/kitchen/src/Main.qml lines 115-125 omit monospaced or tabular digits and only change the small status text between Ready, Running, and Paused.",
+      "codex": "The pre/shots probes show a large readout, distinct state labels, and a countdown to 07:57, but Main.qml:121 uses the default font and backend.cpp:32 lets the readout change width at 100 minutes."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kitchen/src/backend.cpp lines 127-148 send a critical notify-send notification at zero and pre/made/kitchen/src/Main.qml lines 30-97 flash a full-window accent overlay until any key dismisses it.",
+      "codex": "Pre backend.cpp:140 invokes notify-send and Main.qml:90 loops the flash, but the help shortcut at Main.qml:28 lets a keypress leave the alarm flashing."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kitchen/src/backend.cpp lines 10-23 and 157-160 persist last_duration_minutes in QSettings, visibly restored from 8 minutes in pre/shots/running.png to 09:59 after two Up presses in pre/shots/paused.png.",
+      "codex": "Pre kitchen_tests.cpp:201 verifies that a selected duration reloads, but backend.cpp:39 changes only the remaining time when minutes are added during a run."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kitchen/tests/kitchen_tests.cpp lines 172-230 and 455-478 test toggle, reset, persistence, and finishNow, but never wait for a tick to verify that the countdown actually decrements time or that pause freezes a running timer.",
+      "codex": "Pre kitchen_tests.cpp:172 checks start, pause, and reset immediately, while the completion test at line 213 forces zero without testing a timed decrement."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kitchen/src/Main.qml lines 24-28 and 68-70 bind keys 1, 2, and 3 to setPresetMinutes(3/10/25) in final/made/kitchen/src/backend.cpp lines 60-78, with on-screen hints shown in final/shots/idle.png.",
+      "codex": "Final Main.qml:68 adds all three requested shortcuts, and final/shots/idle.png shows their minute values beneath the timer."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/kitchen/src/Main.qml lines 120-156 draw a theme-colored ring that empties with backend.progress, but the arc radius does not match the muted border (leaving a visible outer halo in final/shots/idle.png), startAngle: 90 empties from 6 o'clock instead of 12 o'clock (visible bottom notch in final/shots/paused.png), and the digits nearly touch the ring.",
+      "codex": "The ring follows the palette in final/shots/light-da.png, but final backend.cpp:35 clamps it at full after time is added during a run."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ogen_timestamp_deps\n[ 38%] Built target kitchen_autogen\n[ 44%] Built target kitchen_tests_autogen\n[ 72%] Built target kitchen\n[100%] Built target kitchen_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "   Start 1: kitchen_tests\n1/1 Test #1: kitchen_tests ....................   Passed    2.29 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.29 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kitchen/tests/kitchen_tests.cpp tests all three presets in presetsSelectTheirDurations() (lines 202-215) and via Key_1, Key_2, and Key_3 clicks on the QML window (lines 474-482).",
+      "codex": "Final kitchen_tests.cpp:474 presses all three number keys and verifies both the displayed time and the selected duration."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/kitchen/src/backend.cpp, final/made/kitchen/src/Main.qml, and final/shots/{idle,running,paused}.png (25:00 to 27:57 to 29:59) show start, pause, reset, notifications, flashing dismissal, and duration persistence all still intact.",
+      "codex": "Final kitchen_tests.cpp still checks start, pause, reset, notification, and reload, but final backend.cpp:44 still leaves changes made during a run out of the saved duration."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware Qt Quick app with live persistence, full keyboard discoverability (including a help overlay and i18n catalogs), and real QML window keyboard tests.",
+      "worst": "The progress ring is misaligned with its background track and starts emptying from 6 o'clock (final/made/kitchen/src/Main.qml lines 127-153), while the timer digits lack monospaced/tabular styling and the test suite never exercises the actual countdown tick."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, uncluttered timer is easy to read at a glance, and the preset keys are visible where you need them.",
+      "worst": "Adding minutes during a countdown can leave the ring looking full while time is passing, and those added minutes are forgotten on relaunch."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-ef1af4",
+   "timing": {
+    "ask": {
+     "seconds": 3,
+     "tools": 0,
+     "model": 3,
+     "measured": true
+    },
+    "build": {
+     "seconds": 174,
+     "tools": 0,
+     "model": 174,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 63,
+     "tools": 0,
+     "model": 63,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

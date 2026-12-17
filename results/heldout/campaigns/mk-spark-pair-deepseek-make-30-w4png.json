@@ -1,0 +1,447 @@
+{
+ "campaign": "mk-spark-pair-deepseek-make-30-w4png",
+ "rows": [
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w4png/dsv-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "get dice_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.24 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.24 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0585064"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/DieFace.qml maps values 1-6 to standard 3x3 pip positions and pre/shots/idle.png, running.png, and history.png render crisp pipped die faces.",
+      "codex": "pre/made/dice/src/DieFace.qml defines the correct pip layout for all six faces, and pre/shots/running.png shows those faces clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml binds keys 1-6 to backend.setDiceCount and shows the sum, confirmed by pre/shots/idle.png (2 dice, Total 6) and pre/shots/running.png (3 dice, Total 8).",
+      "codex": "pre/made/dice/src/Main.qml binds every number key from 1 through 6, and pre/shots/running.png shows three dice totaling 8."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml toggles historyPane on H and backend.cpp caps m_history at 20 rolls, with pre/shots/history.png showing each roll's die faces and total.",
+      "codex": "pre/made/dice/src/Main.qml binds H to the history pane shown in pre/shots/history.png, and backend.cpp caps it at 20 rolls."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1-6 roll range (backendStartsWithTwoDice, choosingDiceThrowsThem), computed and UI totals, and the 20-roll history cap (historyKeepsTheLastTwentyRolls).",
+      "codex": "pre/made/dice/tests/dice_tests.cpp checks that rolls stay within 1\u20136, totals match the dice, and history stops at 20 entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml, DieFace.qml, and backend.cpp implement click-to-hold with a 2px accent border and preserved roll values, but toggleHold emits changed() and rebuilds Repeater { model: backend.dice } so every click pop-animates all dice (and held dice also pop on roll), and the UI click test fails in final/metrics.json.",
+      "codex": "The final code adds an accent outline and preserves held values, but the click test in final/metrics.json held the fourth die when it targeted the first."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml binds StandardKey.Copy to backend.copyHistory(), which writes readable 'values = total' lines to QGuiApplication::clipboard() in backend.cpp and shows a 'History copied' hint.",
+      "codex": "final/made/dice/src/Main.qml maps the standard copy shortcut to backend.cpp, which writes one readable line per roll with its dice and total."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "get dice_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "% tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =  16.92 sec\n\nThe following tests FAILED:\n\t  1 - dice_tests (Failed)\nErrors while running CTest\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp passes backend hold unit tests (heldDiceKeepTheirFace, aNewSetOfDiceLetsGoOfEveryHold), but the UI hold test fails at line 585 with leftover qDebug() calls.",
+      "codex": "final/made/dice/tests/dice_tests.cpp checks that a held face survives a roll, toggling releases it, and changing the dice count clears holds."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/idle.png, running.png, and history.png confirm rolling, dice count changes, totals, and the H-toggled history pane still work as in pre/.",
+      "codex": "final/shots/running.png and final/shots/history.png reproduce the first delivery's roll, dice count, totals, and history, with the original shortcuts still wired in Main.qml."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, legible pipped die faces in DieFace.qml that scale nicely both on the main table and as mini-dice in the side-by-side history panel (pre/shots/history.png), alongside clean clipboard history formatting.",
+      "worst": "final/ fails its UI hold test (dice_tests.cpp:585, with leftover qDebug lines) because toggleHold emits changed() and destroys/recreates the dice Repeater (also pop-animating every die on hold clicks), while Backend leaves QRandomGenerator unseeded (always rolling the same sequence) and the Roll button renders near-invisible black text on a dark background."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large pip faces and prominent total make a roll easy to read at a glance, and the history uses the same faces.",
+      "worst": "The final click test targeted the first die and held the fourth, leaving the main feedback feature unreliable in the recorded interaction."
+     }
+    ]
+   },
+   "label": "app-dice-e322f4",
+   "timing": {
+    "ask": {
+     "seconds": 584,
+     "tools": 88,
+     "model": 496,
+     "measured": true,
+     "solo": 584
+    },
+    "build": {
+     "seconds": 446,
+     "tools": 55,
+     "model": 391,
+     "measured": true,
+     "solo": 446
+    },
+    "feedback": {
+     "seconds": 751,
+     "tools": 318,
+     "model": 433,
+     "measured": true,
+     "solo": 751
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w4png/dsv-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed   10.76 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =  10.76 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0763046"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The clock is big and counts down to 07:57 in pre/shots/running.png, but pre/made/timer/src/Main.qml:68-76 sets no monospace/tabular digits and pre/shots/paused.png looks identical to pre/shots/idle.png with no paused indicator or Resume label.",
+      "codex": "The pre/ shots show large, steady digits counting down to 07:57, but paused and idle share the same styling and Start label."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:137-150 sends an org.freedesktop.Notifications.Notify D-Bus call at zero, and pre/made/timer/src/Main.qml:53-58,75,181-190 flashes the clock and shows Time's up until any key silences it.",
+      "codex": "Pre backend.cpp sends a D-Bus notification at zero and Main.qml loops the flash, but the focused shortcuts popup intercepts keys before they reach the alarm handler."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:28-34,152-162 persists the duration via QSaveFile under AppConfigLocation, confirmed across launches as pre/shots/running.png saves 8 minutes and pre/shots/paused.png restores it before adding 2 to reach 10:00.",
+      "codex": "Pre timer_tests.cpp reopens the backend after changing the dial and verifies that it restores seven minutes."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp:225-296,485-559 tests countdown ticks, alarm, pause/resume hold, reset from running and alarm, duration persistence, and real QML keyboard interaction.",
+      "codex": "Pre timer_tests.cpp checks countdown to zero, pause and resume, and reset to the selected duration."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:38-40 and final/made/timer/src/backend.cpp:58-69 map keys 1, 2, and 3 to 3, 10, and 25 minutes and document them in the help popup at Main.qml:248.",
+      "codex": "Final Main.qml maps all three keys correctly, but backend.cpp leaves the partial countdown intact when a paused timer's current preset is selected again."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:76-116 draws a theme-colored Canvas ring around the clock that empties with 1 - backend.progress, visible as a full ring in final/shots/idle.png and opening at 12 o'clock at 05:57 in final/shots/running.png.",
+      "codex": "Final Main.qml replaces the bar with an accent arc driven by remaining time, and the running and light-theme shots show it rendering in theme colors."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed   11.71 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =  11.71 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp:236-253,539-552,571-572 tests backend.setMinutes clamping and lock-while-running plus QML key clicks for 1, 2, and 3.",
+      "codex": "Final timer_tests.cpp presses all three preset keys in the real window and checks the selected duration and clock text."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/backend.cpp preserves toggle, reset, D-Bus Notify, and duration saving unchanged, and final/shots/idle.png, running.png, and paused.png confirm countdown and persistence (03:00 -> 05:57 -> 08:00) alongside 118 passing tests.",
+      "codex": "The final tests still verify starting, pausing, resetting and restoring the duration, and the backend retains the D-Bus notification call at zero."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, responsive layout with a crisp theme-colored countdown ring, live theme and i18n support, a shortcut help popup, and thorough backend plus QML keyboard tests.",
+      "worst": "Paused and idle states are visually indistinguishable (no paused indicator or Resume label, and adjusting minutes while paused overwrites remaining time) and the clock label does not enforce monospaced or tabular digits."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The theme-colored ring makes progress easy to read while keeping the large countdown front and center.",
+      "worst": "If the timer expires while the shortcuts popup is open, it can keep flashing after a key press."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-85d251",
+   "timing": {
+    "ask": {
+     "seconds": 779,
+     "tools": 117,
+     "model": 662,
+     "measured": true,
+     "solo": 779
+    },
+    "build": {
+     "seconds": 715,
+     "tools": 204,
+     "model": 511,
+     "measured": true,
+     "solo": 715
+    },
+    "feedback": {
+     "seconds": 277,
+     "tools": 101,
+     "model": 176,
+     "measured": true,
+     "solo": 277
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w4png/dsv-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "5 fps median, p95 frame 367 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0745632"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/brickfall/index.html lines 660-727 and 815-849 use substepped motion, angle-steered paddle bounces, and AABB brick and wall reflections that play out cleanly in pre/shots/play-sheet.jpg.",
+      "codex": "The changing trajectories in pre/shots/play-sheet.jpg match the wall reflections, impact-angle paddle returns, and brick rebounds in pre/made/brickfall/index.html."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/brickfall/index.html line 563 restricts two-hit bricks to level 2+ so none appear on level 1, and unnormalized ExtrudeGeometry UVs clamp the dark texture border across the left half of every brick as seen in pre/shots/light.png.",
+      "codex": "In pre/made/brickfall/index.html, armored bricks appear from level two, crack on the first hit, and break on the second with particles and sound."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/brickfall/index.html lines 640-649, 693, and 774-806 drop a glowing green power-up (visible in pre/shots/play-sheet.jpg frame 2) that smoothly widens the paddle for 22 seconds with HUD countdown and audio feedback.",
+      "codex": "In pre/made/brickfall/index.html, broken bricks can drop a spinning green pickup that widens the paddle for 22 seconds when caught."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/brickfall/index.html lines 551-580 and 729-758 enforce three lives, clear levels into denser and faster stages, and end on a restartable Game Over screen shown in pre/shots/play-sheet.jpg frame 6.",
+      "codex": "Pre/shots/play-sheet.jpg shows three lives and game over, while pre/made/brickfall/index.html advances on a clear but drops from 48 bricks at level four to 36 at level five despite the faster serve."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The neon 3D arena, lighting, and particles feel like a real game in pre/shots/play-sheet.jpg, but the HUD in pre/made/brickfall/index.html line 29 omits the current level during play.",
+      "codex": "Pre/shots/play-sheet.jpg shows a distinctive neon arena with readable score and lives, while pre/made/brickfall/index.html omits the current level from the play HUD."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/brickfall/index.html lines 653-695 and 854-932 add a distinct magenta split power-up that clones live balls at angled trajectories and only loses a life when the last ball drains.",
+      "codex": "In final/made/brickfall/index.html, catching the magenta pickup adds an independently moving ball, and a life is lost only after all active balls drain."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brickfall/index.html lines 874-875, 718-723, 770-772, and 551-561 gradually ramp ball speed over a rally (with a HUD speed multiplier at line 1005) and reset it to the level's base speed in placeBall() after a life is lost.",
+      "codex": "In final/made/brickfall/index.html, the speed target rises over time and resets after a lost life, but actual movement speeds up only at paddle or brick impacts."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show the game plays identically to pre/ with zero errors and preserved scoring and theming.",
+      "codex": "Both play sheets show paddle movement, brick clears, scoring, and game over, and final/made/brickfall/index.html retains mouse and keyboard steering and paddle widening."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D neon presentation with dynamic ball lighting, particles, clean substepped physics, and well-crafted multiball and rally-speed mechanics.",
+      "worst": "Runs at 5 fps median (metrics.json) due to heavy bloom/MSAA/shadow passes, alongside missing level HUD display, no two-hit bricks on level 1, and broken ExtrudeGeometry brick UVs."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The glowing rails, gridded floor, and bright ball give the 3D arena a cohesive arcade look.",
+      "worst": "Both deliveries measured just 5 fps during play, making a timing-based game hard to control."
+     }
+    ]
+   },
+   "label": "game-bricks-8c3ccb",
+   "timing": {
+    "build": {
+     "seconds": 782,
+     "tools": 165,
+     "model": 617,
+     "measured": true,
+     "solo": 782
+    },
+    "feedback": {
+     "seconds": 584,
+     "tools": 243,
+     "model": 341,
+     "measured": true,
+     "solo": 584
+    }
+   }
+  }
+ ]
+}

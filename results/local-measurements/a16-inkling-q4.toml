@@ -1,0 +1,77 @@
+recipe = "inkling-2-mini-q4-llamacpp-adreno-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/ggml-org/llama.cpp@sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+ctx = 65536
+quant = "UD-Q4_K_XL"
+method = "Omarchy Local AI tools/bench short prompt streamed at temperature 0 with thinking disabled and an output limit of 512 tokens."
+raw_short = "a16-inkling-q4-short.json"
+raw_memory = "a16-inkling-q4-memory-peak.bytes"
+
+[machine]
+host = "dhh-a16-48"
+platform = "aarch64"
+gpu = "Adreno X2-90"
+ram_class = 48
+
+[serving]
+engine = "llama-server"
+input = ["text","image"]
+args = [
+  "--offline",
+  "--no-webui",
+  "--gpu-layers",
+  "all",
+  "--ctx-size",
+  "65536",
+  "--parallel",
+  "1",
+  "--flash-attn",
+  "on",
+  "--jinja",
+  "--ubatch-size",
+  "1024",
+  "--spec-type",
+  "draft-dflash2",
+  "--spec-draft-n-max",
+  "2",
+  "--mmproj-offload",
+  "--temp",
+  "1",
+  "--top-p",
+  "1",
+  "--top-k",
+  "0",
+]
+
+[memory]
+method = "Serving cgroup v2 memory.peak after loading and the short-reply probe."
+peak_cgroup_bytes = 36324589568
+
+[short]
+prompt_tokens = 46
+completion_tokens = 512
+ttft_s = 2.63
+prefill_tok_s = 17.5
+decode_tok_s = 5.7
+total_s = 91.64
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+revision = "8078d149286eec7193795413b9e0643da6d11fa1"
+file = "Inkling-2-Mini-UD-Q4_K_XL.gguf"
+sha256 = "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+
+[[artifacts]]
+role = "vision projector"
+repo = "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+revision = "f0da1097633dd7c2f5733e4077cff861be122245"
+file = "mmproj-Inkling-2-Mini-BF16.gguf"
+sha256 = "4f8608d079a581c585b502b456630d935066e2382c53aa4b2aef0a231505b4ba"
+
+[[artifacts]]
+role = "speculative draft"
+repo = "na0x2c6/Inkling-2-Mini-DFlash2-GGUF"
+revision = "e12c9c89cf07a2e063a7a95cc753165c662976d1"
+file = "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"
+sha256 = "f98480a6cbfedb7e10edf4821e380b5764ab53951858ea685c69533f782df21a"

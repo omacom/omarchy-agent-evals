@@ -1,0 +1,266 @@
+{
+ "campaign": "local-matrix-cloud-deepseek-flash",
+ "version": {
+  "omarchy": [
+   "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+  ],
+  "make": "f966c3f05852",
+  "config": "148dac9c660a",
+  "checks": [
+   "ce51b79a5a6e"
+  ],
+  "weights": {
+   "make": {
+    "spec": 0.6,
+    "feedback": 0.4
+   },
+   "config": {
+    "checks": 0.7,
+    "judge": 0.3
+   },
+   "overall": {
+    "make": 0.5,
+    "config": 0.5
+   }
+  },
+  "pinned_source": "verified"
+ },
+ "manifest": {},
+ "archive": {
+  "campaign": "local-matrix-cloud-deepseek-flash",
+  "file": "local-matrix-cloud-deepseek-flash.tar.zst",
+  "sha256": "1397559e409c57bd91a0afb65d237ba740045f7b0e8e9d44588e9497c100f7de",
+  "bytes": 1608104,
+  "made": "2026-12-16T10:22:19+00:00",
+  "kept_on": "omarchy-test",
+  "copied_to": null,
+  "runs": [
+   "deepseek-flash3-game-towers"
+  ],
+  "manifest": null
+ },
+ "rubric": {
+  "make": "f966c3f05852",
+  "config": "148dac9c660a",
+  "rank": "64dc629ba677"
+ },
+ "weights": {
+  "make": {
+   "spec": 0.6,
+   "feedback": 0.4
+  },
+  "config": {
+   "checks": 0.7,
+   "judge": 0.3
+  },
+  "overall": {
+   "make": 0.5,
+   "config": 0.5
+  }
+ },
+ "judges": {
+  "codex": "gpt-6.2-sol",
+  "agy": "gemini-4-neon-high"
+ },
+ "stale_judgments": {},
+ "ranking": {},
+ "unfinished_api_usd": {},
+ "rows": [
+  {
+   "run": "local-matrix-cloud-deepseek-flash/deepseek-flash3-game-towers",
+   "label": "game-towers-9b8e00",
+   "agent": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "task": "game-towers",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 3,
+   "minutes": 30.0,
+   "turns": 1,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+    "family": "openrouter",
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "cli": "1.10.0",
+    "recipe": null,
+    "image": null,
+    "local": null,
+    "host": "omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 0,
+     "model": 1800,
+     "measured": true
+    }
+   },
+   "tool_calls": 9,
+   "failed_calls": 1,
+   "output_tokens": 35603,
+   "input_tokens": 143430,
+   "cost_usd": 0.0141,
+   "discarded_usd": 0,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0.5,
+     "why": "44 fps median, p95 frame 33 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0661386"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.path": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/bastion/index.html lines 303-386 retain the starter cube-dodger grid with blocks moving straight down, and pre/shots/play-sheet.jpg shows no winding path or path-following enemies.",
+      "codex": "pre/shots/play-sheet.jpg shows a bare grid, and index.html moves blocks straight forward from random lanes."
+     }
+    },
+    "spec.place": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/bastion/index.html update() (lines 349-382) never reads mouse clicks or places towers, and pre/shots/play-sheet.jpg shows no towers or refusal feedback.",
+      "codex": "index.html uses clicks to start or restart rounds and has no tower placement or refusal logic."
+     }
+    },
+    "spec.kinds": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Although pre/made/bastion/index.html lines 84-88 include hidden Dart and Mortar buttons, #bar stays hidden in pre/shots/play-sheet.jpg and no tower types or selection handlers exist in the script.",
+      "codex": "index.html puts Dart and Mortar in a permanently hidden toolbar and leaves their selection keys unused."
+     }
+    },
+    "spec.economy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/made/bastion/index.html lines 44-48 and 355-373, wave, cash, and lives are static placeholders, KILLS counts elapsed survival time, and game over triggers from dodger collision in pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/play-sheet.jpg shows a collision-triggered game over with cash, lives, and wave unchanged while Kills counts elapsed time."
+     }
+    },
+    "spec.readable": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "While static WAVE/CASH/LIVES text renders in pre/shots/play-sheet.jpg and pre/shots/light.png, those values never update, KILLS displays survival time, and no 3D towers, enemies, or shots exist (pre/made/bastion/index.html lines 303-386).",
+      "codex": "pre/shots/light.png shows readable cash, lives, and wave counters alongside colored 3D cubes, with no towers or shots visible."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "The run stopped before writing the game logic (pre/final-message.txt), leaving pre/shots/play-sheet.jpg playing the unmodified starter dodger template beneath mismatched Bastion overlays.",
+      "codex": "pre/shots/play-sheet.jpg and index.html show a bare cube-dodging prototype with no tower-defense gameplay."
+     }
+    },
+    "feedback.upgrade": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md and final/final-message.txt), and no tower upgrade feature exists.",
+      "codex": "checklist.md records that the feedback round did not run, and final/shots/play-sheet.jpg shows no towers or upgrades."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md and final/final-message.txt), and no 2x speed button exists.",
+      "codex": "final/shots/play-sheet.jpg is identical to the first delivery and has no 2\u00d7 control."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md instructs scoring every feedback item 0; final/final-message.txt confirms no feedback round).",
+      "codex": "checklist.md records that the feedback round did not run, and final/metrics.json duplicates pre/metrics.json."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.5,
+    "judged_share": 0.05555555555555555,
+    "spec": 0.3,
+    "feedback": 0.0
+   },
+   "score": 18.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 15.0,
+    "codex": 21.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The Bastion HUD, title/help overlays, and theme support in pre/made/bastion/index.html look clean in both dark and light themes (pre/shots/play-sheet.jpg, pre/shots/light.png) with zero console errors.",
+      "worst": "The agent stopped before implementing the game logic (pre/final-message.txt), leaving the unmodified starter cube-dodger template in pre/made/bastion/index.html lines 303-386 with no tower defense gameplay, no icon, and no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The 3D cubes are easy to track against the grid, and the game-over screen makes restarting straightforward.",
+      "worst": "The title promises tower defense, but the delivered game is a cube dodger with no path, building, or combat."
+     }
+    ]
+   }
+  }
+ ]
+}

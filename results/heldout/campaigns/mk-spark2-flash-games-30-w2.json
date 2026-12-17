@@ -1,0 +1,141 @@
+{
+ "campaign": "mk-spark2-flash-games-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-games-30-w2/qfn-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0.5,
+     "why": "35 fps median, p95 frame 50 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0352271"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Wall and paddle reflections in pre/made/brick-breaker/index.html (L462-486) work well with sub-stepping, but brick bounces (L496-498) compare raw |dx| < |dz| on non-square bricks without separating the ball, causing wrong-axis corner bounces and double hits on 2-HP bricks.",
+      "codex": "pre/index.html:462\u2013513 handles wall and paddle rebounds, though brick edge hits can flip the wrong velocity component and register twice on one pass."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Mirrored rows with 2-HP bricks, shrink-on-crack, and particle/shake break feedback exist (pre/made/brick-breaker/index.html L380-415, L506-509, L616), but tough bricks barely read as armored in pre/shots/play-sheet.jpg and pre/shots/light.png and lose their tough color whenever they also hold a power-up (L408).",
+      "codex": "pre/index.html:398\u2013410, 496\u2013510, and 611\u2013618 give armored bricks a raised profile and two hit points, show first-hit damage, and add debris, sound, and shake on breakup."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Power-up bricks drop spinning glowing green octahedron gems that fall toward the paddle and visibly widen it up to MAX_W on catch with score and sound feedback (pre/made/brick-breaker/index.html L343-350, L510, L522-533).",
+      "codex": "pre/index.html:510\u2013532 and 565\u2013570 spawn falling gems from marked bricks and widen the paddle when a gem is caught."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three lives, harder subsequent levels, win, and game-over states are wired up (pre/made/brick-breaker/index.html L369-417, L541-562), but LEVEL 1 is hardcoded in the HUD (L28) and never updates on clearLevel(), and the last life dot is not cleared on game over (L548).",
+      "codex": "pre/index.html:368\u2013417 and 538\u2013562 start the player with three lives, advance to faster and more armored stages on a clear, and show game over after the last miss."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The game has cohesive 3D visuals, shadows, sound, and clean dark/light theme support (pre/shots/light.png, pre/shots/icon.png), but the stuck LEVEL 1 counter, faint dark-mode HUD contrast in pre/shots/play-sheet.jpg, and huge empty gap behind the bricks (L385) hold it back.",
+      "codex": "pre/shots/light.png shows a readable 3D court with score and lives, while pre/index.html:28 hardcodes the HUD to LEVEL 1."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "A cyan split gem spawns an extra ball kept in play until all balls fall (final/made/brick-breaker/index.html L552-557, L569-574), but spawnBall copies the exact same velocity vector at an overlapping +0.24 Z offset (L450, L573) so balls fly glued together instead of diverging, and split bricks are still colored green despite the title claiming cyan (L32, L417-418).",
+      "codex": "final/index.html:441\u2013450 and 548\u2013575 keep split balls independently in play, with identical launch velocities and enough overlap to make the split hard to see."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Each paddle bounce increments slot.rally to gradually raise speed by +0.35 up to 21 with rising pitch, and losing a life resets rally to 0 at the level's base speed via placeBall/spawnBall (final/made/brick-breaker/index.html L425, L445, L509-516).",
+      "codex": "final/index.html:429\u2013450 and 503\u2013516 build speed on each return and reset it after a lost life, though a split ball can slow on its first return because it inherits velocity with a fresh rally count."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Gameplay, controls, scoring, brick destruction, light theme, and 35 fps stability remain intact with zero errors across final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json.",
+      "codex": "Both play sheets show paddle movement, scoring, and a lost life, and final/index.html:455\u2013479 and 576\u2013607 retain the original controls, paddle widening, and level progression."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D presentation with smooth dark and light desktop theme adaptation, soft shadows, crisp vector icon, and responsive rally speed-up with rising audio feedback.",
+      "worst": "The split power-up spawns the second ball overlapping the original with the exact same velocity vector so they travel stuck together instead of splitting apart, and the HUD hardcodes LEVEL 1 so it never advances."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The angled 3D court makes ball and paddle positions easy to read, especially in the light-theme screenshot.",
+      "worst": "The split spawns two nearly overlapping balls on the same trajectory, so catching the new power-up can look like nothing happened."
+     }
+    ]
+   },
+   "label": "game-bricks-681fe9",
+   "timing": {
+    "build": {
+     "seconds": 1075,
+     "tools": 142,
+     "model": 933,
+     "measured": true,
+     "solo": 1039
+    },
+    "feedback": {
+     "seconds": 582,
+     "tools": 35,
+     "model": 547,
+     "measured": true,
+     "solo": 549
+    }
+   }
+  }
+ ]
+}

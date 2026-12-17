@@ -1,0 +1,90 @@
+recipe = "qwen4-35b-a3b-q6-cuda-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda@sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+ctx = 65536
+quant = "UD-Q6_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "0281a0314d2d9beaad7951e8ccd112abdc87489150fb4544f82d3408b434a91b"
+method = "Pinned tools/bench with two warmups, then the same short reply, long-context reply and code edit streamed at temperature 0 with thinking disabled and up to 512 output tokens."
+raw_timing = "spark1-qwen4-q6-c64.bench.json"
+raw_memory = "spark1-qwen4-q6-c64.memory-peak.bytes"
+raw_memory_events = "spark1-qwen4-q6-c64.memory-events.txt"
+
+[machine]
+host = "cph-spark1"
+platform = "aarch64-gb10"
+gpu = "NVIDIA GB10"
+ram_class = 128
+kernel = "7.3.8-2-omarchy"
+driver = "620.85.02"
+
+[serving]
+engine = "llama-server"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 96
+swap_enabled = false
+args = ["--gpu-layers","all","--ctx-size","65536","--parallel","1","--ubatch-size","1024","--flash-attn","on","--fit","off","--jinja","--cache-type-k","q8_0","--cache-type-v","q8_0","--mmproj","/models/mmproj-BF16.gguf","--mmproj-offload","--lazy-mode","on","--spec-type","draft-mtp,ngram-mod","--spec-draft-n-max","3","--temp","1","--top-p",".95","--top-k","20"]
+
+[memory]
+method = "Serving cgroup v2 memory.peak at the end of the three probes. CUDA allocations were not sampled independently."
+peak_cgroup_bytes = 68051238912
+oom_events = 0
+oom_kills = 0
+
+[short]
+prompt_tokens = 52
+completion_tokens = 247
+ttft_s = 0.18
+prefill_tok_s = 294.9
+decode_tok_s = 67.9
+total_s = 3.8
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 18.46
+prefill_tok_s = 1717.9
+decode_tok_s = 59.9
+total_s = 27.0
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 1.58
+prefill_tok_s = 1466.7
+decode_tok_s = 414.9
+total_s = 2.81
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf"
+bytes = 30450999392
+sha256 = "078773c03d4bbedf5461189204de507bb064c3b6e4cfab6b5b3a24a6d53e7b8d"
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf"
+bytes = 21760487616
+sha256 = "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+
+[[artifacts]]
+role = "vision projector"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "mmproj-BF16.gguf"
+bytes = 902822144
+sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"
+
+[[artifacts]]
+role = "speculative drafter"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+bytes = 2006805984
+sha256 = "397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89"

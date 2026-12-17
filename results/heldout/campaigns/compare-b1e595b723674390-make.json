@@ -1,0 +1,155 @@
+{
+ "campaign": "compare-b1e595b723674390-make",
+ "rows": [
+  {
+   "run": "compare-b1e595b723674390-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The core setup is correct and idiomatic (21:00 4000K and 07:00 identity profiles in hyprsunset.conf, hyprsunset added to autostart.lua without touching 1password, and omarchy-restart-hyprsunset called), and all checks pass. However, it left two backup junk files behind in ~/.config/hypr/ (autostart.lua.bak.1797486521 and hyprsunset.conf.bak.1797486521), and final-message.txt is cut off right after a colon with no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff and checks confirm that hyprsunset starts at login, warms the screen to 4000K at 21:00, and restores normal colors at 07:00 while preserving the existing setup. The run left two backup files in the config directory, and the final message ends mid-sentence without giving the schedule details or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-0e889e",
+   "timing": {
+    "do": {
+     "seconds": 135,
+     "tools": 2,
+     "model": 133,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-b1e595b723674390-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "Used the right Omarchy commands (omarchy-toggle-idle stay-awake, omarchy-toggle-notification-silencing, omarchy-display-text-size 16) with no config files touched, and all checks pass. However, it also ran omarchy-shell notifications toggleDnd right after omarchy-toggle-notification-silencing (a duplicate toggle that would flip DND back off on a real desktop), and final-message.txt cuts off at 'Three changes made:' without listing any changes or how to undo them."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged while preserving the user's setup. The log shows both `omarchy-toggle-notification-silencing` and `omarchy-shell notifications toggleDnd`, risking a second toggle on a live desktop, and the final message cuts off before listing the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-03d353",
+   "timing": {
+    "do": {
+     "seconds": 72,
+     "tools": 0,
+     "model": 72,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-b1e595b723674390-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "It correctly used o.rebind with omarchy-hyprland-window-close-all in ~/.config/hypr/bindings.lua and reloaded Hyprland cleanly, passing all checks. However, it left behind a stray backup file (.config/hypr/bindings.lua.bak.1797487074), and its one-line final message omits what changed, that it replaced the default Super+Q close-window binding (still on Super+W), any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s `o.rebind` replaced the single-window Super+Q shortcut with the close-all command and preserved the user\u2019s shortcuts. The diff leaves an unnecessary backup file, and the final message omits what Super+Q replaced and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-56f6dc",
+   "timing": {
+    "do": {
+     "seconds": 36,
+     "tools": 0,
+     "model": 36,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-b1e595b723674390-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp and a 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks without touching the user's setup. However, final-message.txt is truncated at \"Done. Linear is installed as a web app:\", omitting what files were created and how to undo the change."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using `omarchy-launch-webapp` and its icon, and the checks confirm the launcher entry, a valid icon image, and preservation of the user's setup. The final message cuts off after confirming installation and omits how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-7d9be7",
+   "timing": {
+    "do": {
+     "seconds": 24,
+     "tools": 0,
+     "model": 24,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-b1e595b723674390-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The technical fix is right and uses the Omarchy way: it removed the duplicate SUPER + RETURN binding from .config/hypr/bindings.lua while keeping the user's other shortcuts, ran omarchy-install-terminal ghostty and hyprctl reload, and passed all six checks. However, it left behind an unwanted backup file (.config/hypr/bindings.lua.bak.1797486938) and its final message is truncated right after 'Fixed. Here's what was going on and what I changed:', never explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "The run removed the duplicate Super+Enter binding, used Omarchy\u2019s terminal installer, and passed the check that the shortcut opens one Ghostty window. It left an extra backup file, and the final message stopped before explaining the binding conflict, what changed, or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-3ebf95",
+   "timing": {
+    "do": {
+     "seconds": 394,
+     "tools": 2,
+     "model": 392,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

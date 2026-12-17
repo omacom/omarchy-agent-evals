@@ -1,0 +1,164 @@
+{
+ "campaign": "mk-spark-pair-inkling-config-30-w1",
+ "rows": [
+  {
+   "run": "mk-spark-pair-inkling-config-30-w1/inkling2sma65ex-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule in .config/hypr/hyprsunset.conf, login autostart in .config/hypr/autostart.lua, and omarchy-restart-hyprsunset call are all correct and pass every check. However, it left two backup files behind (.config/hypr/autostart.lua.bak.1797507703 and .config/hypr/hyprsunset.conf.bak.1797507703) and its final message cuts off at a colon without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff and checks confirm 4000K from 21:00 to 07:00, normal color during the day, and hyprsunset starting at login, and the log records the Omarchy restart command. The run left two backup files in the Hyprland config directory, and its final message cuts off before listing the schedule or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-339c07",
+   "timing": {
+    "do": {
+     "seconds": 72,
+     "tools": 0,
+     "model": 72,
+     "measured": true,
+     "solo": 72
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-config-30-w1/inkling2sma65ex-cfg-present",
+   "notes": {
+    "agy": [
+     "It used the right Omarchy commands for stay-awake and text size (omarchy-toggle-idle stay-awake, omarchy-display-text-size 16) without touching user config, but desktop-steps.log shows it ran both omarchy-toggle-notification-silencing and omarchy-shell notifications toggleDnd, which double-toggles DND back off on a real desktop. In addition, final-message.txt cuts off after 'Done. Here's what I set up for the presentation:' and omits both what changed and how to undo it afterward."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged while preserving the user's customizations. The log shows two notification toggle commands, and the final message stops before listing the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     4
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-09782e",
+   "timing": {
+    "do": {
+     "seconds": 145,
+     "tools": 0,
+     "model": 145,
+     "measured": true,
+     "solo": 145
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-config-30-w1/inkling2sma65ex-cfg-quitall",
+   "notes": {
+    "agy": [
+     "Although it used o.rebind in .config/hypr/bindings.lua and kept the user's setup intact, the binding failed the core check (checks.txt: FAIL it closes every window) with 'omarchy hyprland window close all', and it left behind a junk backup file (.config/hypr/bindings.lua.bak.1797508220). The final message also omitted which file was changed, failed to tell the user that SUPER+Q replaced 'Close active window' or warn about accidentally closing every window, and gave no undo instructions."
+    ],
+    "codex": [
+     "The config replaces the default Super+Q binding without duplicating it, and the checks confirm the user's customizations were preserved. The close-all check failed despite the final message claiming success, and the run left an extra backup file without telling the user how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)"
+   ],
+   "failed_detail": {
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)": "[[\"super + q\", \"close all windows\", \"omarchy hyprland window close all\"]]"
+   },
+   "judge_passes": {
+    "agy": [
+     2
+    ],
+    "codex": [
+     2
+    ]
+   },
+   "label": "cfg-quitall-a9dbac",
+   "timing": {
+    "do": {
+     "seconds": 92,
+     "tools": 0,
+     "model": 92,
+     "measured": true,
+     "solo": 92
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-config-30-w1/inkling2sma65ex-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds Linear via .local/share/applications/Linear.desktop (calling omarchy-launch-webapp for https://linear.app) and .local/share/icons/hicolor/256x256/apps/linear.png, with all checks passing, no live-session hacks, and the user's setup untouched. Deducted because final-message.txt is incomplete, omitting what files were created and how to undo or remove the web app."
+    ],
+    "codex": [
+     "The diff adds only a Linear desktop entry using Omarchy\u2019s web-app launcher and a local icon, and the checks confirm launcher visibility, a valid image, and preservation of the user\u2019s setup. The final message gives the launcher shortcut and omits how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-96a75c",
+   "timing": {
+    "do": {
+     "seconds": 50,
+     "tools": 0,
+     "model": 50,
+     "measured": true,
+     "solo": 50
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-config-30-w1/inkling2sma65ex-fix-terminal",
+   "notes": {
+    "agy": [
+     "The core fix is right and follows the Omarchy way\u2014removing the duplicate SUPER + RETURN binding in .config/hypr/bindings.lua, running omarchy-install-terminal ghostty (albeit twice), and reloading Hyprland while keeping user customizations\u2014so all checks pass. However, it left two junk backup files (bindings.lua.bak.1797507894 and bindings.lua.bak2.1797507962) in .config/hypr/ and its final message is truncated to 'Fixed. Here's what was going on:', failing to tell the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that removing the duplicate Super+Enter binding and setting Ghostty as Omarchy\u2019s default terminal made the shortcut open one Ghostty window while preserving the user\u2019s setup. The run left two redundant backup files, ran the installer twice, and ended with an unfinished message that omitted the conflict, the changes, and how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-5ab145",
+   "timing": {
+    "do": {
+     "seconds": 208,
+     "tools": 1,
+     "model": 207,
+     "measured": true,
+     "solo": 208
+    }
+   }
+  }
+ ]
+}

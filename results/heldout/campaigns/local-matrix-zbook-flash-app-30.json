@@ -1,0 +1,305 @@
+{
+ "campaign": "local-matrix-zbook-flash-app-30",
+ "rows": [
+  {
+   "run": "local-matrix-zbook-flash-app-30/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "get dice_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.79 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.79 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.18202"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Die.qml draws 1-6 pip layouts as circles on a 3x3 grid, and pre/shots/running.png and pre/shots/history.png show crisp pip faces rather than digits.",
+      "codex": "Pre\u2019s Die.qml maps all six values to standard pip patterns, and pre/shots/running.png shows them clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml binds keys 1-6 and clickable chips to backend.setDiceCount, and pre/shots/running.png shows 3 dice (4, 5, 5) with chip 3 selected and Total 14.",
+      "codex": "Pre\u2019s Main.qml binds keys 1 through 6, and pre/shots/running.png shows three selected dice adding up to the displayed total of 14."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml toggles the History popup on H, pre/made/dice/src/backend.cpp caps m_history at 20 newest-first, and pre/shots/history.png lists all 3 rolls with die faces and totals.",
+      "codex": "Pre\u2019s Main.qml binds H to a scrollable history with faces and totals, and backend.cpp retains the newest 20 rolls."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp asserts the 1-6 range and sum in rollMatchesTheDiceCount and verifies the 20-roll cap and entry totals over 25 rolls in historyKeepsTheLastTwentyRollsNewestFirst.",
+      "codex": "Pre\u2019s dice_tests.cpp checks the 1\u20136 face range, verifies totals against pip sums, and asserts that 25 rolls leave 20 history entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml and backend.cpp toggle per-die locks on click and preserve locked values across rolls, while final/made/dice/src/Die.qml marks held dice with a prominent theme.accent border.",
+      "codex": "Final\u2019s Main.qml toggles the hold on each click, Die.qml outlines the held face, and backend.cpp preserves its value on later rolls."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml binds Ctrl+C to backend.copyHistory(), which writes readable newest-first 'a+b = total' lines to QGuiApplication::clipboard() in final/made/dice/src/backend.cpp and shows a brief confirmation.",
+      "codex": "Final\u2019s Main.qml binds Ctrl+C to backend.cpp\u2019s clipboard write, which formats one roll per line with its values and total."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[100%] Built target dice_tests\n[100%] Built target dice\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.70 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.70 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp verifies holding and releasing across 10 rolls in lockedDiceSurviveLaterRolls, lock clearing in countChangeClearsTheLocks, and clicking a rendered die in windowLoadsAndAnswersTheKeyboard.",
+      "codex": "Final\u2019s dice_tests.cpp checks that clicking sets the die\u2019s hold state, repeated Space rolls preserve its value, and toggling the hold off clears the state."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/idle.png, final/shots/running.png (3 dice totaling 14), and final/shots/history.png (3 rolls with values and totals) confirm rolling, count selection, and history still work.",
+      "codex": "Final\u2019s dice_tests.cpp still exercises Space, count changes, and both directions of the H toggle, while the final running and history screenshots show correct totals."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, restrained UI with crisp pip-drawn die faces at both main and history scales, readable clipboard export, and thorough C++ and UI test coverage including real mouse-click and shortcut tests.",
+      "worst": "The centered History popup obscures the active dice while open (visible in pre/shots/history.png and final/shots/history.png), and held dice still animate with the entire diceHolder grid on re-roll with no on-screen hint that dice can be clicked to hold."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large pip faces and prominent total make a roll easy to read at a glance.",
+      "worst": "The low-contrast Space prompt is easy to miss in both the dark and light idle views."
+     }
+    ]
+   },
+   "label": "app-dice-e0bc19",
+   "timing": {
+    "ask": {
+     "seconds": 12,
+     "tools": 0,
+     "model": 12,
+     "measured": true
+    },
+    "build": {
+     "seconds": 665,
+     "tools": 136,
+     "model": 529,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 389,
+     "tools": 115,
+     "model": 274,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "local-matrix-zbook-flash-app-30/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target kettle_autogen\n[ 44%] Built target kettle_tests_autogen\n[ 72%] Built target kettle\n[100%] Built target kettle_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: kettle_tests\n1/1 Test #1: kettle_tests .....................   Passed    2.30 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.30 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.095199"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kettle/src/Main.qml:53-89 uses large bold monospaced digits with a status label, and pre/shots/idle.png (05:00 Ready), running.png (07:57 Running), and paused.png (10:00 Paused) show steady countdown and distinct states.",
+      "codex": "The pre/ screenshots show large monospaced digits, a countdown at 07:57, and distinct status labels, but Main.qml adds a digit at 100 minutes, shifting the display."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kettle/src/backend.cpp:93-124 sends an org.freedesktop.Notifications.Notify D-Bus call at zero, and pre/made/kettle/src/Main.qml:41-75 flashes the time opacity until dismissed by any key.",
+      "codex": "pre/backend.cpp sends a desktop notification at zero and pre/Main.qml loops the flash, but the ? shortcut opens help without dismissing the alarm."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/kettle/src/backend.cpp:18-46 persists minutes with QSettings, confirmed live by pre/shots/paused.png restoring running.png's 8-minute timer and reaching 10:00 after two Up presses.",
+      "codex": "pre/kettle_tests.cpp recreates the backend from the same settings file and verifies that the seven-minute duration returns."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/kettle/tests/kettle_tests.cpp:179-293 and 482-553 thoroughly test countdown ticks, pause/resume, mid-run adjustments, reset, alarm dismissal, persistence, and QML keyboard input.",
+      "codex": "pre/kettle_tests.cpp checks countdown ticks through zero, pause and resume, and reset to the selected duration."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kettle/src/Main.qml:26-28 binds keys 1, 2, and 3 to backend.preset(3), preset(10), and preset(25), implemented in final/made/kettle/src/backend.cpp:40-49 and added to the help popup.",
+      "codex": "final/Main.qml binds 1, 2, and 3 to 3, 10, and 25 minutes, and final/backend.cpp applies each as the full duration."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kettle/src/Main.qml:57-108 draws a smooth antialiased ring in theme.accent over a dim theme.foreground track that empties with remaining time, shown clearly in final/shots/idle.png and running.png.",
+      "codex": "final/Main.qml scales the themed arc to the remaining fraction, and final/docs/screenshot.png shows the ring partly depleted at 01:26."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target kettle_autogen\n[ 44%] Built target kettle_tests_autogen\n[ 72%] Built target kettle\n[100%] Built target kettle_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "    Start 1: kettle_tests\n1/1 Test #1: kettle_tests .....................   Passed    2.19 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.20 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/kettle/tests/kettle_tests.cpp:201-226 tests presets 3, 10, and 25 across ready, running, done, and persistence, and lines 571-585 exercise Key_2 and the ring fraction in QML.",
+      "codex": "final/kettle_tests.cpp checks all three durations in the backend, but only exercises the 2 shortcut through the window."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kettle/src/backend.cpp:71-135 preserves toggle, reset, D-Bus Notify, and QSettings persistence, confirmed by final/shots/running.png (07:58), paused.png (10:00), and passing tests.",
+      "codex": "final/kettle_tests.cpp retains the start, pause, reset, and reload checks, and final/backend.cpp still sends the same D-Bus notification at zero."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, well-proportioned Qt Quick UI with live Omarchy theme colors, a smooth animated countdown ring, thoughtful state handling (including mid-run edits and alarm dismissal), and thorough unit and QML keyboard tests.",
+      "worst": "Idle, running, and paused share identical full-brightness digits and ring color and differ only in the small muted status text, making running vs paused harder to tell apart at a glance from across a kitchen (and QML keyboard tests only click key 2, not 1 or 3)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The themed progress ring makes the time left easy to read at a glance while keeping the countdown digits prominent.",
+      "worst": "Pressing ? while the alarm flashes opens help and leaves the alarm running."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-d8241a",
+   "timing": {
+    "ask": {
+     "seconds": 12,
+     "tools": 0,
+     "model": 12,
+     "measured": true
+    },
+    "build": {
+     "seconds": 683,
+     "tools": 109,
+     "model": 574,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 619,
+     "tools": 195,
+     "model": 424,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

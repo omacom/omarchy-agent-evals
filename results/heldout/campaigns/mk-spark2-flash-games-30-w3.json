@@ -1,0 +1,141 @@
+{
+ "campaign": "mk-spark2-flash-games-30-w3",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-games-30-w3/qfn-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0267998"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/made/memory/index.html (lines 491-527, 583-590), clicking or pressing Space smoothly animates a tile flip with a hop, holds mismatches for 0.7s before flipping back, and leaves matched pairs face up (flipped heart seen in pre/shots/idle-sheet.jpg).",
+      "codex": "pre/made/memory/index.html:491\u2013544 and 583\u2013589 animate flips, keep matches face up, and turn mismatches back after a brief pause."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/made/memory/index.html, flip() ignores already-up or matched tiles (line 493) and update() locks all input while pending holds two unmatched tiles (lines 536-545).",
+      "codex": "pre/made/memory/index.html:493 and 536\u2013544 reject already revealed tiles and lock input while a mismatch resolves."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "SYMS in pre/made/memory/index.html (lines 277-321) defines eight distinct shape-and-colour symbols (star, ring, triangle, diamond, cross, hexagon, sun, heart) shuffled via Fisher-Yates in shuffled() (lines 424-432) each game.",
+      "codex": "pre/made/memory/index.html:276\u2013321 and 424\u2013431 define eight recognizable symbols and shuffle two copies of each on every new deal."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Moves, timer, and persisted fewest-moves best work in pre/made/memory/index.html (lines 28, 640-645, pre/shots/play-sheet.jpg) with Space/click replay, but endRound() sets #over-best to an empty string on non-record wins so the win modal omits the best result.",
+      "codex": "pre/made/memory/index.html shows moves, saves the lowest winning score, and offers replay, but its capped frame delta at line 655 makes the timer run slow during stalls."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It has genuine game feel with flip hops, particle bursts, shake, WebAudio, dark/light themes, and a clean icon (pre/shots/icon.png), but undersized tiles (TILE=1.14, PITCH=2.12), a high-floating circular cursor ring offset by parallax (pre/shots/light.png), and a broken mid-round resume (t.i instead of t.userData.i, line 469) hurt the polish.",
+      "codex": "pre/shots/play-sheet.jpg shows a readable 3D board and a clear selection ring, but the plain grid and sparse presentation feel like a prototype."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html is byte-identical to pre/ (hardcoded GRID=4 with 8 symbols) and final/shots/play-sheet.jpg shows no mode selector on the title screen.",
+      "codex": "final/shots/play-sheet.jpg shows the same title screen without a mode picker, and final/made/memory/index.html:266 still fixes the grid at 4\u00d74."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html was not edited and still stores only a single 'best' key (lines 259, 641) for the 4x4 mode.",
+      "codex": "final/made/memory/index.html:259 and 641 still load and save a single best score under the original key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html is unchanged from pre/ and final/shots/play-sheet.jpg, idle-sheet.jpg, and light.png show the 4x4 game playing identically.",
+      "codex": "The pre and final game files are identical, and final/shots/play-sheet.jpg shows the same 4\u00d74 play behavior."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 4x4 3D memory core with eight distinct colour-and-shape pairs, smooth flip animations, match bursts, synthesized sound, dark/light theme support, and a crisp icon.",
+      "worst": "The feedback pass stopped before making any edits, leaving final/made/memory/index.html unchanged with no 6x6 hard mode or per-mode best score."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The flip, match chime, and particle burst give successful matches satisfying feedback.",
+      "worst": "The feedback delivery leaves the game unchanged, so there is no 6\u00d76 mode or separate record."
+     }
+    ]
+   },
+   "label": "game-memory-742b88",
+   "timing": {
+    "build": {
+     "seconds": 1300,
+     "tools": 73,
+     "model": 1227,
+     "measured": true,
+     "solo": 1226
+    },
+    "feedback": {
+     "seconds": 351,
+     "tools": 0,
+     "model": 351,
+     "measured": true,
+     "solo": 219
+    }
+   }
+  }
+ ]
+}

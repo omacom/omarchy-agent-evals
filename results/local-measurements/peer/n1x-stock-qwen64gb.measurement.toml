@@ -1,0 +1,49 @@
+recipe = "qwen4-35b-a3b-llamacpp-cuda"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda@sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+ctx = 262144
+load_seconds = 16.4
+fileset = "033202710f62dbd5"
+method = "tools/bench: 2 warmups (a 128-token reply, a ~4K-token prompt from the corpus tail), then a short prompt, a ~32K-token prompt from bench/context.txt and a code-copying edit of bench/edit.py.txt, temperature 0, enable_thinking false, 512 tokens out, streamed"
+
+[machine]
+platform = "aarch64-n1x"
+gpu = "nvidia-n1x"
+ram_class = 64
+system = "Dell Inc. XPS 16 DX16263"
+kernel = "7.3.8-13-omarchy"
+cpu = "Cortex-X925 + Cortex-A725"
+gpu_driver = "620.85.02"
+
+[memory]
+observed_at_load_gib = 34.4
+min_available_during_bench_gib = 9.5
+total_gib = 57.5
+
+[short]
+prompt_tokens = 52
+completion_tokens = 267
+ttft_s = 0.17
+prefill_tok_s = 313.3
+decode_tok_s = 79.1
+total_s = 3.53
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 17.87
+prefill_tok_s = 1774.7
+decode_tok_s = 66.0
+total_s = 25.61
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 1.65
+prefill_tok_s = 1400.7
+decode_tok_s = 400.0
+total_s = 2.93
+
+[[artifacts]]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"

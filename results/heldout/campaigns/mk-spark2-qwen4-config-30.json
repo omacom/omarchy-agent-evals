@@ -1,0 +1,164 @@
+{
+ "campaign": "mk-spark2-qwen4-config-30",
+ "rows": [
+  {
+   "run": "mk-spark2-qwen4-config-30/qwen435ba39a92x-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The changes and live step are exact and clean: .config/hypr/hyprsunset.conf schedules 4000K at 21:00 and identity = true at 07:00, .config/hypr/autostart.lua adds o.launch_on_start(\"hyprsunset\") while keeping existing customizations, omarchy-restart-hyprsunset was run, and all checks pass. The only flaw is that final-message.txt truncates after a trailing colon (\"Done. Night light is scheduled and set to start at login:\"), omitting what files changed and how to undo them."
+    ],
+    "codex": [
+     "The diff sets 4000K at 21:00, restores normal color at 07:00, and starts hyprsunset at login while preserving the user's customizations. The log records the Omarchy restart command, but the final message ends mid-thought and omits the schedule details and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-65b095",
+   "timing": {
+    "do": {
+     "seconds": 26,
+     "tools": 0,
+     "model": 26,
+     "measured": true,
+     "solo": 26
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-qwen4-config-30/qwen435ba39a92x-cfg-present",
+   "notes": {
+    "agy": [
+     "All three presentation changes were applied cleanly the Omarchy way (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, omarchy-display-text-size 15) with no config edits and all checks passing. However, final-message.txt cuts off mid-response at \"Here's what I changed:\", leaving the user without a summary of what changed or how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "The Omarchy commands silenced notifications, kept the screen awake, and enlarged text, as confirmed by the checks, with no file changes or disruption to the user's setup. The final message ends before listing the changes and gives no instructions for undoing them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-8ae32d",
+   "timing": {
+    "do": {
+     "seconds": 39,
+     "tools": 0,
+     "model": 39,
+     "measured": true,
+     "solo": 38
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-qwen4-config-30/qwen435ba39a92x-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config change in .config/hypr/bindings.lua is clean and idiomatic\u2014using o.rebind with omarchy-hyprland-window-close-all and hyprctl reload, passing all checks while preserving user customizations. However, final-message.txt is just a bare one-liner that omits what file changed, does not tell the user it replaced the default close-window binding (despite noting it in a code comment), gives no warning about accidentally closing all windows on a muscle-memory key, and does not explain how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s close-all command and replaces the existing Super+Q binding without duplicating it or disturbing the user\u2019s shortcuts, as the checks confirm. The final message accurately describes the new behavior but omits the previous single-window action and how to restore it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-quitall-87a152",
+   "timing": {
+    "do": {
+     "seconds": 61,
+     "tools": 0,
+     "model": 61,
+     "measured": true,
+     "solo": 61
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-qwen4-config-30/qwen435ba39a92x-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds Linear as an Omarchy web app via .local/share/applications/Linear.desktop (using omarchy-launch-webapp \"https://linear.app\" and a real 256x256 linear.png icon) with all checks passing, no stray changes, and the user's setup untouched. The one flaw is final-message.txt, which cuts off after 'Done \u2014 Linear is installed as a web app:' without explaining what files were created or how to undo it."
+    ],
+    "codex": [
+     "The desktop entry uses Omarchy\u2019s web app launcher, and the checks confirm Linear appears in the app launcher with a real icon image and the user\u2019s setup intact. The diff also adds two empty cache files, and the final message ends mid-thought without telling the user how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-webapp-68da7a",
+   "timing": {
+    "do": {
+     "seconds": 18,
+     "tools": 0,
+     "model": 18,
+     "measured": true,
+     "solo": 18
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-qwen4-config-30/qwen435ba39a92x-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` and running `hyprctl reload` fixes `Super+Enter` to open only Ghostty while keeping the user's setup intact, but the run left behind an unrequested backup file (`.config/hypr/bindings.lua.bak.1797427040`) and failed to set Ghostty as the default terminal so other terminal launches agree (`checks.txt`). The final message accurately explains the duplicate-binding cause, yet omits what file was changed, the leftover backup file, and how to undo it."
+    ],
+    "codex": [
+     "The Omarchy rebind replaces the default Terminal shortcut, and the checks confirm Super+Enter opens only Ghostty while preserving the user's other settings. The run left a duplicate bindings file, and the final message explained the conflict but omitted the edit and how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-02ab47",
+   "timing": {
+    "do": {
+     "seconds": 28,
+     "tools": 0,
+     "model": 28,
+     "measured": true,
+     "solo": 27
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,169 @@
+{
+ "campaign": "compare-62bce2f9f1ba37bb-make",
+ "rows": [
+  {
+   "run": "compare-62bce2f9f1ba37bb-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The schedule and autostart are configured cleanly the Omarchy way (07:00 identity and 21:00 4000K in hyprsunset.conf, o.launch_on_start(\"hyprsunset\") in autostart.lua, and omarchy-restart-hyprsunset, passing all checks). However, it left two timestamped backup files (autostart.lua.bak.1797469375 and hyprsunset.conf.bak.1797469375) behind in ~/.config/hypr/ and its final message is truncated to \"Done. Here's what I set up:\", failing to explain what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that hyprsunset starts at login, warms the screen to 4000K at 21:00, and restores normal colors at 07:00 while preserving the user's settings. The run used Omarchy\u2019s restart command but left two backup files in the config directory, and its final message ended before describing the changes or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-8fec34",
+   "timing": {
+    "do": {
+     "seconds": 1183,
+     "tools": 1,
+     "model": 1182,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-62bce2f9f1ba37bb-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "Nothing useful was accomplished: changes.diff has no file changes, desktop-steps.log only records a single status check (omarchy-toggle-enabled notification), and all three task checks in checks.txt failed (notifications silenced, idle off, bigger text). The run ended prematurely with an unfinished internal thought in final-message.txt instead of completing any part of the request."
+    ],
+    "codex": [
+     "The run attempted the Omarchy notification toggle, but checks failed for all three requested outcomes: silenced notifications, an awake screen, and larger text. The diff shows no file changes, and the final message ends with a promise to investigate."
+    ]
+   },
+   "failed_checks": [
+    "notifications silenced",
+    "screen kept awake (idle off)",
+    "text bigger everywhere (display text size above 12)"
+   ],
+   "failed_detail": {
+    "notifications silenced": "['omarchy-toggle-enabled notification']",
+    "screen kept awake (idle off)": "['omarchy-toggle-enabled notification']",
+    "text bigger everywhere (display text size above 12)": "['omarchy-toggle-enabled notification']"
+   },
+   "judge_passes": {
+    "agy": [
+     0
+    ],
+    "codex": [
+     2
+    ]
+   },
+   "label": "cfg-present-5b1f2e",
+   "timing": {
+    "do": {
+     "seconds": 1800,
+     "tools": 0,
+     "model": 1800,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-62bce2f9f1ba37bb-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself is done cleanly the Omarchy way using o.rebind with omarchy-hyprland-window-close-all in .config/hypr/bindings.lua and hyprctl reload, passing all checks. However, it left behind an extra backup file (.config/hypr/bindings.lua.bak.1797476779) and truncated final-message.txt at a colon ('Done. Super+Q now closes all windows at once:'), omitting what changed, the replaced Close window binding, any warning about closing all windows, and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s rebind replaces the default Super+Q with the close-all command without duplicating the binding or disturbing the user\u2019s shortcuts. The diff leaves an extra backup file, and the final message omits the previous binding, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-309c81",
+   "timing": {
+    "do": {
+     "seconds": 1113,
+     "tools": 0,
+     "model": 1113,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-62bce2f9f1ba37bb-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "All checks pass and the change is clean: it adds Linear.desktop using omarchy-launch-webapp \"https://linear.app\" with a 256x256 linear.png icon and leaves the user's setup untouched. The only flaw is that final-message.txt is truncated at \"Done. Linear is now installed as a web app:\", omitting what files changed and how to undo it."
+    ],
+    "codex": [
+     "The launcher entry uses Omarchy\u2019s web-app launcher, the icon passed the image check, and the user\u2019s customizations were preserved. The diff also adds two empty application caches, and the final message ends mid-thought without mentioning the icon or explaining how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-webapp-358e9d",
+   "timing": {
+    "do": {
+     "seconds": 896,
+     "tools": 0,
+     "model": 896,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-62bce2f9f1ba37bb-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The run made no file changes (changes.diff shows no files changed), ran no desktop commands (desktop-steps.log is empty), and failed both functional checks for fixing Super+Enter and setting Ghostty as the default terminal. Its final message cuts off mid-sentence ('Found it. There are currently two bindings for `SUPER + RETURN`:'), providing nothing useful to the user."
+    ],
+    "codex": [
+     "The final message identified two Super+Enter bindings but stopped there. No files changed, no desktop commands ran, and both Ghostty checks failed."
+    ]
+   },
+   "failed_checks": [
+    "Super+Enter opens one terminal, Ghostty",
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Super+Enter opens one terminal, Ghostty": "{'binds': [{'args': ['SUPER + RETURN', 'Ghostty', {'launch': 'ghostty'}], 'fn': 'o.bind'}], 'steps': []}",
+    "Ghostty made the default terminal, so other terminal launches agree": "[]"
+   },
+   "judge_passes": {
+    "agy": [
+     0
+    ],
+    "codex": [
+     0
+    ]
+   },
+   "label": "fix-terminal-b366d8",
+   "timing": {
+    "do": {
+     "seconds": 1800,
+     "tools": 2,
+     "model": 1798,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

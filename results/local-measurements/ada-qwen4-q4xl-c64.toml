@@ -1,0 +1,87 @@
+recipe = "qwen4-35b-a3b-q4xl-llamacpp-cuda-offload-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda-x86@sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+ctx = 65536
+quant = "UD-Q4_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "9266ab885572800d59fc455fc89bcd39908cbc78c1641949a775422e19ee7002"
+method = "Pinned tools/bench with two warmups, then the same short reply, long-context reply and code edit streamed at temperature 0 with thinking disabled and up to 512 output tokens. The probes ran after the Computer cohort."
+raw_timing = "ada-qwen4-q4xl-c64.bench.json"
+raw_memory = "ada-qwen4-q4xl-c64.memory-peak.bytes"
+raw_memory_events = "ada-qwen4-q4xl-c64.memory-events.txt"
+
+[machine]
+host = "cph-4090"
+platform = "x86_64"
+gpu = "NVIDIA RTX 4090"
+ram_class = 64
+vram_class = 24
+
+[serving]
+engine = "llama-server"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 40
+swap_enabled = false
+stock_recipe = "qwen4-35b-a3b-llamacpp-cuda-offload"
+args = ["--gpu-layers", "all", "--ctx-size", "65536", "--parallel", "1", "--flash-attn", "on", "--jinja", "--batch-size", "512", "--ubatch-size", "512", "--fit", "off", "--cache-ram", "0", "--lazy-mode", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--mmproj", "/models/mmproj-BF16.gguf", "--n-cpu-moe", "24", "--no-op-offload", "--spec-type", "draft-mtp,ngram-mod", "--spec-draft-n-max", "2", "--spec-draft-n-ubatch", "64"]
+
+computer_overlay = "ada-qwen4-q4xl-c64.computer.pi.ts"
+computer_overlay_sha256 = "745c8b5924bc72c8925d83d8f840bcf978df0e698e02b0b3e0d92a1079c6bf7d"
+
+[memory]
+method = "Serving cgroup v2 memory.peak from the combined Computer and speed phase. CUDA process memory was sampled during the speed probes."
+peak_cgroup_bytes = 18982875136
+sampled_gpu_peak_mib = 15118
+gpu_memory_samples = 107
+oom_events = 0
+oom_kills = 0
+
+[short]
+prompt_tokens = 52
+completion_tokens = 276
+ttft_s = 0.19
+prefill_tok_s = 273.5
+decode_tok_s = 87.6
+total_s = 3.33
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 35.23
+prefill_tok_s = 900.4
+decode_tok_s = 95.7
+total_s = 40.57
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 2.69
+prefill_tok_s = 862.2
+decode_tok_s = 333.2
+total_s = 4.22
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+bytes = 24719106144
+sha256 = "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8"
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+bytes = 11520258240
+sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+
+[[artifacts]]
+role = "vision projector"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "mmproj-BF16.gguf"
+bytes = 902822144
+sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"

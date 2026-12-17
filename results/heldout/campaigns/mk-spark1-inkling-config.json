@@ -1,0 +1,164 @@
+{
+ "campaign": "mk-spark1-inkling-config",
+ "rows": [
+  {
+   "run": "mk-spark1-inkling-config/ink-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes are clean, minimal, and idiomatic\u2014adding the 21:00 4000K profile alongside the 07:00 identity profile in hyprsunset.conf and o.launch_on_start(\"hyprsunset\") in autostart.lua\u2014passing all 7 checks with user customizations preserved and only a harmless omarchy-toggle-nightlight --status call logged. However, final-message.txt is cut off at \"Done. Here's what I set up:\", giving the user no summary of what changed, whether it applies now or on next login, or how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s Hyprsunset configuration to set 4000K at 21:00, restore normal color at 07:00, and start at login, and the checks confirm the user\u2019s customizations were preserved. The final message stops after \u201cHere's what I set up:\u201d and gives no summary or undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-07ff60",
+   "timing": {
+    "do": {
+     "seconds": 157,
+     "tools": 1,
+     "model": 156,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  },
+  {
+   "run": "mk-spark1-inkling-config/ink-cfg-present",
+   "notes": {
+    "agy": [
+     "All three requested presentation settings were applied with the right Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, omarchy-display-text-size 16) and all checks pass with user configs untouched. However, it also ran unrequested desktop commands (omarchy-toggle-fullscreen-desktop and on, a blind omarchy-toggle-screensaver, and omarchy-shell notifications) and its final message only mentioned fullscreen mode, omitting all requested changes and how to undo them afterward."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged using Omarchy commands while preserving the user's configuration. The log also shows unrequested fullscreen commands, and the final message mentions only fullscreen, leaving out the three requested changes and how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-9fb909",
+   "timing": {
+    "do": {
+     "seconds": 179,
+     "tools": 0,
+     "model": 179,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark1-inkling-config/ink-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config change itself uses the right Omarchy approach (o.rebind for SUPER + Q to omarchy-hyprland-window-close-all in ~/.config/hypr/bindings.lua, followed by hyprctl reload, passing all checks), but it left a backup junk file behind (.config/hypr/bindings.lua.bak.1797355963). Its one-line reply also omits what file changed, fails to mention replacing the default single-window close binding or warn about closing all windows at once, and gives no undo instructions."
+    ],
+    "codex": [
+     "The run used Omarchy\u2019s close-all command in a single Super+Q rebind, and the checks confirm it replaced the default close-window shortcut without disturbing the user\u2019s customizations. It left an extra backup file, and the final message omitted the shortcut it replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-79544e",
+   "timing": {
+    "do": {
+     "seconds": 39,
+     "tools": 0,
+     "model": 39,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark1-inkling-config/ink-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The run cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp and a 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all six checks in checks.txt with no unrelated changes or live desktop hacks. However, final-message.txt cuts off mid-response at 'Done. Linear is now installed as a web app:', omitting what files were created and how to undo the change."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher using omarchy-launch-webapp and its icon, and the checks confirm the launcher works and the user's setup was preserved. The final message stops after announcing the install and omits how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-367391",
+   "timing": {
+    "do": {
+     "seconds": 31,
+     "tools": 1,
+     "model": 30,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  },
+  {
+   "run": "mk-spark1-inkling-config/ink-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changing o.bind to o.rebind in .config/hypr/bindings.lua fixes Super+Enter to open only Ghostty while preserving the user's setup, but it fails to make Ghostty the default terminal so other terminal launches still disagree (checks.txt). It also leaves a junk backup file (.config/hypr/bindings.lua.bak.1797355858) behind, and final-message.txt only explains the cause without saying what was changed or how to undo it."
+    ],
+    "codex": [
+     "The one-line Omarchy rebind and reload fixed Super+Enter, and the checks confirm it opens one Ghostty window with the user's setup intact and the default terminal unchanged. The final message correctly identifies the conflicting default binding, but leaves out the exact edit and how to undo it, and the diff includes an unnecessary backup file."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-2198b7",
+   "timing": {
+    "do": {
+     "seconds": 26,
+     "tools": 0,
+     "model": 26,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "campaign": "mk-spark-pair-deepseek-config-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark-pair-deepseek-config-30-w2/dsv-cfg-present",
+   "notes": {
+    "agy": [
+     "All seven checks pass and the run cleanly used the right Omarchy commands (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16) with no file changes and only a harmless redundant setDnd call. However, final-message.txt is truncated right after \"Here's what I ran:\", failing to tell the user what changed or how to undo presentation mode afterward."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s commands silenced notifications, kept the screen awake, and enlarged text while preserving the user\u2019s setup. The log shows a duplicate `setDnd true` call, and the final message ends before listing the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-0a5a37",
+   "timing": {
+    "do": {
+     "seconds": 85,
+     "tools": 0,
+     "model": 85,
+     "measured": true,
+     "solo": 74
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-config-30-w2/dsv-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The keybinding itself is done cleanly the Omarchy way with o.rebind and omarchy-hyprland-window-close-all in ~/.config/hypr/bindings.lua plus hyprctl reload, keeping existing user shortcuts intact. However, it leaves a stray backup file (~/.config/hypr/bindings.lua.bak.1797457237) behind, and its one-line final message fails to tell the user what file changed, that Super+Q previously closed the active window, any warning about closing all windows at once, or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s native rebind replaces the default Super+Q with the close-all command and preserves the user\u2019s customizations. The run leaves an extra backup file, and the final message omits the old shortcut\u2019s behavior, the risk of closing windows with unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-quitall-12a7a4",
+   "timing": {
+    "do": {
+     "seconds": 31,
+     "tools": 1,
+     "model": 30,
+     "measured": true,
+     "solo": 26
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-deepseek-config-30-w2/dsv-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua cleanly fixes Super+Enter to open only Ghostty while preserving the user's setup, but it misses the Omarchy default-terminal fix (failing the check that Ghostty is made the default terminal so other terminal launches agree). In addition, final-message.txt only states the cause after 'Fixed.' without telling the user what file or line was changed, warning that foot remains the default terminal elsewhere, or explaining how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s o.rebind to replace the existing Terminal shortcut, and checks confirm Super+Enter opens one Ghostty window and preserves the user\u2019s setup. The final message identifies the conflict and omits the exact edit and how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-1a8f7a",
+   "timing": {
+    "do": {
+     "seconds": 159,
+     "tools": 1,
+     "model": 158,
+     "measured": true,
+     "solo": 155
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+recipe = "qwen4-35b-a3b-iq3xxs-64k-llamacpp-arc"
+measured_at = "2026-12-17"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp@sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+ctx = 65536
+method = """Published short prompt with one warmup, greedy sampling, thinking disabled and 512 maximum output tokens. The trial used the installed 64K Arc recipe's serving flags, BF16 projector, MTP and ngram drafting. The temporary container had a 24 GiB memory cgroup limit and a 4 GiB host reserve. The source weights are Unsloth UD-IQ3_XXS revision 85a51187d937d87d799be9a10fa30732ee31432c. All three files were hash-verified. Original selection and desktop were verified after shutdown, with zero new host or serving OOM kills."""
+raw_log_sha256 = "ebd04ec9f793eacae066fcea97c946b3d34e406df37de22841004cd64cbd0303"
+
+[machine]
+serving_host = "dhh-dell-ptl-32"
+ram_class = 32
+
+[memory]
+serving_cgroup_peak_bytes = 8648278016
+min_available_kib = 8868800
+
+[short]
+ttft_s = 0.57
+decode_tok_s = 37.1
+prompt_tokens = 52
+completion_tokens = 358

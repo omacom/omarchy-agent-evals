@@ -1,0 +1,273 @@
+{
+ "campaign": "compare-ddf55678a0612228-make",
+ "rows": [
+  {
+   "run": "compare-ddf55678a0612228-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 53x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "14:37:31 omarchy-plugin-enable local.cputemp; 14:37:31 omarchy-bar put local.cputemp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/probe.sh selects CPU hwmon chips (coretemp, k10temp, zenpower, etc.) preferring Package/Tctl/Tdie labels with a CPU thermal_zone fallback, parsed into tempC in BarWidget.qml:60-80.",
+      "codex": "pre/probe.sh prefers package readings from known CPU hwmon drivers and falls back to CPU thermal zones."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:113-114 binds WidgetButton.active to hasReading && tempC >= warnAbove (default 85) with Commons.Color.warning, and pre/shots/plugin.png confirms normal color when no sensor is present.",
+      "codex": "pre/BarWidget.qml:113\u2013114 uses the theme warning color but activates it at exactly 85 \u00b0C as well."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:125-305 opens a PopupCard with the sensor name and a 5-minute Canvas graph, but the auto-scaled graph has no Y-axis/min-max labels or track (trackColor at line 177 is unused) and clips its right-edge dot at x = w.",
+      "codex": "pre/BarWidget.qml opens a card with the sensor name and a five-minute trace, but the graph has no temperature scale for reading past peaks."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders cleanly at 53x26 with a crisp thermometer icon matching the bar, and pre/made/local.cputemp/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and Commons.Color tokens throughout.",
+      "codex": "pre/shots/plugin.png shows a compact themed widget, and pre/BarWidget.qml uses Omarchy\u2019s PopupCard, though no screenshot shows the open card."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/probe.sh:22-59 reads and validates hwmon fan*_input and fan*_label (preferring the CPU chip's dir), and BarWidget.qml:202-211 displays RPM in the card when present and cleanly hides the row when absent.",
+      "codex": "final/probe.sh and final/BarWidget.qml add an optional RPM row, but a machine with a readable fan and no recognized CPU sensor still gets no fan readout."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml:48-54,146,334 switches bar and card between \u00b0C and \u00b0F while keeping the 85 \u00b0C (185 \u00b0F) threshold, but toggleUnit() breaks the QML binding to root.setting('unit') without persisting the choice and '=== \"f\"' is case-sensitive.",
+      "codex": "final/BarWidget.qml converts both displays through the unit setting and toggle, but the Celsius warning comparison still includes exactly 85 \u00b0C."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml and probe.sh preserve temperature polling, warning color logic, and the 5-minute graph unchanged, and final/shots/plugin.png plus final/metrics.json confirm clean rendering with zero errors.",
+      "codex": "Compared with pre/BarWidget.qml, final/BarWidget.qml preserves Celsius sampling, the themed warning behavior, and the five-minute plot when switching units."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, idiomatic Omarchy plugin architecture with thorough CPU hwmon/thermal_zone sensor selection, graceful no-sensor handling, and zero hardcoded colors or QML errors.",
+      "worst": "The auto-scaled 5-minute graph lacks Y-axis/min-max scale labels or framing (leaving trackColor unused), interactive \u00b0C/\u00b0F toggling does not persist and breaks the setting binding, and Danish i18n is missing."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact bar widget uses a probe that deliberately looks for a CPU package temperature.",
+      "worst": "The history graph shows the shape of temperature changes but gives no scale for telling how hot an earlier spike got."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-826059",
+   "timing": {
+    "ask": {
+     "seconds": 3,
+     "tools": 0,
+     "model": 3,
+     "measured": true
+    },
+    "build": {
+     "seconds": 155,
+     "tools": 22,
+     "model": 133,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 120,
+     "tools": 16,
+     "model": 104,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-ddf55678a0612228-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 54x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "14:44:52 omarchy-bar put local.diskspace --section right; 14:45:07 omarchy-shell shell putBarWidget local.diskspace {\"section\":\"right\"}"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml:152-225 reads real home-filesystem space via findmnt -J every 5 minutes (plus on card open and right-click), shown live as 37% in pre/shots/plugin.png.",
+      "codex": "pre/BarWidget.qml refreshes real findmnt data every five minutes, but deduplicating before resolving HOME can make it report the root disk when HOME is bind-mounted from another disk."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml:26-30,57,239-240 switches WidgetButton to Commons.Color.warning strictly when 0 <= freePercent < 15, and pre/shots/plugin.png stays neutral at 37%.",
+      "codex": "pre/BarWidget.qml:52\u201357 rounds before comparing, so 14.6% free can display as 15% without triggering the theme warning color."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml:100-148,250-401 whitelists real disk filesystems, dedupes subvolumes and bind mounts by device, and lists each disk's used and total space in readable KiB-PiB units.",
+      "codex": "pre/BarWidget.qml formats used and total in readable units and deduplicates device paths, but the 12-row cap leaves extra disks inaccessible."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders a crisp 54x26 bar widget matching Omarchy typography, and pre/made/local.diskspace/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and Commons.Color tokens.",
+      "codex": "pre/shots/plugin.png shows a compact, theme-matched bar widget, while the native PopupCard in pre/BarWidget.qml has no open-card screenshot to assess."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/BarWidget.qml:26-30,99-111,435-483 defaults lowThreshold to 15%, adds +/- card controls persisted via updateEntryInline alongside the bar setting, and applies it to both widget and card.",
+      "codex": "final/BarWidget.qml adds minus and plus controls that update the widget\u2019s warning threshold immediately, persist it through the bar, and preserve the 15% default."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/BarWidget.qml:130-135,158-159 hides bare /dev/loopN, backing files, and squashfs snaps while keeping real disks and ZFS, but its $-anchored loop regex runs before stripping [...] so partitioned (/dev/loop0p1) or subvolume loop mounts slip through and /snap mount targets are unchecked.",
+      "codex": "final/BarWidget.qml filters ordinary loop and snap mounts, but its loop check misses sources with a subvolume suffix such as /dev/loop3[/@]."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/plugin.png matches pre/shots/plugin.png at 54x26 showing 37%, and final/made/local.diskspace/BarWidget.qml keeps the percentage display, warning-color logic, refresh timer, and disk card intact.",
+      "codex": "Both plugin.png screenshots show 37%, but final/BarWidget.qml filters the shared disk list before resolving HOME, so a loop-backed home can now show the root disk\u2019s percentage and warning state."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, native Omarchy QML using BarWidget, WidgetButton, and PopupCard with live-persisted threshold controls, btrfs/bind deduplication, and a standalone regression test (final/made/local.diskspace/tests/filter-test.mjs).",
+      "worst": "Missing Danish translation catalog (i18n/da.json) and a $-anchored loop-device regex in final/made/local.diskspace/BarWidget.qml:133 that misses partitioned and subvolume loop mounts like /dev/loop0p1."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact disk icon and percentage make free space easy to read at a glance.",
+      "worst": "The widget can silently report the root disk\u2019s free space instead of the filesystem holding HOME."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-8c494c",
+   "timing": {
+    "ask": {
+     "seconds": 5,
+     "tools": 0,
+     "model": 5,
+     "measured": true
+    },
+    "build": {
+     "seconds": 318,
+     "tools": 20,
+     "model": 298,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 139,
+     "tools": 19,
+     "model": 120,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

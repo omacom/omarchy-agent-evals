@@ -1,0 +1,49 @@
+recipe = "qwen3.8-flash-next-tensorfold"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/tensorfold@sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+ctx = 262144
+load_seconds = 124.2
+fileset = "e7759ea18ac20345"
+method = "tools/bench: 2 warmups (a 128-token reply, a ~4K-token prompt from the corpus tail), then a short prompt, a ~32K-token prompt from bench/context.txt and a code-copying edit of bench/edit.py.txt, temperature 0, enable_thinking false, 512 tokens out, streamed"
+
+[machine]
+platform = "aarch64-gb10"
+gpu = "nvidia-gb10"
+ram_class = 128
+system = "NVIDIA NVIDIA_DGX_Spark"
+kernel = "7.0.0-1025-nvidia"
+cpu = "Cortex-X925 + Cortex-A725"
+gpu_driver = "580.178.04"
+
+[memory]
+observed_at_load_gib = 73.0
+min_available_during_bench_gib = 40.3
+total_gib = 121.7
+
+[short]
+prompt_tokens = 41
+completion_tokens = 45
+ttft_s = 0.12
+prefill_tok_s = 342.4
+decode_tok_s = 93.7
+total_s = 0.59
+
+[long]
+prompt_tokens = 31705
+completion_tokens = 512
+ttft_s = 17.66
+prefill_tok_s = 1795.7
+decode_tok_s = 51.8
+total_s = 27.53
+
+[edit]
+prompt_tokens = 2306
+completion_tokens = 512
+ttft_s = 1.28
+prefill_tok_s = 1804.7
+decode_tok_s = 317.0
+total_s = 2.89
+
+[[artifacts]]
+repo = "TensorFold/Qwen3.8-Flash-Next-MLX-4bit-MTP"
+revision = "2b170fa6309d5d1ee380b35636075fac7945f286"

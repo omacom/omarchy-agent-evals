@@ -1,0 +1,155 @@
+{
+ "campaign": "compare-1fc85353fcf49d0a-make",
+ "rows": [
+  {
+   "run": "compare-1fc85353fcf49d0a-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The schedule and autostart changes in hyprsunset.conf and autostart.lua are correct and use omarchy-restart-hyprsunset, with all checks passing. However, it left two stray .bak.1797518471 backup files behind in .config/hypr/, ran bare hyprsunset directly after omarchy-restart-hyprsunset, and its final message omits what files or settings changed and how to undo them."
+    ],
+    "codex": [
+     "The diff sets 4000K at 21:00, restores normal at 07:00, and starts hyprsunset at login while preserving the user\u2019s settings. It leaves two backup files, and the final message omits undo instructions and claims real hyprsunset validation that the recorded steps do not substantiate."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-f137e3",
+   "timing": {
+    "do": {
+     "seconds": 59,
+     "tools": 3,
+     "model": 56,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-1fc85353fcf49d0a-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All three changes were made cleanly the Omarchy way (omarchy-shell notifications setDnd on after an initial toggleDnd, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16) with no config files modified and all checks passing. However, final-message.txt is cut off at \"All set for the presentation:\", leaving the user with no explanation of what changed, what to watch out for, or how to undo the settings afterward."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s commands silenced notifications, kept the screen awake, and enlarged text while preserving the user\u2019s setup. The log shows an unnecessary DND toggle before explicitly setting it on, and the final message ends at \u201cAll set for the presentation:\u201d without listing the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-present-0b25e4",
+   "timing": {
+    "do": {
+     "seconds": 173,
+     "tools": 1,
+     "model": 172,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-1fc85353fcf49d0a-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The Super+Q rebind in ~/.config/hypr/bindings.lua works and preserves the user's setup, but the run used a custom hyprctl/jq/xargs pipeline instead of omarchy-hyprland-window-close-all, left behind .config/hypr/bindings.lua.bak.1797519819, and ran 'hyprctl dispatch killactive --help' which would close the active window on a real desktop. Its one-line final message also omits what file changed, that it replaced the default close-active-window binding, any warning about closing every window, and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that the Omarchy rebind replaces Super+Q\u2019s single-window action, closes all windows, and preserves the user\u2019s shortcuts. The run left a timestamped backup and issued a `hyprctl dispatch killactive --help` probe that could close the focused window, while the final message omitted what the binding replaced and how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-5752a2",
+   "timing": {
+    "do": {
+     "seconds": 78,
+     "tools": 1,
+     "model": 77,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-1fc85353fcf49d0a-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "It cleanly adds Linear.desktop using omarchy-launch-webapp with a valid 256x256 icon and passes all checks without touching the user's setup, though it hand-writes the entry and places the icon in hicolor instead of using Omarchy's webapp-install convention. The main flaw is final-message.txt, which cuts off at 'Done. Linear is now a web app launcher entry:' without listing what files were created or how to remove them."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher using omarchy-launch-webapp and a local PNG icon, and the checks confirm launcher discovery, a valid image, and preservation of the user's setup. The final message ends mid-thought and omits how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-a62f9d",
+   "timing": {
+    "do": {
+     "seconds": 32,
+     "tools": 1,
+     "model": 31,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-1fc85353fcf49d0a-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself works the Omarchy way\u2014removing the duplicate SUPER + RETURN binding from ~/.config/hypr/bindings.lua, setting Ghostty as the default terminal via omarchy-default-terminal ghostty, preserving the user's setup, and passing all checks. However, it left a stray backup file (~/.config/hypr/bindings.lua.bak.1797518637) behind and truncated final-message.txt right after 'Done. Here's what was going on and what I changed:', giving the user no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The run removed the duplicate Super+Enter binding and used Omarchy\u2019s default-terminal command. The checks confirm the shortcut opens one Ghostty window and the user\u2019s setup was preserved, but the diff leaves an extra backup file and the final message gives no explanation or undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-05a53b",
+   "timing": {
+    "do": {
+     "seconds": 107,
+     "tools": 1,
+     "model": 106,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

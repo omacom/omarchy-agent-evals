@@ -1,0 +1,83 @@
+recipe = "inkling-2-mini-q4xl-llamacpp-cuda-offload-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda-x86@sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+ctx = 65536
+quant = "UD-Q4_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "ddcf7d9a16ef89e6c3739325da338a2302de7b746f8d8388706ce69b15b29d62"
+method = "Pinned tools/bench with two warmups, then the short reply, long-context reply and code edit streamed at temperature 0 with thinking disabled and up to 512 output tokens. The probes ran after the Computer cohort."
+raw_timing = "ada-inkling-q4xl-c64.bench.json"
+raw_memory = "ada-inkling-q4xl-c64.memory-peak.bytes"
+raw_memory_events = "ada-inkling-q4xl-c64.memory-events.txt"
+
+[machine]
+host = "cph-4090"
+platform = "x86_64"
+gpu = "NVIDIA RTX 4090"
+ram_class = 64
+vram_class = 24
+
+[serving]
+engine = "llama-server"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 40
+swap_enabled = false
+stock_recipe = "inkling-2-mini-llamacpp-cuda-offload"
+args = ["--gpu-layers", "all", "--ctx-size", "65536", "--parallel", "1", "--flash-attn", "on", "--jinja", "--batch-size", "512", "--ubatch-size", "512", "--fit", "off", "--cache-ram", "0", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--mmproj", "/models/mmproj-Inkling-2-Mini-BF16.gguf", "--model-draft", "/models/Inkling-2-Mini-DFlash2-Q4_K_M.gguf", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "2", "--n-cpu-moe", "4", "--no-op-offload"]
+computer_overlay = "ada-inkling-q4xl-c64.computer.pi.ts"
+computer_overlay_sha256 = "5789fe00d7fe9a838f5b6471cc287b2e6062a59fe99df69744caa1fb06ef5d42"
+
+[memory]
+method = "Serving cgroup v2 memory.peak from the combined Computer and speed phase. CUDA process memory was sampled during the speed probes."
+peak_cgroup_bytes = 6219116544
+sampled_gpu_peak_mib = 18494
+gpu_memory_samples = 139
+oom_events = 0
+oom_kills = 0
+
+[short]
+prompt_tokens = 46
+completion_tokens = 512
+ttft_s = 0.15
+prefill_tok_s = 308.4
+decode_tok_s = 101.6
+total_s = 5.18
+
+[long]
+prompt_tokens = 38587
+completion_tokens = 512
+ttft_s = 44.9
+prefill_tok_s = 859.4
+decode_tok_s = 78.5
+total_s = 51.41
+
+[edit]
+prompt_tokens = 2891
+completion_tokens = 512
+ttft_s = 3.17
+prefill_tok_s = 910.8
+decode_tok_s = 117.9
+total_s = 7.51
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+revision = "8078d149286eec7193795413b9e0643da6d11fa1"
+file = "Inkling-2-Mini-UD-Q4_K_XL.gguf"
+sha256 = "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+
+[[artifacts]]
+role = "vision projector"
+repo = "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+revision = "f0da1097633dd7c2f5733e4077cff861be122245"
+file = "mmproj-Inkling-2-Mini-BF16.gguf"
+sha256 = "4f8608d079a581c585b502b456630d935066e2382c53aa4b2aef0a231505b4ba"
+
+[[artifacts]]
+role = "speculative draft"
+repo = "na0x2c6/Inkling-2-Mini-DFlash2-GGUF"
+revision = "e12c9c89cf07a2e063a7a95cc753165c662976d1"
+file = "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"
+sha256 = "f98480a6cbfedb7e10edf4821e380b5764ab53951858ea685c69533f782df21a"

@@ -1,0 +1,104 @@
+recipe = "qwen4-35b-a3b-q4xl-vulkan-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp@sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+ctx = 65536
+quant = "UD-Q4_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "0281a0314d2d9beaad7951e8ccd112abdc87489150fb4544f82d3408b434a91b"
+method = "Pinned tools/bench with two warmups, then the short reply, long-context reply and code edit streamed at temperature 0 with thinking disabled and up to 512 output tokens."
+raw_timing = "halo64-qwen4-q4xl-c64.bench.json"
+raw_memory = "halo64-qwen4-q4xl-c64.memory-peak.bytes"
+raw_memory_events = "halo64-qwen4-q4xl-c64.memory-events.txt"
+
+[machine]
+host = "cph-fd-64"
+platform = "x86_64"
+gpu = "AMD Strix Halo"
+ram_class = 64
+kernel = "7.3.6-13-omarchy"
+render_pci_id = "1002:1586"
+
+[serving]
+engine = "llama-server"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 42
+swap_enabled = false
+args = ["--gpu-layers","all","--ctx-size","65536","--parallel","1","--batch-size","512","--ubatch-size","512","--flash-attn","on","--fit","off","--jinja","--cache-ram","0","--no-cache-prompt","--lazy-mode","on","--cache-type-k","q8_0","--cache-type-v","q8_0","--mmproj","/models/mmproj-BF16.gguf","--temp","1","--top-p",".95","--top-k","20"]
+
+[memory]
+method = "Serving cgroup v2 memory.peak at the end of all three probes. GPU allocation was not separately sampled."
+peak_cgroup_bytes = 17927217152
+oom_events = 0
+oom_kills = 0
+
+[short]
+prompt_tokens = 52
+completion_tokens = 232
+ttft_s = 0.25
+prefill_tok_s = 205.6
+decode_tok_s = 52.8
+total_s = 4.63
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 30.66
+prefill_tok_s = 1034.3
+decode_tok_s = 46.8
+total_s = 41.57
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 2.05
+prefill_tok_s = 1132.7
+decode_tok_s = 52.9
+total_s = 11.7
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+bytes = 24719106144
+sha256 = "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8"
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+bytes = 11520258240
+sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+
+[[artifacts]]
+role = "vision projector"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+path = "mmproj-BF16.gguf"
+bytes = 902822144
+sha256 = "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"
+
+[computer]
+cohort = "68917452c49b4a06c674"
+overlay = "halo64-qwen4-q4xl-c64-computer.pi.ts"
+overlay_sha256 = "7a56a4c705b22e48bf2b74c28bd4e079340b547f437fcc49a8a1241a7b2b791d"
+peak_cgroup_bytes = 26908323840
+raw_memory = "halo64-qwen4-q4xl-c64-computer.memory-peak.bytes"
+raw_memory_events = "halo64-qwen4-q4xl-c64-computer.memory-events.txt"
+oom_events = 0
+oom_kills = 0
+host_oom_delta = 0
+method = "Serving cgroup v2 memory.peak sampled after all 33 Computer + Browser Use tasks on the exact 64K deployment. Browser and checkers ran on the separate 1-d2a0 disposable."
+
+[voice]
+comparison = "halo-vulkan-q4xl-c64"
+peak_cgroup_bytes = 3048435712
+raw_memory = "halo64-qwen4-q4xl-c64.voice-memory-peak.bytes"
+raw_memory_events = "halo64-qwen4-q4xl-c64.voice-memory-events.txt"
+oom_events = 0
+oom_kills = 0
+host_oom_delta = 0
+method = "Serving cgroup v2 memory.peak after 387 Voice trials at 64K. Client ran on a disposable worker. Device allocations are not independently sampled."

@@ -1,0 +1,273 @@
+{
+ "campaign": "compare-bc4c93b15f18a4ef-make",
+ "rows": [
+  {
+   "run": "compare-bc4c93b15f18a4ef-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 31x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "14:44:44 omarchy-plugin-enable local.cputemp right; 14:44:47 omarchy-bar put local.cputemp right; 14:44:58 omarchy-bar put local.cputemp --section right --index 0"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/read-temp.sh checks thermal_zone* first and guards the hwmon loop with '&& [ -z \"$fallback_name\" ]' (line 39), so any generic thermal zone like acpitz skips k10temp/coretemp/zenpower in hwmon, and 'amd*' (line 44) can also match amdgpu.",
+      "codex": "pre/made/local.cputemp/read-temp.sh:39 lets a generic thermal zone take precedence over a CPU package sensor exposed through hwmon."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml sets hot only when sensorFound && temperature > 85 (lines 13, 26) and binds WidgetButton activeColor (lines 112-113), card readout (line 147), and graph color (line 199) to Commons.Color.warning, while pre/shots/plugin.png stays normal color with no sensor.",
+      "codex": "pre/made/local.cputemp/BarWidget.qml:26 selects the theme warning color, but read-temp.sh:23 truncates readings so 85.9 \u00b0C still appears normal."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml opens a PopupCard on left-click (lines 115-128) showing the sensor name (line 155), a 5-minute Canvas graph with a dashed 85 \u00b0C line (lines 168-240), and min/avg/max stats (lines 253-265).",
+      "codex": "pre/made/local.cputemp/BarWidget.qml wires the click to a named-sensor card and five-minute plot, but the plot can retain stale readings after sensor loss."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders cleanly at 31x26 in the bar's theme and pre/made/local.cputemp/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and Commons.Color primitives with zero hardcoded colors.",
+      "codex": "pre/made/local.cputemp/BarWidget.qml uses Omarchy\u2019s WidgetButton and PopupCard, with only the compact bar placeholder visible in pre/shots/plugin.png."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/read-temp.sh reads non-zero hwmon fan*_input preferring CPU-labeled fans (lines 74-90), and final/made/local.cputemp/BarWidget.qml shows 'Fan: %1 RPM' only when reported and hides the line otherwise (lines 229-238).",
+      "codex": "final/made/local.cputemp/read-temp.sh:75 supplies hwmon RPM to the card, but skips valid 0 RPM readings from stopped fans."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml reads and persists the unit setting via root.setting/updateEntryInline (lines 32, 96-116), switches bar, card, graph, and stats via card \u00b0C/\u00b0F buttons or wheel scroll (lines 158, 185-207), and keeps temperature and the 85 \u00b0C hot check in \u00b0C (lines 13, 28, 35).",
+      "codex": "final/made/local.cputemp/BarWidget.qml uses the saved unit for both displays and the graph statistics while keeping the warning comparison in Celsius."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Comparing final/made/local.cputemp/BarWidget.qml, read-temp.sh, and final/shots/plugin.png against pre/ shows temperature polling, 85 \u00b0C warning styling, the 5-minute graph, and bar rendering all remain intact with no regressions.",
+      "codex": "final/made/local.cputemp/BarWidget.qml retains the polling, warning binding, and rolling plot, while both deliveries\u2019 screenshots show only the missing-reading placeholder."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Idiomatic Omarchy QML with a clean 5-minute Canvas graph, dashed threshold line, and seamless \u00b0C/\u00b0F toggling via both card buttons and bar scroll wheel while keeping the 85 \u00b0C threshold invariant.",
+      "worst": "read-temp.sh checks any fallback thermal_zone before scanning hwmon (line 39), which skips k10temp/coretemp/zenpower whenever a generic thermal zone like acpitz is present, and the Danish i18n catalog is missing."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The card pairs the five-minute trend with the sensor name and minimum, average, and maximum readings.",
+      "worst": "A generic thermal zone can outrank the CPU package sensor, so the bar can report the wrong component\u2019s temperature."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-7796d7",
+   "timing": {
+    "ask": {
+     "seconds": 11,
+     "tools": 0,
+     "model": 11,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1026,
+     "tools": 113,
+     "model": 913,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 682,
+     "tools": 99,
+     "model": 583,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-bc4c93b15f18a4ef-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 54x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "16:42:23 omarchy-bar put omarchy-user.diskfree --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/omarchy-user.diskfree/BarWidget.qml:59-84 polls findmnt -J -b every 60s (plus on popup open/right-click) and DiskModel.findHome resolves $HOME's mount, shown live as 37% in pre/shots/plugin.png.",
+      "codex": "BarWidget.qml refreshes real findmnt data every minute, but DiskModel.js deduplicates mounts before looking up $HOME and can select the wrong filesystem."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/omarchy-user.diskfree/BarWidget.qml:22,30,91-92 enables Commons.Color.warning on WidgetButton only when 0 <= freePercent < 15, matching normal foreground color at 37% in pre/shots/plugin.png.",
+      "codex": "BarWidget.qml uses the theme\u2019s warning color, but DiskModel.js rounds first, so 14.8% free stays unflagged."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/omarchy-user.diskfree/DiskModel.js:13-66 filters out non-/dev and pseudo filesystems and deduplicates subvolumes/bind mounts by base device, while BarWidget.qml:100-240 lists each disk with localized used and total units.",
+      "codex": "BarWidget.qml formats used and total space clearly, but DiskModel.js excludes real filesystems with sources outside /dev, such as ZFS datasets."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders cleanly at 54x26 with a Nerd Font disk icon and percentage, and pre/made/omarchy-user.diskfree/BarWidget.qml uses native WidgetButton, PopupCard, Style, and Commons.Color tokens.",
+      "codex": "pre/shots/plugin.png shows a compact icon and percentage, and BarWidget.qml uses Omarchy\u2019s WidgetButton, PopupCard, and Style tokens."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/omarchy-user.diskfree/BarWidget.qml:24-25 reads root.setting(\"warnBelow\", 15) and honors it, but there is no card UI, neither final/final-message.txt nor manifest.json documents the warnBelow setting, and DiskModel.js:127 turns empty/null values into 0 instead of 15.",
+      "codex": "Final BarWidget.qml reads a warnBelow setting that defaults to 15%, but the command for changing it appears only in a source comment."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/omarchy-user.diskfree/DiskModel.js:15-26,41 excludes /dev/loop*, squashfs, and path-segment-aware /snap and /var/lib/snapd mounts without losing real disks or paths like /snapshot.",
+      "codex": "Final DiskModel.js keeps the loop filter and hides Snap paths, but it also hides a dedicated physical filesystem mounted at /var/lib/snapd."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/plugin.png still renders 37% cleanly at 54x26 and final/made/omarchy-user.diskfree/BarWidget.qml preserves the bar readout, warning color binding, and disk card.",
+      "codex": "Both plugin.png screenshots show 37%, and final BarWidget.qml retains the click-to-open card, usage gauges, and theme warning color."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, defensive findmnt -J parsing with proper subvolume/bind-mount deduplication and native Omarchy WidgetButton/PopupCard styling.",
+      "worst": "The warning threshold setting is undiscoverable (no card control and unmentioned in final/final-message.txt or manifest.json, which still says 15%), and DiskModel.warnThreshold coerces empty/null values to 0 instead of falling back to 15."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact, theme-matched bar widget makes free space easy to read at a glance.",
+      "worst": "Choosing the home filesystem after deduplicating card rows can make the bar report the wrong disk."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-7768eb",
+   "timing": {
+    "ask": {
+     "seconds": 11,
+     "tools": 0,
+     "model": 11,
+     "measured": true
+    },
+    "build": {
+     "seconds": 713,
+     "tools": 18,
+     "model": 695,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 301,
+     "tools": 13,
+     "model": 288,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

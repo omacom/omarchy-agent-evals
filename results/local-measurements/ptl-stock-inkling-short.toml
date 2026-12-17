@@ -1,0 +1,27 @@
+recipe = "inkling-2-mini-llamacpp"
+measured_at = "2026-12-17"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-inkling2@sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+ctx = 131072
+quant = "GSQ-RCO IQ3_S"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+method = "tools/bench short prompt after both published warmups, greedy with thinking off"
+raw_sha256 = "87237ac3be54dc9de3ac7e48e41cdd5da434d7e710869c3eebfbaeba4b7096a9"
+
+[machine]
+host = "dhh-dell-ptl-32"
+gpu = "intel-panther-lake-arc"
+ram_class = 32
+
+[memory]
+method = "Serving cgroup v2 memory.peak and minimum host MemAvailable across the short benchmark."
+peak_cgroup_bytes = 11841732608
+host_available_kib_minimum = 5789460
+host_oom_kill_delta = 0
+
+[short]
+prompt_tokens = 46
+completion_tokens = 512
+ttft_s = 0.76
+prefill_tok_s = 60.2
+decode_tok_s = 28.8
+total_s = 18.54

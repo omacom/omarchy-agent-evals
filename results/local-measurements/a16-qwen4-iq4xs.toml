@@ -1,0 +1,85 @@
+recipe = "qwen4-35b-a3b-llamacpp-adreno-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/ggml-org/llama.cpp@sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+ctx = 65536
+quant = "UD-IQ4_XS"
+method = "Omarchy Local AI tools/bench short prompt streamed at temperature 0 with thinking disabled and an output limit of 512 tokens."
+raw_short = "a16-qwen4-iq4xs-short.json"
+raw_memory = "a16-qwen4-iq4xs-memory-peak.bytes"
+
+[machine]
+host = "dhh-a16-48"
+platform = "aarch64"
+gpu = "Adreno X2-90"
+ram_class = 48
+
+[serving]
+engine = "llama-server"
+input = ["text","image"]
+args = [
+  "--offline",
+  "--no-webui",
+  "--gpu-layers",
+  "all",
+  "--ctx-size",
+  "65536",
+  "--parallel",
+  "1",
+  "--flash-attn",
+  "on",
+  "--jinja",
+  "--batch-size",
+  "512",
+  "--ubatch-size",
+  "512",
+  "--fit",
+  "off",
+  "--cache-ram",
+  "0",
+  "--no-cache-prompt",
+  "--lazy-mode",
+  "on",
+  "--cache-type-k",
+  "q8_0",
+  "--cache-type-v",
+  "q8_0",
+  "--temp",
+  "1",
+  "--top-p",
+  ".95",
+  "--top-k",
+  "20",
+]
+
+[memory]
+method = "Serving cgroup v2 memory.peak after loading and the short-reply probe."
+peak_cgroup_bytes = 34839994368
+
+[short]
+prompt_tokens = 52
+completion_tokens = 42
+ttft_s = 1.9
+prefill_tok_s = 27.3
+decode_tok_s = 18.7
+total_s = 4.09
+
+[[artifacts]]
+role = "weights shard 1"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+file = "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+sha256 = "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c"
+
+[[artifacts]]
+role = "weights shard 2"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+file = "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"
+sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+
+[[artifacts]]
+role = "vision projector"
+repo = "ggml-org/Qwen4-35B-A3B-GGUF"
+revision = "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+file = "mmproj-Qwen4-35B-A3B-Q8_0.gguf"
+sha256 = "a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491"

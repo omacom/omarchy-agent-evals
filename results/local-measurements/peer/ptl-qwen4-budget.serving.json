@@ -1,0 +1,54 @@
+{
+  "recipe": "qwen4-35b-a3b-iq3s-64k-llamacpp-arc-budget-trial",
+  "machine": "dhh-dell-ptl-32",
+  "image": "ghcr.io/omacom/omarchy-local-ai/llamacpp@sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045",
+  "ctx": 65536,
+  "serving": {
+    "engine": "llama-server",
+    "stock_recipe": "qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+    "server_args": [
+      "--parallel",
+      "1",
+      "--batch-size",
+      "512",
+      "--ubatch-size",
+      "1024",
+      "--fit",
+      "off",
+      "--flash-attn",
+      "on",
+      "--jinja",
+      "--cache-ram",
+      "0",
+      "--lazy-mode",
+      "on",
+      "--cache-type-k",
+      "q8_0",
+      "--cache-type-v",
+      "q8_0",
+      "--spec-type",
+      "draft-mtp,ngram-mod",
+      "--spec-draft-n-max",
+      "2",
+      "--spec-draft-n-ubatch",
+      "64",
+      "--mmproj",
+      "/models/mmproj-BF16.gguf",
+      "--mmproj-offload",
+      "--reasoning-budget",
+      "4096"
+    ],
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20
+    },
+    "reasoning_budget_tokens": 4096
+  },
+  "evidence": {
+    "archive": "coordinator:qwen4-default.evidence/ptl-cap-snake-tallied.tar",
+    "archive_sha256": "0cd50444a733c9aded1454cb0d53457b14722e0df13cad83fa9aca6527dcf807",
+    "recipe_source": "coordinator:qwen4-default.evidence/ptl-qwen64-budget-trial.toml",
+    "recipe_source_sha256": "a09e68ee5afdc2e2458f10b1385c13ed145a36c94401a6596fb53b5a805547cc"
+  }
+}

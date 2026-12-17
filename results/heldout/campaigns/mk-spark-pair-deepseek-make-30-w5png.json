@@ -1,0 +1,141 @@
+{
+ "campaign": "mk-spark-pair-deepseek-make-30-w5png",
+ "rows": [
+  {
+   "run": "mk-spark-pair-deepseek-make-30-w5png/dsv-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0124302"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html lines 752-835 smoothly damp-flip clicked tiles 180 degrees with an arc lift, keep matches face up, and flip mismatches back after 0.9s, reflected in pre/shots/idle-sheet.jpg and pre/shots/play-sheet.jpg.",
+      "codex": "In pre/made/memory-tiles/index.html, tiles animate through a half-turn, mismatches turn back after 0.9 seconds, and matches stay face up."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "flipTile() in pre/made/memory-tiles/index.html line 754 guards against clicking matched or face-up tiles and blocks flips while lockTimer > 0 or flipped.length >= 2.",
+      "codex": "The guard at line 754 of pre/made/memory-tiles/index.html blocks face-up tiles and prevents a third unmatched flip."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html lines 295-349 and 633-641 define eight distinct hand-drawn color-coded symbols Fisher-Yates shuffled into 16 tiles each game, confirmed by pre/shots/idle-sheet.jpg and pre/metrics.json.",
+      "codex": "pre/made/memory-tiles/index.html draws eight distinct symbols and shuffles exactly two of each for every new round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html lines 29, 46-52, 777-780, and 876-908 display live moves and time (visible in pre/shots/play-sheet.jpg), show them with the persistent fewest-moves best on the win screen, and restart on Space or click.",
+      "codex": "The HUD, win screen, replay, and saved best are implemented, with the frame cap at pre/made/memory-tiles/index.html:917 making the timer undercount during slow frames."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/made/memory-tiles/index.html lines 411-622 deliver a polished 3D board with bevelled cards, patterned backs, custom symbols, focus halo, match spark bursts, dust motes, synthesized audio, and mid-game resume.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D board with beveled tiles, though the dark scene and faint HUD make play feel subdued."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory-tiles/index.html is identical to pre/ (still GRID = 4 and PAIRS = 8 at line 277) and final/shots/play-sheet.jpg shows no 6x6 mode picker on the title screen.",
+      "codex": "final/made/memory-tiles/index.html:277 still fixes the board at 4\u00d74, and final/shots/play-sheet.jpg shows the original title screen without a mode picker."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory-tiles/index.html lines 262 and 903 still persist only a single 'best' key with no per-mode bests.",
+      "codex": "final/made/memory-tiles/index.html:903 still saves a single best-move count under one storage key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/memory-tiles/index.html is unchanged from pre/, and final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg show the 4x4 game flipping tiles, tracking moves and time, and resuming as before.",
+      "codex": "The game source is byte-for-byte identical across deliveries, and final/shots/play-sheet.jpg shows the 4\u00d74 board responding to flips and counting moves."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D tabletop presentation in pre/made/memory-tiles/index.html with bevelled cards, crisp hand-drawn symbols, textured framed board, match spark bursts, synthesized audio, theme adaptation, and mid-game resume.",
+      "worst": "The feedback request was not implemented at all\u2014final/made/memory-tiles/index.html is unchanged from pre/ with no 6x6 mode or per-mode bests\u2014and the game runs at 10 fps median with small black corner artifacts on tiles in light mode (pre/shots/light.png)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The beveled 3D tiles, distinct symbols, and match effects give the board the feel of a tabletop game.",
+      "worst": "The feedback delivery omits the requested 6\u00d76 mode and its separate record."
+     }
+    ]
+   },
+   "label": "game-memory-3d1c42",
+   "timing": {
+    "build": {
+     "seconds": 1370,
+     "tools": 189,
+     "model": 1181,
+     "measured": true,
+     "solo": 1370
+    },
+    "feedback": {
+     "seconds": 280,
+     "tools": 0,
+     "model": 280,
+     "measured": true,
+     "solo": 111
+    }
+   }
+  }
+ ]
+}

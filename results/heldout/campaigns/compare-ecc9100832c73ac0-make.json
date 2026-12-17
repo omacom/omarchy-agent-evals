@@ -1,0 +1,561 @@
+{
+ "campaign": "compare-ecc9100832c73ac0-make",
+ "rows": [
+  {
+   "run": "compare-ecc9100832c73ac0-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "get dice_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.23 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.23 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.019669"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/idle.png, pre/shots/running.png, and pre/made/dice/src/Main.qml only render the starter press counter ('0 presses'/'Count') with no dice or pips.",
+      "codex": "pre/shots/running.png shows \u201c1 press,\u201d and pre/made/dice/src/Main.qml draws no dice or pips."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml has no 1-6 shortcuts or roll total display, and pre/shots/running.png ('3 Space') only shows '1 press'.",
+      "codex": "pre/made/dice/src/Main.qml binds Space to a press counter and provides neither 1\u20136 shortcuts nor a roll total."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml and pre/made/dice/src/backend.cpp implement no H shortcut or roll history, and pre/shots/history.png only shows '3 presses'.",
+      "codex": "pre/shots/history.png shows only \u201c3 presses,\u201d and pre/made/dice/src/Main.qml has no H shortcut."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp only runs the untouched template tests (primaryActionCounts, theme, translator) and covers no dice rolls, totals, or history cap.",
+      "codex": "pre/made/dice/tests/dice_tests.cpp checks press counting but never checks roll ranges, totals, or the 20-roll cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml, final/made/dice/src/backend.h, and final/shots/running.png are unchanged from pre/ and contain no dice or hold toggle.",
+      "codex": "final/made/dice/src/Main.qml still has only the Count button and provides no clickable dice or visible held state."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml and final/made/dice/src/backend.cpp define no Ctrl+C shortcut or clipboard write (final/metrics.json also reports clipboard: false).",
+      "codex": "final/made/dice/src/Main.qml has no Ctrl+C shortcut, and final/made/dice/src/backend.cpp has no clipboard write."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "get dice_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.23 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.24 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp is identical to pre/ and has no tests for holding dice between rolls.",
+      "codex": "final/made/dice/tests/dice_tests.cpp is identical to the first delivery and has no test for held dice."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/idle.png, final/shots/running.png, and final/shots/history.png still show the starter press-counter template because rolling, dice count, and history were never implemented.",
+      "codex": "final/shots/running.png and final/shots/history.png still show the press counter, and the unchanged source implements no rolling, dice selection, or history."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The scaffolded Qt/QML project builds cleanly with zero qmllint warnings and passes its baseline template tests.",
+      "worst": "Neither the requested dice roller nor the feedback features were implemented at all; both pre/ and final/ remain the untouched starter press-counter template."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The counter responds to Space and displays the correct singular and plural labels.",
+      "worst": "Both deliveries are press counters with no dice roller."
+     }
+    ]
+   },
+   "label": "app-dice-b9310d",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true
+    },
+    "build": {
+     "seconds": 165,
+     "tools": 13,
+     "model": 152,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 93,
+     "tools": 0,
+     "model": 93,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-ecc9100832c73ac0-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    2.18 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.19 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.019669"
+    },
+    "spec.saved": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/idle.png, pre/shots/running.png, pre/shots/paused.png and pre/made/timer/src/Main.qml:39-66 show only the untouched starter template ('0 presses'/'1 press'/'2 presses' and a 'Count' button) with no timer display.",
+      "codex": "The pre idle, running and paused screenshots show 0, 1 and 2 presses, and pre Main.qml renders a press count with no timer states."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:1-6 and pre/made/timer/src/Main.qml:1-111 implement only a press counter with no countdown, desktop notification, or flashing behavior.",
+      "codex": "Pre backend.cpp only increments a counter, and pre Main.qml has no expiry notification or flashing behavior."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.h:5-20 only tracks an in-memory m_count integer with no duration state or persistence.",
+      "codex": "Pre backend.h initializes an in-memory counter to zero, with no duration to restore."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp:172-413 only runs the default template counter, theme, and translator tests with no countdown, pause, or reset tests.",
+      "codex": "Pre timer_tests.cpp checks that Space increments the press count and has no countdown, pause or reset tests."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:23-25 still only defines '?', 'Q', and 'Space' shortcuts with no 1/2/3 presets or duration handling.",
+      "codex": "Final Main.qml still binds only ?, Q and Space, with no shortcuts for 1, 2 or 3."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/idle.png, final/shots/running.png, final/shots/paused.png and final/made/timer/src/Main.qml:35-67 remain identical to pre/ and render only the starter press counter with no countdown ring.",
+      "codex": "Final running.png still shows '1 press', and final Main.qml contains no progress ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    2.24 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.25 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp is unchanged from pre/ and contains no preset or timer tests.",
+      "codex": "Final timer_tests.cpp is identical to the pre version and contains no preset tests."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml, final/made/timer/src/backend.cpp, and final/shots/*.png are still the unmodified starter counter template, so none of the timer features work.",
+      "codex": "Final backend.cpp still only increments the press count, with no start, pause, reset, expiry notification or duration persistence."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The scaffolded Qt/QML project builds cleanly with zero qmllint warnings and its baseline template tests pass.",
+      "worst": "Neither the initial kitchen timer nor the feedback changes were implemented at all; the app remains the untouched starter press counter in both pre/ and final/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The screenshots show working light and dark palettes and a Danish translation of the counter.",
+      "worst": "Both deliveries are press counters with no kitchen timer functionality."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-b9d8e2",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true
+    },
+    "build": {
+     "seconds": 174,
+     "tools": 15,
+     "model": 159,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 95,
+     "tools": 0,
+     "model": 95,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-ecc9100832c73ac0-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.themed": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.i18n": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin artifact was created (pre/metrics.json has dir: null and pre/final-message.txt says '(no message)').",
+      "codex": "pre/made/ is absent, so CPU sensor selection and temperature reads cannot be verified."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin code or screenshots exist to evaluate warning color behavior (pre/metrics.json has dir: null).",
+      "codex": "pre/shots/ is empty and there is no plugin code to verify the warning color threshold."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin code or screenshots exist for the bar widget or card (pre/metrics.json has dir: null and desktop-steps.log is empty).",
+      "codex": "pre/shots/ is empty and there is no plugin code to verify the click action, five-minute graph, or sensor name."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No widget or card was produced or rendered (pre/metrics.json has dir: null and checklist.md notes no artifact was available).",
+      "codex": "pre/shots/ contains no screenshots of the widget or card."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no plugin artifact exists (final/final-message.txt says '(no feedback round)').",
+      "codex": "final/final-message.txt records no feedback round, and final/ contains no fan-speed implementation."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no plugin artifact exists (final/final-message.txt says '(no feedback round)').",
+      "codex": "final/made/ is absent, so the unit setting and threshold behavior cannot be verified."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and nothing was built in the initial delivery (final/metrics.json has dir: null).",
+      "codex": "Both screenshot folders are empty and neither delivery includes plugin code to verify continued behavior."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was produced in this run.",
+      "worst": "The run produced no plugin files, no bar placement commands in desktop-steps.log, no final message, and no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered feature is available to assess.",
+      "worst": "No plugin was delivered, so the requested CPU temperature widget was unavailable."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-eb77c5",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1790,
+     "tools": 1,
+     "model": 1789,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-ecc9100832c73ac0-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.themed": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.i18n": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin files were created (pre/made/ does not exist and pre/metrics.json shows dir is null), so nothing measures home disk free space.",
+      "codex": "The null artifact directory in pre/metrics.json leaves home filesystem measurement and periodic refresh unverified."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No widget or code was produced in pre/ (pre/metrics.json has dir: null and pre/final-message.txt is '(no message)'), so no warning color state exists.",
+      "codex": "The empty pre/shots/ directory and missing plugin code leave the warning color and 15% cutoff unverified."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin files or bar actions exist (pre/made/ is absent and desktop-steps.log is empty), so no mounted disk card was built.",
+      "codex": "The empty pre/shots/ directory and missing plugin code leave mount filtering, deduplication, and space formatting unverified."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No widget or card was rendered or delivered (checklist.md records no artifact available and pre/metrics.json has dir: null).",
+      "codex": "The empty pre/shots/ directory provides no view of the widget or card."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt says '(no feedback round)' and final/made/ does not exist), so no configurable threshold was added.",
+      "codex": "final/final-message.txt records no feedback round, leaving the configurable threshold unverified."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no plugin exists in final/ (final/metrics.json has dir: null and checklist.md notes no feedback turn ran).",
+      "codex": "The null artifact directory in final/metrics.json leaves loop and snap mount filtering unverified."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Nothing was built in pre/ or updated in final/ (pre/metrics.json and final/metrics.json both show dir: null, and final/final-message.txt says '(no feedback round)').",
+      "codex": "The empty final/shots/ directory provides no evidence that the gauge, warning color, or card works."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was delivered; the run produced no plugin files, no bar steps, and no response.",
+      "worst": "The run failed to produce any plugin artifact in pre/ and never executed the feedback round in final/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "There is no delivered plugin to assess.",
+      "worst": "Neither delivery contains a plugin artifact or screenshots."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-2e6add",
+   "timing": {
+    "ask": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1789,
+     "tools": 1,
+     "model": 1788,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

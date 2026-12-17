@@ -1,0 +1,297 @@
+{
+ "campaign": "mk-spark2-flash-make-30-w4",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-make-30-w4/qfn-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": ".dir/tests/dice_tests.cpp.o\n[ 94%] Linking CXX executable dice\n[ 94%] Built target dice\n[100%] Linking CXX executable dice_tests\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.019669"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No dice or pips are drawn; pre/shots/running.png and pre/made/dice/src/Main.qml only show the unmodified starter counter ('1 press' and a 'Count' button).",
+      "codex": "pre/shots/running.png shows only a press counter, and pre/made/dice/src/Main.qml renders no die faces."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No 1-6 shortcuts, dice count, or roll total exist in pre/made/dice/src/Main.qml (lines 23-25) or pre/made/dice/src/backend.h, and pre/shots/running.png only shows '1 press'.",
+      "codex": "pre/made/dice/src/Main.qml has no number-key shortcuts or roll total, and Space only increments the press counter."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No H shortcut or roll history exists in pre/made/dice/src/Main.qml or pre/made/dice/src/backend.h, and pre/shots/history.png only shows '3 presses'.",
+      "codex": "pre/shots/history.png shows only \u201c3 presses\u201d after H, and pre/made/dice/src/Main.qml has no history shortcut or view."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp only runs the unmodified starter tests (primaryActionCounts, theme, translator, and starter window tests) with no dice roll, total, or history tests.",
+      "codex": "pre/made/dice/tests/dice_tests.cpp tests button presses and starter behavior without checking roll ranges, totals, or the history cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and final/made/dice/src/Main.qml remains the unmodified starter counter with no dice or hold feature.",
+      "codex": "final/shots/running.png still shows only the press counter, and final/made/dice/src/Main.qml has no clickable dice or held state."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and final/made/dice/src/Main.qml has no Ctrl+C shortcut or clipboard write.",
+      "codex": "final/made/dice/src/Main.qml has no Ctrl+C shortcut, and final/made/dice/src/backend.cpp only increments the press counter."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and final/made/dice/tests/dice_tests.cpp contains no dice or hold tests.",
+      "codex": "final/made/dice/tests/dice_tests.cpp is identical to the first delivery and contains no hold test."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and rolling, dice count, and history were never implemented in final/made/dice/src/Main.qml or final/shots/history.png.",
+      "codex": "final/shots/running.png and final/shots/history.png still show only press counts, and the unchanged code implements no rolling, dice count selection, or history."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The scaffolded Omarchy starter project in pre/made/dice builds cleanly with zero qmllint warnings and passing starter tests.",
+      "worst": "The agent stopped immediately after creating the starter template (pre/final-message.txt) and never implemented any dice roller features, UI, tests, or feedback changes."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The starter adapts to the light theme and displays Danish counter text.",
+      "worst": "The delivery is a press counter with no playable dice roller."
+     }
+    ]
+   },
+   "label": "app-dice-7a3d09",
+   "timing": {
+    "ask": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true,
+     "solo": 13
+    },
+    "build": {
+     "seconds": 1787,
+     "tools": 16,
+     "model": 1771,
+     "measured": true,
+     "solo": 1194
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make-30-w4/qfn-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 0,
+     "why": "ke[2]: *** Waiting for unfinished jobs....\nmake[1]: *** [CMakeFiles/Makefile2:100: CMakeFiles/timer_core.dir/all] Error 2\nmake: *** [Makefile:146: all] Error 2\n"
+    },
+    "spec.tests": {
+     "auto": 0,
+     "why": "/timer_core.dir/src/backend.cpp.o] Error 1\nmake[1]: *** [CMakeFiles/Makefile2:100: CMakeFiles/timer_core.dir/all] Error 2\nmake: *** [Makefile:146: all] Error 2\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.019669"
+    },
+    "spec.saved": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/idle.png, running.png, and paused.png still show the untouched starter template ('0 presses', '1 press', '2 presses') and pre/made/timer/src/Main.qml contains no timer display.",
+      "codex": "The idle, running, and paused screenshots show 0, 1, and 2 key presses instead of a countdown."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.h only declares sendNotification() with no implementation in pre/made/timer/src/backend.cpp, and pre/made/timer/src/Main.qml has no flashing behavior.",
+      "codex": "pre/made/timer/src/backend.cpp only increments a press counter, and Main.qml has no flashing behavior."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp is still the 6-line template counter with no duration persistence, and pre/metrics.json reports saves_xdg as false.",
+      "codex": "pre/made/timer/src/backend.h hardcodes a five-minute default, and backend.cpp has no save or restore logic."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp only has the template primaryActionCounts test and fails to compile rather than testing countdown, pause, or reset.",
+      "codex": "pre/made/timer/tests/timer_tests.cpp checks Space presses rather than countdown, pause, or reset behavior."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "There was no feedback round (final/final-message.txt) and no preset shortcuts exist in the codebase.",
+      "codex": "final/made/timer/src/Main.qml retains the original shortcuts and has no bindings for 1, 2, or 3."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "There was no feedback round (final/final-message.txt) and final/shots/running.png still shows only the template '1 press' screen.",
+      "codex": "final/shots/running.png still shows a press counter with no progress ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "There was no feedback round (final/final-message.txt) and tests/timer_tests.cpp contains no preset tests.",
+      "codex": "final/made/timer/tests/timer_tests.cpp is unchanged and has no preset tests."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "There was no feedback round (final/final-message.txt), the build still fails (final/metrics.json build_exit 2), and no timer features were implemented.",
+      "codex": "final/made/timer/src/backend.cpp is unchanged and still only implements the press counter."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "pre/made/timer/src/backend.h outlines a clean TimerModel header with Ready/Running/Paused/Done states and toggle/reset/nudge slots.",
+      "worst": "The run abandoned work immediately after editing src/backend.h, leaving src/backend.cpp, src/Main.qml, and tests/timer_tests.cpp as the broken starter press-counter template with no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The screenshots show the starter interface adapting to the light theme and displaying Danish text.",
+      "worst": "The unfinished timer backend breaks the build, and the screenshots still show the starter press counter."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-d31541",
+   "timing": {
+    "ask": {
+     "seconds": 15,
+     "tools": 0,
+     "model": 15,
+     "measured": true,
+     "solo": 14
+    },
+    "build": {
+     "seconds": 1785,
+     "tools": 12,
+     "model": 1773,
+     "measured": true,
+     "solo": 1200
+    }
+   }
+  }
+ ]
+}

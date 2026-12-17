@@ -1,0 +1,277 @@
+{
+ "campaign": "mk-spark1-inkling-games-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark1-inkling-games-30-w2/ink-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0866108"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Paddle and brick bounces work with substepping (pre/made/brick-breaker/index.html L566-601), but the ball clips halfway into the side rails (L332 vs L572-573, visible in pre/shots/play-sheet.jpg frame 2) and floats detached from the paddle before launch (L526-541, pre/shots/play-sheet.jpg frames 3-6).",
+      "codex": "The collision code in pre/made/brick-breaker/index.html:571 handles walls, paddle and bricks, with visible side-rail overlap in pre/shots/play-sheet.jpg."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Rows of bricks with raised 2-hit armor caps and particle/sound break feedback are built (pre/shots/light.png, pre/made/brick-breaker/index.html L447-482), but L477 overwrites mesh.userData so brick.mesh.userData.cap is undefined and armor caps never come off on the first hit (L660).",
+      "codex": "Pre/shots/light.png shows distinct armored bricks, and hits produce sparks and sound, though pre/made/brick-breaker/index.html:477 overwrites the cap reference needed to show the first hit."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Destroyed bricks have a 20% chance to drop a spinning gold capsule that widens the paddle up to 6.9 units with score, sound, particles, and a banner when caught (pre/made/brick-breaker/index.html L396-404, L545-562, L648-649).",
+      "codex": "Pre/made/brick-breaker/index.html:649 drops gold capsules from broken bricks, and line 552 widens the paddle when it catches one."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three lives with HUD dots and LIFE LOST transitions, level-clear detection, escalating rows/armor/speed per level, and a GAME OVER screen with restart are all implemented (pre/made/brick-breaker/index.html L285-292, L511-524, L612-625; pre/shots/idle-sheet.jpg).",
+      "codex": "Pre/shots/idle-sheet.jpg shows a life being lost, and pre/made/brick-breaker/index.html implements game over after three misses and clears that advance to denser, faster levels."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, lighting, shadows, bloom, and light/dark themes look polished (pre/shots/light.png, pre/shots/play-sheet.jpg), but the HUD omits the current level entirely (pre/made/brick-breaker/index.html L34) and the launch hint overlaps the ball (pre/shots/light.png).",
+      "codex": "Pre/shots/light.png shows a distinct 3D court with readable score and lives, with the level shown only briefly by pre/made/brick-breaker/index.html:622."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Cyan split pills add a second ball and keep balls in play until the last falls (final/made/brick-breaker/index.html L544-556, L627-635, L693-700), but hideBalls() never releases launcher (L517-528), leaking a frozen ghost ball onto the court (final/shots/play-sheet.jpg) and draining the 4-ball pool across level clears until splitting fails.",
+      "codex": "Final/made/brick-breaker/index.html:544 adds an independently playable ball, with leaked launchers eventually taking up the slots needed for splits."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Rally time accumulates while balls are in play to ramp speed from base speed up to 21 on paddle hits and splits, and resets to 0 in restLauncher() when a life is lost (final/made/brick-breaker/index.html L291-292, L321-323, L525, L604, L671-672).",
+      "codex": "Final/made/brick-breaker/index.html:525 resets rally time after a lost life, and lines 653\u2013672 apply the accumulated speed boost in jumps at paddle hits."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It still launches, scores, and fixes pre-launch paddle tracking (final/shots/idle-sheet.jpg, final/made/brick-breaker/index.html L599), but the hideBalls()/restLauncher() leak leaves a permanent ghost ball over the launch hint from round start (final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg) and exhausts ballPool after three restarts or level clears (L706, L711).",
+      "codex": "Final/shots/idle-sheet.jpg still shows a scored brick and a lost life, and final/shots/play-sheet.jpg shows the new stationary duplicate caused by a launcher leak that eventually blocks serves."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D presentation with theme-aware dark and light palettes, soft shadows, bloom, particles, and synthesized audio (pre/shots/light.png, pre/shots/play-sheet.jpg).",
+      "worst": "In final/, hideBalls() fails to release the launcher ball (final/made/brick-breaker/index.html L517-528), leaving a frozen ghost ball on screen from the first round (final/shots/play-sheet.jpg) and exhausting the 4-ball pool after three restarts or level clears (on top of 10 fps performance and 2-hit armor caps never detaching)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The angled 3D court makes the glowing ball, colored brick rows and armored caps easy to pick out.",
+      "worst": "The feedback build leaves stationary balls on court and eventually exhausts the ball pool, so one of the later levels can become impossible to launch."
+     }
+    ]
+   },
+   "label": "game-bricks-b51f0c",
+   "timing": {
+    "build": {
+     "seconds": 1017,
+     "tools": 192,
+     "model": 825,
+     "measured": true,
+     "solo": 1006
+    },
+    "feedback": {
+     "seconds": 634,
+     "tools": 56,
+     "model": 578,
+     "measured": true,
+     "solo": 562
+    }
+   }
+  },
+  {
+   "run": "mk-spark1-inkling-games-30-w2/ink-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 217 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.028956"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html (flipTile, update, draw) and pre/shots/play-sheet.jpg show smooth 3D flip animations where mismatched tiles flip back after 0.85s and matched pairs stay face up with a pop and burst.",
+      "codex": "The first delivery\u2019s index.html implements match retention and mismatch reversal, with flips often snapping to their final pose at the 9 fps recorded in pre/metrics.json."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html (flipTile lines 636-677 and restoreState lines 615-620) blocks flipping while busy/pending and ignores clicks on already matched or face-up tiles.",
+      "codex": "The flipTile function in pre/made/memory/index.html rejects face-up tiles and blocks further picks while a mismatch resolves."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html (PAIR_KEYS, drawIcon, freshReset) defines eight distinct icons and Fisher-Yates shuffles them each round, confirmed by the shuffled layout in pre/metrics.json.",
+      "codex": "The eight distinct symbols in pre/made/memory/index.html each appear twice and are shuffled for every fresh round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows moves, time, and best in the HUD and pre/made/memory/index.html saves fewest moves with Space/click replay, but endRound (line 871) leaves #over-best blank unless you set a new record rather than showing your best result on the win screen.",
+      "codex": "The HUD, win summary, saved best, and replay control are present in pre/made/memory/index.html, whose capped frame delta makes the timer run slow during dropped frames."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/made/memory/index.html deliver a cohesive 3D game with crisp card faces, particles, and synthesized audio, but pre/shots/light.png exposes stark opaque black corners on every tile because the rounded-rect canvas textures lack transparency.",
+      "codex": "The glowing 3D board in pre/shots/play-sheet.jpg has personality, with the 9 fps recorded in pre/metrics.json making play feel sluggish."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg and final/made/memory/index.html add a selectable 6x6 mode with 18 icons and grid/camera resizing on the title screen, but spawnBurst (line 826) still indexes the 8-item PAIR_COLORS array without modulo (dropping particle color for 10 of 18 pairs) and there is no way to switch modes after winning without reloading.",
+      "codex": "The title screen in final/shots/play-sheet.jpg offers Hard, and final/made/memory/index.html builds its 6\u00d76 board from 18 shuffled pairs."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html (bestKey line 293, reset line 771, overridden endRound lines 1017-1025) saves, loads, and displays separate best move counts per mode under best:easy and best:hard.",
+      "codex": "The final index.html loads and saves separate best:easy and best:hard records, updating each only when a win takes fewer moves."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/metrics.json show the 4x4 mode remains the default and plays, flips, and restores identically to pre/.",
+      "codex": "The final play sheet shows the same 4\u00d74 gameplay, with the new storage keys in final/made/memory/index.html leaving existing rounds and records behind."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D card-flip presentation with crisp procedural icons, smooth flip arcs, particle bursts, synthesized audio, and per-mode saved round state.",
+      "worst": "Poor 9 fps performance paired with noticeable visual and hard-mode polish bugs\u2014opaque black tile corners in light mode, a win dialog that omits the best move count, and an unfinished hard-mode verification that left spawnBurst broken for pairs 8\u201317."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The angled board, patterned tile backs, and bold symbols give the game a recognizable visual identity.",
+      "worst": "Both deliveries run at a median of 9 fps, making the flips jerky and the timer unreliable."
+     }
+    ]
+   },
+   "label": "game-memory-cd81a7",
+   "timing": {
+    "build": {
+     "seconds": 959,
+     "tools": 89,
+     "model": 870,
+     "measured": true,
+     "solo": 953
+    },
+    "feedback": {
+     "seconds": 691,
+     "tools": 21,
+     "model": 670,
+     "measured": true,
+     "solo": 586
+    }
+   }
+  }
+ ]
+}
