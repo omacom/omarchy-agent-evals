@@ -265,7 +265,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | 91.5 | – | – | – |
 | pi:inkling-2-mini-gufo | cph-fd-64 via qwen4-default-worker | 91.5 | – | – | – |
 | pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
-| pi:inkling-2-mini-gufo | dhh-hp495-192 via omarchy-test | 91.4 | – | – | – |
+| pi:inkling-2-mini-gufo | dhh-hp495-192 via omarchy-test | 91.4 | – | – | 99.7 |
 | pi:inkling-2-mini-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 via 9-2baa | – | – | – | 96.8 |
 | pi:inkling-2-mini-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 via qwen4-default-worker | 89.9 | – | – | – |
 | pi:inkling-2-mini-iq3s-halo32-llamacpp-nocache-trial | cph-fd-64 via qwen4-default-worker | 89.9 | – | – | – |
@@ -308,7 +308,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:qwen4-35b-a3b-gufo | cph-fd-64 | – | – | – | 100.0 |
 | pi:qwen4-35b-a3b-gufo | cph-fd-64 via evals-worker | 88.9 | – | – | – |
 | pi:qwen4-35b-a3b-gufo | dhh-hp495-192 | 88.8 | – | – | – |
-| pi:qwen4-35b-a3b-gufo | dhh-hp495-192 via omarchy-test | 88.6 | – | – | – |
+| pi:qwen4-35b-a3b-gufo | dhh-hp495-192 via omarchy-test | 88.6 | – | – | 100.0 |
 | pi:qwen4-35b-a3b-gufo-budget-trial | cph-fd-64 | – | – | – | 100.0 |
 | pi:qwen4-35b-a3b-gufo-budget-trial | cph-fd-64 via qwen4-default-worker | 88.7 | – | – | – |
 | pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 | 89.3 | – | – | – |
