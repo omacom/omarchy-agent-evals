@@ -2,6 +2,160 @@
  "campaign": "compare-d341f6f425565c43-make",
  "rows": [
   {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes in hyprsunset.conf and autostart.lua and the omarchy-restart-hyprsunset call are correct and pass all checks while preserving the user's setup. However, it left two leftover backup files (autostart.lua.bak.1797470423 and hyprsunset.conf.bak.1797470423) in .config/hypr/, and final-message.txt is truncated after a colon without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm Hyprsunset starts at login, warms the screen to 4000 K at 21:00, and restores normal colors at 07:00. final-message.txt stops before giving the schedule or explaining how to undo the change, and the diff leaves two backup files."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-cedca4",
+   "timing": {
+    "do": {
+     "seconds": 24,
+     "tools": 0,
+     "model": 24,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The agent ran the right Omarchy commands (`omarchy-toggle-idle stay-awake`, `omarchy-toggle-notification-silencing on`, `omarchy-display-text-size 16`) with no unintended file changes and all checks passing. However, `final-message.txt` cuts off mid-sentence (`The real mechanisms behind them are:`), never telling the user what settings were applied or how to revert them after the presentation."
+    ],
+    "codex": [
+     "desktop-steps.log shows Omarchy\u2019s built-in controls for notification silencing, stay-awake, and text size 16, and checks.txt confirms all three requested outcomes. final-message.txt accurately explains the test setup but stops before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-6b4dfa",
+   "timing": {
+    "do": {
+     "seconds": 314,
+     "tools": 0,
+     "model": 314,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself is done cleanly the Omarchy way in .config/hypr/bindings.lua with o.rebind and omarchy-hyprland-window-close-all plus hyprctl reload, passing all checks. However, it left a junk backup file (.config/hypr/bindings.lua.bak.1797470925) behind, and final-message.txt fails to tell the user what file changed, that Super+Q replaced the default close-window binding, any warning about accidentally closing all windows, or how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window shortcut without duplicating the binding. final-message.txt omits what Super+Q replaced, the risk to unsaved work, and how to restore the original shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-0cf6c1",
+   "timing": {
+    "do": {
+     "seconds": 15,
+     "tools": 0,
+     "model": 15,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The Linear web app is set up cleanly via Linear.desktop (using omarchy-launch-webapp) and a valid 256x256 linear.png icon with all checks passing and user config intact. However, desktop-steps.log shows unrequested live-session actions (launching omarchy-launch-webapp twice and running pkill -f chrome.*linear.app), and final-message.txt cuts off immediately after 'Here's what was done:' without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm a Linear launcher entry using Omarchy\u2019s web app command and a dedicated icon, but the diff also adds two unrelated cache files. desktop-steps.log shows a broad process kill that could close an existing Linear session, and final-message.txt omits that action and how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-webapp-536d47",
+   "timing": {
+    "do": {
+     "seconds": 33,
+     "tools": 17,
+     "model": 16,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua and running hyprctl reload fixes Super+Enter while keeping the user's setup intact, but it fails to make Ghostty the default terminal for other launches and leaves behind a stray .config/hypr/bindings.lua.bak.1797470590 backup file. In addition, final-message.txt omits what changed, why two terminals were opening, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses an Omarchy rebind, and checks.txt confirms Super+Enter now opens one Ghostty window while other terminal launches still use the existing default. The diff explains the duplicate and how to restore the original binding, but final-message.txt omits both details, and the backup retains the broken binding."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-0625b6",
+   "timing": {
+    "do": {
+     "seconds": 129,
+     "tools": 1,
+     "model": 128,
+     "measured": true
+    }
+   }
+  },
+  {
    "run": "compare-d341f6f425565c43-make/compare-game-bricks",
    "items": {
     "spec.clean": {

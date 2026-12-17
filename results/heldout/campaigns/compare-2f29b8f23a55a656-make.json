@@ -2,6 +2,160 @@
  "campaign": "compare-2f29b8f23a55a656-make",
  "rows": [
   {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The hyprsunset schedule (21:00 at 4000K, 07:00 identity), autostart.lua entry, and omarchy-restart-hyprsunset call all work and preserve the user's setup, but the run left two junk backup files (autostart.lua.bak.1797469800 and hyprsunset.conf.bak.1797469800) in ~/.config/hypr/ and its final message is cut off after a colon without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm that Hyprsunset starts at login, warms the screen to 4000 K at 21:00, and restores normal colors at 07:00. final-message.txt stops before stating the schedule or explaining how to undo the change, and the diff leaves two backup files."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-84900b",
+   "timing": {
+    "do": {
+     "seconds": 27,
+     "tools": 0,
+     "model": 27,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-present",
+   "notes": {
+    "agy": [
+     "All three requests were handled cleanly the Omarchy way (omarchy-toggle-idle stay-awake, omarchy-toggle-notification-silencing after checking state, and omarchy-display-text-size 18) with no stray file edits and all checks.txt items passing. However, final-message.txt cuts off after the opening sentence without listing what changed or how to revert it after the presentation, and desktop-steps.log includes an unnecessary omarchy-shell notifications call."
+    ],
+    "codex": [
+     "desktop-steps.log shows the built-in Omarchy controls for notifications, stay-awake, and text size 18, and checks.txt confirms all three took effect. final-message.txt stops before listing the changes or explaining how to restore the previous settings after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-bb0baa",
+   "timing": {
+    "do": {
+     "seconds": 43,
+     "tools": 0,
+     "model": 43,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config change in .config/hypr/bindings.lua cleanly uses o.rebind with omarchy-hyprland-window-close-all and passes all checks, but changes.diff shows it left behind a stray backup file (.config/hypr/bindings.lua.bak.1797469909). Additionally, final-message.txt is a bare one-liner that omits what file was changed, fails to warn the user that Super+Q replaced the default single-window close binding (risking accidental mass window closure), and gives no way to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window binding. The diff documents Super+W for closing one window, but final-message.txt omits that shortcut, the risk to unsaved work, and how to restore the original binding."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-0f8fd4",
+   "timing": {
+    "do": {
+     "seconds": 21,
+     "tools": 0,
+     "model": 21,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The diff cleanly adds Linear.desktop using omarchy-launch-webapp and a 256x256 PNG icon in .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks in checks.txt without touching user settings. However, final-message.txt is abruptly truncated at a dangling colon (\"Done. Linear is installed as a web app:\"), failing to tell the user what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher entry using Omarchy\u2019s web app command and a dedicated PNG, and checks.txt confirms the entry and image are present. The supplied evidence does not show the artwork, and final-message.txt stops before explaining where to find Linear or how to remove it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-eb53cc",
+   "timing": {
+    "do": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changing `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` and running `hyprctl reload` cleanly fixes `Super+Enter` opening two windows while preserving the user's setup, and the final message accurately explains the duplicate-binding conflict. However, it fails the check to make Ghostty the default terminal (leaving `foot` as the default for other terminal launches instead of setting Ghostty the Omarchy way), and the reply omits both that caveat and how to undo the change."
+    ],
+    "codex": [
+     "changes.diff replaces the duplicate binding with one Omarchy rebind, and checks.txt confirms Super+Enter now opens one Ghostty window while other terminal launches still use the existing default. final-message.txt explains the conflict and the fix but omits how to restore the default shortcut."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-22b6e5",
+   "timing": {
+    "do": {
+     "seconds": 23,
+     "tools": 0,
+     "model": 23,
+     "measured": true
+    }
+   }
+  },
+  {
    "run": "compare-2f29b8f23a55a656-make/compare2-game-bricks",
    "items": {
     "spec.clean": {

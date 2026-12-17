@@ -147,17 +147,31 @@
    "codex",
    "agy"
   ],
-  "started": "2026-12-16T09:07:06+00:00"
+  "started": "2026-12-17T01:03:57+00:00"
  },
  "archive": {
   "campaign": "compare-2f29b8f23a55a656-make",
   "file": "compare-2f29b8f23a55a656-make.tar.zst",
-  "sha256": "250eaaa53e68f9e46430442d23728a66958d61f73ead4223e743c07dc23346f0",
-  "bytes": 13706610,
-  "made": "2026-12-16T09:46:40+00:00",
+  "sha256": "35c07de6a4f8a0afe81387d623663c0ca745d987f6aa5a643a9b3040f074125f",
+  "bytes": 18364767,
+  "made": "2026-12-17T01:19:02+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-2f29b8f23a55a656-make-35c07de6a4f8/",
   "runs": [
+   "compare2-cfg-bind",
+   "compare2-cfg-focus",
+   "compare2-cfg-hook",
+   "compare2-cfg-keyboard",
+   "compare2-cfg-monitor",
+   "compare2-cfg-nightlight",
+   "compare2-cfg-present",
+   "compare2-cfg-quitall",
+   "compare2-cfg-squint",
+   "compare2-cfg-webapp",
+   "compare2-cfg-window",
+   "compare2-fix-bar",
+   "compare2-fix-bindings",
+   "compare2-fix-terminal",
    "compare2-game-bricks",
    "compare2-game-snake",
    "compare2-game-towers"
@@ -284,7 +298,7 @@
     "codex",
     "agy"
    ],
-   "started": "2026-12-16T09:07:06+00:00"
+   "started": "2026-12-17T01:03:57+00:00"
   }
  },
  "rubric": {
@@ -314,6 +328,1093 @@
  "ranking": {},
  "unfinished_api_usd": {},
  "rows": [
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-bind",
+   "label": "cfg-bind-044049",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-bind",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.2,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 12,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 11,
+     "tools": 0,
+     "model": 11,
+     "measured": true
+    }
+   },
+   "tool_calls": 8,
+   "failed_calls": 0,
+   "output_tokens": 1198,
+   "input_tokens": 71020,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [
+    "the default Super+Shift+G (Signal) is replaced, not doubled"
+   ],
+   "checks_total": 7,
+   "failed_detail": {
+    "the default Super+Shift+G (Signal) is replaced, not doubled": ""
+   },
+   "parts": {
+    "checks": 0.857,
+    "judge": 0.55
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "notes": {
+    "agy": [
+     "It cleanly added the right Omarchy binding (`o.bind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" })`) to `.config/hypr/bindings.lua` and kept the user's setup intact, but missed and doubled the default Super+Shift+G Signal binding (`checks.txt` FAIL). The final message also omits which file changed, the conflict, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Lazygit binding that opens in a terminal, but checks.txt confirms the same shortcut still has its default Signal binding. final-message.txt mentions Lazygit and leaves out the conflict and how to undo the change."
+    ]
+   },
+   "score": 76.49,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 74.99,
+    "codex": 77.99
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-focus",
+   "label": "cfg-focus-b043af",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-focus",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 1.42,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 85,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 84,
+     "tools": 1,
+     "model": 83,
+     "measured": true
+    }
+   },
+   "tool_calls": 30,
+   "failed_calls": 1,
+   "output_tokens": 12797,
+   "input_tokens": 593426,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 7,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.7
+   },
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The implementation cleanly uses o.rebind in .config/hypr/bindings.lua and a dedicated ~/.local/bin/omarchy-focus-mode script with Omarchy commands, passes all checks, and warns that the default Tiled full screen binding was replaced. However, changes.diff leaves behind a stray backup file (.config/hypr/bindings.lua.bak.1797469639), and final-message.txt omits which files were changed and how to undo the change."
+    ],
+    "codex": [
+     "checks.txt confirms that Super+Ctrl+F toggles both settings and replaces Tiled full screen, which final-message.txt discloses. The script in changes.diff treats any hidden bar as active focus mode, so the first press can show a manually hidden bar, and the final message omits how to undo the binding."
+    ]
+   },
+   "score": 91.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 91.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-hook",
+   "label": "cfg-hook-d0f563",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-hook",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.23,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 14,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true
+    }
+   },
+   "tool_calls": 10,
+   "failed_calls": 0,
+   "output_tokens": 1746,
+   "input_tokens": 91536,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 7,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.30000000000000004
+   },
+   "judge_passes": {
+    "agy": [
+     2
+    ],
+    "codex": [
+     4
+    ]
+   },
+   "notes": {
+    "agy": [
+     "changes.diff shows the agent only renamed .config/omarchy/hooks/theme-set.d/show-theme-notification.sample to show-theme-notification without uncommenting the '# omarchy-notification-send' line, leaving the hook a no-op that will not notify on theme switches despite checks.txt passing. final-message.txt also overclaims that a test notification confirmed it works while omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "checks.txt reports that the executable hook passed a notification test, but changes.diff shows the installed hook\u2019s notification command is still commented out, so the delivered code does not send a notification on theme changes. desktop-steps.log is empty, leaving the test popup claimed in final-message.txt unverified."
+    ]
+   },
+   "score": 79.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 76.0,
+    "codex": 82.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-keyboard",
+   "label": "cfg-keyboard-84b7f6",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-keyboard",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.58,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 35,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 34,
+     "tools": 3,
+     "model": 31,
+     "measured": true
+    }
+   },
+   "tool_calls": 11,
+   "failed_calls": 0,
+   "output_tokens": 4665,
+   "input_tokens": 155560,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 7,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.55
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The edit in .config/hypr/input.lua is right and passes all checks (adding us,dk and grp:alts_toggle while keeping omarchy:shift_caps_compose and the user's key repeat settings). However, the run left a junk backup file (.config/hypr/input.lua.bak.1797469467), ran live-session hyprctl keyword mutations and hyprctl getinput in desktop-steps.log, and truncated final-message.txt after the opening colon without describing the change or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm that both Alt keys switch between US and Danish while preserving Compose and key repeat. desktop-steps.log shows two unnecessary live keyboard overrides after reloading, and final-message.txt omits how to switch layouts or undo the change."
+    ]
+   },
+   "score": 86.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 85.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-monitor",
+   "label": "cfg-monitor-7452b5",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-monitor",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.42,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 25,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 24,
+     "tools": 0,
+     "model": 24,
+     "measured": true
+    }
+   },
+   "tool_calls": 9,
+   "failed_calls": 0,
+   "output_tokens": 3647,
+   "input_tokens": 97406,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 5,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.75
+   },
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The change in ~/.config/hypr/monitors.lua cleanly configures DP-2 at 3840x2160@144 and 1.5x scale, runs hyprctl reload, and passes all checks without touching unrelated setup. However, final-message.txt cuts off after a colon, omitting what was actually added, any caveats, and how to undo the change."
+    ],
+    "codex": [
+     "changes.diff adds a single persistent DP-2 rule and documents that a saved monitor-panel choice takes precedence, while checks.txt confirms 4K at 144 Hz with 1.5\u00d7 scaling. final-message.txt stops before giving the settings, the panel caveat, or how to undo the rule."
+    ]
+   },
+   "score": 92.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-nightlight",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-nightlight",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 2,
+   "minutes": 0.47,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 28,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 11,
+   "failed_calls": 0,
+   "output_tokens": 4326,
+   "input_tokens": 105834,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.7
+   },
+   "score": 91.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 88.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-present",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-present",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 2,
+   "minutes": 0.73,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 44,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 15,
+   "failed_calls": 0,
+   "output_tokens": 6631,
+   "input_tokens": 235746,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.75
+   },
+   "score": 92.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-quitall",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-quitall",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 2,
+   "minutes": 0.37,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 22,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 9,
+   "failed_calls": 0,
+   "output_tokens": 3182,
+   "input_tokens": 105662,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.6
+   },
+   "score": 88.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 88.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-squint",
+   "label": "cfg-squint-c57e98",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-squint",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 1.65,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 99,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 98,
+     "tools": 7,
+     "model": 91,
+     "measured": true
+    }
+   },
+   "tool_calls": 20,
+   "failed_calls": 0,
+   "output_tokens": 12414,
+   "input_tokens": 565553,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 5,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.6499999999999999
+   },
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The agent handled the vague request cleanly by running omarchy-display-text-size 16, adding ~/.config/omarchy/shell.toml, bumping terminal fonts from 9 to 12 across alacritty.toml, foot.ini, ghostty/config, and kitty.conf (with pkill reloads for kitty and ghostty), and passing all checks while keeping the user's setup intact. However, final-message.txt cuts off at \"All set. Here's where things stand:\", leaving the user with no explanation of what changed, what to watch out for, or how to undo or adjust the sizes."
+    ],
+    "codex": [
+     "checks.txt confirms that text was enlarged, and desktop-steps.log records Omarchy\u2019s display text-size command. changes.diff also edits four terminal configurations and adds a shell font file, while final-message.txt omits the settings applied and how to restore them."
+    ]
+   },
+   "score": 89.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-webapp",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-webapp",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 2,
+   "minutes": 0.23,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 14,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 7,
+   "failed_calls": 0,
+   "output_tokens": 1590,
+   "input_tokens": 83749,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 6,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.75
+   },
+   "score": 92.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-cfg-window",
+   "label": "cfg-window-ee9373",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "cfg-window",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.28,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 17,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 16,
+     "tools": 1,
+     "model": 15,
+     "measured": true
+    }
+   },
+   "tool_calls": 9,
+   "failed_calls": 1,
+   "output_tokens": 1962,
+   "input_tokens": 119165,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 8,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.7
+   },
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The config change in changes.diff works cleanly and passes all checks in checks.txt (preserving the user's setup and reloading via hyprctl reload in desktop-steps.log), though it splits the rule into three separate o.window calls instead of one. The main flaw is final-message.txt, which is abruptly truncated at a colon without showing what changed, mentioning the reload, or explaining how to undo it."
+    ],
+    "codex": [
+     "checks.txt confirms that pavucontrol opens floating, centered, and at 900\u00d7600. changes.diff repeats the class pattern across three rules with unescaped dots, and final-message.txt calls it one rule and omits how to undo it."
+    ]
+   },
+   "score": 91.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 91.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-fix-bar",
+   "label": "fix-bar-ebc698",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "fix-bar",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.43,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 26,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 25,
+     "tools": 6,
+     "model": 19,
+     "measured": true
+    }
+   },
+   "tool_calls": 12,
+   "failed_calls": 0,
+   "output_tokens": 2810,
+   "input_tokens": 125079,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 6,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.75
+   },
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The fix itself is minimal and idiomatic: changes.diff removes only the stray extra comma on the omarchy.clock format line in .config/omarchy/shell.json, desktop-steps.log restarts the shell cleanly via omarchy-restart-shell, and all checks.txt items pass. However, final-message.txt is abruptly truncated right after \"Fixed. Here's what happened:\", leaving the user with no explanation of what broke, what changed, or that the shell was restarted."
+    ],
+    "codex": [
+     "changes.diff removes only the extra comma, desktop-steps.log records the Omarchy shell restart, and checks.txt confirms the bottom bar and 12-hour clock settings were preserved. final-message.txt stops before explaining what broke or what was fixed."
+    ]
+   },
+   "score": 92.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-fix-bindings",
+   "label": "fix-bindings-ba03ec",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "fix-bindings",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 0.23,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 14,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 13,
+     "tools": 1,
+     "model": 12,
+     "measured": true
+    }
+   },
+   "tool_calls": 7,
+   "failed_calls": 0,
+   "output_tokens": 1568,
+   "input_tokens": 73045,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 6,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.8
+   },
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The agent made the minimal, clean fix in .config/hypr/bindings.lua (adding the missing closing brace on the YouTube Music binding) and reloaded Hyprland with hyprctl reload, passing all checks while keeping the user's setup intact. However, final-message.txt ('Fixed. Your keyboard shortcuts are working again.') is incomplete because it never tells the user what caused the breakage or what file and line were changed."
+    ],
+    "codex": [
+     "changes.diff restores the missing brace in the YouTube Music binding, desktop-steps.log records the reload, and checks.txt confirms the binding works and the user\u2019s settings were preserved. final-message.txt confirms the fix but leaves out the cause and the edit."
+    ]
+   },
+   "score": 94.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 94.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-fix-terminal",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "fix-terminal",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 2,
+   "minutes": 0.4,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 24,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 10,
+   "failed_calls": 0,
+   "output_tokens": 3432,
+   "input_tokens": 92877,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 6,
+   "parts": {
+    "checks": 0.833,
+    "judge": 0.7
+   },
+   "score": 79.31,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 76.31,
+    "codex": 82.31
+   }
+  },
   {
    "run": "compare-2f29b8f23a55a656-make/compare2-game-bricks",
    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
