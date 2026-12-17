@@ -11,7 +11,6 @@ Total task limit: 30 minutes. 71 runs with incomparable durations remain in thei
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86-budget-trial@dhh-rm5090-128 via omarchy-test | –* | 92.5 | – | – | 92.5 | – | – | 92.3 | 89.5 | – | – | – / – | 2/16 + 0/14 |
 | openrouter:x-ai/grok-4.7 | 92 | 90 | 93.9 | 89.4 | 88.8 | 93 | 89 | 95.7 | 83 | 100 | 8 | – / – | 16/16 + 14/14 |
 | codex:gpt-6.2-astra | 91.6 | 93.8 | 89.5 | 92.8 | 90.7 | 97.6 | 94 | 95.6 | 90.9 | 98.8 | 6.8 | – / – | 16/16 + 14/14 |
-| pi:qwen3.8-flash-next-gufo@dhh-hp495-192 via omarchy-test | 91.5* | 95 | 87.9 | – | – | 95 | – | 100 | 89.3 | 99.1 | 6.2 | – / – | 1/16 + 14/14 |
 | claude:claude-fable-5-2 | 91 | 92.3 | 89.7 | 88.3 | 88.6 | 96.5 | 95.6 | 95 | 88.4 | 99.2 | 6.7 | 0.4 / 0.7 | 16/16 + 14/14 |
 | claude:claude-opus-5-5 | 90.9 | 92.6 | 89.1 | 89.4 | 90.4 | 96.1 | 94.5 | 95.9 | 86.8 | 98.5 | 6.7 | 0.9 / 0.2 | 16/16 + 14/14 |
 | openrouter:deepseek/deepseek-v4.1-flash-1017@dhh-a16-48 | 90.1 | 91.3 | 88.8 | 89.9 | 89.2 | 93.5 | 92.6 | 96.2 | 84.1 | 97.7 | 6.8 | 0.3 / 1.4 | 16/16 + 14/14 |
@@ -39,6 +38,7 @@ Total task limit: 30 minutes. 71 runs with incomparable durations remain in thei
 | openrouter:thinkingmachines/inkling-2-small@omarchy-test | –* | 86.5 | – | – | – | 86.5 | – | 100 | 75 | – | – | – / – | 1/16 + 0/14 |
 | openrouter:z-ai/glm-5.3-flash@omarchy-test | –* | 86.5 | – | – | – | 86.5 | – | 100 | 75 | – | – | – / – | 1/16 + 0/14 |
 | pi:inkling-2-mini-llamacpp-cuda@dhh-rm5090-128 | 86.2* | 86.7 | 85.8 | 84.9 | 94 | – | 86.7 | 92.4 | 71.5 | 96.4 | 6.1 | – / – | 6/16 + 14/14 |
+| pi:qwen3.8-flash-next-gufo@dhh-hp495-192 via omarchy-test | 86.2* | 84.6 | 87.9 | – | – | 84.6 | – | 89.3 | 82.5 | 99.1 | 6.2 | – / – | 4/16 + 14/14 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86@dhh-rm5090-128 | 85.4* | 81.7 | 89.1 | 88.8 | 84.2 | 92.6 | 64.6 | 89.1 | 72.7 | 97.5 | 6.9 | – / – | 14/16 + 14/14 |
 | openrouter:mistralai/mistral-large-4-0@omarchy-test | –* | 84.9 | – | – | – | 90.5 | 79.2 | 86.7 | 80.9 | – | – | 8 / – | 2/16 + 0/14 |
 | pi:qwen4-35b-a3b-gufo-budget-trial@cph-fd-64 via qwen4-default-worker | 84.7* | 78.4 | 90.9 | – | – | 76.5 | 79.9 | 80.3 | 76 | 98.8 | 7.2 | 2.1 / – | 7/16 + 14/14 |
@@ -95,7 +95,7 @@ Total task limit: 30 minutes. 71 runs with incomparable durations remain in thei
 | pi:qwen4-35b-a3b-llamacpp-cuda@cph-spark2 | –* | – | 89.8 | – | – | – | – | – | – | 97.8 | 7.1 | – / – | 0/16 + 14/14 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-budget-trial@cph-spark1 via omarchy-test | –* | – | 89.4 | – | – | – | – | – | – | 98.8 | 6.7 | – / – | 0/16 + 14/14 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-offload@cph-4090 via omarchy-test | –* | – | 87.7 | – | – | – | – | – | – | 99 | 6.1 | – / – | 0/16 + 14/14 |
-| pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix@dhh-rm5090-128 via omarchy-test | –* | – | 91 | – | – | – | – | – | – | 100 | 7 | – / – | 0/16 + 6/14 |
+| pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix@dhh-rm5090-128 via omarchy-test | –* | – | 90.2 | – | – | – | – | – | – | 98.8 | 7 | – / – | 0/16 + 14/14 |
 | pi:qwen4-35b-a3b-q4xl-cuda-matrix@dhh-dell-n1x-64 via omarchy-test | –* | – | 89.6 | – | – | – | – | – | – | 100 | 6.5 | – / – | 0/16 + 14/14 |
 | pi:qwen4-35b-a3b-q4xl-gufo-matrix@cph-fd-64 via omarchy-test | –* | – | 89.7 | – | – | – | – | – | – | 100 | 6.6 | – / – | 0/16 + 14/14 |
 | pi:qwen4-35b-a3b-q4xl-llamacpp-cuda-offload-matrix@cph-4090 via omarchy-test | –* | – | 88.1 | – | – | – | – | – | – | 97.8 | 6.5 | – / – | 0/16 + 14/14 |
@@ -112,7 +112,6 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86-budget-trial@dhh-rm5090-128 via omarchy-test | dhh-rm5090-128 via omarchy-test | 11.4 | – |
 | openrouter:x-ai/grok-4.7 | dhh-a16-48 | 14.3 | 0.4 |
 | codex:gpt-6.2-astra | dhh-dell-n1x-64 | 3.6 | 0.5 |
-| pi:qwen3.8-flash-next-gufo@dhh-hp495-192 via omarchy-test | dhh-hp495-192 via omarchy-test | 11.3 | 1.2 |
 | claude:claude-fable-5-2 | cph-fd-64 | 7.9 | 0.3 |
 | claude:claude-opus-5-5 | cph-fd-64 | 6.3 | 0.3 |
 | openrouter:deepseek/deepseek-v4.1-flash-1017@dhh-a16-48 | dhh-a16-48 | 10.5 | 0.4 |
@@ -140,6 +139,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | openrouter:thinkingmachines/inkling-2-small@omarchy-test | omarchy-test | 29.6 | – |
 | openrouter:z-ai/glm-5.3-flash@omarchy-test | omarchy-test | 17.1 | – |
 | pi:inkling-2-mini-llamacpp-cuda@dhh-rm5090-128 | dhh-rm5090-128 | 9.9 | 2.2 |
+| pi:qwen3.8-flash-next-gufo@dhh-hp495-192 via omarchy-test | dhh-hp495-192 via omarchy-test | 20.3 | 1.2 |
 | pi:qwen4-35b-a3b-llamacpp-cuda-x86@dhh-rm5090-128 | dhh-rm5090-128 | 5.3 | 0.3 |
 | openrouter:mistralai/mistral-large-4-0@omarchy-test | omarchy-test | 20.7 | – |
 | pi:qwen4-35b-a3b-gufo-budget-trial@cph-fd-64 via qwen4-default-worker | cph-fd-64 via qwen4-default-worker | 26.7 | 0.7 |
@@ -265,6 +265,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:inkling-2-mini-gufo | cph-fd-64 via evals-worker | 91.5 | – | – | – |
 | pi:inkling-2-mini-gufo | cph-fd-64 via qwen4-default-worker | 91.5 | – | – | – |
 | pi:inkling-2-mini-gufo | dhh-hp495-192 | 91.5 | – | – | – |
+| pi:inkling-2-mini-gufo | dhh-hp495-192 via omarchy-test | 91.4 | – | – | – |
 | pi:inkling-2-mini-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 via 9-2baa | – | – | – | 96.8 |
 | pi:inkling-2-mini-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 via qwen4-default-worker | 89.9 | – | – | – |
 | pi:inkling-2-mini-iq3s-halo32-llamacpp-nocache-trial | cph-fd-64 via qwen4-default-worker | 89.9 | – | – | – |
@@ -307,6 +308,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:qwen4-35b-a3b-gufo | cph-fd-64 | – | – | – | 100.0 |
 | pi:qwen4-35b-a3b-gufo | cph-fd-64 via evals-worker | 88.9 | – | – | – |
 | pi:qwen4-35b-a3b-gufo | dhh-hp495-192 | 88.8 | – | – | – |
+| pi:qwen4-35b-a3b-gufo | dhh-hp495-192 via omarchy-test | 88.6 | – | – | – |
 | pi:qwen4-35b-a3b-gufo-budget-trial | cph-fd-64 | – | – | – | 100.0 |
 | pi:qwen4-35b-a3b-gufo-budget-trial | cph-fd-64 via qwen4-default-worker | 88.7 | – | – | – |
 | pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc | dhh-dell-ptl-32 | 89.3 | – | – | – |

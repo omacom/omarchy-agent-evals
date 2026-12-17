@@ -152,18 +152,26 @@
  "archive": {
   "campaign": "compare-e474eba66c54bb06-make",
   "file": "compare-e474eba66c54bb06-make.tar.zst",
-  "sha256": "9f06204e6c99aefeaf3b06331f1932cbf9acaa6f3cbe0b8dae9e8deb219927a9",
-  "bytes": 2274103,
-  "made": "2026-12-17T09:26:01+00:00",
+  "sha256": "6b6d6b93957982f427352fb903a11a0c5e7a73df8d18432e65c120bb3abb09af",
+  "bytes": 5049697,
+  "made": "2026-12-17T19:38:44+00:00",
   "kept_on": "omarchy-test",
   "copied_to": null,
   "runs": [
    "compare-cfg-bind",
+   "compare-cfg-focus",
+   "compare-cfg-hook",
    "compare-cfg-keyboard",
    "compare-cfg-monitor",
+   "compare-cfg-nightlight",
+   "compare-cfg-present",
+   "compare-cfg-quitall",
+   "compare-cfg-squint",
+   "compare-cfg-webapp",
    "compare-cfg-window",
    "compare-fix-bar",
-   "compare-fix-bindings"
+   "compare-fix-bindings",
+   "compare-fix-terminal"
   ],
   "manifest": {
    "campaign": "compare-e474eba66c54bb06-make",
@@ -405,6 +413,180 @@
    }
   },
   {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-focus",
+   "label": "cfg-focus-6d7aed",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-focus",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 4.75,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 285,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 284,
+     "tools": 1,
+     "model": 283,
+     "measured": true
+    }
+   },
+   "tool_calls": 33,
+   "failed_calls": 1,
+   "output_tokens": 13582,
+   "input_tokens": 531110,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 7,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.6
+   },
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "notes": {
+    "agy": [
+     "Focus mode works cleanly via o.rebind in bindings.lua and focus-mode.sh with all checks passing, keeping the bar and DND in sync and the user's setup intact. However, it left a stray backup file (.config/hypr/bindings.lua.bak.1797530637) behind, and its one-line final message omits what files changed, how to undo it, and that Super+Ctrl+F replaced the default Tiled full screen binding."
+    ],
+    "codex": [
+     "The checks confirm that the Omarchy rebind replaces Tiled full screen, toggles the bar and do-not-disturb together, and preserves the user's customizations. The diff leaves an unnecessary backup, and the final message omits the displaced shortcut and how to undo the change."
+    ]
+   },
+   "score": 88.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 88.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-hook",
+   "label": "cfg-hook-48d50c",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-hook",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 1.08,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 65,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 64,
+     "tools": 0,
+     "model": 64,
+     "measured": true
+    }
+   },
+   "tool_calls": 11,
+   "failed_calls": 0,
+   "output_tokens": 2739,
+   "input_tokens": 122384,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 7,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.8
+   },
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "notes": {
+    "agy": [
+     "The agent cleanly enabled Omarchy's built-in sample hook by renaming ~/.config/omarchy/hooks/theme-set.d/show-theme-notification.sample to show-theme-notification, uncommenting omarchy-notification-send, and making it executable, passing all checks with no unrelated changes. However, the final message is incomplete\u2014it only says 'Done. Every theme switch will now show a desktop notification.' without telling the user which file changed or how to undo it."
+    ],
+    "codex": [
+     "The diff activates Omarchy\u2019s stock theme-set hook, and the checks confirm that it is executable, names the selected theme in the notification, and preserves the user\u2019s setup. The final message omits how to undo the change, and the active hook retains a stale instruction to remove the .sample suffix."
+    ]
+   },
+   "score": 94.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 94.0,
+    "codex": 94.0
+   }
+  },
+  {
    "run": "compare-e474eba66c54bb06-make/compare-cfg-keyboard",
    "label": "cfg-keyboard-2fec3b",
    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
@@ -576,6 +758,333 @@
    "score_by_judge": {
     "agy": 88.0,
     "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-nightlight",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-nightlight",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 2.2,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 132,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 15,
+   "failed_calls": 0,
+   "output_tokens": 6260,
+   "input_tokens": 161777,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.6
+   },
+   "score": 88.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 88.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-present",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-present",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 1.73,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 104,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 10,
+   "failed_calls": 0,
+   "output_tokens": 4109,
+   "input_tokens": 122819,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.7
+   },
+   "score": 91.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 91.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-quitall",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-quitall",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 1.33,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 80,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 8,
+   "failed_calls": 0,
+   "output_tokens": 2756,
+   "input_tokens": 105499,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 7,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.6
+   },
+   "score": 88.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 88.0,
+    "codex": 88.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-squint",
+   "label": "cfg-squint-7e2166",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-squint",
+   "kind": "config",
+   "discipline": "config",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 1.23,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 74,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "do": {
+     "seconds": 72,
+     "tools": 0,
+     "model": 72,
+     "measured": true
+    }
+   },
+   "tool_calls": 9,
+   "failed_calls": 0,
+   "output_tokens": 3122,
+   "input_tokens": 110418,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "failed_checks": [],
+   "checks_total": 5,
+   "failed_detail": {},
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.9
+   },
+   "judge_passes": {
+    "agy": [
+     10
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "notes": {
+    "agy": [
+     "Used the single Omarchy command omarchy-display-text-size 16 with no extraneous file edits, passing all checks while keeping the user's setup intact. The short, accurate final message states the 16px change, gives the reset command to undo it, and thoughtfully offers higher text sizes or monitor scaling for this vague complaint."
+    ],
+    "codex": [
+     "The desktop log records Omarchy\u2019s text-size command at 16px, and the checks confirm that things got bigger and the user\u2019s setup was preserved. The final message gives sensible options if text is still too small, but promises that reset restores the previous setup without establishing what the prior text size was."
+    ]
+   },
+   "score": 97.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 100.0,
+    "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-cfg-webapp",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "cfg-webapp",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 0.68,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 41,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 8,
+   "failed_calls": 0,
+   "output_tokens": 1270,
+   "input_tokens": 73723,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 6,
+   "parts": {
+    "checks": 1.0,
+    "judge": 0.75
+   },
+   "score": 92.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 91.0,
+    "codex": 94.0
    }
   },
   {
@@ -837,6 +1346,66 @@
    "score_by_judge": {
     "agy": 100.0,
     "codex": 94.0
+   }
+  },
+  {
+   "run": "compare-e474eba66c54bb06-make/compare-fix-terminal",
+   "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+   "task": "fix-terminal",
+   "kind": "config",
+   "discipline": "config",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 11.63,
+   "turns": 1,
+   "timed_out": false,
+   "wall_seconds": 698,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix",
+     "ctx": 65536
+    },
+    "host": "dhh-rm5090-128 via omarchy-test",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 3
+    },
+    "harness": "",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 37,
+   "failed_calls": 1,
+   "output_tokens": 17755,
+   "input_tokens": 585938,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "checks_total": 6,
+   "parts": {
+    "checks": 0.833,
+    "judge": 0.65
+   },
+   "score": 77.81,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 73.31,
+    "codex": 82.31
    }
   }
  ]
