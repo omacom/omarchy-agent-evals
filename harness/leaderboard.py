@@ -292,6 +292,22 @@ def row(values):
     return "| " + " | ".join(cells) + " |"
 
 
+def make_config_route(record):
+    agent = record["agent"]
+    if not agent.startswith("pi:"):
+        providers = {"claude": "Anthropic (Claude Code)", "codex": "OpenAI (Codex)",
+                     "agy": "Google (Antigravity)"}
+        return providers.get(agent.split(":", 1)[0], record["route"] or route_name(agent))
+
+    host = serving_host(record["machine"])
+    machine = ROSTER["machine_classes"].get(host, "unlisted hardware")
+    runtime_names = {"basalt-cuda-x86": "Basalt", "gufo": "Gufo", "llamacpp-cuda": "llama.cpp",
+                     "llamacpp-cuda-x86": "llama.cpp", "tensorfold": "TensorFold"}
+    images = [image.rsplit("/", 1)[-1].split("@", 1)[0] for image in record["provenance"]["image"]]
+    runtimes = " / ".join(dict.fromkeys(runtime_names.get(image, image) for image in images)) or "unrecorded runtime"
+    return f"**Local** · {runtimes} on {machine}"
+
+
 def render_preview(models):
     leaders = [model for model in models if model["combined_overall"] is not None][:5]
     if not leaders:
