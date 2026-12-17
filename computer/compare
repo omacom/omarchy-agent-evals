@@ -143,9 +143,15 @@ def publish(args, tasks, records, dest):
     complete = len(records) == expected == count
     mean = lambda key: statistics.mean(statistics.mean(row[key] for row in group) for group in by_task.values())
     quality, speed = (mean("quality"), mean("speed")) if complete else (None, None)
+    measured = [row["latency"] for row in records if row.get("latency") and row["outcome"]]
+    first = [row["first_action_ms"] for row in measured if row["first_action_ms"] is not None]
+    seen = [sample for row in measured for sample in row["see_to_act_ms"]]
+    latency = {"first_action_samples": len(first), "see_to_act_samples": len(seen),
+               "median_first_action_ms": round(statistics.median(first), 2) if first else None,
+               "median_see_to_act_ms": round(statistics.median(seen), 2) if seen else None}
     dest.parent.mkdir(parents=True, exist_ok=True)
     write_json(dest, {"agent": args.agent, "machine": args.machine, "version": args.version, "records": records,
-                      "reps": args.reps, "quality": quality, "speed": speed, "pins": PIN,
+                      "reps": args.reps, "quality": quality, "speed": speed, "pins": PIN, "latency": latency,
                       "serving": args.serving, "written": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                       "reason": None if complete else f"{count}/{expected} runs scored"})
     return complete
@@ -183,6 +189,10 @@ def score(args, tasks, state, dest):
             pace = max(0, min(100, 100 * (slow - elapsed) / (slow - fast)))
             record = {"task": task["id"], "split": task["split"], "rep": rep, "seconds": elapsed,
                       "outcome": result["success"], "quality": quality, "speed": pace, "turns": result["turns"]}
+            if result.get("latency"):
+                record["latency"] = result["latency"]
+                record["worker"] = result.get("worker")
+                record["worker_packages_sha256"] = result.get("worker_packages_sha256")
             records[key] = record
             publish(args, tasks, list(records.values()), dest)
             if needs_judgment and not args.run_only:
@@ -229,9 +239,9 @@ def main():
         parser.error(f"unknown task IDs: {', '.join(sorted(unknown))}")
     if args.task:
         tasks = [task for task in tasks if task["id"] in args.task]
-    inputs = [PIN, PINS["judges"], tasks]
+    inputs = [PIN, PINS["computer_latency"], PINS["judges"], tasks]
     inputs.append(hashlib.sha256((ROOT / "harness/sandbox").read_bytes()).hexdigest())
-    for file in ("run", "gate.py", "desktop.ts", "browser_tasks.py", "subscription_driver.py", "subscription-relay", "native_mcp.py", "compare"):
+    for file in ("run", "gate.py", "latency.py", "desktop.ts", "browser_tasks.py", "subscription_driver.py", "subscription-relay", "native_mcp.py", "compare"):
         inputs.append(hashlib.sha256((HERE / file).read_bytes()).hexdigest())
     for file in sorted((HERE / "fixtures").iterdir()):
         inputs.append(hashlib.sha256(file.read_bytes()).hexdigest())
