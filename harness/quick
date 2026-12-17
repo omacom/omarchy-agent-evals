@@ -73,6 +73,8 @@ def main():
     from common import CLONE, DATA, PINS, ROOT
 
     ROOT = Path(ROOT)
+    data_root = Path(DATA).resolve()
+    clone = Path(CLONE).resolve()
     start = time.monotonic()
     started = time.time()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -84,6 +86,7 @@ def main():
     parser.add_argument("--runtime-id", help="local runtime image digest")
     parser.add_argument("--memory-log", type=Path, help="live --sample-memory output from the local serving machine")
     args = parser.parse_args()
+    args.computer_omarchy = args.computer_omarchy.resolve()
     local = args.agent.startswith("pi:")
     family, _, model = args.agent.partition(":")
     suffix = "/v1" if local else "/api/v1"
@@ -112,14 +115,15 @@ def main():
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%Sz")
     label = f"quick-v1-{stamp}-{uuid4().hex[:8]}"
-    data = Path(DATA) / "quick" / label
+    data = data_root / "quick" / label
     data.mkdir(parents=True)
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     worker = os.environ.get("EVAL_WORKER", socket.gethostname())
     env = {key: os.environ[key] for key in ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TERM",
-           "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS") if key in os.environ}
-    env.update(CAMPAIGN=label, CAMPAIGN_DIR=str(data), EVAL_DATA=DATA, EVAL_COMPARE_ROUTE=args.agent,
-               OMARCHY_CLONE=CLONE, EVAL_MODEL_IMAGE=args.runtime_id or "", VOICE_API_KEY="none", VOICE_COMPARISON_ROUTE=args.agent)
+           "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS",
+           "OMARCHY_PATH") if key in os.environ}
+    env.update(CAMPAIGN=label, CAMPAIGN_DIR=str(data), EVAL_DATA=str(data_root), EVAL_COMPARE_ROUTE=args.agent,
+               OMARCHY_CLONE=str(clone), EVAL_MODEL_IMAGE=args.runtime_id or "", VOICE_API_KEY="none", VOICE_COMPARISON_ROUTE=args.agent)
     if local:
         env.update(EVAL_PI_RELAY=args.endpoint, EVAL_PI_CONTEXT=str(args.context))
     else:
@@ -143,10 +147,10 @@ def main():
         if status:
             return {"error": "service limit" if status == 3 else f"agent exit {status}"}
         if make:
-            if status := call(f"{name}-probe", 120, "harness/probe", run, "final", CLONE):
+            if status := call(f"{name}-probe", 120, "harness/probe", run, "final", clone):
                 return {"error": f"probe exit {status}"}
         checker = "make" if make else "config"
-        if status := call(f"{name}-check", 25, f"harness/check-{checker}", run, CLONE):
+        if status := call(f"{name}-check", 25, f"harness/check-{checker}", run, clone):
             return {"error": f"checker exit {status}"}
         if make:
             items = {key: item["score"] for key, item in read(run / "auto.json")["spec"].items()}
