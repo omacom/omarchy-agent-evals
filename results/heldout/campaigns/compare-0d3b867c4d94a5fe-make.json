@@ -1,0 +1,273 @@
+{
+ "campaign": "compare-0d3b867c4d94a5fe-make",
+ "rows": [
+  {
+   "run": "compare-0d3b867c4d94a5fe-make/compare2-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 167 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0972823"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Sub-stepped ball simulation bounces believably off the side/back walls, offset-angled paddle (up to ~60\u00b0), and brick faces via minimum-penetration axis reflection in pre/made/brick-breaker/index.html lines 490-547 and pre/shots/play-sheet.jpg.",
+      "codex": "Pre/index.html handles wall reflections and angled paddle returns, but a glancing brick hit can register twice because the ball is left overlapping the brick."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Multi-row colored bricks include visibly capped two-hit bricks that lose their cap and shrink on the first hit and shatter with particle bursts, sound, and camera shake on break in pre/shots/light.png and pre/made/brick-breaker/index.html lines 395-420 and 525-542.",
+      "codex": "The pre light screenshot shows armored caps, and pre/index.html removes them on the first hit before shattering the brick with sound and particles on the second."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Destroyed bricks drop spinning yellow power-ups that widen the paddle by 1.35x up to 10.5 with particles and audio when caught in pre/made/brick-breaker/index.html lines 541, 550-566, 601-608, with the widened paddle visible in pre/shots/reload-sheet.jpg.",
+      "codex": "Pre/index.html makes caught yellow drops widen the paddle, and the pre reload sheet shows the wider paddle in play."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Games start with three lives, advance through harder levels (more rows, higher two-hit ratio, faster speed) with a clear toast when all bricks break, and end cleanly on a replayable GAME OVER screen saving the best score in pre/made/brick-breaker/index.html lines 395-421, 569-592 and pre/shots/play-sheet.jpg.",
+      "codex": "Pre/index.html implements three lives, level clears, and Game Over, but all difficulty increases stop by level ten."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It looks and plays like a cohesive 3D arcade game with glowing rails, soft shadows, dark-mode bloom, light-theme support, particles, sound, full UI screens, a custom icon, and a readable score/lives/level HUD in pre/shots/light.png, pre/shots/play-sheet.jpg, and pre/shots/icon.png.",
+      "codex": "The pre screenshots show a readable 3D court and HUD, but pre/metrics.json records a choppy 11 fps median."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 293-294, 488-524, 568-630, and 648-675 add a distinct magenta sphere power-up (also noted on the title screen in final/shots/play-sheet.jpg) that splits active balls into diverging balls simulated independently until all balls are lost.",
+      "codex": "Final/index.html creates independent split balls and removes them individually, but splitBalls can exceed its six-ball cap or announce a split after the last ball drains."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 460-466, 560-562, and 631-638 smoothly ramp ballSpeed upward with rally duration (ballBase + rally * 1.1, capped at 30) while rescaling ball velocities and resetting rally and ballSpeed to ballBase in serve() when a life is lost.",
+      "codex": "Final/index.html gradually increases the speed of every active ball and resets the pace to the level\u2019s base speed when serving after a lost life."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All existing controls, visuals, wide-paddle catches, game-over flow, and high-score persistence continue to work with zero errors in final/metrics.json, final/shots/play-sheet.jpg, final/shots/light.png, and final/shots/reload-sheet.jpg.",
+      "codex": "The final play sheet shows the original loop of breaking bricks, catching width boosts, losing lives, and reaching Game Over."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D arcade presentation with distinct capped two-hit bricks, smooth mouse/keyboard play, light and dark theme support, and clean multiball and rally-speed mechanics.",
+      "worst": "Low frame rate (11-12 fps median, 167 ms p95 in pre/metrics.json and final/metrics.json, likely from dark-mode UnrealBloomPass and soft shadows), plus minor polish nits like falling power-ups freezing mid-air while waiting to serve in pre/shots/play-sheet.jpg and tiny protruding back-rail corners in pre/shots/light.png."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The armored caps make two-hit bricks easy to identify and give the first hit a visible payoff.",
+      "worst": "At roughly 11\u201312 fps, tracking the ball and timing a return gets harder as the rally speeds up."
+     }
+    ]
+   },
+   "label": "game-bricks-64a922",
+   "timing": {
+    "build": {
+     "seconds": 237,
+     "tools": 83,
+     "model": 154,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 133,
+     "tools": 34,
+     "model": 99,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0d3b867c4d94a5fe-make/compare2-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "19 fps median, p95 frame 100 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0327437"
+    },
+    "spec.opened": {
+     "auto": 0.5,
+     "why": "icon True, launched again ['10:27:13 omarchy-games-vibes-launch --help', '10:27:13 omarchy-games-vibes-launch ']"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/made/memory-match/index.html (doPick, update, draw) and pre/shots/play-sheet.jpg, tiles smoothly animate flipping via damped rotation, mismatches flip back after 0.85s, and matched pairs stay face up.",
+      "codex": "The pre play sheet shows matching tiles staying face up, and pre/index.html animates mismatches back down after a brief reveal."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "doPick in pre/made/memory-match/index.html blocks picks while pendingResolve is active and ignores matched, already-flipped, or firstPick tiles so at most two unmatched tiles are ever face up.",
+      "codex": "Pre/index.html unlocks input as mismatched tiles begin turning down, so a tile can be picked again while its face is still visible."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "drawFace and iconsForRound in pre/made/memory-match/index.html generate 8 distinct recognizable shapes shuffled with Fisher-Yates each game, confirmed in pre/metrics.json and pre/shots/play-sheet.jpg.",
+      "codex": "Pre/index.html shuffles two copies of each of eight recognizable symbols for every fresh round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory-match/index.html tracks moves (unlabeled in #hud) and time and saves fewest moves to localStorage, but #over-best on the win screen only shows 'New best!' on a record and is blank otherwise instead of displaying the best result.",
+      "codex": "Pre/index.html shows moves, time, and replay on the win panel, but the numeric best stays in the HUD and the pre reload sheet shows the timer jumping backward."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/icon.png, pre/shots/light.png, and pre/shots/play-sheet.jpg show a cohesive themed 3D tray with glowing rim, shadows, patterned backs, match particle bursts, synthesized audio, and full keyboard/mouse play.",
+      "codex": "The pre play sheet shows crisp symbols and a coherent 3D tray, but the board occupies little of the screen and pre/metrics.json records 19 fps."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg and final/made/memory-match/index.html let you pick 6x6 hard mode (18 pairs) before starting, but drawFace has near-duplicate monochrome icons (case 7 ring vs case 16 also drawing a ring, case 3 vs case 15 diamonds) and switching modes to resume saved progress fails to restore that mode's board.",
+      "codex": "Final/index.html deals 18 pairs when the Hard button starts a fresh round, but switching modes with the arrow keys can resume a saved board without loading its tiles."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/memory-match/index.html saves and loads fewest moves separately under best:easy and best:hard (bestFor, setMode, finishRound) and displays both on the title screen buttons in final/shots/play-sheet.jpg.",
+      "codex": "Final/index.html displays and saves separate records for each mode, but it leaves the original 4\u00d74 record behind under the old key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "4x4 still plays via keyboard and outer clicks (final/shots/play-sheet.jpg), but update() in final/made/memory-match/index.html raycasts all 36 tiles including hidden 6x6 meshes, so center clicks (and lower-board clicks after toggling 6x6) get swallowed and jump the cursor off the board as seen at bottom-left in final/shots/idle-sheet.jpg.",
+      "codex": "The final play sheet shows 4\u00d74 matching still works, but final/index.html drops pre-update saves and includes hidden tiles in mouse hit tests."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware 3D board presentation across dark and light modes with crisp procedural tiles, match particle bursts, synthesized sound effects, and seamless keyboard and mouse play.",
+      "worst": "In final/made/memory-match/index.html, raycasting still hits the 20 hidden 6x6 tile meshes during 4x4 play, swallowing clicks and knocking the cursor highlight off the board (visible in final/shots/idle-sheet.jpg), alongside low ~19-20 fps performance."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The face-up symbols are bold and legible, and each difficulty shows its record directly on the mode button.",
+      "worst": "The mode switch can promise to resume a saved round and then start play with the wrong tiles."
+     }
+    ]
+   },
+   "label": "game-memory-ddcf62",
+   "timing": {
+    "build": {
+     "seconds": 292,
+     "tools": 82,
+     "model": 210,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 340,
+     "tools": 57,
+     "model": 283,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
