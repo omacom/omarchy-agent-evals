@@ -78,7 +78,6 @@ def main():
     data_root = Path(DATA).resolve()
     clone = Path(CLONE).resolve()
     start = time.monotonic()
-    started = time.time()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("agent", help="pi:RECIPE or openrouter:MODEL")
     parser.add_argument("--endpoint", required=True, help="worker-loopback model relay")
@@ -94,6 +93,10 @@ def main():
     suffix = "/v1" if local else "/api/v1"
     if family not in ("pi", "openrouter") or not model or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}" + suffix, args.endpoint):
         parser.error("use pi:RECIPE with a /v1 relay, or openrouter:MODEL with an /api/v1 relay")
+    vendor, _, name = model.lower().partition("/")
+    if not local and (not name or vendor == "anthropic" or (vendor == "openai" and not name.startswith("gpt-oss-"))
+                      or (vendor == "google" and not name.startswith("gemma-"))):
+        parser.error("frontier models use their subscription CLIs")
     if args.context < 32768:
         parser.error("the 32K probe needs a serving context of at least 32768 tokens")
     if local and not (args.model_host and args.runtime_id and args.memory_log and args.memory_log.is_file()):
@@ -160,6 +163,7 @@ def main():
                 "agent_seconds": int((run / "wall-seconds").read_text())}
 
     telemetry = data / "worker-memory.jsonl"
+    started = time.time()
     with telemetry.open("w") as samples:
         sampler = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--sample-memory"], stdout=samples, env=env, cwd=ROOT)
         try:
@@ -233,7 +237,8 @@ def main():
     verdict = "PASS" if all(gates.values()) else "FAIL"
     seconds = round(time.monotonic() - start, 2)
     result = {"version": 1, "harness": rev, "agent": args.agent, "started": stamp, "worker": worker,
-              "model_host": args.model_host, "runtime_image": args.runtime_id, "context_tokens": args.context,
+              "model_host": args.model_host, "serving_identity": "operator-attested" if local else None,
+              "runtime_image": args.runtime_id, "context_tokens": args.context,
               "wall_seconds": seconds, "verdict": verdict, "thresholds": GATES, "gates": gates,
               "passed": counts, "tasks": groups, "speed": speed, "serving_memory": serving_memory, "worker_memory": worker_memory}
     out = ROOT / f"results/quick/{label}.json"

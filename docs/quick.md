@@ -10,7 +10,7 @@ harness/quick openrouter:deepseek/deepseek-v4.1-flash-1017 \
   --computer-omarchy ~/computer-omarchy
 ```
 
-For an already serving local recipe, use `pi:<recipe>` and the worker side of its `/v1` relay. Pass the selected variant's full token window as `--context`, the serving machine’s short hostname as `--model-host`, and the runtime's image digest as `--runtime-id`. Stream `harness/quick --sample-memory` from the serving host to a file on the worker before starting the run and use that path as `--memory-log`. The log and relay must come from the same serving host. Start the sampler before Quick, keep it running until the table prints, and synchronize the two machines’ clocks. Quick sends requests to the running recipe and leaves lifecycle management to the operator.
+For an already serving local recipe, use `pi:<recipe>` and the worker side of its `/v1` relay. Pass the selected variant's full token window as `--context`, the serving machine’s short hostname as `--model-host`, and the runtime's image digest as `--runtime-id`. Stream `harness/quick --sample-memory` from that same host to a file on the worker and use that path as `--memory-log`. Start the sampler before Quick, keep it running until the table prints, and synchronize the two machines’ clocks. The record identifies the serving host and runtime as operator-attested. Quick sends requests to the running recipe and leaves lifecycle management to the operator.
 
 | Group | Quick v1 gate |
 | --- | --- |

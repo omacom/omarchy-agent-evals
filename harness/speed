@@ -29,7 +29,7 @@ def ask(messages, max_tokens, timeout=900, keep_text=False):
             if not line.startswith("data:") or line.endswith("[DONE]"):
                 continue
             e = json.loads(line[5:])
-            if keep_text and e.get("error"):
+            if e.get("error"):
                 raise ValueError("model returned an error in its stream")
             d = e["choices"][0].get("delta", {}) if e.get("choices") else {}
             if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
