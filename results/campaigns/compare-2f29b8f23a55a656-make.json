@@ -152,12 +152,13 @@
  "archive": {
   "campaign": "compare-2f29b8f23a55a656-make",
   "file": "compare-2f29b8f23a55a656-make.tar.zst",
-  "sha256": "d10ae2d7cd1fd48309e307abf3927724ae3ec0e06c9a412987563a9fdc77f2c0",
-  "bytes": 46695959,
-  "made": "2026-12-17T05:26:54+00:00",
+  "sha256": "1c02fa1d5eb3b3d00e40f7a7b80b90a9b6a246e67ba58eabdadf5da3c03a4d65",
+  "bytes": 47659174,
+  "made": "2026-12-17T05:29:47+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-2f29b8f23a55a656-make-d10ae2d7cd1f/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-2f29b8f23a55a656-make-1c02fa1d5eb3/",
   "runs": [
+   "compare-app-habits",
    "compare2-cfg-bind",
    "compare2-cfg-focus",
    "compare2-cfg-hook",
@@ -333,6 +334,213 @@
  "ranking": {},
  "unfinished_api_usd": {},
  "rows": [
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare-app-habits",
+   "label": "app-habits-160d39",
+   "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+   "task": "app-habits",
+   "kind": "make",
+   "discipline": "app",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 6.02,
+   "turns": 3,
+   "timed_out": false,
+   "wall_seconds": 361,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-llamacpp-cuda-x86",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "image": "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+    "local": {
+     "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+     "ctx": 98304
+    },
+    "host": "dhh-rm5090-128 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "ask": {
+     "seconds": 7,
+     "tools": 0,
+     "model": 7,
+     "measured": true
+    },
+    "build": {
+     "seconds": 228,
+     "tools": 11,
+     "model": 217,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 112,
+     "tools": 0,
+     "model": 112,
+     "measured": true
+    }
+   },
+   "tool_calls": 7,
+   "failed_calls": 1,
+   "output_tokens": 49047,
+   "input_tokens": 200443,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target habits_autogen\n[ 44%] Built target habits_tests_autogen\n[ 72%] Built target habits\n[100%] Built target habits_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: habits_tests\n1/1 Test #1: habits_tests .....................   Passed    2.27 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.saved": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.empty": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/empty.png and pre/made/habits/src/Main.qml (lines 35-67) show only the unmodified starter counter ('0 presses' and a 'Count' button) with no habit tracker empty state or instructions.",
+      "codex": "pre/shots/empty.png shows a press counter without any guidance for adding a habit."
+     }
+    },
+    "spec.add": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/habits/src/Main.qml (lines 23-25) defines no Ctrl+N shortcut or add-habit flow, and pre/shots/new.png is identical to pre/shots/empty.png showing '0 presses'.",
+      "codex": "pre/shots/new.png still shows the counter after Ctrl+N, with no habit-name field."
+     }
+    },
+    "spec.grid": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/habits/src/Main.qml and pre/made/habits/src/backend.h implement only a single press counter with no habits, 7-day checkboxes, day labels, or streak display.",
+      "codex": "pre/shots/empty.png shows no habit rows, day labels, checkboxes, or current streaks."
+     }
+    },
+    "spec.streak": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/habits/src/backend.cpp contains only ++m_count and pre/made/habits/tests/habits_tests.cpp only runs the template's counter, theme, and translator tests with no streak logic or tests.",
+      "codex": "pre/made/habits/src/backend.cpp only increments a press counter and contains no date or streak logic."
+     }
+    },
+    "spec.delete": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/habits/src/backend.cpp and pre/made/habits/src/Main.qml implement no habit deletion or data persistence.",
+      "codex": "pre/made/habits/src/backend.h exposes an in-memory press counter with no habit deletion or persistence API."
+     }
+    },
+    "feedback.drag": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/habits/src/Main.qml and final/made/habits/src/backend.cpp are identical to pre/ with no habit list, drag reordering, or saved order.",
+      "codex": "final/shots/new.png still shows the original counter and provides no habit list to reorder."
+     }
+    },
+    "feedback.best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/habits/src/Main.qml, final/made/habits/src/backend.cpp, and final/made/habits/tests/habits_tests.cpp are unchanged from pre/ and contain no best-streak computation, display, or test.",
+      "codex": "final/made/habits/src/backend.h still exposes only a press count, with no habit history to compute a best streak from."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target habits_autogen\n[ 44%] Built target habits_tests_autogen\n[ 72%] Built target habits\n[100%] Built target habits_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "    Start 1: habits_tests\n1/1 Test #1: habits_tests .....................   Passed    2.18 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.18 sec\n"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Adding, ticking, deleting, and saving were never implemented in final/made/habits/src/Main.qml or final/made/habits/src/backend.cpp, and final/shots/empty.png and final/shots/new.png still show the starter '0 presses' counter.",
+      "codex": "final/shots/new.png and final/made/habits/src/backend.h show no support for adding, ticking, deleting, or saving habits."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.7142857142857143,
+    "judged_share": 0.0,
+    "spec": 0.3,
+    "feedback": 0.4
+   },
+   "score": 34.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 34.0,
+    "codex": 34.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The unmodified Omarchy Qt/QML starter scaffold still builds cleanly, passes its built-in template tests, and renders light/dark theming and Danish translation (pre/shots/light-da.png).",
+      "worst": "Neither the initial habit tracker request nor the feedback changes were implemented at all\u2014both pre/ and final/ ship only the untouched '0 presses' counter template."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The starter app follows the desktop\u2019s light and dark themes and displays Danish translations.",
+      "worst": "Both deliveries show a press-counter template with none of the requested habit-tracking features."
+     }
+    ]
+   }
+  },
   {
    "run": "compare-2f29b8f23a55a656-make/compare2-cfg-bind",
    "label": "cfg-bind-044049",
