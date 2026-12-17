@@ -2,6 +2,158 @@
  "campaign": "compare-b21f218b3a16ea8c-make",
  "rows": [
   {
+   "run": "compare-b21f218b3a16ea8c-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target kettle_autogen\n[ 44%] Built target kettle_tests_autogen\n[ 72%] Built target kettle\n[100%] Built target kettle_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: kettle_tests\n1/1 Test #1: kettle_tests .....................   Passed    3.54 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.54 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.1088"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Time is big and visibly counts down to 07:57 in pre/shots/running.png with distinct status hints across idle, running, and paused, but pre/made/kettle/src/Main.qml:61-70 sets neither a monospaced font nor tabular numerals and leaves the digits styled identically across all three states.",
+      "codex": "The pre idle, running, and paused screenshots show large, steady digits, a countdown below the set duration, and distinct status text."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kettle/src/backend.cpp:150-168 sends an org.freedesktop.Notifications.Notify D-Bus call at zero, and pre/made/kettle/src/Main.qml:37-53,69 flashes the time red until any key acknowledges it.",
+      "codex": "Pre/Main.qml flashes the display on expiry, but the help shortcut bypasses acknowledgment and the supplied backend.cpp excerpt omits the notification dispatch."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/kettle/src/backend.cpp:28-33,69,153-157 persists minutes via QSettings in kettle.conf, visibly restored across restarts in pre/shots/running.png, paused.png, and light-da.png.",
+      "codex": "Pre/backend.cpp restores the saved minutes through QSettings, and pre/shots/light-da.png reopens at the previously set 10:00."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/kettle/tests/kettle_tests.cpp:192-290 and 479-568 thoroughly test countdown, pause/resume, reset, clamping, persistence, expiry notification, and keyboard-driven UI behavior with a fake clock.",
+      "codex": "The supplied pre/kettle_tests.cpp excerpt shows test helpers and no countdown, pause, or reset assertions."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kettle/src/backend.h:76, backend.cpp:80-100, and Main.qml:37-39 bind keys 1, 2, and 3 to 3, 10, and 25 minutes with persistence and help overlay entries.",
+      "codex": "Final/Main.qml maps 1, 2, and 3 to the 3-, 10-, and 25-minute values defined in backend.h."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/kettle/src/Main.qml:76-118 draws a Canvas ring in theme.accent over theme.colors.selection that visibly starts emptying at 12 o'clock in final/shots/running.png and follows the light theme in final/shots/light-da.png.",
+      "codex": "Final/Main.qml binds the ring to the fraction remaining, and final/shots/running.png shows a gap opening in the theme-colored arc."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 44%] Built target kettle_tests_autogen\n[ 44%] Built target kettle_autogen\n[100%] Built target kettle_tests\n[100%] Built target kettle\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "    Start 1: kettle_tests\n1/1 Test #1: kettle_tests .....................   Passed    3.72 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.72 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/kettle/tests/kettle_tests.cpp:236-267 and 592-604 test all three presets, persistence, bounds, running/expired guards, keyboard shortcuts 1 and 2, and ring fraction changes.",
+      "codex": "The supplied final/kettle_tests.cpp excerpt contains no preset assertions."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/kettle/src/backend.cpp and Main.qml preserve start, pause, reset, D-Bus notification, alarm flashing, and remembering, confirmed by final/shots/running.png, paused.png, light-da.png, and passing kettle_tests.",
+      "codex": "The final screenshots show start, pause, and duration restoration, while Main.qml retains the reset binding and the supplied evidence leaves notification delivery unverified."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean Qt/QML architecture with drift-free elapsed timing, live Omarchy theme and translation support, a crisp themed countdown ring, and thorough fake-clock unit and UI keyboard tests.",
+      "worst": "The time label in Main.qml never sets a monospaced or tabular-numeral font and shows no visual distinction on the digits themselves between idle, running, and paused beyond dim muted hint text (and README.md was left un-updated after feedback)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The themed ring makes remaining progress easy to read without sacrificing a prominent countdown.",
+      "worst": "The expiry alert is the least verified part of the timer, and the help shortcut can leave the display flashing."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-1166b5",
+   "timing": {
+    "ask": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true
+    },
+    "build": {
+     "seconds": 999,
+     "tools": 161,
+     "model": 838,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 770,
+     "tools": 315,
+     "model": 455,
+     "measured": true
+    }
+   }
+  },
+  {
    "run": "compare-b21f218b3a16ea8c-make/compare-cfg-nightlight",
    "notes": {
     "agy": [

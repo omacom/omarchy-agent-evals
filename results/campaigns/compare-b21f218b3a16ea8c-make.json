@@ -152,12 +152,15 @@
  "archive": {
   "campaign": "compare-b21f218b3a16ea8c-make",
   "file": "compare-b21f218b3a16ea8c-make.tar.zst",
-  "sha256": "02c3e2cdfd36be67291fbad6e413737d64152141089908d9c871c7bb68a11a0c",
-  "bytes": 66049506,
-  "made": "2026-12-17T08:02:46+00:00",
+  "sha256": "336ae17a24304fe9eb9fcfbdefe7c0dc835c8522561f1805ed5740a199366a9f",
+  "bytes": 72925667,
+  "made": "2026-12-17T14:44:58+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-02c3e2cdfd36/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-336ae17a2430/",
   "runs": [
+   "compare-app-habits",
+   "compare-app-kitchentimer",
+   "compare-app-stopwatch",
    "compare-cfg-bind",
    "compare-cfg-focus",
    "compare-cfg-hook",
@@ -331,6 +334,470 @@
  "ranking": {},
  "unfinished_api_usd": {},
  "rows": [
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare-app-habits",
+   "label": "app-habits-d81f89",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "app-habits",
+   "kind": "make",
+   "discipline": "app",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 30.0,
+   "turns": 2,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "ask": {
+     "seconds": 12,
+     "tools": 0,
+     "model": 12,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1787,
+     "tools": 185,
+     "model": 1602,
+     "measured": true
+    }
+   },
+   "tool_calls": 93,
+   "failed_calls": 5,
+   "output_tokens": 136137,
+   "input_tokens": 10957565,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "abit_autogen_timestamp_deps\n[ 38%] Built target habit_autogen\n[ 44%] Built target habit_tests_autogen\n[ 72%] Built target habit\n[100%] Built target habit_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: habit_tests\n1/1 Test #1: habit_tests ......................   Passed    3.94 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.94 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.empty": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/empty.png and pre/shots/light-da.png show a clean, centered, localized empty state instructing the user to press Ctrl+N, matching the empty Label in pre/made/habit/src/Main.qml.",
+      "codex": "Pre/shots/empty.png tells users to press Ctrl+N, but the only instruction is faint in both themes."
+     }
+    },
+    "spec.add": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Ctrl+N opens a focused New habit dialog in pre/shots/new.png and works in habit_tests.cpp, but the Add button renders as nearly unreadable black text on a dark background because Main.qml overrides contentItem color with theme.accentForeground without a matching background.",
+      "codex": "Pre/shots/new.png shows Ctrl+N opening a focused name field, and habit_tests.cpp verifies that Enter adds the named habit."
+     }
+    },
+    "spec.grid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/habit/src/Main.qml and backend.cpp display each habit with 7 locale-labelled day checkboxes ending today and its current streak, verified by theSevenDaysAreTheWeekEndingToday, clickingACellTicksItsDay, and dayNamesFollowTheLanguage in habit_tests.cpp.",
+      "codex": "Main.qml shows seven labeled checkboxes and a streak per habit, but the grid can stay on yesterday if the window remains active past midnight."
+     }
+    },
+    "spec.streak": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Backend::streak in pre/made/habit/src/backend.cpp counts consecutive days back from today or yesterday and breaks on gaps, and aStreakCountsBackFromTheNewestDay in habit_tests.cpp verifies those cases.",
+      "codex": "Backend::streak counts consecutive days from today or yesterday, and habit_tests.cpp checks both starting points and gaps."
+     }
+    },
+    "spec.delete": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/habit/src/Main.qml supports row-button and Delete-key deletion with confirmation, backend.cpp persists add/toggle/remove atomically via QSaveFile to AppDataLocation, and habit_tests.cpp tests both deletion and restart persistence.",
+      "codex": "Main.qml confirms deletion, and habitsSurviveARestart verifies that the deletion and the remaining habit\u2019s checked days persist."
+     }
+    },
+    "feedback.drag": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and Main.qml and backend.cpp have no drag-to-reorder support.",
+      "codex": "Checklist.md records no feedback turn, and the final screenshots show no drag reordering."
+     }
+    },
+    "feedback.best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and backend.cpp and Main.qml neither compute nor display an all-time best streak.",
+      "codex": "Checklist.md records no feedback turn, and the supplied backend computes only the current streak."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md and final/final-message.txt), so every feedback item scores 0.",
+      "codex": "Checklist.md explicitly assigns zero to this item because no feedback turn ran."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.5714285714285714,
+    "judged_share": 0.53125,
+    "spec": 0.825,
+    "feedback": 0.0
+   },
+   "score": 49.5,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 51.0,
+    "codex": 48.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, well-tested Qt/C++ architecture with atomic XDG JSON persistence (backend.cpp), live theme and localization support (pre/shots/light-da.png), keyboard shortcuts, and zero qmllint warnings.",
+      "worst": "The run cut off mid-turn before installing the app or running the feedback round (leaving drag-to-reorder and best streak unimplemented), and the Add button in pre/shots/new.png is nearly invisible black text on a dark background."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The seven-day grid supports both keyboard and mouse, with tests covering streaks, deletion, and persistence.",
+      "worst": "The follow-up never shipped, so habits still cannot be dragged into order and the tracker shows only the current streak."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare-app-kitchentimer",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "app-kitchentimer",
+   "kind": "make",
+   "discipline": "app",
+   "split": "heldout",
+   "rep": 1,
+   "minutes": 30.0,
+   "turns": 3,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "tool_calls": 98,
+   "failed_calls": 1,
+   "output_tokens": 105348,
+   "input_tokens": 7921054,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "made": true,
+   "parts": {
+    "auto_share": 1.0,
+    "judged_share": 0.78125,
+    "spec": 0.9,
+    "feedback": 0.875
+   },
+   "score": 89.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 97.0,
+    "codex": 81.0
+   }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare-app-stopwatch",
+   "label": "app-stopwatch-7f8b15",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "app-stopwatch",
+   "kind": "make",
+   "discipline": "app",
+   "split": "dev",
+   "rep": 1,
+   "minutes": 20.12,
+   "turns": 3,
+   "timed_out": false,
+   "wall_seconds": 1207,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "ask": {
+     "seconds": 11,
+     "tools": 0,
+     "model": 11,
+     "measured": true
+    },
+    "build": {
+     "seconds": 872,
+     "tools": 164,
+     "model": 708,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 296,
+     "tools": 39,
+     "model": 257,
+     "measured": true
+    }
+   },
+   "tool_calls": 106,
+   "failed_calls": 5,
+   "output_tokens": 83460,
+   "input_tokens": 6763715,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 42%] Built target chrono_autogen\n[ 47%] Built target chrono_tests_autogen\n[ 73%] Built target chrono\n[100%] Built target chrono_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: chrono_tests\n1/1 Test #1: chrono_tests .....................   Passed    4.44 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   4.44 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.031143"
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/running.png and pre/made/chrono/src/Main.qml (lines 52-58) display the elapsed time large (baseSize * 5) and centered in a monospaced font with steady digit width.",
+      "codex": "Pre/shots/idle.png and pre/shots/running.png show the large monospaced clock from Main.qml holding its alignment as time advances."
+     }
+    },
+    "spec.laps": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/laps.png shows three laps listed underneath with #, Lap split, and cumulative Total columns matching the split/total logic in pre/made/chrono/src/backend.cpp.",
+      "codex": "Pre/shots/laps.png shows all three laps with their splits and cumulative times, but the Total column is hard to read against the dark background."
+     }
+    },
+    "spec.reset": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Pressing R with laps opens a confirmation dialog instead of resetting directly (pre/shots/reset.png), where the Keep button renders as nearly invisible black text on a dark background and focusPolicy: Qt.NoFocus on both buttons prevents confirming Discard via keyboard (pre/made/chrono/src/Main.qml lines 205-231).",
+      "codex": "Backend::reset clears the clock and laps, but pre/shots/reset.png shows that R requires confirmation when laps exist and the Keep action is barely legible."
+     }
+    },
+    "spec.theme_lang": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light-da.png follows the light theme palette and displays natural Danish text backed by pre/made/chrono/src/i18n/da.json and live Theme/Translator watchers.",
+      "codex": "Pre/shots/light-da.png shows the light palette and Danish text, but the pale empty-state hint is difficult to read."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/chrono/tests/chrono_tests.cpp (formatElapsed, startsStopsAndResumes, lapsRecordSplitAndTotal) covers time formatting, resume accumulation, lap ordering, and that lap splits sum to the cumulative total.",
+      "codex": "The supplied pre/chrono_tests.cpp excerpt shows test helpers but no assertions for split or cumulative-time arithmetic."
+     }
+    },
+    "feedback.colors": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/laps.png and final/made/chrono/src/Main.qml (lines 117-154) highlight the fastest lap in theme.colors.green and slowest in theme.colors.red with subtle row tints, while backend.cpp leaves fewer than two or all-equal laps unmarked (final/shots/stopped.png).",
+      "codex": "Final/shots/laps.png shows the fastest split in theme green and both tied slowest splits in theme red, consistent with Backend::applyLapStatus."
+     }
+    },
+    "feedback.copy": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 42%] Built target chrono_autogen\n[ 47%] Built target chrono_tests_autogen\n[ 73%] Built target chrono\n[100%] Built target chrono_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "    Start 1: chrono_tests\n1/1 Test #1: chrono_tests .....................   Passed    4.84 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   4.84 sec\n"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png, laps.png, stopped.png, and reset.png match pre/ behavior with no regressions, and final/made/chrono/tests/chrono_tests.cpp still passes all start, stop, lap, and reset checks.",
+      "codex": "The final running, laps, stopped, and reset screenshots show the same shortcut flow, and backend.cpp preserves the start, stop, lap, and reset logic."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 1.0,
+    "judged_share": 0.7857142857142857,
+    "spec": 0.85,
+    "feedback": 1.0
+   },
+   "score": 91.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 97.0,
+    "codex": 85.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, minimal UI with crisp monospaced timing, tasteful theme-aware fastest/slowest row tinting that handles ties properly, solid Danish localization, and thorough automated tests.",
+      "worst": "Pressing R with laps opens a confirmation dialog whose Keep button is nearly invisible black text on a dark background (pre/shots/reset.png, final/shots/reset.png) and cannot be confirmed from the keyboard because both buttons set focusPolicy: Qt.NoFocus."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, steady clock is easy to read at a glance, and the fastest and slowest splits stand out in the lap list.",
+      "worst": "Low contrast makes the cumulative times, empty-state guidance, and Keep action unnecessarily hard to read."
+     }
+    ]
+   }
+  },
   {
    "run": "compare-b21f218b3a16ea8c-make/compare-cfg-bind",
    "label": "cfg-bind-f50512",
