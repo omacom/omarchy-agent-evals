@@ -406,6 +406,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare2-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 217 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.131538"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Paddle collision in pre/made/brick-breaker/index.html line 566 omits any horizontal X-overlap check, so the ball bounces off empty air anywhere at paddle height (visible in pre/shots/play-sheet.jpg frames 2 and 4-6).",
+      "codex": "Pre/index.html reflects the ball off walls and bricks, but the paddle collision checks only height, so the ball bounces even when it misses the paddle."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows of bricks break with particles, shake, and sound, but pre/made/brick-breaker/index.html lines 431 and 597 give 2-hit bricks the faded cracked material [1] at spawn (pre/shots/light.png) and reassign [1] on the first hit so there is no visual damage change.",
+      "codex": "The pre light shot shows distinct tougher bricks, and pre/index.html gives them two hit points and adds sound, shake, and particles when bricks break."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Bricks drop spinning green octahedron pickups that smoothly widen the paddle with end caps and a WIDE HUD timer when caught (pre/made/brick-breaker/index.html lines 477-486 and 614-629; pre/shots/play-sheet.jpg frames 2-4).",
+      "codex": "Pre/index.html makes green drops widen the paddle for ten seconds, and the pre play sheet shows the wider paddle in use."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Starts with three lives and advances to harder levels when bricks clear (pre/made/brick-breaker/index.html lines 408-438 and 504-515), but the missing paddle X check at line 566 makes loseLife() and Game Over completely unreachable.",
+      "codex": "Pre/index.html starts with three lives and advances cleared levels, but the full-width paddle collision prevents ordinary misses from reaching Game Over."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D cabinet, lighting, shadows, bloom, and HUD look appealing (pre/shots/play-sheet.jpg, pre/shots/light.png, though BEST is very faint in light mode), but an unloseable full-width bottom bounce makes it play like a screensaver rather than a real game.",
+      "codex": "The pre play sheet shows a distinctive 3D cabinet, but the lives and level are dim and pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 471-484 and 635-676 add a magenta split drop that forks balls up to four, but no split appears in final/shots/ and the missing paddle X check at line 603 prevents any ball from ever being lost.",
+      "codex": "Final/index.html forks active balls onto independent trajectories, but the unchanged full-width paddle collision prevents them from draining during normal play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 453-455 and 610-613 ramp ballSpeed with each bounce (shown as RALLY 2-31 in final/shots/play-sheet.jpg) and reset in resetBall(), but line 603 lets rallies climb off empty-air bounces and prevents life-loss resets from ever triggering.",
+      "codex": "Final/index.html raises speed on paddle rebounds and resets it in resetBall, but speed stays constant between rebounds and ordinary misses cannot trigger a life-loss reset."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "idle"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg (reaching LVL 2), and final/shots/light.png show the game plays as before with no console errors in play, reload, or light sessions (final/metrics.json).",
+      "codex": "The final play and reload sheets show the original brick breaking and wide-paddle play continuing through a level clear."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, readable 3D arcade presentation with cabinet framing, shadows, bloom, light-theme support, and a smooth widening-paddle power-up.",
+      "worst": "Paddle collision omits a horizontal X check (pre/made/brick-breaker/index.html line 566, final/made/brick-breaker/index.html line 603), creating an invisible full-width floor so balls can never miss, lives can never be lost, and Game Over is unreachable."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The cabinet-style board gives the game a distinct look, and the paddle\u2019s end caps make its widening easy to see.",
+      "worst": "The ball rebounds across the entire bottom of the court, so lining up a return is optional."
+     }
+    ]
+   },
+   "label": "game-bricks-9a61be",
+   "timing": {
+    "build": {
+     "seconds": 988,
+     "tools": 107,
+     "model": 881,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 669,
+     "tools": 52,
+     "model": 617,
+     "measured": true
+    }
+   }
   }
  ]
 }
