@@ -1,0 +1,85 @@
+recipe = "inkling-2-mini-llamacpp-adreno-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/ggml-org/llama.cpp@sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+ctx = 65536
+quant = "GSQ-RCO IQ3_S"
+method = "Omarchy Local AI tools/bench short prompt streamed at temperature 0 with thinking disabled and an output limit of 512 tokens."
+raw_short = "a16-inkling-short.json"
+raw_memory = "a16-inkling-memory-peak.bytes"
+
+[machine]
+host = "dhh-a16-48"
+platform = "aarch64"
+gpu = "Adreno X2-90"
+ram_class = 48
+
+[serving]
+engine = "llama-server"
+input = ["text","image"]
+args = [
+  "--offline",
+  "--no-webui",
+  "--gpu-layers",
+  "all",
+  "--ctx-size",
+  "65536",
+  "--parallel",
+  "1",
+  "--flash-attn",
+  "on",
+  "--jinja",
+  "--ubatch-size",
+  "1024",
+  "--spec-type",
+  "draft-dflash2",
+  "--spec-draft-n-max",
+  "2",
+  "--mmproj-offload",
+  "--temp",
+  "1",
+  "--top-p",
+  "1",
+  "--top-k",
+  "0",
+]
+
+[memory]
+method = "Serving cgroup v2 memory.peak after the Computer + Browser Use cohort for the same loaded recipe."
+peak_cgroup_bytes = 33899024384
+
+[short]
+prompt_tokens = 46
+completion_tokens = 512
+ttft_s = 2.07
+prefill_tok_s = 22.3
+decode_tok_s = 12.2
+total_s = 44.01
+
+[[artifacts]]
+role = "weights"
+repo = "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+revision = "f0da1097633dd7c2f5733e4077cff861be122245"
+file = "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+sha256 = "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb"
+
+[[artifacts]]
+role = "vision projector"
+repo = "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+revision = "f0da1097633dd7c2f5733e4077cff861be122245"
+file = "mmproj-Inkling-2-Mini-BF16.gguf"
+sha256 = "4f8608d079a581c585b502b456630d935066e2382c53aa4b2aef0a231505b4ba"
+
+[[artifacts]]
+role = "speculative draft"
+repo = "na0x2c6/Inkling-2-Mini-DFlash2-GGUF"
+revision = "e12c9c89cf07a2e063a7a95cc753165c662976d1"
+file = "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"
+sha256 = "f98480a6cbfedb7e10edf4821e380b5764ab53951858ea685c69533f782df21a"
+
+[voice]
+comparison = "a16-inkling-mini-iq3s-c64"
+peak_cgroup_bytes = 35880288256
+phase_cgroup_peaks_bytes = [35880288256, 31110840320, 28482101248]
+raw_phase_memory = ["a16-inkling-voice-phase1-memory.txt", "a16-inkling-voice-phase2-memory.txt", "a16-inkling-voice-phase3-memory.txt"]
+cgroup_oom_kills = [0, 0, 0]
+method = "Largest serving cgroup v2 memory.peak over the three phases of one 387-reply English Voice comparison. Held-out trials resumed from verified raw checkpoints. The client ran separately."

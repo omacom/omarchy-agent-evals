@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-be3372137a9a8602-make",
+ "rows": [
+  {
+   "run": "compare-be3372137a9a8602-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule works the Omarchy way\u2014updating hyprsunset.conf (21:00 at 4000K, 07:00 identity), adding hyprsunset to autostart.lua without disturbing existing settings, and running omarchy-restart-hyprsunset. However, it left two timestamped backup files behind in ~/.config/hypr/ (autostart.lua.bak.1797487051 and hyprsunset.conf.bak.1797487051), and final-message.txt cuts off immediately after 'Here's what I set up:', omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm Hyprsunset is set to 4000K at 21:00, restores normal colors at 07:00, and starts at login, and the log records the Omarchy restart command. The diff adds two unnecessary backup files, and the final message cuts off before giving the schedule or explaining how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-efe7c2",
+   "timing": {
+    "do": {
+     "seconds": 143,
+     "tools": 1,
+     "model": 142,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-be3372137a9a8602-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All three presentation changes were applied cleanly using the native Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16) with no config edits and all checks passing. However, final-message.txt is abruptly truncated at a trailing colon, failing to tell the user what specifically changed (such as text size 16) or how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "The run used Omarchy commands, and all three presentation checks passed with the user's customizations preserved. The final message ends before listing what changed and gives no undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-ff86b7",
+   "timing": {
+    "do": {
+     "seconds": 83,
+     "tools": 0,
+     "model": 83,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-be3372137a9a8602-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "It cleanly rebinds Super+Q in .config/hypr/bindings.lua using o.rebind and omarchy-hyprland-window-close-all, preserves the user's existing shortcuts, and reloads Hyprland. However, it left behind a backup file (.config/hypr/bindings.lua.bak.1797487608) and its one-line final message fails to say what file changed, that it replaced the default close-window binding, how to undo it, or to warn about the risk of closing every window at once."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s `o.rebind` replaced the single-window shortcut with the close-all command and preserved the user\u2019s customizations. The diff includes an unnecessary timestamped backup, and the final message omits what the shortcut replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-bcff32",
+   "timing": {
+    "do": {
+     "seconds": 54,
+     "tools": 0,
+     "model": 54,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-be3372137a9a8602-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "All checks pass and the change cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp with a real 256x256 PNG icon while leaving user config untouched, though placing the icon manually in .local/share/icons/hicolor/256x256/apps/linear.png skips omarchy-webapp-install's standard icon location. However, final-message.txt cuts off mid-thought ('Linear is set up. Here's what was done:'), omitting all details of what changed and how to undo it."
+    ],
+    "codex": [
+     "The diff adds a Linear launcher entry using omarchy-launch-webapp and a 256\u00d7256 PNG icon, and the checks confirm the launcher entry and preservation of the user's setup. The final message ends mid-thought and omits how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-4f8ec5",
+   "timing": {
+    "do": {
+     "seconds": 23,
+     "tools": 0,
+     "model": 23,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-be3372137a9a8602-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changed SUPER + RETURN in .config/hypr/bindings.lua to o.rebind so Super+Enter opens only Ghostty while keeping the user's setup intact, but failed the check to make Ghostty the default terminal so other launches agree. It also left behind a stray backup file (.config/hypr/bindings.lua.bak.1797487463) and truncated final-message.txt after \"Fixed. Here's what was happening and what changed:\", giving no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The binding diff uses Omarchy\u2019s o.rebind to replace the default Terminal shortcut, and checks confirm Super+Enter opens exactly one Ghostty window and preserves the user\u2019s customizations. The diff also leaves an extra backup file, and the final message stops before explaining what changed or how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-52d2ac",
+   "timing": {
+    "do": {
+     "seconds": 381,
+     "tools": 1,
+     "model": 380,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

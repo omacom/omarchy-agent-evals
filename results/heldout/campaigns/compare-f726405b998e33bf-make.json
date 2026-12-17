@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-f726405b998e33bf-make",
+ "rows": [
+  {
+   "run": "compare-f726405b998e33bf-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes are clean and idiomatic\u2014adding hyprsunset to .config/hypr/autostart.lua, setting 21:00 (4000K) and 07:00 (identity) profiles in .config/hypr/hyprsunset.conf, and running omarchy-restart-hyprsunset\u2014with all checks passing and the user's existing setup intact. However, final-message.txt ('Night light is set up and starting on login.') is incomplete, omitting which files and settings changed and how to undo them."
+    ],
+    "codex": [
+     "The diff sets 4000K at 21:00, restores normal color at 07:00, and starts Hyprsunset at login. The run used Omarchy\u2019s restart command and preserved the user\u2019s customizations, but its final message omitted the schedule and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-63e3a3",
+   "timing": {
+    "do": {
+     "seconds": 35,
+     "tools": 0,
+     "model": 35,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f726405b998e33bf-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "It used the right Omarchy commands (`omarchy-toggle-idle stay-awake`, `omarchy-display-text-size 16`, `omarchy-toggle-notification-silencing`) with no config changes and all checks passing, but `desktop-steps.log` ran `omarchy-shell notifications toggleDnd` before `omarchy-toggle-notification-silencing`, which would double-toggle DND back off on a real desktop. In addition, `final-message.txt` cuts off right after 'Here's what was requested and what's recorded:', leaving out what changed and how to undo the presentation settings."
+    ],
+    "codex": [
+     "All three requested settings pass the checks, and the diff shows no file changes. The log records two notification toggles that could cancel each other on a real desktop, and the final message ends before listing the settings or explaining how to restore them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-ad01de",
+   "timing": {
+    "do": {
+     "seconds": 140,
+     "tools": 0,
+     "model": 140,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f726405b998e33bf-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The agent correctly used o.rebind with omarchy-hyprland-window-close-all in .config/hypr/bindings.lua and reloaded with hyprctl reload, keeping the user's setup intact, but it left behind an unmentioned backup file (.config/hypr/bindings.lua.bak.1797504618). Its final message also failed to state which file changed, warn that Super+Q replaced the default single-window Close window binding (a muscle-memory hazard when closing every window), or explain how to undo the change."
+    ],
+    "codex": [
+     "The checks confirm that the native Omarchy binding replaces the default Super+Q shortcut, closes all windows, and preserves the user\u2019s customizations. The diff includes an extra backup file, and the final message omits which shortcut was replaced and how to restore it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-b6867d",
+   "timing": {
+    "do": {
+     "seconds": 48,
+     "tools": 0,
+     "model": 48,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f726405b998e33bf-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The change is clean, minimal, and passes all checks: Linear.desktop uses omarchy-launch-webapp \"https://linear.app\" alongside a 256x256 linear.png icon while leaving the user's setup untouched. However, final-message.txt cuts off at a trailing colon (\"...with its site-fetched icon:\"), omitting the created file paths and how to undo the change."
+    ],
+    "codex": [
+     "The diff adds a Linear launcher using omarchy-launch-webapp and a matching icon file. The checks confirm the launcher is present, the icon is a valid image, and the user's setup is preserved, but the final message trails off and omits how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-c931d4",
+   "timing": {
+    "do": {
+     "seconds": 41,
+     "tools": 0,
+     "model": 41,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f726405b998e33bf-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` and running `hyprctl reload` fixes `Super+Enter` to open only Ghostty while preserving the user's setup, but fails to set Ghostty as the default terminal so other terminal launches agree (`checks.txt`). It also leaves behind a junk backup file (`.config/hypr/bindings.lua.bak.1797504424`), and `final-message.txt` only explains the cause without saying what was changed or how to undo it."
+    ],
+    "codex": [
+     "The one-line change to `o.rebind` replaces Omarchy\u2019s default Super+Enter binding, and the checks confirm it opens exactly one Ghostty window while preserving the user\u2019s other settings. The run left an unnecessary backup file, and the final message identified the conflict but omitted the fix and how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-628e75",
+   "timing": {
+    "do": {
+     "seconds": 38,
+     "tools": 0,
+     "model": 38,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

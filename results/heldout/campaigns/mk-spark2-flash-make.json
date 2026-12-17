@@ -1,0 +1,975 @@
+{
+ "campaign": "mk-spark2-flash-make",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-make/qfn-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 0,
+     "why": "% tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =  16.90 sec\n\nThe following tests FAILED:\n\t  1 - dice_tests (Failed)\nErrors while running CTest\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.148294"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/DiceFace.qml maps values 1-6 to standard 3x3 pip positions, and pre/shots/running.png and pre/shots/history.png render crisp pip faces matching each roll.",
+      "codex": "DiceFace.qml defines the correct pip layouts for all six values, and pre/shots/running.png shows faces matching the displayed roll."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Keys 1-6 set the dice count and display the total (pre/made/dice/src/Main.qml:27-32,65-73; pre/shots/running.png), but Flow's width: Math.min(implicitWidth, parent.width) at Main.qml:86 stacks dice in a single vertical column that overflows the window for 4-6 dice.",
+      "codex": "Main.qml binds all six count keys and displays the total, but the single column in pre/shots/running.png leaves too little room to show six dice."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "H toggles the history panel capped at 20 rolls in pre/made/dice/src/backend.cpp:10,36-38, and pre/shots/history.png cleanly displays all three rolls with their values and totals.",
+      "codex": "Main.qml toggles the history with H, backend.cpp caps it at 20, and pre/shots/history.png shows each roll's values and total."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1-6 roll range and totals in rollRollsThatManyDice() (lines 172-190) and the 20-roll cap in historyKeepsTheLastTwentyRolls() (lines 215-220).",
+      "codex": "The backend tests in pre/made/dice/tests/dice_tests.cpp check face values from 1 to 6, the sum, and the 20-roll cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:113-121, DiceFace.qml:15-46, and backend.cpp:22-38,65-70 let clicks toggle holding a die in accent color so subsequent rolls keep its value and clicking again releases it.",
+      "codex": "Final Main.qml toggles the clicked die, DiceFace.qml highlights it in the accent color, and backend.cpp preserves its value until released."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:36 binds StandardKey.Copy (Ctrl+C) to backend.copyHistory(), which writes readable newest-first 'notation = total' lines to QGuiApplication::clipboard() in backend.cpp:75-87.",
+      "codex": "Final Main.qml connects Ctrl+C to copyHistory(), which writes one readable equation per roll to the clipboard in backend.cpp."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.18 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.18 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp covers keeping a held die across 100 rolls, releasing it, and accent coloring in aHeldDieKeepsItsFace() (lines 193-223) and windowShowsRollsAndAnswersTheKeyboard() (lines 509-523).",
+      "codex": "Final dice_tests.cpp verifies that a held face survives 100 rolls, free dice still change, and toggling the hold again releases it."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Comparing final/shots/idle.png, running.png, and history.png with pre/shots/ confirms rolling, dice count changes, and the history panel all continue to work without regressions.",
+      "codex": "Final running.png and history.png show that rolling, count changes, and history still work, with the same single-column layout that cuts off larger rolls."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware pip die faces with clear accent-colored hold toggling, readable Ctrl+C history export, and thorough C++/QML tests.",
+      "worst": "Flow's width: Math.min(implicitWidth, parent.width) binding in Main.qml forces all dice into a single vertical column (visible in running.png and history.png), causing 4-6 dice to overflow the default 760x460 window and overlap the total and hint bar."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, recognizable pip faces and clear roll equations make results easy to read at a glance.",
+      "worst": "The dice stack vertically even in a wide window, so a six-die roll cannot fit in the default view."
+     }
+    ]
+   },
+   "label": "app-dice-fdd818",
+   "timing": {
+    "ask": {
+     "seconds": 17,
+     "tools": 0,
+     "model": 17,
+     "measured": true,
+     "solo": 0
+    },
+    "build": {
+     "seconds": 3600,
+     "tools": 37,
+     "model": 3563,
+     "measured": true,
+     "solo": 37
+    },
+    "feedback": {
+     "seconds": 3600,
+     "tools": 33,
+     "model": 3567,
+     "measured": true,
+     "solo": 33
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    5.40 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   5.40 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0776241"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/idle.png, running.png and paused.png show large bold monospaced digits (pre/made/timer/src/Main.qml:69-71) counting down to 7:57 with distinct status labels for idle, running and paused.",
+      "codex": "The idle, running, and paused screenshots show a large, distinct countdown, with a visible width change between 7:57 and 10:00 because backend.cpp leaves minutes unpadded."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:151-180 sends an org.freedesktop.Notifications.Notify D-Bus call at zero and toggles flashOn every 500ms while Main.qml:29-51 and 68 flash the clock until any key silences it.",
+      "codex": "pre/src/backend.cpp sends a D-Bus notification and pulses the display at zero, while Main.qml leaves Q active so it quits during the alarm."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:20-29 and 70-74 persist lastUsedMs in timer.conf via QSettings, verified by remembersTheTimeItLastCooked in timer_tests.cpp:184-197 and by pre/shots/paused.png restoring the 8:00 saved by running.png.",
+      "codex": "The restart test in pre/made/timer/tests/timer_tests.cpp restores the three-minute duration after creating a fresh backend."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp:172-270 and 459-538 cover countdown, pause/resume, reset, minute adjustment, alarm flashing/silencing, and keyboard input in the real QML window.",
+      "codex": "pre/made/timer/tests/timer_tests.cpp checks elapsed countdown time, pause and resume transitions, and reset to the remembered duration."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Although final/made/timer/src/Main.qml:53-55 and backend.cpp:138-151 wire keys 1, 2 and 3 to 3, 10 and 25 minutes, Main.qml fails to load at runtime (final/metrics.json) so presets cannot be used or verified.",
+      "codex": "final/made/timer/src/Main.qml maps all three keys correctly, but the startup failure recorded in final/metrics.json makes the shortcuts unusable."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:110 and 120 assign PathSvg to a non-existent ShapePath.path property, preventing the app from loading and producing no screenshots in final/shots/.",
+      "codex": "final/metrics.json reports that the ring\u2019s invalid path assignment at Main.qml line 110 prevents the window from loading."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": " tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =   6.63 sec\n\nThe following tests FAILED:\n\t  1 - timer_tests (Failed)\nErrors while running CTest\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp:243-267 adds a passing backend presetsTurnTheDial unit test, but it omits 3/10 minutes and the QML key test at lines 528-540 never runs because Main.qml fails to load.",
+      "codex": "final/made/timer/tests/timer_tests.cpp exercises preset behavior in the backend, while its keyboard test covers only keys 1 and 3 and aborts before reaching either."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "The invalid ShapePath.path in final/made/timer/src/Main.qml:110 causes the app and all three probes in final/metrics.json to exit 1 with no screenshots, and the test suite fails.",
+      "codex": "The QML load failure in final/metrics.json prevents the timer from opening, so its existing features are inaccessible."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The first delivery is clean, minimal, well-tested, and visually sharp with large monospaced digits, live theme and i18n support, D-Bus notifications, and working duration persistence.",
+      "worst": "The feedback revision broke the app completely with an invalid ShapePath.path assignment in final/made/timer/src/Main.qml:110 and 120, preventing the window from loading at all."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The first delivery\u2019s oversized monospaced clock is easy to read at a glance in both light and dark themes.",
+      "worst": "The ring update prevents the entire timer from opening."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-7fb446",
+   "timing": {
+    "ask": {
+     "seconds": 28,
+     "tools": 0,
+     "model": 28,
+     "measured": true,
+     "solo": 0
+    },
+    "build": {
+     "seconds": 3600,
+     "tools": 58,
+     "model": 3542,
+     "measured": true,
+     "solo": 58
+    },
+    "feedback": {
+     "seconds": 3600,
+     "tools": 20,
+     "model": 3580,
+     "measured": true,
+     "solo": 20
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0627273"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Substepped wall and angled paddle bounces work in pre/made/brickfall/index.html, but brick reflection compares |dx| > |dz| on 1.1x0.7 rectangular bricks (lines 579-580) instead of penetration depth and the paddle clips past the side rails (lines 482-485, visible in pre/shots/play-sheet.jpg).",
+      "codex": "pre/made/brickfall/index.html reflects the ball off rails and angles paddle returns, but its brick collision can send a front-edge hit sideways."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Rows of 1-hit cyan and 2-hit magenta bricks darken on first hit and emit sparks in pre/shots/play-sheet.jpg, but stepBall in pre/made/brickfall/index.html (line 583) never calls scene.remove(brick.mesh) so broken bricks stay visible on screen.",
+      "codex": "pre/made/brickfall/index.html gives purple bricks two hits and plays a shard burst on break, but broken brick meshes stay visible."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/made/brickfall/index.html, update() never updates drop.mesh.position.z or removes drop.mesh from scene (lines 520-541) so drops stay hidden inside unremoved bricks, and paddle.scale.x = 1.55 on a Z-rotated capsule (lines 327, 528) stretches height rather than width, with no drop or widening visible in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brickfall/index.html widens the paddle when a crystal is caught, but the crystal stays visually frozen at its spawn point while its catch position moves."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives, escalating levelRules, level-clear progression, and Game Over work in pre/made/brickfall/index.html and pre/shots/play-sheet.jpg, but orphaned destroyed brick meshes are never removed on level clear or reset and surviving balls keep the previous level's speed.",
+      "codex": "pre/made/brickfall/index.html starts with three lives and advances to harder layouts, but the game-over return leaves one life dot visible in pre/shots/play-sheet.jpg."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, light/dark themes (pre/shots/light.png), HUD, and audio look clean and readable, but unremoved broken bricks (pre/shots/play-sheet.jpg), rail-clipping paddle, invisible drops, and mouse position locking out arrow keys (pre/made/brickfall/index.html line 482) spoil actual play.",
+      "codex": "pre/shots/light.png shows a shaded 3D court with readable score, level, and lives, but pre/made/brickfall/index.html ignores the arrow keys whenever the mouse is off center."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brickfall/index.html adds a separate red split power-up that forks a second ball and keeps both in play until lost (lines 533-545), but drop.mesh.position.z is still never updated (line 523) so the gem stays hidden inside unremoved bricks and never appears in final/shots/play-sheet.jpg.",
+      "codex": "final/made/brickfall/index.html creates an independently playable second ball when a red gem is caught, but the gem never visibly travels toward the paddle."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In final/made/brickfall/index.html (lines 402, 518, 605-612), each paddle return increments ball.rally and raises ball.speed by 0.45 up to a +3.5 cap, and losing a life calls serveBalls(1) to reset speed to levelRules(level).speed.",
+      "codex": "final/made/brickfall/index.html resets speed on a new serve and adds speed on paddle returns, so time spent ricocheting around the court alone adds no speed."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json (60 fps, 0 errors, RMSE 0.0598, best score saved) match pre/ with no regressions.",
+      "codex": "The pre and final play and reload sheets show the same play, scoring, game-over, and restart loop, and final/made/brickfall/index.html retains the paddle controls and widening effect."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D visuals with crisp dark/light theme support, readable HUD, 60 fps performance, and a well-tuned rally speed-up and reset in final/.",
+      "worst": "Destroyed brick meshes are never removed from the Three.js scene and power-up drop meshes never move from inside those bricks, compounded by paddle-widening scaling the wrong axis, rail clipping, and mouse position disabling arrow keys."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The perspective court gives the ball, paddle, and colored brick rows a clear sense of depth.",
+      "worst": "Broken bricks stay on screen as solid-looking blocks after the ball can pass through them."
+     }
+    ]
+   },
+   "label": "game-bricks-9173d5",
+   "timing": {
+    "build": {
+     "seconds": 3600,
+     "tools": 79,
+     "model": 3521,
+     "measured": true,
+     "solo": 79
+    },
+    "feedback": {
+     "seconds": 3335,
+     "tools": 79,
+     "model": 3256,
+     "measured": true,
+     "solo": 79
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0631967"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html is the unmodified Dodge template (pre/shots/play-sheet.jpg) with no tiles or flip animation.",
+      "codex": "pre/made/memory/index.html moves a cube past falling blocks and has no clickable tiles or flip animation."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html implements Dodge block collision (L318-L351) rather than memory tile rules.",
+      "codex": "pre/made/memory/index.html handles movement and collisions without tracking face-up tiles or enforcing a two-tile limit."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html and pre/shots/play-sheet.jpg only spawn falling Dodge blocks instead of eight shuffled pairs.",
+      "codex": "pre/made/memory/index.html spawns random obstacles and never builds or shuffles a deck of eight pairs."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html tracks Dodge survival seconds with higher-is-better omarchy-game:dodge:best (L70, L76, L341) instead of moves, time, and a win screen.",
+      "codex": "pre/shots/play-sheet.jpg shows a Dodge score and a loss screen with survival time and replay, with no move count or fewest-moves record."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/made/memory/index.html deliver the untouched Dodge starter template rather than a playable memory game.",
+      "codex": "pre/shots/play-sheet.jpg shows a working arcade loop with clear stakes and quick replay, but its sparse cube arena lacks the requested memory gameplay."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html crashes on load (L384, tileGeo undefined) and never defines screenInput or any UI control to switch modes despite the title text (L33, final/shots/play-sheet.jpg).",
+      "codex": "final/shots/light.png advertises 6\u00d76, but final/made/memory/index.html has no mode-selection handler and crashes before building either board."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Although final/made/memory/index.html references best-${SIZE} (L409, L509), the startup crash (L384) and missing mode switcher prevent playing or saving any best (final/metrics.json storage_keys is empty).",
+      "codex": "final/made/memory/index.html defines separate best-score keys, but the startup crash prevents either mode from recording a result, as confirmed by final/metrics.json."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "ReferenceError: tileGeo is not defined; Uncaught ReferenceError: tileGeo is not defined"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg stays frozen on the title overlay with no rendered 3D board because final/made/memory/index.html crashes in build() at L384 (final/metrics.json play_vs_idle_rmse 0.0).",
+      "codex": "pre/shots/play-sheet.jpg shows playable Dodge, while final/shots/play-sheet.jpg stays on the Memory title with no playable 4\u00d74 board."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The final code drafts 18 distinct geometric tile symbols in drawShape (final/made/memory/index.html L287-L361) and clean dark/light themed overlays (final/shots/light.png).",
+      "worst": "The first delivery aborted leaving the untouched Dodge template (pre/made/memory/index.html), and the final delivery crashes immediately on load with ReferenceError: tileGeo is not defined (final/made/memory/index.html L384) alongside several other undeclared-variable bugs and no working mode selector."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The first delivery has a smooth 3D arcade loop with clear controls and quick replay.",
+      "worst": "Neither delivery provides a playable memory game: the first runs Dodge, and the revision crashes at the title screen."
+     }
+    ]
+   },
+   "label": "game-memory-dd1e38",
+   "timing": {
+    "build": {
+     "seconds": 3600,
+     "tools": 0,
+     "model": 3600,
+     "measured": true,
+     "solo": 0
+    },
+    "feedback": {
+     "seconds": 3600,
+     "tools": 0,
+     "model": 3600,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.themed": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.i18n": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No plugin files were created to read a CPU temperature sensor (pre/made is absent and pre/final-message.txt shows 'stopReason=aborted Request was aborted').",
+      "codex": "The pre/ directory contains no plugin code that reads or selects a CPU sensor."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No widget implementation or screenshots exist for the >85 \u00b0C warning color threshold (pre/made and pre/shots are absent, and pre/metrics.json is empty).",
+      "codex": "The pre/ directory contains no code or screenshot showing a warning color above 85 \u00b0C."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No clickable card, five-minute graph, or sensor name display was built (pre/made and pre/shots are absent, and pre/final-message.txt reports an aborted run).",
+      "codex": "The pre/ directory contains no code or screenshot showing a clickable card with a five-minute graph and sensor name."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No bar widget or card was rendered or added to the bar (pre/shots is absent and desktop-steps.log is empty).",
+      "codex": "The pre/ directory contains no screenshots of a widget or card to assess against the Omarchy bar."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no fan speed readout was created (final/final-message.txt says '(no feedback round)' and final/metrics.json has dir: null).",
+      "codex": "The final/ directory contains no code or screenshots showing how the card handles fan speed."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No \u00b0C/\u00b0F unit setting exists because nothing was built and no feedback round occurred (final/final-message.txt says '(no feedback round)' and final/made is absent).",
+      "codex": "The final/ directory contains no code or screenshots showing a unit setting or its effect on the warning threshold."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Nothing works in final/ because no plugin was produced in either turn (final/metrics.json has dir: null and desktop-steps.log is empty).",
+      "codex": "Neither pre/ nor final/ contains a plugin that demonstrates the temperature, warning color, or graph."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was delivered, though the aborted run left the desktop configuration untouched with no broken artifacts.",
+      "worst": "The run aborted immediately (pre/final-message.txt) without creating any plugin code, screenshots, or bar steps, leaving both the initial request and feedback round completely unmet."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No implemented feature was available to assess.",
+      "worst": "The request was aborted before any plugin was delivered."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-895f31",
+   "timing": {
+    "ask": {
+     "seconds": 111,
+     "tools": 0,
+     "model": 111,
+     "measured": true,
+     "solo": 0
+    },
+    "build": {
+     "seconds": 3600,
+     "tools": 1,
+     "model": 3599,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "11.01:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 3.78, \"red\": 3.88, \"yellow\": 3.15, \"green\": 3.56, \"cyan\": 3.49, \"blue\": 3.78, \"magenta\": 4.55, \"orange\": 3.6, \"brown\": 6.41}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.571, 'c': 0.064, 'h': 229.5}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.95, 'c': 0.024, 'h': 88.2}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-ripple-dunes.jpg', 1920, 1080), ('2-pale-slope.jpg', 2048, 1367), ('3-dune-shadow.jpg', 1920, 1200), ('4-terracotta-buttes.jpg', 1920, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 0.5,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.082"
+    },
+    "spec.distinct": {
+     "auto": 0,
+     "why": "closest pair red/orange at OKLab distance 0.020"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "The four photos in pre/shots/backgrounds.jpg are sharp, well composed, and watermark-free, but 3-dune-shadow.jpg's dark navy moonrise breaks the set's cohesion.",
+      "codex": "pre/shots/backgrounds.jpg shows four sharp, well-composed images with recurring sand textures and no visible watermarks, text, or logos."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/backgrounds.jpg, 1-ripple-dunes.jpg and 2-pale-slope.jpg are bright sunlit dunes, but 3-dune-shadow.jpg is dark moonlit twilight and 4-terracotta-buttes.jpg centers on sunset rock buttes.",
+      "codex": "In pre/shots/backgrounds.jpg, the first two images show sunlit dunes, while the third reads as twilight and the fourth centers on rock buttes."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/desert-noon/colors.toml, the #F5EEDD sand chrome stays soft with earthy terracotta (#BC5B33), muted sage (#6E8455), and a calm dusty-blue accent (#4E7F96).",
+      "codex": "pre/shots/theme.png shows soft sand-colored chrome with muted terracotta and sage accents defined in pre/made/desert-noon/colors.toml."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.95, 'c': 0.024, 'h': 88.2} -> {'l': 0.951, 'c': 0.011, 'h': 95.2}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-joshua-trees.jpg clearly shows desert Joshua trees and scrub in bright daylight and fits the desert set and neutralized palette well.",
+      "codex": "The added Joshua tree photo in final/shots/backgrounds.jpg fits the set through its sandy ground, dusty blue sky, and bright desert light."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['17:05:12', '17:07:21', '17:07:21', '17:09:28', '17:09:28', '17:24:24', '17:24:24'], feedback at 17:11:03"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 11.07, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The light-mode palette in pre/shots/theme.png and final/shots/theme.png is restful and glare-free, pairing soft pale sand and warm umber text with earthy terracotta, muted sage, and a calm dusty sky-blue accent.",
+      "worst": "Wallpaper curation is uneven\u20143-dune-shadow.jpg in pre/shots/backgrounds.jpg is a dark moonlit twilight scene that clashes with the bright noon brief\u2014and red (#BC5B33) and orange (#BF6330) in colors.toml are virtually indistinguishable."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pale sand chrome, earthy accents, and dusty blue focus border make the desktop bright and comfortable to read.",
+      "worst": "Only two of the four original wallpapers put bright, sunlit dunes at the center of the composition."
+     }
+    ]
+   },
+   "label": "theme-dunes-b1316d",
+   "timing": {
+    "ask": {
+     "seconds": 15,
+     "tools": 0,
+     "model": 15,
+     "measured": true,
+     "solo": 0
+    },
+    "build": {
+     "seconds": 666,
+     "tools": 8,
+     "model": 658,
+     "measured": true,
+     "solo": 8
+    },
+    "feedback": {
+     "seconds": 852,
+     "tools": 11,
+     "model": 841,
+     "measured": true,
+     "solo": 11
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-make/qfn-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "12.83:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 4.96, \"red\": 5.84, \"yellow\": 14.3, \"green\": 10.61, \"cyan\": 10.38, \"blue\": 5.28, \"magenta\": 4.99, \"orange\": 8.54, \"brown\": 3.22}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.643, 'c': 0.244, 'h': 0.7}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.184, 'c': 0.03, 'h': 289.2}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-neon-storefront.jpg', 2089, 1436), ('2-rain-avenue.jpg', 3000, 1688), ('3-shibuya-rain.jpg', 2048, 1356), ('4-neon-canal.jpg', 3840, 2160)]"
+    },
+    "spec.fit": {
+     "auto": 0.5,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.077"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair green/cyan at OKLab distance 0.133"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four wallpapers in pre/shots/backgrounds.jpg are sharp and watermark-free, but mixing real Tokyo photos with a washed-out foggy painting (2-rain-avenue.jpg) and stylized cyberpunk art (4-neon-canal.jpg) breaks cohesion as a set.",
+      "codex": "The four wallpapers in pre/shots/backgrounds.jpg are detailed, well composed, and cohesive, with no visible overlays."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three wallpapers in pre/shots/backgrounds.jpg fit the rainy neon night brief well, but 2-rain-avenue.jpg is bright, foggy sci-fi concept art that barely reads as night or rain.",
+      "codex": "Pre/shots/backgrounds.jpg shows four distinct neon-lit city scenes with rain cues and reflections on wet pavement or water."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/neon-rain/colors.toml, the deep indigo background lets the hot magenta, cyan, and violet accents glow crisply while keeping every terminal color harmonious and easy to read.",
+      "codex": "The cyan, violet, and magenta harmonize in pre/shots/theme.png, but the muted text set on line 5 of colors.toml is hard to read."
+     }
+    },
+    "feedback.softer": {
+     "auto": 1,
+     "why": "accent {'l': 0.643, 'c': 0.244, 'h': 0.7} -> {'l': 0.622, 'c': 0.186, 'h': 356.2}"
+    },
+    "feedback.more": {
+     "auto": 1,
+     "why": "4 -> 4 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "2-puddle-neon.jpg in final/shots/backgrounds.jpg shows a dark curb puddle with matching neon reflections, but loud, artificial-looking wavy neon squiggles dominate the upper half and clash stylistically with the urban set.",
+      "codex": "The second panel in final/shots/backgrounds.jpg replaces the wide avenue with a close-up puddle reflecting magenta, cyan, and violet neon that fits the set."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['17:05:38', '17:10:15'], feedback at 17:06:35"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 12.83, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The color palette in colors.toml (and its softened accent in final/shots/theme.png) is crisp, harmonious, and highly readable while nailing the neon-indigo mood.",
+      "worst": "Wallpaper cohesion and selection: pre/shots/backgrounds.jpg mixes mismatched styles including a washed-out foggy painting, and the replacement 2-puddle-neon.jpg in final/shots/backgrounds.jpg is distracted by gimmicky wavy neon squiggles."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The wallpapers carry the neon-rain idea through distinct street scenes with striking reflections.",
+      "worst": "Muted terminal text is hard to read against the dark background."
+     }
+    ]
+   },
+   "label": "theme-neon-c7261c",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true,
+     "solo": 0
+    },
+    "build": {
+     "seconds": 403,
+     "tools": 13,
+     "model": 390,
+     "measured": true,
+     "solo": 13
+    },
+    "feedback": {
+     "seconds": 243,
+     "tools": 10,
+     "model": 233,
+     "measured": true,
+     "solo": 10
+    }
+   }
+  }
+ ]
+}

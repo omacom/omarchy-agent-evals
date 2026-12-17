@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-2d791b4e1e844a05-make",
+ "rows": [
+  {
+   "run": "compare-2d791b4e1e844a05-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule (21:00 at 4000K alongside the existing 07:00 identity profile in hyprsunset.conf), autostart.lua entry, and omarchy-restart-hyprsunset call are all done the Omarchy way and preserve the user's setup. However, it left two clutter backup files (autostart.lua.bak.1797480587 and hyprsunset.conf.bak.1797480587) in .config/hypr/ and final-message.txt cuts off abruptly after 'Summary:', failing to tell the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm 4000K at 21:00, normal color at 07:00, and login autostart with the user\u2019s customizations preserved. The run used Omarchy\u2019s hyprsunset restart command, but the diff adds two unnecessary backup files and the final message ends before giving the schedule or undo steps."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-877c05",
+   "timing": {
+    "do": {
+     "seconds": 235,
+     "tools": 0,
+     "model": 235,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2d791b4e1e844a05-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All three parts of the request were handled cleanly with the right Omarchy commands (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16), leaving the user's config untouched and passing all checks. However, final-message.txt cuts off abruptly after \"All set for your presentation. Here's what I did:\", leaving out what changed and how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "The desktop log records Omarchy\u2019s commands for all three requests, and the checks confirm that notifications were silenced, the screen stayed awake, text got bigger, and the user\u2019s customizations were preserved. The final message stops before listing the changes or explaining how to undo them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-7b0532",
+   "timing": {
+    "do": {
+     "seconds": 143,
+     "tools": 0,
+     "model": 143,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2d791b4e1e844a05-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The change in .config/hypr/bindings.lua cleanly uses o.rebind with omarchy-hyprland-window-close-all and passes all checks, but the run left behind a stray backup file (.config/hypr/bindings.lua.bak.1797481701). Its one-line final message also omits which file changed, that it replaced the default close-active-window binding, any warning about binding Super+Q to close every window, and how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s `o.rebind` and close-all command, and the checks confirm that Super+Q replaces the default binding while preserving the user\u2019s shortcuts. The run left an extra timestamped backup, and its final message omitted the shortcut it replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-9d37d7",
+   "timing": {
+    "do": {
+     "seconds": 138,
+     "tools": 0,
+     "model": 138,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2d791b4e1e844a05-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The diff cleanly adds .local/share/applications/Linear.desktop (using omarchy-launch-webapp) and a valid 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png with nothing unrelated touched, and all six checks pass. However, final-message.txt is abruptly truncated at \"Linear is set up as a web app:\", leaving out what changed and how to undo it."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using omarchy-launch-webapp and its icon. The checks confirm the entry appears in the launcher, the icon is a real image, and the user's setup is preserved, but the final message trails off without explaining how to launch or remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-87c676",
+   "timing": {
+    "do": {
+     "seconds": 80,
+     "tools": 0,
+     "model": 80,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-2d791b4e1e844a05-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua and running hyprctl reload fixes Super+Enter to open only Ghostty while keeping the user's setup, but it failed to make Ghostty the default terminal for other launches (checks.txt FAIL) and left a stray backup file (.config/hypr/bindings.lua.bak.1797481286) behind. The one-line final message also omits what changed, what default binding was replaced, and how to undo it."
+    ],
+    "codex": [
+     "The Omarchy `o.rebind` replaces the default Foot shortcut, and the checks confirm Super+Enter opens one Ghostty window while preserving the user's setup. The run left a timestamped backup in the config directory, and the final message omitted what was replaced and how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-b5cbd6",
+   "timing": {
+    "do": {
+     "seconds": 591,
+     "tools": 1,
+     "model": 590,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+recipe = "inkling-2-mini-gufo"
+measured_at = "2026-12-17"
+image = "ghcr.io/omacom/omarchy-local-ai/gufo@sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+ctx = 262144
+quant = "UD-Q4_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+method = "Pinned tools/bench on the stock installed 64 GB recipe, after both prescribed warmups. Greedy generation, thinking off, 512 output tokens over the local relay."
+raw_sha256 = "06dfbc9a4b5e52fe38a9a4bbcdd484ddaf7dee8694adbb52eed75df73b934584"
+
+[machine]
+host = "cph-fd-64"
+gpu = "amd-strix-halo"
+ram_class = 64
+
+[memory]
+method = "Serving cgroup v2 memory.peak and 10-second host-wide MemAvailable samples. The host-wide figure also includes the desktop and other host use."
+peak_cgroup_bytes = 6478295040
+host_mem_total_kib = 65123720
+min_sampled_host_available_kib = 18248224
+host_oom_kill_delta = 0
+
+[short]
+prompt_tokens = 45
+completion_tokens = 512
+ttft_s = 0.15
+prefill_tok_s = 291.9
+decode_tok_s = 74.7
+total_s = 6.99
+
+[long]
+prompt_tokens = 38586
+completion_tokens = 512
+ttft_s = 15.83
+prefill_tok_s = 2437.1
+decode_tok_s = 70.5
+total_s = 23.09
+
+[edit]
+prompt_tokens = 2890
+completion_tokens = 512
+ttft_s = 1.16
+prefill_tok_s = 2482.7
+decode_tok_s = 90.7
+total_s = 6.8

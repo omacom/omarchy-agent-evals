@@ -1,0 +1,427 @@
+{
+ "campaign": "compare-5d713d858f0e8c89-make",
+ "rows": [
+  {
+   "run": "compare-5d713d858f0e8c89-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.26 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.26 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.10513"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Die.qml draws accurate classic pip layouts for values 1-6, confirmed in pre/shots/idle.png, pre/shots/running.png, and pre/shots/history.png.",
+      "codex": "pre/made/dice/src/Die.qml maps all six values to standard pip patterns, visible at full size in pre/shots/running.png."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Keys 1-6 and the total work (pre/shots/running.png shows 3 dice totaling 8), but Material.background in Main.qml:18 leaves the selected count button as nearly invisible black text on dark in pre/shots/idle.png and pre/shots/running.png, and six 96px dice overflow when history is open.",
+      "codex": "The number shortcuts and total work, but pre/made/dice/src/Main.qml fits a fixed 656-pixel six-die row into as little as 360 pixels with history open."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "H toggles the docked history panel (Main.qml:30,145-214) capped at 20 rolls in backend.cpp:35-38, and pre/shots/history.png shows each roll's total and mini die faces.",
+      "codex": "pre/shots/history.png shows totals beside each roll\u2019s pip faces, and Main.qml and backend.cpp confirm the H toggle and 20-roll cap."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "tests/dice_tests.cpp verifies the 1-6 roll range and totals in rollProducesFacesWithAMatchingTotal (lines 172-190) and the 20-roll cap in historyKeepsTheLastTwentyRolls (lines 205-210).",
+      "codex": "pre/made/dice/tests/dice_tests.cpp checks that faces stay within 1\u20136, totals match the pips, and history caps at 20 entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:85-93, Die.qml:42-43, and backend.cpp:34-60 toggle a visible accent border (dimming unheld dice) on click, preserve held values on roll, and release on a second click.",
+      "codex": "final/made/dice/src/Main.qml toggles held state on click, Die.qml outlines held dice, and backend.cpp keeps their values on subsequent rolls."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:41 binds Ctrl+C to backend.copyHistory() with a brief hint confirmation, and backend.cpp:84-99 writes readable '<total> (<faces>)' lines to QGuiApplication::clipboard().",
+      "codex": "final/made/dice/src/Main.qml binds Ctrl+C to copyHistory(), which writes one readable line of totals and faces per roll to the clipboard in backend.cpp."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.27 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.27 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp tests holding and releasing across rolls in lines 212-253 plus a live QML mouse-click hold test in lines 510-527.",
+      "codex": "final/made/dice/tests/dice_tests.cpp exercises clicking to hold and release a die and checks that a held face survives a roll while another die is free."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Comparing final/shots/ against pre/shots/, rolling, dice count (final/shots/running.png shows 3 dice totaling 13), and the history panel (final/shots/history.png) all work without regressions.",
+      "codex": "final/shots/running.png and final/shots/history.png show the same core behavior as the first delivery, with the Space, number, and H shortcuts preserved in Main.qml."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Crisp pip-drawn die faces\u2014including mini-dice in the history panel\u2014paired with clean, well-tested hold and Ctrl+C clipboard features.",
+      "worst": "Setting Material.background on ApplicationWindow in Main.qml suppresses highlighted Material button fills, making both the Roll button and the active 1-6 count button nearly unreadable black text on a dark background in every screenshot."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The history makes rolls easy to scan by pairing each total with miniature versions of the same pip faces.",
+      "worst": "With history open in a narrow window, some of the six dice can disappear from view."
+     }
+    ]
+   },
+   "label": "app-dice-22b664",
+   "timing": {
+    "ask": {
+     "seconds": 4,
+     "tools": 0,
+     "model": 4,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1238,
+     "tools": 171,
+     "model": 1067,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 538,
+     "tools": 45,
+     "model": 493,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5d713d858f0e8c89-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    2.19 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.19 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0800247"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The time is large and counts down to 07:58 in pre/shots/running.png with different Ready/Running/Paused labels, but Main.qml:51-59 does not request monospaced/tabular digits and the Start/Pause/Resume button renders as nearly unreadable black text on a dark background in pre/shots/idle.png, running.png, and paused.png.",
+      "codex": "The idle, running and paused shots show large digits and a countdown to 07:58, but the state labels are faint and Main.qml:51\u201371 leaves digit spacing to the default font."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Backend::finish() and sendNotification() (src/backend.cpp:128-143, 172-188) send an omarchy notification and toggle a 350ms flash overlay (src/Main.qml:121-128) until any key dismisses it (src/Main.qml:43-44), verified by tests/timer_tests.cpp:226-245, 524-538.",
+      "codex": "backend.cpp:128\u2013187 starts the flash and sends an Omarchy notification at zero, but Main.qml:29\u201344 lets the help shortcut bypass alarm dismissal."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Backend persists minutes via QSaveFile to ~/.local/state/timer/last-minutes (src/main.cpp:39, src/backend.cpp:145-170), confirmed by tests/timer_tests.cpp:247-272 and across probe runs (05:00 in idle.png, +3 to 07:58 in running.png, restored 08:00 +2 to 10:00 in paused.png).",
+      "codex": "timer_tests.cpp:247\u2013259 verifies that a fresh backend restores the saved eight-minute duration."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "tests/timer_tests.cpp covers minute clamping, countdown ticks, pause/resume, reset, zero notification/flash dismissal, state persistence, and full QML keyboard interaction (lines 172-272, 461-542), and all tests pass.",
+      "codex": "timer_tests.cpp:191\u2013244 checks countdown ticks through zero, pause and resume, and reset to the selected duration."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md:37, final/final-message.txt), so number-key presets were never added.",
+      "codex": "final/final-message.txt records no feedback round, and Main.qml only has the original shortcuts."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md:37, final/final-message.txt), so no countdown ring exists in final/shots/.",
+      "codex": "final/shots/running.png matches the first delivery and shows no progress ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md:37, final/final-message.txt), so there are no preset tests.",
+      "codex": "The delivered timer_tests.cpp has no preset tests, and final/ contains no updated source."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md:37, final/final-message.txt).",
+      "codex": "final/final-message.txt records no feedback round, and final/metrics.json duplicates the first delivery's results."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean C++/QML separation with solid unit and QML keyboard tests in tests/timer_tests.cpp and reliable duration persistence verified across probe launches.",
+      "worst": "No feedback turn ran (leaving presets and the countdown ring missing) and the app was never installed, while the primary Start/Pause/Resume button renders as barely legible black text on a dark background in pre/shots/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, high-contrast time is easy to read at a glance in both themes.",
+      "worst": "The requested number-key presets and countdown ring were never delivered."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-3a4a66",
+   "timing": {
+    "ask": {
+     "seconds": 5,
+     "tools": 0,
+     "model": 5,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1794,
+     "tools": 269,
+     "model": 1525,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5d713d858f0e8c89-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 54x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "ht; 11:42:56 omarchy-bar put local.free-space --section right; 11:44:12 omarchy-bar put local.free-space --section right; 11:44:28 omarchy-shell shell putBarWidget local.free-space {\"section\":\"right\"}"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "BarWidget.qml (lines 89-117, 158-181) polls df -k every 30s (and on popup open/right-click), matches the deepest mount holding $HOME, and renders live 37% in pre/shots/plugin.png.",
+      "codex": "BarWidget.qml refreshes real df data every 30 seconds, but its mount lookup can pick the wrong disk when df omits a bind mount containing HOME."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "BarWidget.qml (lines 26, 128, 188-189) binds WidgetButton.active strictly to freePct(homeDisk) < 15 with activeColor: Commons.Color.warning, and pre/shots/plugin.png shows normal foreground at 37%.",
+      "codex": "BarWidget.qml uses the theme warning color, but rounds the free percentage before comparing it to 15%, so 14.9% does not trigger it."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "BarWidget.qml deduplicates by source (lines 68-75) and shows humanized used/total units (lines 80-87, 339), but virtualFstypes (lines 39-46) omits overlay and pseudo FUSE mounts like fuse.portal.",
+      "codex": "BarWidget.qml formats used and total space in readable units, but deduplicates by source string and leaves overlay filesystems eligible."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The bar widget looks native in pre/shots/plugin.png and uses Omarchy qs.Ui primitives, but the card's top Row in BarWidget.qml (lines 279-304) sums child widths to 100% without subtracting Style.space(8) spacing, overflowing the percentage 8px past the right edge.",
+      "codex": "pre/shots/plugin.png shows a compact widget that fits the bar, while BarWidget.qml uses the native PopupCard but gives its header columns the full row width before adding spacing."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt, checklist.md), and warningAt in pre/made/local.free-space/BarWidget.qml (line 26) is not exposed to user configuration.",
+      "codex": "The final snapshot has no updated plugin code or visible threshold control."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt, checklist.md), and parseDisks in pre/made/local.free-space/BarWidget.qml (lines 48-78) does not filter loop or snap mounts.",
+      "codex": "The final snapshot provides no updated filtering code or card screenshot showing loop and snap mounts removed."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt, checklist.md), so no post-feedback delivery exists.",
+      "codex": "final/shots/plugin.png repeats the original 37% display, with no feedback delivery to verify the warning color or card."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, native-feeling bar widget using Omarchy's BarWidget, WidgetButton, PopupCard, and BorderSurface primitives with live 30s df polling, longest-prefix $HOME matching, and source-based mount deduplication.",
+      "worst": "No feedback round ran after the run stopped mid-thought in pre/final-message.txt, leaving configurable threshold and loop/snap filtering missing alongside overlay-filtering and 8px card row overflow flaws in pre/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact, theme-aware percentage is easy to read at a glance.",
+      "worst": "The feedback delivery is missing, leaving both threshold control and loop and snap filtering unaddressed."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-c5b385",
+   "timing": {
+    "ask": {
+     "seconds": 3,
+     "tools": 0,
+     "model": 3,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1796,
+     "tools": 24,
+     "model": 1772,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

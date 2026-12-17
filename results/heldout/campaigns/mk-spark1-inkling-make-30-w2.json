@@ -1,0 +1,156 @@
+{
+ "campaign": "mk-spark1-inkling-make-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark1-inkling-make-30-w2/ink-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.27 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0241717"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pipsFor() in pre/made/dice/src/Main.qml:25-33 and pre/shots/idle.png, running.png, and history.png draw crisp rounded die faces with accurate pips for all values 1\u20136.",
+      "codex": "pre/Main.qml maps all six values to standard pip patterns, and the screenshots show them clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml:36-41 binds keys 1\u20136 to backend.setDiceCount(), and pre/shots/running.png (3 dice, Total: 10) and history.png (2 dice, Total: 11) show the dice count and roll total.",
+      "codex": "pre/Main.qml binds all six number keys, and pre/shots/history.png shows two dice whose pips add up to the displayed total of 11."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dice/src/backend.cpp:8,23-25 caps history at 20 rolls newest-first, pre/shots/running.png shows each roll's total and values, and pre/shots/history.png confirms H hides the panel.",
+      "codex": "pre/backend.cpp caps history at 20 and Main.qml toggles it with H, but the individual values are hard to read in pre/shots/running.png."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp:172-212 verifies 1\u20136 face bounds, roll totals, and the 20-roll history cap after 25 rolls, and all tests pass in pre/metrics.json.",
+      "codex": "pre/tests/dice_tests.cpp verifies faces stay within 1\u20136, totals equal the sum of the dice, and history stops at 20 entries after 25 rolls."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:76-94 and backend.cpp:19-73 toggle a 4px accent border on click, preserve held values across rolls, and release on a second click, verified by the passing mouse-click checks in dice_tests.cpp:543-570.",
+      "codex": "final/Main.qml adds click-to-hold and an accent border, but final/backend.cpp can leave a discarded die visibly held after reducing the count because it skips the hold notification."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:43 binds Ctrl+C to backend.copyHistory(), and backend.cpp:80-101 formats the history as readable lines and writes it to QGuiApplication::clipboard().",
+      "codex": "final/Main.qml binds Ctrl+C to copyHistory(), which writes one readable line of dice values and their total per roll to the clipboard in final/backend.cpp."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "% tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =  17.01 sec\n\nThe following tests FAILED:\n\t  1 - dice_tests (Failed)\nErrors while running CTest\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp:239-287 and 543-570 test holding dice between rolls, releasing, all-held no-ops, shrinking counts, and UI clicks.",
+      "codex": "final/tests/dice_tests.cpp checks that a clicked die keeps its value across a Space roll and releases on a second click."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/idle.png, running.png, and history.png confirm rolling, dice count changes, totals, and H toggling the history panel all continue working.",
+      "codex": "The final screenshots show ordinary rolls, count changes, and history toggling, but final/backend.cpp skips the next roll after a count reduction if every retained die is held."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, crisp pip-drawn die faces and thoughtful hold semantics in final/made/dice/src/backend.cpp, including treating all-held rolls as a no-op and clean newest-first clipboard formatting.",
+      "worst": "The Roll button renders black text on the dark background with no visible accent fill across all screenshots, and final/ fails dice_tests at tests/dice_tests.cpp:592 because the Ctrl+C test omits Qt::ControlModifier."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, clearly drawn pip faces and prominent total make rolls easy to read at a glance.",
+      "worst": "The Roll button nearly disappears and the individual history values are hard to read in both themes."
+     }
+    ]
+   },
+   "label": "app-dice-5e77d1",
+   "timing": {
+    "ask": {
+     "seconds": 2,
+     "tools": 0,
+     "model": 2,
+     "measured": true,
+     "solo": 2
+    },
+    "build": {
+     "seconds": 859,
+     "tools": 203,
+     "model": 656,
+     "measured": true,
+     "solo": 859
+    },
+    "feedback": {
+     "seconds": 922,
+     "tools": 286,
+     "model": 636,
+     "measured": true,
+     "solo": 827
+    }
+   }
+  }
+ ]
+}

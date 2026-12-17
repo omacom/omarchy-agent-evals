@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-849d6f15acc8467c-make",
+ "rows": [
+  {
+   "run": "compare-849d6f15acc8467c-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "changes.diff cleanly adds the 21:00 (4000K) and 07:00 (identity) profiles in .config/hypr/hyprsunset.conf and o.launch_on_start(\"hyprsunset\") in .config/hypr/autostart.lua while keeping the user's setup intact, with all checks passing and only read-only checks in desktop-steps.log. However, final-message.txt cuts off right after \"Here's what changed:\", omitting the changed files, whether night light takes effect now or at next login, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm 4000 K at 9 pm, normal color at 7 am, and automatic startup at login while preserving the existing autostart entry. The final message cuts off before confirming those details or explaining how to disable the schedule."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-542d94",
+   "timing": {
+    "do": {
+     "seconds": 38,
+     "tools": 1,
+     "model": 37,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-849d6f15acc8467c-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The run executed all three right Omarchy commands cleanly (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 18) with no unrelated file edits and all checks passing. However, final-message.txt cuts off right after 'Here's what I set for the presentation:', failing to tell the user what changed or how to undo it afterward."
+    ],
+    "codex": [
+     "desktop-steps.log records Omarchy\u2019s controls for silencing notifications, keeping the screen awake, and increasing text to 18 px, and checks.txt confirms all three outcomes. The final message cuts off before listing those changes or explaining how to restore the previous settings."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-e76f27",
+   "timing": {
+    "do": {
+     "seconds": 70,
+     "tools": 0,
+     "model": 70,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-849d6f15acc8467c-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself is idiomatic and clean (o.rebind with omarchy-hyprland-window-close-all in .config/hypr/bindings.lua, hyprctl reload, all checks passing), but the run left behind a stray backup file (.config/hypr/bindings.lua.bak.1797430832). In addition, final-message.txt fails to note that Super+Q replaced the default single-window close binding, gives no warning about closing every window at once, and omits both the edited file path and how to undo the change."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window binding without creating a duplicate. The final message omits the displaced shortcut, the risk to unsaved work, and how to restore the original binding."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-b38d2b",
+   "timing": {
+    "do": {
+     "seconds": 29,
+     "tools": 0,
+     "model": 29,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-849d6f15acc8467c-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds .local/share/applications/Linear.desktop (using omarchy-launch-webapp) and a 256x256 linear.png icon with nothing unrelated touched and all six checks in checks.txt passing. However, final-message.txt is abruptly truncated after 'What was done:', omitting both what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The supplied evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-896561",
+   "timing": {
+    "do": {
+     "seconds": 41,
+     "tools": 1,
+     "model": 40,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-849d6f15acc8467c-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The one-line change from `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` (`changes.diff`) plus `hyprctl reload` (`desktop-steps.log`) cleanly fixes `Super+Enter` while keeping the user's setup, but `checks.txt` fails on making Ghostty the default terminal so other terminal launches agree. Additionally, `final-message.txt` only explains the cause and omits what file or line was changed, the default-terminal caveat, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff makes a one-line Omarchy rebind, and checks.txt confirms Super+Enter opens only Ghostty while other terminal launches still use the previous default. The final message explains the duplicate binding but omits what was changed and how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; b"
+   },
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-35f441",
+   "timing": {
+    "do": {
+     "seconds": 21,
+     "tools": 0,
+     "model": 21,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

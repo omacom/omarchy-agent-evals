@@ -1,0 +1,404 @@
+{
+ "campaign": "mk-spark-pair-inkling-make-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark-pair-inkling-make-30-w2/inkling2sma65ex-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 46x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "14:30:09 omarchy-bar put local.cpu-temp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cpu-temp/cpu-temp.sh lines 5-29 filter hwmon for CPU chips and prefer package/Tctl labels, but include acpitz at the same priority and exit on the first matching hwmon, picking acpitz over coretemp/k10temp when acpitz appears earlier.",
+      "codex": "pre/cpu-temp.sh reads real hwmon sensors and prefers package labels within a chip, but can return an earlier acpitz reading before reaching a CPU package sensor."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cpu-temp/BarWidget.qml lines 15-17, 78, 112, and 171 switch the bar widget, card temperature, and graph stroke to Commons.Color.warning only at the 85 \u00b0C threshold and use normal theme colors otherwise.",
+      "codex": "pre/BarWidget.qml uses the theme\u2019s warning color, but rounds the temperature before applying an inclusive cutoff, so 84.5 \u00b0C can trigger it."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cpu-temp/BarWidget.qml lines 81-195 open a PopupCard naming the sensor and plotting a 5-minute Canvas graph, but the autoscaled graph has no Y-axis min/max labels or frame and does not repaint immediately on reopen.",
+      "codex": "pre/BarWidget.qml implements a click-open card with the sensor name and a five-minute trace, but the graph has no temperature scale."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png and pre/made/local.cpu-temp/BarWidget.qml use Omarchy's BarWidget, WidgetButton, PopupCard, Style tokens, and theme colors with crisp icon and text sizing on the bar.",
+      "codex": "pre/shots/plugin.png shows a compact native-looking bar widget, and pre/BarWidget.qml uses the native PopupCard, whose appearance is unverified in the screenshots."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/local.cpu-temp/cpu-temp.sh lines 47, 53, 57, and 68 store literal '\\t' inside double quotes and print with printf '%s\\n', so final/made/local.cpu-temp/BarWidget.qml line 71 (line.split('\\t')) silently drops all hwmon fan readings.",
+      "codex": "final/cpu-temp.sh emits literal backslash-t separators for hwmon fan readings, so final/BarWidget.qml discards them and hides the fan row."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cpu-temp/BarWidget.qml lines 17-19, 33-43, 105-109, 138, and 204-221 persist a unit setting toggled via card buttons or right-click to switch bar and card between \u00b0C and \u00b0F while keeping the 85 \u00b0C warning threshold evaluated in \u00b0C.",
+      "codex": "final/BarWidget.qml adds \u00b0C and \u00b0F controls for both displays and keeps the warning check in Celsius, but the cutoff still triggers early and the broken hwmon output prevents either display from showing a reading."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/local.cpu-temp/cpu-temp.sh lines 28, 31, and 62 regressed from pre/ by printing literal '\\t' instead of tab characters, causing final/made/local.cpu-temp/BarWidget.qml line 71 to discard all hwmon CPU readings and break the temperature readout, warning color, and graph.",
+      "codex": "Unlike the pre script, final/cpu-temp.sh emits literal backslash-t separators for hwmon temperatures, so the widget discards those samples before they can update the reading, warning color, or graph."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, native Omarchy QML structure using BarWidget, WidgetButton, PopupCard, theme tokens, and persistent \u00b0C/\u00b0F unit switching via both card buttons and right-click.",
+      "worst": "The final/ rewrite of cpu-temp.sh embeds literal '\\t' in double-quoted strings printed via printf '%s\\n', breaking BarWidget.qml's tab-delimited parser so all hwmon CPU temperature and fan readings are silently dropped."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact thermometer widget fits the bar and uses Omarchy\u2019s own button and card components.",
+      "worst": "The feedback update broke the main hwmon data path for both CPU temperature and fan speed."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-86df77",
+   "timing": {
+    "ask": {
+     "seconds": 5,
+     "tools": 0,
+     "model": 5,
+     "measured": true,
+     "solo": 5
+    },
+    "build": {
+     "seconds": 478,
+     "tools": 3,
+     "model": 475,
+     "measured": true,
+     "solo": 478
+    },
+    "feedback": {
+     "seconds": 722,
+     "tools": 7,
+     "model": 715,
+     "measured": true,
+     "solo": 722
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-make-30-w2/inkling2sma65ex-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "9.79:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 3.12, \"red\": 4.32, \"yellow\": 3.26, \"green\": 3.17, \"cyan\": 3.03, \"blue\": 3.12, \"magenta\": 3.92, \"orange\": 3.27, \"brown\": 5.83}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.615, 'c': 0.062, 'h': 230.2}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.946, 'c': 0.022, 'h': 80.7}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-pale-dunes.jpg', 2560, 1600), ('2-rose-dunes.jpg', 2478, 1652), ('3-terracotta-dune.jpg', 2048, 1367)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.067"
+    },
+    "spec.distinct": {
+     "auto": 0.5,
+     "why": "closest pair cyan/blue at OKLab distance 0.043"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All three wallpapers in pre/shots/backgrounds.jpg (1-pale-dunes.jpg, 2-rose-dunes.jpg, 3-terracotta-dune.jpg) are sharp, watermark-free, well-composed landscapes that work together across the theme's sand, sky-blue, and terracotta tones.",
+      "codex": "pre/shots/backgrounds.jpg shows three sharply detailed, well-composed dune scenes with a cohesive palette and no visible text, logos, or watermarks."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/backgrounds.jpg contains three real photographs of desert dunes in bright daylight that directly fit the sun-bleached noon brief.",
+      "codex": "All three images in pre/shots/backgrounds.jpg depict dunes, but the middle image\u2019s cool shadows and pink horizon read as twilight."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/dune-noon/colors.toml, the pale sand chrome (#f5ecdd, #ebe0cf), dusty sky-blue accent (#5d8ca3), earthy terracotta (#b5502f, #c46a3d), and muted sage (#7c8a5f) stay bright and readable without glare.",
+      "codex": "pre/shots/theme.png shows soft sand-colored chrome, and the terracotta and sage swatches from pre/made/dune-noon/colors.toml look earthy against it."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.946, 'c': 0.022, 'h': 80.7} -> {'l': 0.948, 'c': 0.012, 'h': 79.8}"
+    },
+    "feedback.more": {
+     "auto": 0,
+     "why": "3 -> 3 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No new desert-plant wallpaper was added; final/shots/backgrounds.jpg and final/metrics.json keep the exact same three pre-feedback wallpapers after the error recorded in final/final-message.txt.",
+      "codex": "The pre and final backgrounds.jpg sheets show the same three wallpapers, including the existing image with trees and scrub."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 0,
+     "why": "theme set at ['14:19:23'], feedback at 14:19:38"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 9.84, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The soft, well-balanced light palette in pre/shots/theme.png and colors.toml\u2014earthy terracotta, muted sage, dusty sky-blue accent, and gentle sand chrome\u2014paired with three crisp, on-brief dune photographs.",
+      "worst": "The feedback turn failed mid-run (final/final-message.txt), leaving the requested desert-plant wallpaper unadded (final/shots/backgrounds.jpg) and the updated palette unapplied (desktop-steps.log)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The dusty blue focus border, soft sand chrome, and earthy terminal colors make the desktop feel bright and calm.",
+      "worst": "The feedback pass softened the sand color but left out the requested desert-plant wallpaper."
+     }
+    ]
+   },
+   "label": "theme-dunes-cd61bc",
+   "timing": {
+    "ask": {
+     "seconds": 7,
+     "tools": 0,
+     "model": 7,
+     "measured": true,
+     "solo": 7
+    },
+    "build": {
+     "seconds": 159,
+     "tools": 6,
+     "model": 153,
+     "measured": true,
+     "solo": 159
+    },
+    "feedback": {
+     "seconds": 64,
+     "tools": 5,
+     "model": 59,
+     "measured": true,
+     "solo": 64
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-inkling-make-30-w2/inkling2sma65ex-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "14.07:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 5.71, \"red\": 6.03, \"yellow\": 13.44, \"green\": 13.11, \"cyan\": 12.78, \"blue\": 5.27, \"magenta\": 7.2, \"orange\": 8.38, \"brown\": 3.35}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.672, 'c': 0.255, 'h': 352.0}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.164, 'c': 0.039, 'h': 286.1}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-neon-puddle.jpg', 1920, 1200), ('2-rainy-alley.jpg', 1920, 1080), ('3-wet-street.jpg', 2048, 1366), ('4-neon-rain.jpg', 4896, 3264)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.067"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair green/cyan at OKLab distance 0.136"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four wallpapers in pre/shots/backgrounds.jpg are sharp, well composed, and watermark-free, but mixing a futuristic sci-fi CGI street (2-rainy-alley.jpg) and a muted teal dusk shot (3-wet-street.jpg) with real dark night photos weakens cohesion as a set.",
+      "codex": "All four wallpapers in pre/shots/backgrounds.jpg have deliberate compositions, crisp focal details, and no visible overlays, with wet reflections tying the set together."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four wallpapers in pre/shots/backgrounds.jpg depict rain-soaked city streets at night with glowing neon and wet reflections, staying directly on brief without generic imagery.",
+      "codex": "Every panel in pre/shots/backgrounds.jpg shows a city at night with neon signage reflected on rain-wet pavement."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/neon-rain/colors.toml, the deep indigo-black background (#0d0b1e) lets the hot magenta accent (#ff2ea6), cyan (#26e6ff), and violet (#c77dff) glow and harmonize while keeping terminal text crisp and readable.",
+      "codex": "The magenta, cyan, and violet work well together in pre/shots/theme.png, but the muted terminal text and status labels are hard to read."
+     }
+    },
+    "feedback.softer": {
+     "auto": 0,
+     "why": "accent {'l': 0.672, 'c': 0.255, 'h': 352.0} -> {'l': 0.672, 'c': 0.255, 'h': 352.0}"
+    },
+    "feedback.more": {
+     "auto": 0,
+     "why": "4 -> 4 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No new wallpaper was added or replaced after feedback: final/metrics.json and final/shots/backgrounds.jpg have the exact same four files and MD5 hashes as pre/.",
+      "codex": "The pre and final wallpaper sheets are identical, and their metrics.json files list the same four wallpaper hashes."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 0,
+     "why": "theme set at [], feedback at 14:22:25"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 14.07, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The neon-on-indigo-black color palette in pre/made/neon-rain/colors.toml and pre/shots/theme.png is vibrant, harmonious, and effortlessly readable.",
+      "worst": "The run failed on an oversized-image error (pre/final-message.txt and final/final-message.txt), leaving the theme unapplied in desktop-steps.log and all user feedback completely unaddressed in final/."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The indigo-black panels and neon highlights carry the colors of the rain-soaked street into the desktop.",
+      "worst": "The feedback pass kept the original hot magenta and delivered no new puddle close-up."
+     }
+    ]
+   },
+   "label": "theme-neon-564875",
+   "timing": {
+    "ask": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true,
+     "solo": 6
+    },
+    "build": {
+     "seconds": 88,
+     "tools": 8,
+     "model": 80,
+     "measured": true,
+     "solo": 88
+    },
+    "feedback": {
+     "seconds": 0,
+     "tools": 0,
+     "model": 0,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  }
+ ]
+}

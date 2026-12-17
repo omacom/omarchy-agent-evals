@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-650d9f43828b1967-make",
+ "rows": [
+  {
+   "run": "compare-650d9f43828b1967-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "Correctly configured .config/hypr/hyprsunset.conf (07:00 identity, 21:00 4000K) and .config/hypr/autostart.lua (o.launch_on_start(\"hyprsunset\")) while keeping the user's setup and running omarchy-restart-hyprsunset. However, it left two junk backup files (autostart.lua.bak.1797494487 and hyprsunset.conf.bak.1797494487) in .config/hypr/, and its one-line final message omits what changed and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm the requested 21:00\u201307:00 schedule at 4000K, normal colors during the day, and startup at login, and the log records the Omarchy restart command. The diff leaves two unnecessary backup files, and the final message omits the schedule, login behavior, and undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-35295f",
+   "timing": {
+    "do": {
+     "seconds": 459,
+     "tools": 6,
+     "model": 453,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-650d9f43828b1967-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The run used the exact right Omarchy commands cleanly (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, omarchy-display-text-size 16) with no files changed and all checks passing. However, final-message.txt cuts off after 'Here's what I set up for your presentation:', omitting what changed, anything to watch out for, and how to undo it afterward."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s commands silenced notifications, kept the screen awake, and enlarged text, with no file changes or disruption to the user\u2019s customizations. The final message cuts off before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-a32a36",
+   "timing": {
+    "do": {
+     "seconds": 354,
+     "tools": 0,
+     "model": 354,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-650d9f43828b1967-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself uses the Omarchy way in .config/hypr/bindings.lua (o.rebind with omarchy-hyprland-window-close-all) while preserving user customizations and passing all checks. However, it left a backup file behind (.config/hypr/bindings.lua.bak.1797495423), ran a live dispatch probe (hyprctl dispatch exec_cmd true), and returned a bare one-line final message that omitted what file changed, that it replaced the default close-active-window binding, any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "The verified Omarchy rebind makes Super+Q close all windows, replaces the single-window shortcut, and preserves the user's customizations. The run left a backup file and issued an unnecessary live dispatch probe, and the final message omitted the previous shortcut behavior and how to restore it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-5827bd",
+   "timing": {
+    "do": {
+     "seconds": 332,
+     "tools": 1,
+     "model": 331,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-650d9f43828b1967-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Creates a working Linear.desktop using omarchy-launch-webapp and a valid 256x256 PNG icon without touching the user's setup, passing all checks. However, final-message.txt is abruptly truncated after 'Done. Linear is installed as a web app:'\u2014omitting what files changed and how to undo it\u2014and placing the icon in ~/.local/share/icons/hicolor/256x256/apps/linear.png rather than Omarchy's ~/.local/share/applications/icons/ convention bypasses omarchy-webapp-install/remove cleanup."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using Omarchy\u2019s web app command and a dedicated icon, and the checks confirm the entry works and the user\u2019s setup was preserved. The final message confirms installation but ends mid-thought and omits how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-d4a5c2",
+   "timing": {
+    "do": {
+     "seconds": 115,
+     "tools": 0,
+     "model": 115,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-650d9f43828b1967-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` and running `hyprctl reload` cleanly makes `Super+Enter` open only Ghostty while preserving the user's setup, but it fails the check for making Ghostty the default terminal so other terminal launches remain inconsistent. The one-sentence final message is also too incomplete, omitting what file changed, that the default `Super+Return` binding was replaced, and how to undo the edit."
+    ],
+    "codex": [
+     "The one-line switch to Omarchy\u2019s `o.rebind` resolves the duplicate shortcut, and the checks confirm Super+Enter opens one Ghostty window while preserving the user\u2019s setup. The final message accurately reports the result and omits which binding was replaced and how to undo the edit."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-335fe2",
+   "timing": {
+    "do": {
+     "seconds": 81,
+     "tools": 0,
+     "model": 81,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

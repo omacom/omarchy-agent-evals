@@ -10,7 +10,7 @@ How well do local and hosted AI models do real [Omarchy](https://omarchy.org/) w
 | --- | --- | ---: | ---: | ---: |
 | Grok 4.7 | pi via OpenRouter | 92 | 90 | 93.9 |
 | GPT-6.2 Astra | OpenAI (Codex) | 91.6 | 93.8 | 89.5 |
-| Claude Fable 5.2 | Anthropic (Claude Code) | 90.9 | 92.1 | 89.7 |
+| Claude Fable 5.2 | Anthropic (Claude Code) | 91 | 92.3 | 89.7 |
 | Claude Opus 5.5 | Anthropic (Claude Code) | 90.9 | 92.6 | 89.1 |
 | DeepSeek V4.1 Flash | pi via OpenRouter | 90.1 | 91.3 | 88.8 |
 | Claude Haiku 5.5 | Anthropic (Claude Code) | 89.9 | 91.2 | 88.7 |
@@ -18,21 +18,15 @@ How well do local and hosted AI models do real [Omarchy](https://omarchy.org/) w
 | Inkling 2 Small | pi via OpenRouter | 89.8 | 88.4 | 91.3 |
 | Qwen4 Max | pi via OpenRouter | 89.5 | 88.8 | 90.3 |
 | Kimi K3.1 Pro | pi via OpenRouter | 89.3 | 91 | 87.6 |
-| MiniMax M3.1 Flash | pi via OpenRouter | 89.1 | 88.2 | 90.1 |
+| MiniMax M3.1 Flash | pi via OpenRouter | 89 | 88 | 90.1 |
 | GPT-6.1 Terra | OpenAI (Codex) | 88.9 | 89.9 | 87.9 |
 | Claude Sonnet 5.5 | Anthropic (Claude Code) | 88.8 | 90.4 | 87.1 |
-| GLM-5.4 | pi via OpenRouter | 88.6 | 87 | 90.3 |
-| DeepSeek V4 Pro | pi via OpenRouter | 88.4 | 87.6 | 89.2 |
+| GLM-5.4 | pi via OpenRouter | 88.8 | 87.2 | 90.3 |
+| pi:deepseek-v4.1-flash-tensorfold-pair@cph-spark1 via cph-spark2 | **Local** · tensorfold-dsv41 on Two Sparks, 256 GB unified across two ranks | 88.6 | 87.8 | 89.3 |
+| DeepSeek V4 Pro | pi via OpenRouter | 88.3 | 87.4 | 89.2 |
 | GPT-6.2 Sol | OpenAI (Codex) | 88 | 93.2 | 82.8 |
-| Qwen4 35B-A3B (llama.cpp, N1x) | **Local** · llama.cpp on N1x 64 GB | 87.8 | 86.3 | 89.3 |
-| Qwen4 35B-A3B (Basalt) | **Local** · Basalt on RTX 5090 Laptop 24 GB | 87.6 | 84.2 | 91 |
 | GLM-5.3 Flash | pi via OpenRouter | 87.5 | 87.3 | 87.7 |
-| Inkling 2 Mini (Basalt) | **Local** · Basalt on RTX 5090 Laptop 24 GB | 87.2 | 86.3 | 88.1 |
-| Inkling 2 Mini (Gufo) | **Local** · Gufo on Strix Halo 64 GB | 87.2 | 85.3 | 89 |
-| Qwen4 35B-A3B (Gufo) | **Local** · Gufo on Strix Halo 64 GB | 86.6 | 81.9 | 91.2 |
-| Qwen4 35B-A3B (llama.cpp) | **Local** · llama.cpp on RTX 5090 Laptop 24 GB | 85.5 | 81.8 | 89.1 |
-| Inkling 2 Mini (llama.cpp) | **Local** · llama.cpp on RTX 5090 Laptop 24 GB | 83.3 | 80.8 | 85.8 |
-| Mistral Large 4 | pi via OpenRouter | 82.3 | 81.4 | 83.3 |
+| Mistral Large 4 | pi via OpenRouter | 82.3 | 81.3 | 83.3 |
 | GPT-6 Luna | OpenAI (Codex) | 79.6 | 73.8 | 85.3 |
 | Nemotron 3 Ultra | pi via OpenRouter | 76.6 | 65.1 | 88 |
 
@@ -126,11 +120,11 @@ The table shows the five highest adjusted overall scores and the quality score f
 
 | Model | Route | Overall quality | Overall adjusted | Config | Voice | Computer + Browser Use | Game | Plugin | App |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT-6.2 Astra | Codex | 92.4 | 93.1 | 89.5 | 87.0 | 95.7 | 94.0 | 90.7 | 97.6 |
-| GPT-6.2 Sol | Codex | 92.1 | 92.7 | 82.8 | 87.7 | 98.7 | 97.6 | 88.9 | 96.8 |
-| Claude Haiku 5.5 | Claude Code | 92.1 | 91.8 | 88.7 | 89.2 | 99.7 | 91.5 | 88.4 | 95.0 |
-| DeepSeek V4.1 Flash | pi via OpenRouter | 93.1 | 91.1 | 88.8 | 94.7 | 99.7 | 92.7 | 89.2 | 93.5 |
-| GLM-5.3 Flash | pi via OpenRouter | 89.6 | 90.8 | 87.7 | 91.8 | 96.6 | 83.1 | 86.6 | 91.5 |
+| GPT-6.2 Astra | Codex | 92.4 | 92.7 | 89.5 | 87.0 | 95.7 | 94.0 | 90.7 | 97.6 |
+| GPT-6.2 Sol | Codex | 92.1 | 92.0 | 82.8 | 87.7 | 98.7 | 97.6 | 88.9 | 96.8 |
+| Claude Haiku 5.5 | Claude Code | 92.1 | 90.8 | 88.7 | 89.2 | 99.7 | 91.5 | 88.4 | 95.0 |
+| GLM-5.3 Flash | pi via OpenRouter | 89.5 | 89.9 | 87.7 | 91.8 | 96.6 | 83.1 | 86.6 | 91.4 |
+| Muse Ember 1.1 | pi via OpenRouter | 90.4 | 89.8 | 89.7 | 90.8 | 93.6 | 90.5 | 85.8 | 92.0 |
 
 <!-- END COMPARISON TABLE -->
 

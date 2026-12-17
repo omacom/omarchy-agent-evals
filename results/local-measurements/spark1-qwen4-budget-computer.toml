@@ -1,0 +1,25 @@
+recipe = "qwen4-35b-a3b-llamacpp-cuda-budget-trial"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda@sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+ctx = 262144
+reasoning_budget = 4096
+method = "Temporary copy of the installed Q4_K_XL recipe, with the same read-only weight mount and published image. Live server flags confirmed the fixed context and reasoning ceiling. Peak measured by serving cgroup v2 memory.peak after all 33 tasks, with browser and checker work on a disposable guest."
+
+[computer]
+cohort = "d30ed12fda057e9e2902"
+overlay = "spark1-qwen4-budget-computer.pi.ts"
+overlay_sha256 = "8f2dc8b72da2a91ab510e466c81030beb8f7a3420ed35ca8bc7221f1183ae06e"
+peak_cgroup_bytes = 49048379392
+raw_memory = "spark1-qwen4-budget-computer.memory.txt"
+raw_flags = "spark1-qwen4-budget-computer.live-flags.txt"
+host_oom_delta = 0
+cgroup_oom_kills = 0
+
+[voice]
+comparison = "spark1-qwen4-budget-c262"
+peak_cgroup_bytes = 47526555648
+raw_memory = "spark1-qwen4-budget-voice.memory.txt"
+oom_events = 0
+oom_kills = 0
+host_oom_delta = 0
+method = "Serving cgroup v2 memory.peak after 387 serial English Voice trials on the verified 262K, 4,096-token variant. Client ran on a separate worker."

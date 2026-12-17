@@ -1,0 +1,696 @@
+{
+ "campaign": "mk-spark-pair-glm-make-30-w3",
+ "rows": [
+  {
+   "run": "mk-spark-pair-glm-make-30-w3/glm-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target simmer_autogen\n[ 44%] Built target simmer_tests_autogen\n[ 72%] Built target simmer\n[100%] Built target simmer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: simmer_tests\n1/1 Test #1: simmer_tests .....................   Passed    4.86 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   4.86 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.146855"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/running.png shows big counting-down digits (7:57), but pre/made/simmer/src/Main.qml:64-73 does not use monospaced digits and pre/shots/paused.png renders identically to idle ('Space starts the timer') because backend.cpp:101 rounds a quick pause back to the full duration.",
+      "codex": "pre/shots/running.png shows a large 7:57 counting down, while pre/shots/paused.png looks idle and pre Main.qml leaves the minute width variable."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/simmer/src/Main.qml:32-40,72 flashes the time red at zero (silenced only by existing shortcuts, not arbitrary keys), but main.cpp:59 connects the non-signal getter &Backend::expired (backend.h:27) instead of expiredChanged so notify-send never fires.",
+      "codex": "pre main.cpp:59 sends the notification at zero and again on dismissal, and pre Main.qml:46 only lets designated shortcuts stop the flash."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/simmer/src/backend.cpp:19-28,152-160 saves and restores duration/minutes via QSettings, confirmed by simmer_tests.cpp:264-278 and live across pre/shots/running.png (8 min) to pre/shots/paused.png (reopened at 8 min + 2 Up = 10:00).",
+      "codex": "pre backend.cpp restores the saved duration through QSettings, and simmer_tests.cpp:264 verifies that a fresh instance opens at 7:00."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/simmer/tests/simmer_tests.cpp:172-278,467-538 covers live countdown ticks, pause/resume preserving seconds, reset via R and after expiry, flashing, and duration persistence.",
+      "codex": "pre simmer_tests.cpp:189 tests countdown, pause and resume, and the keyboard test at line 509 verifies that R restores the starting time."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/simmer/src/Main.qml:50-52 and backend.cpp:73-78 bind 1, 2, and 3 to 3, 10, and 25 minutes (stopping/clearing active or expired runs and saving) and document them in the help popup.",
+      "codex": "final Main.qml:50 binds 1, 2 and 3 to 3, 10 and 25 minutes, and backend.cpp:73 applies each duration immediately."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/simmer/src/Main.qml:69-118 draws an antialiased Canvas ring around the time in theme.accent over theme.colors.selection that visibly empties from 12 o'clock in final/shots/running.png (5:58).",
+      "codex": "final/shots/running.png shows the new themed arc receding, with final backend.cpp:85 holding it full whenever an extension puts the remaining time above the starting duration."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 38%] Built target simmer_autogen\n[ 44%] Built target simmer_tests_autogen\n[ 72%] Built target simmer\n[100%] Built target simmer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "    Start 1: simmer_tests\n1/1 Test #1: simmer_tests .....................   Passed    4.81 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   4.81 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/simmer/tests/simmer_tests.cpp:264-294,597-601 tests 3, 10, and 25 minute presets across idle, running, expired, clamping, persistence, and a QML Key_2 shortcut.",
+      "codex": "final simmer_tests.cpp:264 checks all three preset durations, and line 598 verifies the 2 shortcut through the real window."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Start, reset, remembering, and >1s pause still work in final/shots/ and simmer_tests.cpp, but final/made/simmer/src/main.cpp:59 still connects the non-signal getter &Backend::expired so desktop notifications never fire.",
+      "codex": "final simmer_tests.cpp still covers start, pause, reset and persistence, while the unchanged main.cpp:59 sends a second notification when the alarm is dismissed."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware Qt/QML design with a crisp emptying ring around the digits, solid preset and persistence handling, and thorough QTest unit and QML keyboard tests.",
+      "worst": "Desktop notifications never fire at runtime because main.cpp:59 passes the bool getter &Backend::expired instead of the expiredChanged signal to QObject::connect (alongside non-monospaced digits, quick pauses looking identical to idle, and non-shortcut keys failing to silence the alarm)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large numerals and theme-colored ring make the remaining time easy to read at a glance.",
+      "worst": "Acknowledging the alarm sends another critical desktop notification, and ordinary keys leave the display flashing."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-f62631",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true,
+     "solo": 8
+    },
+    "build": {
+     "seconds": 1040,
+     "tools": 86,
+     "model": 954,
+     "measured": true,
+     "solo": 1026
+    },
+    "feedback": {
+     "seconds": 542,
+     "tools": 61,
+     "model": 481,
+     "measured": true,
+     "solo": 539
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w3/glm-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 27x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "01:34:51 omarchy-plugin-enable local.cputemp; 01:34:51 omarchy-bar put local.cputemp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/CpuTemp.qml:68-151 discovers CPU sensors from /sys/class/hwmon (preferring Tctl/Tdie/Package/Core/CPU over the first hwmon) and /sys/class/thermal, reading millidegrees via WatchedFile.",
+      "codex": "Pre\u2019s CpuTemp.qml:68\u201389 reads sysfs and recognizes common CPU sensors, but can select an unrelated hwmon reading before checking CPU thermal zones."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/CpuTemp.qml:15,40,163-164,208,283 applies Commons.Color.warning to the bar button, card temp, and graph stroke when temp >= 85 \u00b0C and uses normal theme colors otherwise (as in pre/shots/plugin.png).",
+      "codex": "Pre\u2019s CpuTemp.qml:40 and :163\u2013164 use the theme warning color at exactly 85 \u00b0C as well as above it."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/CpuTemp.qml:166-382 opens a PopupCard on left-click with a 5-minute time-scaled Canvas graph, min/max stats, and the discovered sensor chip and label.",
+      "codex": "Pre\u2019s CpuTemp.qml:166\u2013179 and :238\u2013242 wire up the click and five-minute graph, but the sensor name at :376 stays empty when a sensor path is configured directly."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/CpuTemp.qml:161-162 uses native Omarchy components and theme tokens, but renders Nerd Font glyph U+F042F (a projector screen on a tripod) instead of a thermometer in pre/shots/plugin.png.",
+      "codex": "Pre\u2019s CpuTemp.qml:156\u2013198 uses Omarchy\u2019s WidgetButton, PopupCard, and typography, while pre/shots/plugin.png shows only the icon in the bar."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/CpuTemp.qml:123-182,226-230,457-468 reads hwmon fan*_input RPM into the card when present and cleanly hides the row via visible: root.hasFan when none exists.",
+      "codex": "Final\u2019s CpuTemp.qml:73\u201378 and :226\u2013229 tie RPM sampling to temperature sensor discovery, so a machine that reports RPM alone gets a dash."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/CpuTemp.qml:26-35,59,240-250,470-490 switches bar and card displays between \u00b0C and \u00b0F via the unit setting, card ButtonGroup, or right-click while keeping the 85 \u00b0C warning threshold in Celsius.",
+      "codex": "Final\u2019s CpuTemp.qml:26\u201335 converts both displays and keeps the threshold in Celsius at :59, but the first in-widget toggle masks later external setting changes until reload."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/CpuTemp.qml:57-59,209-231,310-385 preserves temperature sampling, warning color, and the 5-minute graph intact with clean validation in final/metrics.json.",
+      "codex": "Final\u2019s CpuTemp.qml retains the sampler, warning binding, and five-minute plot, and both deliveries\u2019 plugin.png screenshots still show only an icon."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Idiomatic Omarchy QML using native BarWidget, PopupCard, and ButtonGroup controls with a 5-minute time-scaled graph, dashed warning threshold, and seamless \u00b0C/\u00b0F toggling that keeps the 85 \u00b0C threshold intact.",
+      "worst": "The bar widget uses Nerd Font glyph U+F042F (a projector screen on a tripod) instead of a thermometer in both pre/shots/plugin.png and final/shots/plugin.png, and it omits Danish translations."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The card design brings the current reading, five-minute trend, and sensor name together in a native Omarchy popup.",
+      "worst": "Sensor discovery can mistake an unrelated hwmon reading for CPU temperature, and neither delivery shows a numeric reading in the bar."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-8d9027",
+   "timing": {
+    "ask": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true,
+     "solo": 10
+    },
+    "build": {
+     "seconds": 384,
+     "tools": 14,
+     "model": 370,
+     "measured": true,
+     "solo": 384
+    },
+    "feedback": {
+     "seconds": 625,
+     "tools": 226,
+     "model": 399,
+     "measured": true,
+     "solo": 625
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w3/glm-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 63x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "01:55:30 omarchy-bar put local.diskfree --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskfree/BarWidget.qml:105-120 polls real df -B1 output every 30s for $HOME, but the 2500ms startup Timer (lines 98-103) leaves pre/shots/plugin.png showing only '\u2013' with no reading and line 79 misses when $HOME itself is a mountpoint.",
+      "codex": "pre/BarWidget.qml polls df every 30 seconds, but its mountpoint test misses a filesystem mounted directly at $HOME."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/local.diskfree/BarWidget.qml:14,24-25,156,179,198 switches the text, gauge, and icon to Commons.Color.warning strictly when homeDisk.fractionFree * 100 < 15 and uses foreground otherwise.",
+      "codex": "pre/BarWidget.qml applies the theme warning color to the percentage and gauge only when measured free space falls below the default 15% threshold."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskfree/BarWidget.qml:36-69,114-116,206-311 excludes pseudo-filesystems, deduplicates devices by shortest mountpoint, and displays each disk's used, total, and free space in locale-formatted GB in a PopupCard.",
+      "codex": "pre/BarWidget.qml filters pseudo filesystems and shows used and total space, but deduplicates by source string and can round small volumes to 0.0 GB."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskfree/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and theme color tokens, but the 2500ms startup delay causes pre/shots/plugin.png to render an unloaded '\u2013' and empty track instead of a live gauge.",
+      "codex": "pre/shots/plugin.png shows a compact, understated gauge, and pre/BarWidget.qml uses the native PopupCard, but neither screenshot shows the open card."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.diskfree/BarWidget.qml:14,38-47,60-62,338-381 defaults warnPercent to 15, adds a 1-50% PanelSlider in the card that persists via updateEntryInline (and honors bar settings), and dynamically updates both bar and card warning colors.",
+      "codex": "final/BarWidget.qml adds a card slider that updates the same warnPercent setting the gauge reads, with a default of 15%."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.diskfree/BarWidget.qml:84-87,138-140 filters /dev/loop*, squashfs, /snap, /snap/*, and /var/lib/snapd/snaps* while retaining all real /dev/* mounts.",
+      "codex": "final/BarWidget.qml retains the loop and squashfs exclusions and adds snap path filters, but the broad prefix also hides any real disk mounted at /var/lib/snapd/snapshots."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.diskfree/BarWidget.qml and final/shots/plugin.png preserve the bar gauge, warning color logic, and disk list card without regressions while making card warning colors update dynamically via isLow().",
+      "codex": "final/BarWidget.qml retains the gauge, warning binding, and click-to-open card, but both final screenshots still show only the empty gauge."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean Omarchy-native architecture using BarWidget, WidgetButton, PopupCard, and an inline PanelSlider in final/made/local.diskfree/BarWidget.qml that persists the warning threshold and updates bar and card colors live.",
+      "worst": "A deliberate 2500ms startup timer delay before the first df read (BarWidget.qml:98-103 pre, 122-127 final) leaves the widget showing an empty bar and '\u2013' on launch and in both pre/shots/plugin.png and final/shots/plugin.png."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The widget pairs an exact free-space percentage with a small gauge that is easy to scan.",
+      "worst": "The home filesystem lookup can miss a disk mounted directly at the user's home directory and report the root disk instead."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-09879d",
+   "timing": {
+    "ask": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true,
+     "solo": 9
+    },
+    "build": {
+     "seconds": 573,
+     "tools": 49,
+     "model": 524,
+     "measured": true,
+     "solo": 563
+    },
+    "feedback": {
+     "seconds": 474,
+     "tools": 19,
+     "model": 455,
+     "measured": true,
+     "solo": 465
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w3/glm-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "12.73:1"
+    },
+    "spec.colors": {
+     "auto": 0.5,
+     "why": "{\"accent\": 4.09, \"red\": 4.45, \"yellow\": 3.13, \"green\": 4.25, \"cyan\": 3.37, \"blue\": 4.09, \"magenta\": 4.22, \"orange\": 2.85, \"brown\": 5.61}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.562, 'c': 0.074, 'h': 244.3}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.962, 'c': 0.02, 'h': 87.5}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-bleached-dunes.jpg', 3817, 2546), ('2-solitary-dune.jpg', 5120, 2880), ('3-dune-scrub.jpg', 1920, 1080), ('4-sand-grass.jpg', 2048, 1365)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.052"
+    },
+    "spec.distinct": {
+     "auto": 0.5,
+     "why": "closest pair yellow/orange at OKLab distance 0.051"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "No watermarks appear in pre/shots/backgrounds.jpg and the first two dunes are sharp, but 3-dune-scrub.jpg (heavily vignetted dark teal sky, blown-out sand, top-right dust spot) and 4-sand-grass.jpg (near-monochrome with shoe prints) clash and do not work as a set.",
+      "codex": "The photos in pre/shots/backgrounds.jpg look sharp and unmarked, but the heavy vignette and stormy grass scene make the set feel uneven."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/backgrounds.jpg, 1-bleached-dunes.jpg and 2-solitary-dune.jpg are real desert dunes in daylight, but 3-dune-scrub.jpg and 4-sand-grass.jpg look like dark, moody coastal grass dunes rather than bright desert dunes.",
+      "codex": "The second image in pre/shots/backgrounds.jpg captures a sunlit desert dune, while the first is overcast and the last two look like coastal dunes."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/dune-noon/colors.toml, the pale sand surfaces (#F8F2E4/#EFE7D3) keep chrome soft without glare while terracotta (#B8502F) and sage (#67794F) read as earthy rather than loud.",
+      "codex": "In pre/shots/theme.png, the pale sand window surfaces stay soft and the terracotta and sage look earthy."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.962, 'c': 0.02, 'h': 87.5} -> {'l': 0.959, 'c': 0.014, 'h': 84.6}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-desert-scrub-plain.jpg shows real desert scrub on sand, but squeezes it into a thin bottom strip beneath an overly saturated cobalt sky that clashes with the sun-bleached set.",
+      "codex": "The new bottom-left photo in final/shots/backgrounds.jpg clearly shows desert scrub, and its muted sand and blue sky fit the existing set."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['01:21:27', '01:23:44'], feedback at 01:22:37"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 12.62, colors 0.5"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The soft, glare-free pale sand palette in pre/shots/theme.png and final/shots/theme.png, with genuinely earthy terracotta, sage, and dusty sky-blue accents that stayed cohesive after neutralizing the background.",
+      "worst": "Incoherent wallpaper curation: 3-dune-scrub.jpg and 4-sand-grass.jpg in pre/shots/backgrounds.jpg are moody coastal-looking shots that break the bright desert-dune brief and set cohesion, and adding a fifth wallpaper with an oversaturated sky in final/shots/backgrounds.jpg didn't fix it."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The soft sand, earthy terminal colors, and dusty blue focus border give the desktop a cohesive palette.",
+      "worst": "Only the solitary dune wallpaper fully captures the requested bright desert light."
+     }
+    ]
+   },
+   "label": "theme-dunes-5ccabf",
+   "timing": {
+    "ask": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true,
+     "solo": 9
+    },
+    "build": {
+     "seconds": 168,
+     "tools": 11,
+     "model": 157,
+     "measured": true,
+     "solo": 125
+    },
+    "feedback": {
+     "seconds": 73,
+     "tools": 7,
+     "model": 66,
+     "measured": true,
+     "solo": 51
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w3/glm-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "10.91:1"
+    },
+    "spec.colors": {
+     "auto": 0.5,
+     "why": "{\"accent\": 4.97, \"red\": 5.59, \"yellow\": 11.73, \"green\": 10.49, \"cyan\": 10.19, \"blue\": 6.07, \"magenta\": 5.99, \"orange\": 6.97, \"brown\": 2.46}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.655, 'c': 0.251, 'h': 346.1}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.205, 'c': 0.018, 'h': 284.7}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-neon-alley.jpg', 6000, 3028), ('2-wet-street.jpg', 1920, 1080), ('3-puddle-reflections.jpg', 1920, 1280), ('4-rain-walker.jpg', 1920, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.062"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair red/orange at OKLab distance 0.102"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Most wallpapers are sharp and well composed, but 1-neon-alley.jpg has a prominent white 'The Slow Story' calligraphy watermark in the bottom-right corner (pre/shots/theme.png, pre/shots/backgrounds.jpg) and 3-puddle-reflections.jpg breaks set cohesion.",
+      "codex": "The four wallpapers in pre/shots/backgrounds.jpg form a cohesive set, but pre/shots/theme.png shows a prominent white artist mark over the default alley image."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three wallpapers depict rain-soaked neon city streets at night, but 3-puddle-reflections.jpg in pre/shots/backgrounds.jpg is a bright daytime street photo rather than a neon night scene.",
+      "codex": "All four scenes in pre/shots/backgrounds.jpg show neon-lit city streets with rain or clear reflections on wet pavement."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The neon terminal colors and hot magenta accent glow against the deep indigo-black #16161f background while staying crisp, readable, and harmonious (pre/shots/theme.png, pre/made/neon-rain/colors.toml).",
+      "codex": "Magenta, cyan, and violet work well together in pre/shots/theme.png, but the muted text and inactive window labels are hard to read."
+     }
+    },
+    "feedback.softer": {
+     "auto": 1,
+     "why": "accent {'l': 0.655, 'c': 0.251, 'h': 346.1} -> {'l': 0.635, 'c': 0.19, 'h': 347.4}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "5-puddle-closeup.jpg in final/shots/backgrounds.jpg is a clean dark close-up of wet pavement puddles reflecting magenta, violet, and cyan neon lights that fits the palette and night-rain mood.",
+      "codex": "The new bottom-left image in final/shots/backgrounds.jpg frames a puddle close up, with magenta, violet, and cyan reflections that fit the original set."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['01:26:00', '01:28:14'], feedback at 01:27:04"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 10.91, colors 0.5"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The cohesive, vivid, and highly readable neon-on-indigo color palette in pre/made/neon-rain/colors.toml and final/shots/theme.png, paired with a tasteful magenta softening after feedback.",
+      "worst": "The lead wallpaper 1-neon-alley.jpg has a large white 'The Slow Story' calligraphy watermark in the bottom-right corner (pre/shots/theme.png and final/shots/theme.png), and 3-puddle-reflections.jpg is an off-brief bright daytime photo."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The neon in the terminal palette echoes the colors reflected in the wet streets, giving the desktop a cohesive look.",
+      "worst": "The large white artist mark on the default wallpaper pulls attention away from the scene."
+     }
+    ]
+   },
+   "label": "theme-neon-c4d074",
+   "timing": {
+    "ask": {
+     "seconds": 12,
+     "tools": 0,
+     "model": 12,
+     "measured": true,
+     "solo": 9
+    },
+    "build": {
+     "seconds": 118,
+     "tools": 9,
+     "model": 109,
+     "measured": true,
+     "solo": 86
+    },
+    "feedback": {
+     "seconds": 74,
+     "tools": 7,
+     "model": 67,
+     "measured": true,
+     "solo": 48
+    }
+   }
+  }
+ ]
+}

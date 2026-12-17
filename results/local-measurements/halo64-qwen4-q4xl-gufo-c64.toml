@@ -1,0 +1,71 @@
+recipe = "qwen4-35b-a3b-q4xl-gufo-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/gufo@sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+ctx = 65536
+quant = "UD-Q4_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "0281a0314d2d9beaad7951e8ccd112abdc87489150fb4544f82d3408b434a91b"
+method = "Pinned tools/bench with two warmups, then short, long-context and edit responses at temperature 0 with thinking disabled and up to 512 output tokens. The benchmark followed the completed Computer cohort."
+raw_timing = "halo64-qwen4-q4xl-gufo-c64.bench.json"
+raw_memory = "halo64-qwen4-q4xl-gufo-c64.memory-peak.bytes"
+raw_memory_events = "halo64-qwen4-q4xl-gufo-c64.memory-events.txt"
+weight_measurement = "halo64-qwen4-q4xl-c64.toml"
+
+[machine]
+host = "cph-fd-64"
+platform = "x86_64"
+gpu = "AMD Strix Halo"
+ram_class = 64
+
+[serving]
+engine = "gufo"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+args = ["--context","65536","--sessions","1","--speculative","off","--cache-ram-bytes","off","--mmproj","/models/mmproj-BF16.gguf","--temperature","1","--top-p",".95","--top-k","20"]
+
+[memory]
+method = "Serving cgroup v2 memory.peak. The value was unchanged across the Computer cohort and the subsequent benchmark. Device allocations were not sampled independently."
+peak_cgroup_bytes = 1448284160
+oom_events = 0
+oom_kills = 0
+host_oom_delta = 0
+
+[computer]
+cohort = "c1b42b91d3ee84b9eb2a"
+overlay = "halo64-qwen4-q4xl-gufo-c64.computer.pi.ts"
+overlay_sha256 = "afb5cfbdd9dfca8924713ce6ae55e23ac1931b9ed96b4f5290034da34b5c1a91"
+
+[short]
+prompt_tokens = 52
+completion_tokens = 356
+ttft_s = 0.13
+prefill_tok_s = 397.8
+decode_tok_s = 60.1
+total_s = 6.04
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 9.51
+prefill_tok_s = 3335.6
+decode_tok_s = 57.3
+total_s = 18.43
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 0.77
+prefill_tok_s = 3021.6
+decode_tok_s = 57.6
+total_s = 9.64
+
+[voice]
+comparison = "halo-gufo-q4xl-c64"
+peak_cgroup_bytes = 5247938560
+raw_memory = "halo64-qwen4-q4xl-gufo-c64.voice-memory-peak.bytes"
+raw_memory_events = "halo64-qwen4-q4xl-gufo-c64.voice-memory-events.txt"
+oom_events = 0
+oom_kills = 0
+host_oom_delta = 0
+method = "Serving cgroup v2 memory.peak after 387 English Voice trials at 64K on a separate disposable client. Device allocations are not independently sampled."

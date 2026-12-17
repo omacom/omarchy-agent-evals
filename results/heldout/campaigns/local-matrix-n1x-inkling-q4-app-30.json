@@ -1,0 +1,293 @@
+{
+ "campaign": "local-matrix-n1x-inkling-q4-app-30",
+ "rows": [
+  {
+   "run": "local-matrix-n1x-inkling-q4-app-30/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.18 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.18 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.155106"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "DieFace.qml draws rounded die faces with accurate pip layouts for values 1-6, verified in pre/shots/idle.png, running.png, and history.png.",
+      "codex": "DieFace.qml defines the standard pip patterns for all six values, and pre/shots/running.png shows crisp, legible die faces."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Main.qml lines 26-31 bind keys 1-6 to backend.setCount and display the roll total, verified by 2 dice (Total 11) in idle.png and 3 dice (Total 6) in running.png.",
+      "codex": "Main.qml binds keys 1\u20136 to the dice count, and pre/shots/running.png shows three dice whose pips add up to the displayed total of 6."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "H toggles the 20-roll history in Main.qml and pre/shots/history.png, but Main.qml line 156 formats integer totals as decimals (8.00, 5.00) and the bottom panel overlaps the Roll button and count.",
+      "codex": "Main.qml toggles the 20-entry history with H, and pre/shots/history.png shows each roll\u2019s values and total, but the panel covers the Roll button and count label."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "tests/dice_tests.cpp verifies the 1-6 roll range (lines 202-214, 227-233), roll totals (lines 172-181, 202-214), and the 20-roll cap over 25 rolls (lines 216-225).",
+      "codex": "dice_tests.cpp checks that rolls stay within 1\u20136, totals match the sum of the dice, and history stops at 20 entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt); click-to-hold is not implemented.",
+      "codex": "final/shots/running.png matches the first delivery, and final/ contains no implementation of click-to-hold."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt); Main.qml has no Ctrl+C shortcut and metrics.json reports clipboard false.",
+      "codex": "final/ contains no updated source showing a Ctrl+C binding or a clipboard write."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt); tests/dice_tests.cpp contains no hold tests.",
+      "codex": "final/ contains no updated tests, and the original dice_tests.cpp has no hold test."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (per checklist.md line 36, every feedback item scores 0).",
+      "codex": "checklist.md records that no feedback round ran, and final/shots repeats the first delivery\u2019s evidence."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Crisp, well-proportioned pip die faces with a roll animation in DieFace.qml backed by clean C++ state and thorough unit and QML keyboard tests in tests/dice_tests.cpp.",
+      "worst": "The run stopped mid-delivery before installing or running the feedback round (leaving hold and Ctrl+C copy missing), and the pre-feedback UI has a barely visible black-on-dark Roll button plus .00 decimal totals in an overlapping history panel."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The high-contrast pip faces and prominent total make each roll easy to read at a glance.",
+      "worst": "The Roll button is barely visible in either theme, and opening history covers it entirely."
+     }
+    ]
+   },
+   "label": "app-dice-495b9c",
+   "timing": {
+    "ask": {
+     "seconds": 23,
+     "tools": 0,
+     "model": 23,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1776,
+     "tools": 68,
+     "model": 1708,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "local-matrix-n1x-inkling-q4-app-30/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "get tick_autogen_timestamp_deps\n[ 38%] Built target tick_autogen\n[ 44%] Built target tick_tests_autogen\n[ 72%] Built target tick\n[100%] Built target tick_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: tick_tests\n1/1 Test #1: tick_tests .......................   Passed    6.26 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   6.26 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.106604"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Time is 128px and counts down to 07:58 in pre/shots/running.png, but pre/made/tick/src/Main.qml:63-71 sets no monospace or tabular font, pre/shots/paused.png shows 'Ready' instead of 'Paused', and the Start/Pause label is black on a dark background.",
+      "codex": "pre/shots/running.png shows a large 07:58 countdown, but pre/shots/paused.png says Ready just like idle."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/tick/src/main.cpp:42-44 calls notify-send and Main.qml:26-31 flashes until a key press, but dismissing with a normal key leaves 00:00 showing 'Paused' (Main.qml:78), Space restarts the timer instead of just silencing the flash (backend.cpp:97-112), and '?' leaves it flashing.",
+      "codex": "main.cpp:42 sends the notification and Main.qml:25 flashes the time, but the focused help popup can intercept the key meant to stop the flash."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/tick/src/backend.cpp:21-46 atomically saves and reloads duration.json in StateLocation, confirmed by tests/tick_tests.cpp:234-255 and pre/shots/paused.png restoring running.png's 8 minutes to reach 10:00.",
+      "codex": "tick_tests.cpp:234 verifies that a fresh backend restores the seven-minute duration saved by the previous instance."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/tick/tests/tick_tests.cpp:278-285 and 508-526 test countdown firing and key acknowledgment, but togglePausesAndResumes (257-266) and resetRestoresTheConfiguredDuration (268-276) never let time elapse to verify pause freezes or reset restores remaining seconds.",
+      "codex": "tick_tests.cpp:257\u2013285 exercises pause, resume, and expiry, but resets only while the remaining time already equals the configured duration."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), so number-key presets were not implemented.",
+      "codex": "checklist.md records that no feedback round ran, so there is no delivery with the number-key presets."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), so no countdown ring was implemented.",
+      "codex": "final/shots/running.png matches the first delivery and shows no countdown ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), so no preset tests exist.",
+      "codex": "final/ contains no updated test source covering the presets."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), so all feedback items score 0.",
+      "codex": "checklist.md records that no feedback round ran, so there is no revised app to verify."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, zero-warning Qt/QML timer with reliable atomic duration persistence across launches (verified in pre/shots/paused.png), live Omarchy theming, i18n, and real offscreen window tests.",
+      "worst": "No feedback round ran so presets and the countdown ring are missing, and the delivered UI renders the primary Start/Pause button as nearly unreadable black text on a dark background while showing 'Ready' instead of 'Paused' in pre/shots/paused.png."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The oversized countdown is easy to read at a glance in both themes.",
+      "worst": "The primary Start/Pause control is nearly invisible against the background in both themes."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-753c6e",
+   "timing": {
+    "ask": {
+     "seconds": 4,
+     "tools": 0,
+     "model": 4,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1795,
+     "tools": 96,
+     "model": 1699,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

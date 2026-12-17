@@ -1,0 +1,964 @@
+catalog = "b7ddaacc9d33720c9bd3cdab768ffc610e6c033c"
+
+[catalog_defaults]
+"dhh-rm5090-128" = "qwen4-35b-a3b-basalt-cuda-x86"
+"cph-fd-64" = "inkling-2-mini-gufo"
+"dhh-hp495-192" = "qwen3.8-flash-next-gufo"
+"cph-spark1" = "qwen3.8-flash-next-tensorfold"
+"cph-spark2" = "qwen3.8-flash-next-tensorfold"
+"cph-spark1 + cph-spark2" = "deepseek-v4.1-flash-tensorfold-pair"
+"dhh-dell-n1x-64" = "inkling-2-mini-tensorfold"
+"dhh-dell-ptl-32" = "inkling-2-mini-llamacpp"
+"cph-4090" = ""
+"dhh-a16-48" = ""
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-basalt-cuda-x86"
+quant = "NVFP4"
+context = 262144
+runtime_digest = "sha256:d9f7d989e059b44e6855a0f98622ea0a0eeba0b829381a8856688ab690beab37"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-basalt-cuda-x86-rtx5090-laptop.toml", "voice/serving/compare-ddf55678a0612228-voice-0cf79084267cf4e6.json"]
+short_tok_s = 380.2
+peak_memory = "22.6 GiB GPU"
+model = "Qwen4 35B-A3B"
+note = "Voice serving cgroup peaked at 39.84 GiB."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "inkling-2-mini-basalt-cuda-x86"
+quant = "NVFP4/MXFP8"
+context = 262144
+runtime_digest = "sha256:d9f7d989e059b44e6855a0f98622ea0a0eeba0b829381a8856688ab690beab37"
+measurement = ["local-measurements/catalog/inkling-2-mini-basalt-cuda-x86-rtx5090-laptop.toml", "voice/serving/compare-7d2d13f9fa719258-voice-0cf79084267cf4e6.json"]
+short_tok_s = 205.6
+peak_memory = "22.2 GiB GPU"
+model = "Inkling 2 Mini"
+note = "Voice serving cgroup peaked at 27.90 GiB."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-x86"
+quant = "UD-IQ4_XS"
+context = 98304
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/peer/razer-stock-96k-native-bench.measurement.toml"]
+short_tok_s = 188.6
+peak_memory = "22.5 GiB GPU"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "inkling-2-mini-llamacpp-cuda"
+quant = "UD-Q4_K_XL"
+context = 131072
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/catalog/inkling-2-mini-llamacpp-cuda-rtx5090-laptop.toml", "voice/serving/compare-c64d52f418d5c41f-voice-0cf79084267cf4e6.json"]
+short_tok_s = 113.3
+peak_memory = "23.1 GiB GPU"
+model = "Inkling 2 Mini"
+note = "Voice serving cgroup peaked at 28.40 GiB."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-q4xl-cuda-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Fit and pin pending"
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "inkling-2-mini-gufo"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+model = "Inkling 2 Mini"
+measurement = ["local-measurements/halo-stock-inkling-gufo.toml", "local-measurements/halo-stock-inkling-gufo.bench.json", "local-measurements/halo-stock-inkling-gufo.memory.txt", "local-measurements/halo-stock-inkling-gufo.host-ram.tsv"]
+short_tok_s = 74.7
+peak_memory = "44.7 GiB host used at sampled peak, 6.03 GiB serving cgroup"
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "qwen4-35b-a3b-gufo"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/halo-stock-qwen4-gufo.toml", "local-measurements/halo-stock-qwen4-gufo.bench.json", "local-measurements/halo-stock-qwen4-gufo.memory.txt", "local-measurements/halo-stock-qwen4-gufo.host-ram.tsv"]
+short_tok_s = 98.7
+peak_memory = "47.7 GiB host used at sampled peak, 9.18 GiB serving cgroup"
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "inkling-2-mini-llamacpp"
+quant = "GSQ-RCO IQ3_S"
+context = 262144
+runtime_digest = "sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+model = "Inkling 2 Mini"
+measurement = ["local-measurements/halo-stock-inkling-vulkan-short.toml", "local-measurements/halo-stock-inkling-vulkan-short.bench.json", "local-measurements/halo-stock-inkling-vulkan-bench.memory.txt", "voice/serving/compare-f726405b998e33bf-voice-0cf79084267cf4e6.json"]
+short_tok_s = 56.7
+peak_memory = "14.01 GiB serving cgroup (Computer)"
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified with 32 GB-class serving limits"
+recipe = "inkling-2-mini-iq3s-halo32-llamacpp-nocache-trial"
+quant = "GSQ-RCO IQ3_S"
+context = 131072
+runtime_digest = "sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+measurement = ["local-measurements/peer/halo32-inkling-nocache.measurement.toml", "voice/serving/compare-1e7b102c685f260f-voice-0cf79084267cf4e6.json"]
+short_tok_s = 57.0
+peak_memory = "22.18 GiB combined (Voice)"
+model = "Inkling 2 Mini"
+note = "131K trial with retained prompt caching disabled, 23 GiB joint model ceiling and 3 GiB hard no-swap cgroup."
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "qwen4-35b-a3b-iq4-llamacpp"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-iq4-llamacpp-strix-halo.toml", "voice/serving/l-qwen4-iq4-halo32-q8-projector-voice.json", "local-measurements/halo-qwen4-iq4xs-64k-computer.serving.json"]
+short_tok_s = 57.5
+peak_memory = "22.92 GiB combined (Voice), 13.53 GiB serving cgroup (Computer)"
+model = "Qwen4 35B-A3B"
+note = "Computer used the catalog weights and Q8 projector on the physical 64 GB machine, with a 42 GiB no-swap serving cap and 8 GiB host reserve. Voice used the measured 32 GB-class limits."
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-vulkan-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+measurement = ["local-measurements/halo64-qwen4-q4xl-c64.toml"]
+short_tok_s = 52.8
+peak_memory = "25.06 GiB serving cgroup (Computer), 16.70 GiB (bench), 2.84 GiB (Voice)"
+model = "Qwen4 35B-A3B"
+note = "Matched Gufo weights with the published Vulkan image, BF16 projector and 64K context."
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "qwen3.8-flash-next-gufo"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+model = "Qwen3.8 Flash Next"
+measurement = ["local-measurements/zbook-flash-next-stock.bench.toml", "local-measurements/zbook-flash-next-stock-computer.serving.json", "local-measurements/zbook-flash-next-stock-voice.serving.json"]
+short_tok_s = 91.2
+peak_memory = "109.1 GiB host unavailable at peak (bench), 21.63 GiB serving cgroup (Computer), 20.74 GiB (Voice)"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "inkling-2-mini-gufo"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+model = "Inkling 2 Mini"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "inkling-2-mini-llamacpp"
+quant = "GSQ-RCO IQ3_S"
+context = 262144
+runtime_digest = "sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+model = "Inkling 2 Mini"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "qwen4-35b-a3b-gufo"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-gufo-strix-halo.toml"]
+short_tok_s = 89.3
+peak_memory = "64.7 GiB host unavailable at catalog benchmark peak"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "qwen4-35b-a3b-iq4-llamacpp"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-vulkan-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Matched Vulkan fit and pin pending"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "inkling-2-mini-q8-vulkan-matrix"
+quant = "UD-Q8_K_XL"
+context = 65536
+model = "Inkling 2 Mini"
+note = "Exact artifact and runtime fit pending"
+
+[[rows]]
+machine = "dhh-hp495-192"
+hardware = "Strix Halo, 192 GB unified"
+recipe = "qwen4-35b-a3b-tensorfold-vulkan-matrix"
+quant = "TensorFold Vulkan"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "AMD Linux Qwen4 serving is unqualified in TensorFold v1.4.4. [HIP tracker](https://github.com/ashhart/TensorFold/issues/6299) · [Linux Vulkan qualification](https://github.com/ashhart/TensorFold/issues/1420)."
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen3.8-flash-next-tensorfold"
+quant = "MLX 4-bit"
+context = 262144
+runtime_digest = "sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+measurement = ["local-measurements/catalog/qwen3.8-flash-next-tensorfold-gb10.toml"]
+short_tok_s = 108.6
+peak_memory = "82.6 GiB host unavailable at catalog benchmark peak"
+model = "Qwen3.8 Flash Next"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "inkling-2-mini-tensorfold"
+quant = "NVFP4/MXFP8"
+context = 262144
+runtime_digest = "sha256:18a1c65938ce2dd7109c49c8cb95f08bb04aa2163e27a8bee898483abb9d14bd"
+measurement = ["local-measurements/catalog/inkling-2-mini-tensorfold-gb10.toml", "local-measurements/spark1-inkling-stock-voice.memory.txt", "local-measurements/spark1-inkling-stock-computer.memory.txt", "local-measurements/spark1-inkling-stock-computer.pi.ts"]
+peak_memory = "86.9 GiB serving cgroup"
+short_tok_s = 72.4
+model = "Inkling 2 Mini"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark1-qwen4-stock-c262-computer.toml"]
+peak_memory = "54.41 GiB serving cgroup (Computer), 71.75 GiB serving cgroup (Voice)"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64"
+quant = "UD-IQ3_S"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "glm-5.3-flash-tensorfold"
+quant = "EXL3 91 GB"
+context = 262144
+runtime_digest = "sha256:7d5313bd300f95e751cac3a667aeb16b963cb4fc8fe1e4273e3947fd26e8d76f"
+model = "GLM-5.3 Flash"
+note = "Draft #281 recipe"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "hy4-flash-llamacpp-hy4"
+quant = "SPARK 4-bit Fast"
+context = 196608
+runtime_digest = "sha256:b146b900da90ef4311660df4286e779e5c18acb0a0d2ee792c378d941c34860e"
+model = "Hy4 flash"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen3.8-27b-tensorfold"
+quant = "MLX 4-bit"
+context = 262144
+runtime_digest = "sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+model = "Qwen3.8 27B"
+note = "Retired. Run only if already installed and cheap"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen3.8-flash-next-tensorfold"
+quant = "MLX 4-bit"
+context = 262144
+runtime_digest = "sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+measurement = ["local-measurements/spark2-flash-next-stock.bench.toml", "local-measurements/spark2-flash-next-stock.memory.txt"]
+short_tok_s = 93.7
+peak_memory = "81.4 GiB host unavailable at peak"
+model = "Qwen3.8 Flash Next"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "inkling-2-mini-tensorfold"
+quant = "NVFP4/MXFP8"
+context = 262144
+runtime_digest = "sha256:18a1c65938ce2dd7109c49c8cb95f08bb04aa2163e27a8bee898483abb9d14bd"
+measurement = ["local-measurements/spark2-inkling-stock.bench.toml", "local-measurements/spark2-inkling-stock-computer.memory.txt", "local-measurements/spark2-inkling-stock-computer.pi.ts"]
+short_tok_s = 71.1
+peak_memory = "90.7 GiB host unavailable at peak"
+model = "Inkling 2 Mini"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "inkling-2-mini-q4xl-llamacpp-cuda-arm64"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Inkling 2 Mini"
+measurement = ["local-measurements/spark2-inkling-q4xl-c64.toml", "voice/serving/gb10-inkling-q4xl-c64-voice.json"]
+short_tok_s = 38.3
+peak_memory = "22.51 GiB combined (Voice)"
+note = "64K preset measured on a 128 GB Spark under the 32 GB budget"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "inkling-2-mini-q8-cuda-matrix"
+quant = "UD-Q8_K_XL"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark2-inkling-q8-c64.toml"]
+short_tok_s = 42.3
+peak_memory = "24.52 GiB sampled CUDA (bench), 28.85 GiB serving cgroup (Computer)"
+model = "Inkling 2 Mini"
+note = "Matched 64K CUDA comparison with the same DFlash2 drafter and BF16 projector. CUDA peak comes from the repeated probe."
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "inkling-2-mini-q4-llamacpp-cuda-arm64"
+quant = "UD-Q4_K_XL"
+context = 131072
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Inkling 2 Mini"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark2-qwen4-stock.bench.toml", "local-measurements/spark2-qwen4-stock-computer.memory.txt", "local-measurements/spark2-qwen4-stock-computer.pi.ts"]
+short_tok_s = 70.6
+peak_memory = "48.5 GiB host unavailable at peak"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64"
+quant = "UD-IQ3_S"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-iq3s-llamacpp-cuda-arm64-gb10.toml", "voice/serving/gb10-qwen4-iq3-mtp-joint32-voice.json"]
+short_tok_s = 87.2
+peak_memory = "22.57 GiB combined (Voice)"
+model = "Qwen4 35B-A3B"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "glm-5.3-flash-tensorfold"
+quant = "EXL3 91 GB"
+context = 262144
+runtime_digest = "sha256:7d5313bd300f95e751cac3a667aeb16b963cb4fc8fe1e4273e3947fd26e8d76f"
+model = "GLM-5.3 Flash"
+note = "Draft #281 recipe"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "hy4-flash-llamacpp-hy4"
+quant = "SPARK 4-bit Fast"
+context = 196608
+runtime_digest = "sha256:b146b900da90ef4311660df4286e779e5c18acb0a0d2ee792c378d941c34860e"
+measurement = ["local-measurements/spark2-hy4-stock-c196.toml"]
+short_tok_s = 30.6
+peak_memory = "93.99 GiB sampled CUDA (bench), 110.45 GiB host unavailable at peak"
+model = "Hy4 flash"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-tensorfold-matrix"
+quant = "TFQ 4.60"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Upstream CUDA support. Artifact and catalog-mode fit pending"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-tfq46-tensorfold-matrix"
+quant = "TFQ 4.60"
+context = 65536
+runtime_digest = "sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+measurement = ["local-measurements/spark1-qwen4-tfq46.toml", "local-measurements/spark1-qwen4-tfq46-short.json", "local-measurements/spark1-qwen4-tfq46-memory-peak.bytes"]
+short_tok_s = 16.7
+peak_memory = "25.7 GiB serving cgroup"
+model = "Qwen4 35B-A3B"
+note = "Text-only fit on the published TensorFold 1.4.2 image. TFQ pack ecc9af014a43f with Qwen's compatible tokenizer c93e56b88723. Short reply ended after 245 generated tokens."
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-cuda-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark1-qwen4-q4xl-c64.toml"]
+short_tok_s = 76.8
+peak_memory = "45.08 GiB serving cgroup"
+model = "Qwen4 35B-A3B"
+note = "Matched CUDA comparison at 64K with the same MTP drafter and BF16 projector."
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-iq4-cuda-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark1-qwen4-iq4-c64.toml"]
+short_tok_s = 82.3
+peak_memory = "27.94 GiB serving cgroup"
+model = "Qwen4 35B-A3B"
+note = "Matched CUDA comparison at 64K with the same MTP drafter and BF16 projector."
+
+[[rows]]
+machine = "cph-spark1"
+deployment = "cph-spark1 + cph-spark2"
+hardware = "Two Sparks, 256 GB unified across two ranks"
+recipe = "glm-5.3-flash-tensorfold-pair"
+quant = "EXL3 4 bpw"
+context = 262144
+runtime_digest = "sha256:109c1d0c408aa5133d451d4d606b4670d446f71ffd814340c7193ebe40308b4e"
+measurement = ["local-measurements/glm-pair-shipped-bench.toml", "local-measurements/glm-head.memory-before", "local-measurements/glm-head.memory-bench", "local-measurements/glm-peer.memory-before", "local-measurements/glm-peer.memory-bench"]
+short_tok_s = 51.7
+peak_memory = "111.9 + 109.6 GiB across ranks"
+model = "GLM-5.3 Flash"
+note = "Voice image and 262K context corroborated by the Dec 13 shipped-pair bench and serving record"
+
+[[rows]]
+machine = "cph-spark1"
+deployment = "cph-spark1 + cph-spark2"
+hardware = "Two Sparks, 256 GB unified across two ranks"
+recipe = "deepseek-v4.1-flash-tensorfold-pair"
+quant = "EXL3 EAQ 2.9 bpw"
+context = 1048576
+runtime_digest = "sha256:11e7275eb094d33d62bd3287ac024755b095e7b7f723213103b18b27984d0792"
+model = "DeepSeek V4.1 Flash"
+measurement = ["local-measurements/deepseek-pair-current.measurement.toml"]
+short_tok_s = 101.1
+peak_memory = "113.25 + 8.24 GiB serving cgroup, 106.80 + 105.01 GiB sampled CUDA by rank"
+note = "Each rank uses unified memory. The cgroup and CUDA figures overlap. [Per-rank Computer memory receipt](local-measurements/deepseek-pair-computer.toml)."
+
+[[rows]]
+machine = "cph-spark1"
+deployment = "cph-spark1 + cph-spark2"
+hardware = "Two Sparks, 256 GB unified across two ranks"
+recipe = "inkling-2-small-tensorfold-pair"
+quant = "EXL3 2.55 bpw"
+context = 524288
+runtime_digest = "sha256:4f3ef309124cac95920fac06d2edf732796b9fb1a88c34037f42b3ee32a1dabf"
+measurement = ["local-measurements/catalog/inkling-2-small-tensorfold-pair-gb10x2.toml", "local-measurements/inkling-pair-computer.final-memory.txt", "local-measurements/inkling-pair-computer.pi.ts", "voice/serving/inkling-small-pair-c524.json"]
+short_tok_s = 51.1
+peak_memory = "Serving cgroup 116.81 GiB rank 0 (Voice), 72.57 GiB rank 1 (Computer)"
+model = "Inkling 2 Small"
+note = "The Voice and Computer receipts retain the cgroup and sampled CUDA figures for both ranks."
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "inkling-2-mini-tensorfold"
+quant = "NVFP4/MXFP8"
+context = 262144
+runtime_digest = "sha256:18a1c65938ce2dd7109c49c8cb95f08bb04aa2163e27a8bee898483abb9d14bd"
+peak_memory = "39.3 GiB host unavailable at peak"
+model = "Inkling 2 Mini"
+measurement = ["local-measurements/peer/n1x-inkling-current64.measurement.toml"]
+short_tok_s = 77.2
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+peak_memory = "48.0 GiB host unavailable at peak"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/peer/n1x-stock-qwen64gb.measurement.toml"]
+short_tok_s = 79.1
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-budget-trial"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/n1x-qwen4-budget.measurement.toml"]
+short_tok_s = 76.9
+peak_memory = "41.7 GiB host unavailable at peak"
+model = "Qwen4 35B-A3B"
+note = "Experimental 4,096-token reasoning budget, same weights and image as stock"
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-compact-llamacpp-cuda-arm64"
+quant = "UD-IQ3_S"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-compact-llamacpp-cuda-arm64-n1x.toml", "local-measurements/n1x-qwen4-compact-64k-computer.serving.json", "voice/serving/compare-5ad747680658ec5e-voice-0cf79084267cf4e6.json"]
+short_tok_s = 90.5
+peak_memory = "19.8 GiB GPU"
+model = "Qwen4 35B-A3B"
+note = "Catalog 48 GB preset. The serving cgroup peaked at 5.68 GiB for Computer and 3.76 GiB for Voice on the physical 64 GB host."
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "inkling-2-mini-q4-llamacpp-cuda-arm64"
+quant = "UD-Q4_K_XL"
+context = 131072
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/catalog/inkling-2-mini-q4-llamacpp-cuda-arm64-n1x.toml", "local-measurements/n1x-inkling-q4-131k-computer.serving.json", "voice/serving/compare-5620c4190bff412b-voice-0cf79084267cf4e6.json"]
+short_tok_s = 39.5
+peak_memory = "21.66 GiB GPU"
+model = "Inkling 2 Mini"
+note = "Catalog 48 GB preset. On the physical 64 GB host the serving cgroup peaked at 6.49 GiB during Computer and 7.38 GiB during Voice."
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "inkling-2-mini-iq3s-llamacpp-cuda-arm64"
+quant = "GSQ-RCO IQ3_S"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/catalog/inkling-2-mini-iq3s-llamacpp-cuda-arm64-n1x.toml", "local-measurements/n1x-inkling-iq3s-64k-computer.serving.json", "voice/serving/compare-7f5c24709d879b78-voice-0cf79084267cf4e6.json"]
+short_tok_s = 76.0
+peak_memory = "19.69 GiB host unavailable at catalog benchmark peak"
+model = "Inkling 2 Mini"
+note = "Catalog 32 GB preset. On the physical 64 GB host the serving cgroup peaked at 6.54 GiB during Computer and 4.94 GiB during Voice."
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "inkling-2-mini-iq3s-64k-llamacpp-arc"
+quant = "GSQ-RCO IQ3_S"
+context = 65536
+runtime_digest = "sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+measurement = ["local-measurements/ptl-inkling-64k-computer.serving.json", "local-measurements/ptl-inkling-64k-computer-memory.txt", "local-measurements/ptl-inkling-64k-computer.pi.ts", "local-measurements/peer/ptl-inkling-bounded-64k.measurement.toml", "voice/serving/compare-f70b9f2367449f37-voice-0cf79084267cf4e6.json"]
+short_tok_s = 29.5
+peak_memory = "11.03 GiB serving cgroup (Computer)"
+model = "Inkling 2 Mini"
+note = "Bounded 64K Arc recipe with the stock weights and published runtime."
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "inkling-2-mini-llamacpp"
+quant = "GSQ-RCO IQ3_S"
+context = 131072
+runtime_digest = "sha256:30fa9a62980e2125993624e4e93fbb01b354b3c2062a2e52c97cc715c360a38f"
+measurement = ["local-measurements/ptl-stock-inkling-short.toml", "local-measurements/ptl-stock-inkling-short.bench.json"]
+short_tok_s = 28.8
+peak_memory = "11.03 GiB serving cgroup (short bench)"
+model = "Inkling 2 Mini"
+note = "Voice finished all three repetitions. The 131K Computer run produced one valid task before host OOM. Config reached the 4 GiB host reserve before its first valid result."
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp"
+quant = "UD-IQ3_S"
+context = 131072
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-llamacpp-arc-b390.toml", "local-measurements/ptl-stock-qwen4-131k-voice-fit.json", "voice/serving/compare-b3423b95dfd5f566-voice-0cf79084267cf4e6.json", "local-measurements/ptl-stock-qwen-computer-131k.serving.json"]
+short_tok_s = 36.9
+peak_memory = "29.5 GiB host unavailable at catalog benchmark peak, 9.11 GiB observed serving cgroup (Computer)"
+model = "Qwen4 35B-A3B"
+note = "Voice and Computer completed in guarded serial phases. Computer kept a 4 GiB host reserve. Config Quit All completed on a guarded replay with a 3.5 GiB reserve."
+
+[[rows]]
+machine = "cph-4090"
+hardware = "RTX 4090, 24 GB VRAM + 64 GB RAM, drives display"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-offload"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-llamacpp-cuda-offload-rtx4090.toml"]
+short_tok_s = 97.1
+peak_memory = "12.1 GiB GPU"
+model = "Qwen4 35B-A3B (CPU expert offload)"
+
+[[rows]]
+machine = "cph-4090"
+hardware = "RTX 4090, 24 GB VRAM + 64 GB RAM, drives display"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-offload-budget-trial"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/ada-qwen4-budget.measurement.toml"]
+short_tok_s = 94.7
+peak_memory = "12.1 GiB GPU"
+model = "Qwen4 35B-A3B (CPU expert offload)"
+note = "Experimental 4,096-token reasoning budget with matching stock weights, runtime and context."
+
+[[rows]]
+machine = "cph-4090"
+hardware = "RTX 4090, 24 GB VRAM + 64 GB RAM, drives display"
+recipe = "inkling-2-mini-llamacpp-cuda-offload"
+quant = "GSQ-RCO IQ3_S"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/catalog/inkling-2-mini-llamacpp-cuda-offload-rtx4090.toml"]
+short_tok_s = 130.2
+peak_memory = "13 GiB GPU"
+model = "Inkling 2 Mini (CPU expert offload)"
+
+[[rows]]
+machine = "dhh-a16-48"
+hardware = "Snapdragon X2, 48 GB unified"
+recipe = "inkling-2-mini-llamacpp-adreno-matrix"
+quant = "GSQ-RCO IQ3_S"
+context = 65536
+runtime_digest = "sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+measurement = ["local-measurements/a16-inkling.toml", "local-measurements/a16-inkling-short.json", "local-measurements/a16-inkling-memory-peak.bytes"]
+short_tok_s = 12.2
+peak_memory = "31.6 GiB serving cgroup (Computer), 33.4 GiB (Voice)"
+model = "Inkling 2 Mini"
+note = "Published arm64 Vulkan image 1048368c7441"
+
+[[rows]]
+machine = "dhh-a16-48"
+hardware = "Snapdragon X2, 48 GB unified"
+recipe = "inkling-2-mini-q4-llamacpp-adreno-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+measurement = ["local-measurements/a16-inkling-q4.toml", "local-measurements/a16-inkling-q4-short.json", "local-measurements/a16-inkling-q4-memory-peak.bytes", "local-measurements/a16-inkling-q4-computer.serving.json"]
+short_tok_s = 5.7
+peak_memory = "35.28 GiB serving cgroup (Computer), 33.8 GiB (bench)"
+model = "Inkling 2 Mini"
+note = "Matched stock A16 context, image, projector and draft."
+
+[[rows]]
+machine = "dhh-a16-48"
+hardware = "Snapdragon X2, 48 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-adreno-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:1048368c74414bbfc60da89855b8894d987125754b4a0a63b484f8eda8dc5f80"
+measurement = ["local-measurements/a16-qwen4-iq4xs.toml", "local-measurements/a16-qwen4-iq4xs-short.json", "local-measurements/a16-qwen4-iq4xs-memory-peak.bytes"]
+short_tok_s = 18.7
+peak_memory = "32.4 GiB serving cgroup"
+model = "Qwen4 35B-A3B"
+note = "Published arm64 Vulkan image 1048368c7441. Short reply ended after 42 generated tokens."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-iq4-offload-cuda-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Match Q4_K_XL CPU expert offload and context"
+
+[[rows]]
+machine = "cph-spark1"
+deployment = "cph-spark1 + cph-spark2"
+hardware = "Two Sparks, 256 GB unified across two ranks"
+recipe = "inkling-2-small-exl3-pair"
+quant = "EXL3 2.55 bpw"
+context = 524288
+runtime_digest = "sha256:7d054ab7b0bf44319987647a551d2bdacfc8d5035ed4f25bd6bd7ea04921e953"
+model = "Inkling 2 Small"
+note = "Retired runtime. Existing evidence only unless installed and cheap"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-iq4-cuda-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Common CUDA sampler and context for the quant comparison"
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-cuda-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+model = "Qwen4 35B-A3B"
+note = "Common CUDA sampler and context for the quant comparison"
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "nemotron-3.5-bolt-tensorfold"
+quant = "IQ2_XXS / NVFP4 / Q8_0"
+context = 262144
+runtime_digest = "sha256:fe185cdeb4fd0acf3075692620d57637dbeee153defb03dba0d0b1cac34e2cde"
+model = "Nemotron 3.5 Bolt"
+note = "Retired. Check existing context-matched evidence"
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "qwen4-35b-a3b-iq3s-64k-llamacpp-arc"
+quant = "UD-IQ3_S"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+measurement = ["voice/serving/ptl32-qwen4-iq3-c64-voice.json", "local-measurements/ptl-qwen4-iq3s-c64-computer.serving.json", "local-measurements/peer/ptl-qwen64-quality.measurement.toml"]
+short_tok_s = 37.0
+peak_memory = "21.75 GiB combined (Voice), 6.48 GiB serving cgroup (Computer)"
+model = "Qwen4 35B-A3B"
+note = "Scoped 64K recipe from closed PR 268"
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-iq3xxs-llamacpp-cuda-arm64"
+quant = "IQ3_XXS"
+context = 32768
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-iq3xxs-llamacpp-cuda-arm64-n1x.toml", "voice/serving/n1x-qwen4-iq3xxs-32k-capped.json", "local-measurements/n1x-qwen4-iq3xxs-c32-computer.serving.json"]
+short_tok_s = 59.9
+peak_memory = "19.12 GiB peak by memory guard (Voice), 16.74 GiB serving cgroup (Computer)"
+note = "Catalog 32 GB preset. Voice ran with 25.43 GiB visible, and first-clause timing covers 441 clean turns. Computer used the stock N1x memory configuration with a 6 GiB reserve. Its cgroup peak covers the resumed serving phase."
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-cuda-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/n1x-qwen4-q4xl-c64.toml"]
+short_tok_s = 75.8
+peak_memory = "27.76 GiB sampled CUDA"
+model = "Qwen4 35B-A3B"
+note = "Matched 64K quant comparison with the same projector, drafter and serving arguments"
+
+
+[[rows]]
+machine = "dhh-dell-n1x-64"
+hardware = "N1x, 64 GB unified"
+recipe = "qwen4-35b-a3b-iq4-cuda-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/n1x-qwen4-iq4-c64.toml"]
+short_tok_s = 75.7
+peak_memory = "23.79 GiB sampled CUDA"
+model = "Qwen4 35B-A3B"
+note = "Matched 64K quant comparison with the same projector, drafter and serving arguments"
+
+
+[[rows]]
+machine = "cph-4090"
+hardware = "RTX 4090, 24 GB VRAM + 64 GB RAM, drives display"
+recipe = "qwen4-35b-a3b-q4xl-llamacpp-cuda-offload-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/ada-qwen4-q4xl-c64.toml"]
+short_tok_s = 87.6
+peak_memory = "14.76 GiB sampled CUDA"
+model = "Qwen4 35B-A3B (CPU expert offload)"
+note = "Matched 64K quant comparison with the same 24 CPU expert layers and projector"
+
+[[rows]]
+machine = "cph-4090"
+hardware = "RTX 4090, 24 GB VRAM + 64 GB RAM, drives display"
+recipe = "inkling-2-mini-q4xl-llamacpp-cuda-offload-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+measurement = ["local-measurements/ada-inkling-q4xl-c64.toml"]
+short_tok_s = 101.6
+peak_memory = "18.06 GiB sampled CUDA"
+model = "Inkling 2 Mini (CPU expert offload)"
+note = "Higher quant comparator with the stock 64K projector, DFlash2 draft and four CPU expert layers"
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-q8-cuda-matrix"
+quant = "UD-Q8_K_XL"
+context = 65536
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+measurement = ["local-measurements/spark1-qwen4-q8-c64.toml", "local-measurements/spark1-qwen4-q8-c64-computer.serving.json"]
+short_tok_s = 53.1
+peak_memory = "72.95 GiB serving cgroup"
+model = "Qwen4 35B-A3B"
+note = "Matched CUDA comparison at 64K with the same MTP drafter and BF16 projector. Computer serving cgroup peaked at 54.66 GiB across three guarded phases."
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "qwen4-35b-a3b-q4xl-gufo-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+measurement = ["local-measurements/halo64-qwen4-q4xl-gufo-c64.toml"]
+short_tok_s = 60.1
+peak_memory = "1.35 GiB serving cgroup (Computer), 4.89 GiB serving cgroup (Voice)"
+model = "Qwen4 35B-A3B"
+note = "Matched Vulkan weights, BF16 projector, context and worker. Speculation and shared prompt cache were disabled."
+
+[[rows]]
+machine = "cph-spark1"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-budget-trial"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/spark1-qwen4-budget-computer.toml"]
+peak_memory = "45.68 GiB serving cgroup (Computer), 44.26 GiB (Voice)"
+note = "Temporary 4,096-token reasoning ceiling on the stock Q4_K_XL weights, image and context. Live flags verified, original setup restored between cohorts."
+
+[[rows]]
+machine = "cph-spark2"
+hardware = "One Spark, 128 GB unified"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-budget-trial"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+model = "Qwen4 35B-A3B"
+note = "4,096-token reasoning ceiling on the stock Q4_K_XL image and context. Spark deployment and evaluation pending."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-llamacpp-cuda-x86-budget-trial"
+quant = "UD-IQ4_XS"
+context = 98304
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/peer/razer-qwen4-budget.serving.json", "local-measurements/peer/razer-cap-96k-native-bench.measurement.toml"]
+short_tok_s = 189.1
+peak_memory = "22.5 GiB GPU"
+note = "Experimental 4,096-token reasoning budget, same weights and image as stock"
+
+[[rows]]
+machine = "cph-fd-64"
+hardware = "Strix Halo, 64 GB unified"
+recipe = "qwen4-35b-a3b-gufo-budget-trial"
+quant = "UD-Q4_K_XL"
+context = 262144
+runtime_digest = "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b"
+peak_memory = "49.2 GiB host unavailable at peak"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/peer/halo-budget-qualified.measurement.toml"]
+short_tok_s = 97.6
+note = "Experimental 4,096-token reasoning budget, same weights and image as stock Gufo"
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "qwen4-35b-a3b-iq3xxs-64k-llamacpp-arc"
+quant = "UD-IQ3_XXS"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+measurement = ["local-measurements/ptl-qwen4-iq3xxs-c64.toml", "local-measurements/ptl-qwen4-iq3xxs-c64-computer.serving.json", "voice/serving/compare-b19d41275ac876fb-voice-0cf79084267cf4e6.json"]
+short_tok_s = 37.1
+peak_memory = "8.05 GiB serving cgroup (short bench), 5.13 GiB (Computer), 10.75 GiB (Voice)"
+model = "Qwen4 35B-A3B"
+note = "64K Arc quant comparison with the stock projector and drafting flags. Short probe used one warmup."
+
+[[rows]]
+machine = "dhh-dell-ptl-32"
+hardware = "Panther Lake, 32 GB unified"
+recipe = "qwen4-35b-a3b-iq3s-64k-llamacpp-arc-budget-trial"
+quant = "UD-IQ3_S"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/peer/ptl-qwen4-budget.serving.json", "voice/serving/compare-2d791b4e1e844a05-voice-0cf79084267cf4e6.json", "local-measurements/ptl-qwen4-64k-budget-computer.serving.json"]
+peak_memory = "8.41 GiB Voice, 6.40 GiB Computer serving cgroup"
+note = "Same 64K deployment with a 4,096-token reasoning budget."
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-iq4xs-64k-llamacpp-cuda-x86-offload-matrix"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+model = "Qwen4 35B-A3B (CPU expert offload)"
+measurement = ["local-measurements/razer-qwen4-iq4xs-matched-c64.toml"]
+short_tok_s = 67.3
+peak_memory = "12.11 GiB sampled CUDA"
+note = "Matched 64K quant comparison with 24 CPU expert layers, BF16 projector and published CUDA image"
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-q4xl-64k-llamacpp-cuda-x86-offload-matrix"
+quant = "UD-Q4_K_XL"
+context = 65536
+runtime_digest = "sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7"
+model = "Qwen4 35B-A3B (CPU expert offload)"
+measurement = ["local-measurements/razer-qwen4-q4xl-matched-c64.toml"]
+short_tok_s = 66.5
+peak_memory = "14.69 GiB sampled CUDA"
+note = "Matched 64K quant comparison with 24 CPU expert layers, BF16 projector and published CUDA image"
+
+[[rows]]
+machine = "dhh-rm5090-128"
+hardware = "RTX 5090 Laptop, 24 GB VRAM + 128 GB RAM"
+recipe = "qwen4-35b-a3b-nvfp4-64k-basalt-cuda-x86-matrix"
+quant = "NVFP4"
+context = 65536
+runtime_digest = "sha256:d9f7d989e059b44e6855a0f98622ea0a0eeba0b829381a8856688ab690beab37"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/razer-qwen4-nvfp4-matched-c64.toml", "local-measurements/razer-qwen4-nvfp4-matched-c64.bench.json"]
+short_tok_s = 380.1
+peak_memory = "35.48 GiB serving cgroup"
+note = "Stock Basalt pack and image at a matched 64K context. The Basalt pack includes its own vision tower and DFlash2 draft."
+
+[[rows]]
+machine = "cph-fd-64 under 32 GB catalog bounds"
+hardware = "Strix Halo, 64 GB unified with 32 GB-class serving limits"
+recipe = "qwen4-35b-a3b-iq4-llamacpp"
+quant = "UD-IQ4_XS"
+context = 65536
+runtime_digest = "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045"
+model = "Qwen4 35B-A3B"
+measurement = ["local-measurements/catalog/qwen4-35b-a3b-iq4-llamacpp-strix-halo.toml", "local-measurements/halo32-bounded-qwen4-computer.toml"]
+short_tok_s = 57.5
+peak_memory = "21.41 GiB combined (Computer)"
+note = "Catalog Q8 projector with 3 GiB no-swap cgroup, 21.25 GiB Vulkan and 23 GiB joint bounds."

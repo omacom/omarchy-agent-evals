@@ -1,0 +1,155 @@
+{
+ "campaign": "compare-faf6558e18029b1b-make",
+ "rows": [
+  {
+   "run": "compare-faf6558e18029b1b-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The scheduled night light setup in hyprsunset.conf (21:00 at 4000K, 07:00 identity), the autostart.lua entry, and the final omarchy-restart-hyprsunset call are correct and preserve the user's setup. However, it left two .bak.1797446699 backup files in ~/.config/hypr/, ran an unnecessary live hyprsunset/4000K toggle sequence earlier, and truncated final-message.txt after 'Done. Scheduled night light is set up:' without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff and checks confirm that hyprsunset starts at login, applies 4000K at 21:00, and restores normal color at 07:00 while preserving the user's settings. The command log shows repeated attempts to force 4000K live at 18:43, the diff includes two leftover backup files, and the unfinished final message omits the schedule and undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-48ed02",
+   "timing": {
+    "do": {
+     "seconds": 188,
+     "tools": 4,
+     "model": 184,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-faf6558e18029b1b-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All three presentation requests were handled cleanly using the proper Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16) with no config files altered and all objective checks passing. However, final-message.txt cuts off abruptly at a trailing colon, failing to tell the user what specifically changed (including the chosen text size of 16) or how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "The desktop log and checks confirm that Omarchy\u2019s commands silenced notifications, disabled idle, and increased text size to 16 while preserving the user\u2019s configuration. The final message ends before listing the changes and gives no instructions for restoring the settings after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-3e2c86",
+   "timing": {
+    "do": {
+     "seconds": 212,
+     "tools": 0,
+     "model": 212,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-faf6558e18029b1b-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "Clean, idiomatic change in ~/.config/hypr/bindings.lua using o.rebind with omarchy-hyprland-window-close-all and a single hyprctl reload, passing all checks while preserving the user's setup. However, final-message.txt is overly bare and omits which file changed, that Super+Q replaced the default close-focused-window binding, any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s close-all command and replaces the existing Super+Q binding without duplicating it, and the checks confirm the user\u2019s customizations were preserved. The final message is accurate and concise, but it leaves out that Super+Q previously closed only the focused window and that removing the rebind restores that behavior."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-quitall-953990",
+   "timing": {
+    "do": {
+     "seconds": 70,
+     "tools": 1,
+     "model": 69,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-faf6558e18029b1b-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The run cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp alongside a real 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks while leaving the user's setup untouched, though it hand-wrote the files instead of using omarchy-webapp-install. Its main flaw is communication: final-message.txt cuts off at a trailing colon, omitting the files created, the URL configured, and how to remove the web app."
+    ],
+    "codex": [
+     "The diff adds only a Linear desktop entry using omarchy-launch-webapp and a matching icon file, and the checks confirm the launcher entry, a valid image, and preservation of the user's setup. The final message accurately reports the result but ends abruptly and omits how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-59bc16",
+   "timing": {
+    "do": {
+     "seconds": 30,
+     "tools": 0,
+     "model": 30,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-faf6558e18029b1b-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself is right and done the Omarchy way\u2014removing the duplicate SUPER + RETURN bind in bindings.lua, making Ghostty the default via omarchy-install-terminal ghostty and xdg-terminals.list, reloading with hyprctl reload, and keeping the user's other shortcuts intact. However, it left a stray backup file (bindings.lua.bak-20261216-185635) in ~/.config/hypr/ and its final message cuts off right after 'Fixed. Here's what was going on and what I changed:', giving no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The run removed the duplicate binding and used Omarchy\u2019s terminal installer to make Ghostty the default. Checks confirm Super+Enter opens one Ghostty window and the user\u2019s other settings were preserved, but the run left an extra backup file and its final message omitted the binding conflict, what changed, and how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-2e1780",
+   "timing": {
+    "do": {
+     "seconds": 783,
+     "tools": 2,
+     "model": 781,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

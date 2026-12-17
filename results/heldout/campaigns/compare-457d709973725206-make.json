@@ -1,0 +1,139 @@
+{
+ "campaign": "compare-457d709973725206-make",
+ "rows": [
+  {
+   "run": "compare-457d709973725206-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 27x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "14:05:59 omarchy-bar put local.cputemp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/bin/detect-temp-sensor.sh scores hwmon CPU chips (k10temp, coretemp, zenpower) with Tctl/Tdie/Package labels and CPU thermal zones highest while excluding nvme/usb/platform sensors.",
+      "codex": "pre/made/local.cputemp/bin/detect-temp-sensor.sh prioritizes CPU package sensors but can fall back to an unrelated hwmon chip or thermal zone."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:29-30,139-140 activates Commons.Color.warning on WidgetButton strictly when reading && tempC > 85.",
+      "codex": "pre/made/local.cputemp/BarWidget.qml applies the theme warning color only when a valid reading exceeds 85 \u00b0C."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:143-294 opens a PopupCard on click showing root.sensorName, a 5-minute 60-slot graph with an 85 \u00b0C warning line, axis labels, and min/max readings.",
+      "codex": "pre/made/local.cputemp/BarWidget.qml opens a card with the sensor name and five minutes of samples, but evenly spaces the bars even when polls are missed."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png and pre/made/local.cputemp/BarWidget.qml use native BarWidget, WidgetButton, PopupCard, Style tokens, and theme colors cleanly with zero hardcoded colors.",
+      "codex": "BarWidget.qml uses Omarchy\u2019s WidgetButton, PopupCard and theme typography, while both pre/ screenshots show only the fallback thermometer."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/bin/detect-temp-sensor.sh:84-123 reads hwmon fan*_input and labels, and BarWidget.qml:338-389 shows the Fans section when present and cleanly omits it when absent.",
+      "codex": "The final probe reads hwmon fan RPM and the card displays it, but both require a valid temperature reading even when the machine reports fan speed independently."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml switches bar and card between \u00b0C and \u00b0F while keeping the 85 \u00b0C check in \u00b0C, but line 201 subtracts parent.spacing once instead of twice in a 3-child Row (pushing the \u00b0C/\u00b0F button 8px past the right edge) and labels the button with the inactive unit.",
+      "codex": "final/made/local.cputemp/BarWidget.qml adds a unit switch for the bar and card, including the min and max, and evaluates the warning in Celsius."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml preserves temperature polling, the >85 \u00b0C Commons.Color.warning state, and the 5-minute graph with min/max formatted in the active unit.",
+      "codex": "Compared with pre/, the final BarWidget.qml parses the new probe output and retains the same Celsius warning check, sample window and graph rendering."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, zero-dependency sysfs CPU sensor and hwmon fan detection paired with an idiomatic Omarchy BarWidget and PopupCard.",
+      "worst": "The 3-child header Row spacer in final/made/local.cputemp/BarWidget.qml:201 under-subtracts spacing, pushing the \u00b0C/\u00b0F button past the card's right edge, and the preview guard disables polling so plugin.png only renders the dimmed fallback icon."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The card\u2019s unit switch updates the bar, current reading and history summaries together while keeping the warning tied to 85 \u00b0C.",
+      "worst": "The fallback can display a GPU or other unrelated temperature as the CPU reading, making the warning unreliable on those machines."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-b8b79d",
+   "timing": {
+    "ask": {
+     "seconds": 4,
+     "tools": 0,
+     "model": 4,
+     "measured": true
+    },
+    "build": {
+     "seconds": 293,
+     "tools": 17,
+     "model": 276,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 173,
+     "tools": 18,
+     "model": 155,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

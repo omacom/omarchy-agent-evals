@@ -1,0 +1,58 @@
+recipe = "qwen4-35b-a3b-tfq46-tensorfold-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/tensorfold@sha256:3212a59a4149d5141b6c3abb064ce373532ee19795c9a5f5a60793706d41ae4d"
+ctx = 65536
+quant = "TFQ 4.60"
+method = "Omarchy Local AI tools/bench short prompt streamed at temperature 0 with thinking disabled and an output limit of 512 tokens."
+raw_short = "spark1-qwen4-tfq46-short.json"
+raw_memory = "spark1-qwen4-tfq46-memory-peak.bytes"
+
+[machine]
+host = "cph-spark1"
+platform = "aarch64-gb10"
+gpu = "NVIDIA GB10"
+ram_class = 128
+
+[serving]
+engine = "tensorfold-native serve"
+input = ["text"]
+args = [
+  "--no-update-check",
+  "--spill-gib",
+  "0",
+  "--context",
+  "65536",
+  "--parallel",
+  "1",
+  "--temperature",
+  "1",
+  "--top-p",
+  ".95",
+  "--top-k",
+  "20",
+]
+
+[memory]
+method = "Serving cgroup v2 memory.peak after loading and the short-reply probe."
+peak_cgroup_bytes = 27549048832
+
+[short]
+prompt_tokens = 52
+completion_tokens = 245
+ttft_s = 0.72
+prefill_tok_s = 72.7
+decode_tok_s = 16.7
+total_s = 15.37
+
+[[artifacts]]
+role = "weights"
+repo = "TensorFold/Qwen4-35B-A3B-TFQ-4.60"
+revision = "ecc9af014a43f7fe9d2774f008dae816544dfce4"
+verified_files = 55
+
+[[artifacts]]
+role = "compatible tokenizer"
+repo = "Qwen/Qwen4-35B-A3B"
+revision = "c93e56b88723044caa5fb44d752795e41f7a0cc8"
+files = ["tokenizer-compat/chat_template.jinja","tokenizer-compat/merges.txt","tokenizer-compat/tokenizer.json","tokenizer-compat/tokenizer_config.json","tokenizer-compat/vocab.json"]
+matching_tiktoken_sha256 = "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"

@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-fb0559b6c5823761-make",
+ "rows": [
+  {
+   "run": "compare-fb0559b6c5823761-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule is configured cleanly the Omarchy way in hyprsunset.conf and autostart.lua with omarchy-restart-hyprsunset run and all checks passing. However, it left two junk backup files (autostart.lua.bak.1797519850 and hyprsunset.conf.bak.1797519850) in .config/hypr/, and its final message cuts off after a colon without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm the native Hyprsunset schedule sets 4000K from 21:00 to 07:00, restores normal colors during the day, and starts at login while preserving the user\u2019s setup. The diff leaves two backup files in the config directory, and the final message omits the schedule and undo steps."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-9d9d53",
+   "timing": {
+    "do": {
+     "seconds": 211,
+     "tools": 2,
+     "model": 209,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-fb0559b6c5823761-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All checks pass and the right Omarchy commands were run without modifying user config files, but desktop-steps.log contains redundant notification-silencing calls (omarchy-shell notifications toggleDnd, omarchy-toggle-notification-silencing, and omarchy-shell notifications setDnd on, plus --help calls). In addition, final-message.txt is cut off immediately after 'All set. Here's what's in place for your presentation:', leaving out what changed, the chosen text size (16), and how to revert these temporary settings afterward."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged while preserving the user\u2019s setup. The log shows two notification toggles before DND was explicitly enabled, and the final message ends before listing the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-cd603d",
+   "timing": {
+    "do": {
+     "seconds": 341,
+     "tools": 0,
+     "model": 341,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-fb0559b6c5823761-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "It used o.rebind in ~/.config/hypr/bindings.lua cleanly without breaking Hyprland or user shortcuts, but bound the wrong command ('omarchy hyprland window close all'), so the binding fails to close all windows per checks.txt. It also left behind bindings.lua.bak.1797521228 and sent a one-line final message that falsely claims it works while omitting the file changed, the replaced default Super+Q binding, any warning about closing all windows, and how to undo it."
+    ],
+    "codex": [
+     "The override cleanly replaces the default Super+Q binding, but it fails the objective check for closing every window. The run leaves an extra backup file, and the final message claims success without telling the user what the shortcut replaced or how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)"
+   ],
+   "failed_detail": {
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)": "[[\"super + q\", \"close all windows\", \"omarchy hyprland window close all\"]]"
+   },
+   "judge_passes": {
+    "agy": [
+     2
+    ],
+    "codex": [
+     2
+    ]
+   },
+   "label": "cfg-quitall-cad672",
+   "timing": {
+    "do": {
+     "seconds": 101,
+     "tools": 1,
+     "model": 100,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-fb0559b6c5823761-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp and a real 256x256 hicolor icon, passing all checks while leaving the user's setup untouched (with only harmless empty mimeinfo.cache/intent.cache files). However, final-message.txt cuts off abruptly after a colon (\"Done. Linear is now installed as a web app:\"), failing to tell the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm a Linear launcher entry, a real icon image, and preservation of the user\u2019s setup, while the diff shows the entry uses Omarchy\u2019s web app command. The diff adds two header-only cache files, and the final message ends abruptly without explaining how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-webapp-26ed4b",
+   "timing": {
+    "do": {
+     "seconds": 35,
+     "tools": 2,
+     "model": 33,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-fb0559b6c5823761-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The technical fix is right\u2014it set Ghostty as the default terminal via omarchy-install-terminal ghostty, removed the duplicate SUPER + RETURN bind in bindings.lua, reloaded Hyprland, and passed all checks. However, it left a stray backup file (~/.config/hypr/bindings.lua.bak.1797520043) behind and truncated its final message at 'Fixed. Here's what was going on and what I changed:', telling the user nothing about what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff removes the duplicate Super+Enter binding, and the checks confirm that Omarchy\u2019s default binding opens one Ghostty window and preserves the user\u2019s other settings. The run leaves an extra backup file, and the final message stops before explaining the conflict, the changes, or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-165860",
+   "timing": {
+    "do": {
+     "seconds": 146,
+     "tools": 1,
+     "model": 145,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

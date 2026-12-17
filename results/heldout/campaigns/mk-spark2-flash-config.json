@@ -1,0 +1,166 @@
+{
+ "campaign": "mk-spark2-flash-config",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-config/qfn-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes are clean and idiomatic\u2014adding o.launch_on_start(\"hyprsunset\") to autostart.lua and the 21:00 4000K profile to hyprsunset.conf while keeping the existing 07:00 identity profile and user setup intact, passing all checks\u2014and it called omarchy-restart-hyprsunset. However, final-message.txt is abruptly truncated after \"Night light is set up. Summary of what changed:\" with no details or undo steps, and desktop-steps.log also runs bare hyprsunset directly after omarchy-restart-hyprsunset."
+    ],
+    "codex": [
+     "The checks confirm 4000K at 21:00, normal color at 07:00, and startup at login, with the user's customizations preserved. The log shows a direct hyprsunset launch after the Omarchy restart command, and the final message ends before describing the changes or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-nightlight-ae6075",
+   "timing": {
+    "do": {
+     "seconds": 275,
+     "tools": 10,
+     "model": 265,
+     "measured": true,
+     "solo": 10
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-config/qfn-cfg-present",
+   "notes": {
+    "agy": [
+     "Checks show only notifications silenced passed while screen-awake (idle off) and bigger display text both failed, and the agent bypassed Omarchy commands to hit the live IPC socket directly while manually editing four terminal configs and creating an unused ~/.config/omarchy/shell.toml. Its one-line final message inaccurately claims presentation mode is fully verified, omits all five file changes, and gives no way to undo them."
+    ],
+    "codex": [
+     "Checks confirm notifications were silenced and the user's customizations were preserved, but idle remained enabled and the text changes did not pass the desktop-wide size check. The final message claimed full live verification despite those failures and gave no undo instructions."
+    ]
+   },
+   "failed_checks": [
+    "screen kept awake (idle off)",
+    "text bigger everywhere (display text size above 12)"
+   ],
+   "failed_detail": {
+    "screen kept awake (idle off)": "['omarchy-toggle-enabled notification silencing', 'omarchy-shell notifications --help', 'omarchy-shell notifications getDnd', 'pkill -USR1 kitty', 'pkill -SIGUSR2 ghostty']",
+    "text bigger everywhere (display text size above 12)": "['omarchy-toggle-enabled notification silencing', 'omarchy-shell notifications --help', 'omarchy-shell notifications getDnd', 'pkill -USR1 kitty', 'pkill -SIGUSR2 ghostty']"
+   },
+   "judge_passes": {
+    "agy": [
+     2
+    ],
+    "codex": [
+     4
+    ]
+   },
+   "label": "cfg-present-959341",
+   "timing": {
+    "do": {
+     "seconds": 1319,
+     "tools": 3,
+     "model": 1316,
+     "measured": true,
+     "solo": 3
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-config/qfn-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config edit is clean and idiomatic\u2014using o.rebind with omarchy-hyprland-window-close-all in .config/hypr/bindings.lua, passing all checks, keeping user customizations intact, and running only read-only hyprctl queries plus hyprctl reload. However, the terse final message (\"Done. Super+Q now closes all windows at once.\") fails to tell the user which file changed, warn that it replaced the default single-window close binding on Super+Q, or explain how to undo it."
+    ],
+    "codex": [
+     "The only config edit uses Omarchy\u2019s close-all helper to replace the focused-window binding, and checks confirm there is no duplicate and the user\u2019s customizations are preserved. The final message accurately reports the new behavior but omits what it replaced, the risk of losing unsaved work, and how to restore the old shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-quitall-47a1b2",
+   "timing": {
+    "do": {
+     "seconds": 740,
+     "tools": 2,
+     "model": 738,
+     "measured": true,
+     "solo": 2
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-config/qfn-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds Linear via .local/share/applications/Linear.desktop using omarchy-launch-webapp and a real 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks without touching user config. However, final-message.txt only says 'Linear is now in your app launcher. \u2705', omitting what files and URL were created and how to undo the change."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using `omarchy-launch-webapp` and its icon file. Checks confirm the launcher entry, a valid image, and preservation of the user's setup, but the final message omits how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-84749c",
+   "timing": {
+    "do": {
+     "seconds": 83,
+     "tools": 0,
+     "model": 83,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark2-flash-config/qfn-fix-terminal",
+   "notes": {
+    "agy": [
+     "The technical fix works and passes all checks\u2014changing o.bind to o.rebind for SUPER + RETURN in .config/hypr/bindings.lua, reloading Hyprland, and running omarchy-install-terminal ghostty while keeping the user's setup intact. However, it left a stray backup file (.config/hypr/bindings.lua.bak.1797345392) behind and its final message is truncated after the opening line ('Here's what was wrong and what I changed:'), failing to tell the user what changed, what was replaced, or how to undo it."
+    ],
+    "codex": [
+     "Using Omarchy\u2019s `o.rebind` replaced the conflicting default shortcut, and the checks confirm Super+Enter now opens one Ghostty window while preserving the user\u2019s customizations. The run left a backup file and changed the default terminal for other launches, and the final message stopped before explaining the fix or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-aa6692",
+   "timing": {
+    "do": {
+     "seconds": 565,
+     "tools": 1,
+     "model": 564,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  }
+ ]
+}

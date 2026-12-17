@@ -1,0 +1,62 @@
+recipe = "qwen4-35b-a3b-nvfp4-64k-basalt-cuda-x86-matrix"
+measured_at = "2026-12-17"
+image = "ghcr.io/omacom/omarchy-local-ai/basalt-cuda-x86@sha256:d9f7d989e059b44e6855a0f98622ea0a0eeba0b829381a8856688ab690beab37"
+ctx = 65536
+quant = "NVFP4"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "de8ce259f949f6390cdb4aaf3d5b9778cf1ca604d4c64a0d68e49e39e5112861"
+method = "Pinned tools/bench, two warmups, then streamed short reply, 31.7K-token prompt and code edit at temperature 0 with thinking disabled and up to 512 output tokens. No concurrent inference."
+raw_timing = "razer-qwen4-nvfp4-matched-c64.bench.json"
+
+[machine]
+host = "dhh-rm5090-128"
+platform = "x86_64"
+gpu = "NVIDIA RTX 5090 Laptop"
+ram_class = 128
+vram_class = 24
+
+[serving]
+engine = "basalt serve"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 48
+swap_enabled = false
+args = ["--max-context", "65536", "--temperature", "1", "--top-p", ".95", "--top-k", "20", "--kv", "int8", "--vision", "dynamic"]
+
+[memory]
+method = "Serving cgroup v2 memory.peak across the benchmark and all Computer tasks. One CUDA child process sample was taken during the benchmark."
+peak_cgroup_bytes = 38097924096
+sampled_gpu_mib = 22106
+
+[short]
+prompt_tokens = 52
+completion_tokens = 337
+ttft_s = 0.08
+prefill_tok_s = 624.5
+decode_tok_s = 380.1
+total_s = 0.97
+
+[long]
+prompt_tokens = 31716
+completion_tokens = 512
+ttft_s = 3.96
+prefill_tok_s = 8014.8
+decode_tok_s = 310.0
+total_s = 5.61
+
+[edit]
+prompt_tokens = 2317
+completion_tokens = 512
+ttft_s = 0.36
+prefill_tok_s = 6378.7
+decode_tok_s = 692.1
+total_s = 1.10
+
+[[artifacts]]
+role = "weights, vision tower and draft"
+repo = "jesdga/Qwen4-35B-A3B-Basalt"
+revision = "03fa7457eda12655d96f8aa13cfe3b5852ff6f0c"
+path = "Qwen4-35B-A3B-NVFP4.basalt"
+size = 46176601478
+sha256 = "40f7b2c0449eef1bc0d4002776a88d307df57a3ed9e11b0bddf198e9a153dee9"

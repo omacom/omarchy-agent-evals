@@ -1,0 +1,48 @@
+{
+  "recipe": "qwen4-35b-a3b-llamacpp-cuda-x86-budget-trial",
+  "machine": "dhh-rm5090-128",
+  "image": "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda-x86@sha256:ce7af30306e78613a5c90aa409737e7bc3c94b0b0442af05b2954236ae8a47c7",
+  "ctx": 98304,
+  "serving": {
+    "engine": "llama-server",
+    "stock_recipe": "qwen4-35b-a3b-llamacpp-cuda-x86",
+    "server_args": [
+      "--reasoning-budget",
+      "4096",
+      "--gpu-layers",
+      "all",
+      "--parallel",
+      "1",
+      "--flash-attn",
+      "on",
+      "--jinja",
+      "--lazy-mode",
+      "on",
+      "--cache-type-k",
+      "q8_0",
+      "--cache-type-v",
+      "q8_0",
+      "--spec-type",
+      "draft-mtp,ngram-mod",
+      "--spec-draft-n-max",
+      "2",
+      "--spec-draft-n-ubatch",
+      "64",
+      "--mmproj",
+      "/models/mmproj-BF16.gguf",
+      "--mmproj-offload"
+    ],
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20
+    },
+    "reasoning_budget_tokens": 4096
+  },
+  "evidence": {
+    "archive": "coordinator:qwen4-default.evidence/razer-x86-cap-voice-raw.tar",
+    "archive_sha256": "ecaf2e5cba5fdd9fa04243d55c98d027d4ddafd4be45a3021afd0f06cbc5f9ec",
+    "catalog": "cd81e874a0c9e64368df61fd3d69268cb4ac7d26",
+    "verification": "Restored from the pinned stock recipe and the captured argument insertion, corroborated by the live container budget check."
+  }
+}

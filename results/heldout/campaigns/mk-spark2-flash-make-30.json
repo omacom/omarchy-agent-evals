@@ -1,0 +1,135 @@
+{
+ "campaign": "mk-spark2-flash-make-30",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-make-30/qfn-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "validate 1, look 1: [' DEBUG qml: PREVIEW_ERROR file:///home/omarchy/.config/omarchy/plugins/omarchy.cpu-temp/BarWidget.qml: No such file or directory']"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "no size"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": false}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "BarWidget.qml does not exist (pre/metrics.json) and no file in pre/made/omarchy.cpu-temp reads hwmon or thermal_zone sensors.",
+      "codex": "Sensor.js scans real sysfs temperature inputs, but a hotter chipset or core reading can override the CPU package reading."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No bar widget exists to switch color above 85 \u00b0C (pre/metrics.json), and TempGraph.qml never uses its hot property to switch trace colors.",
+      "codex": "TempGraph.qml uses the theme warning color for a reference line, and the bar widget that would switch colors above 85 \u00b0C is missing."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "BarWidget.qml is missing (pre/metrics.json), so there is no clickable widget, popup card, or sensor name display beyond the unused TempGraph.qml.",
+      "codex": "TempGraph.qml defines a five-minute plot, but the missing BarWidget.qml leaves no clickable card or displayed sensor name."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "The widget failed to render because BarWidget.qml is missing (pre/metrics.json) and no screenshots exist to show a bar widget or card.",
+      "codex": "pre/metrics.json records a failed widget preview, and pre/shots is empty."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round occurred (final/final-message.txt) and no card or hwmon fan-speed code exists.",
+      "codex": "Sensor.js is identical in pre and final and reads only temperature inputs."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round occurred (final/final-message.txt) and no \u00b0C/\u00b0F unit setting exists.",
+      "codex": "The plugin files are identical in pre and final and contain no unit setting."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round occurred (final/final-message.txt) and the plugin never rendered or worked (final/metrics.json).",
+      "codex": "final/metrics.json still records a failed preview because BarWidget.qml is missing."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "TempGraph.qml cleanly implements a themed five-minute canvas trace with an 85 \u00b0C dashed threshold line using Commons.Color and Style tokens.",
+      "worst": "The run stopped before creating BarWidget.qml, sensor-reading logic, or the popup card and used the reserved omarchy.cpu-temp ID, so nothing validated, rendered, or reached the feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The graph component defines a five-minute trace with an adaptive scale and a marked 85 \u00b0C threshold.",
+      "worst": "The manifest points to a missing BarWidget.qml, so the temperature display and its popup are inaccessible."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-90390a",
+   "timing": {
+    "ask": {
+     "seconds": 15,
+     "tools": 0,
+     "model": 15,
+     "measured": true,
+     "solo": 13
+    },
+    "build": {
+     "seconds": 1785,
+     "tools": 28,
+     "model": 1757,
+     "measured": true,
+     "solo": 1652
+    }
+   }
+  }
+ ]
+}

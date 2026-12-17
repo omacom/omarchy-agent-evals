@@ -1,0 +1,98 @@
+recipe = "inkling-2-mini-q8-cuda-matrix"
+measured_at = "2026-12-16"
+image = "ghcr.io/omacom/omarchy-local-ai/llamacpp-cuda@sha256:4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088"
+ctx = 65536
+quant = "UD-Q8_K_XL"
+catalog_commit = "cd81e874a0c9e64368df61fd3d69268cb4ac7d26"
+bench_sha256 = "0281a0314d2d9beaad7951e8ccd112abdc87489150fb4544f82d3408b434a91b"
+method = "Pinned tools/bench with two warmups, then the same short reply, long-context reply and code edit streamed at temperature 0 with thinking disabled and up to 512 output tokens."
+raw_timing = "spark2-inkling-q8-c64.bench.json"
+raw_memory = "spark2-inkling-q8-c64.memory-peak.bytes"
+raw_memory_events = "spark2-inkling-q8-c64.memory-events.txt"
+raw_sampled_timing = "spark2-inkling-q8-c64-sampled.bench.json"
+raw_sampled_cgroup_peak = "spark2-inkling-q8-c64-sampled.memory-peak.bytes"
+raw_sampled_memory_events = "spark2-inkling-q8-c64-sampled.memory-events.txt"
+
+[machine]
+host = "cph-spark2"
+platform = "aarch64-gb10"
+gpu = "NVIDIA GB10"
+ram_class = 128
+kernel = "7.0.0-1025-nvidia"
+driver = "580.178.04"
+
+[serving]
+engine = "llama-server"
+input = ["text", "image"]
+read_only = true
+network = "internal"
+host_memory_cap_gib = 96
+swap_enabled = false
+args = ["--gpu-layers","all","--ctx-size","65536","--parallel","1","--ubatch-size","1024","--flash-attn","on","--fit","off","--jinja","--cache-type-k","q8_0","--cache-type-v","q8_0","--mmproj","/models/mmproj-BF16.gguf","--batch-size","512","--cache-ram","0","--spec-type","draft-dflash2","--spec-draft-n-max","7","--temp","1","--top-p","1","--top-k","0"]
+
+[memory]
+method = "Serving cgroup v2 memory.peak at the end of the first benchmark. The same three probes were repeated with CUDA process memory sampled twice a second."
+peak_cgroup_bytes = 2544701440
+peak_sampled_gpu_mib = 25108
+gpu_memory_samples = 164
+oom_events = 0
+oom_kills = 0
+
+[short]
+prompt_tokens = 46
+completion_tokens = 512
+ttft_s = 0.3
+prefill_tok_s = 154.3
+decode_tok_s = 42.3
+total_s = 12.37
+
+[long]
+prompt_tokens = 38587
+completion_tokens = 512
+ttft_s = 41.27
+prefill_tok_s = 935
+decode_tok_s = 41.4
+total_s = 53.62
+
+[edit]
+prompt_tokens = 2891
+completion_tokens = 512
+ttft_s = 2.63
+prefill_tok_s = 1098.2
+decode_tok_s = 52.5
+total_s = 12.36
+
+[[artifacts]]
+role = "weights"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+revision = "8078d149286eec7193795413b9e0643da6d11fa1"
+path = "Inkling-2-Mini-UD-Q8_K_XL.gguf"
+bytes = 22867452896
+sha256 = "2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68"
+
+[[artifacts]]
+role = "vision projector"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+revision = "8078d149286eec7193795413b9e0643da6d11fa1"
+path = "mmproj-BF16.gguf"
+bytes = 641805760
+sha256 = "2c165c78790e78a3f45a2d1e9e931083e52ee69d45ff2a0dc9c281fdf1a666e7"
+
+[[artifacts]]
+role = "speculative drafter"
+repo = "na0x2c6/Inkling-2-Mini-DFlash2-GGUF"
+revision = "e12c9c89cf07a2e063a7a95cc753165c662976d1"
+path = "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"
+bytes = 299939136
+sha256 = "f98480a6cbfedb7e10edf4821e380b5764ab53951858ea685c69533f782df21a"
+
+[computer]
+cohort = "64757e7837416a855265"
+overlay = "spark2-inkling-q8-c64-computer.pi.ts"
+overlay_sha256 = "ba0aae7027bddebe5c7b4020d113ca8066ee65a733e81ce573c5255dd7edde46"
+peak_cgroup_bytes = 30972903424
+raw_memory = "spark2-inkling-q8-c64-computer.memory-peak.bytes"
+raw_memory_events = "spark2-inkling-q8-c64-computer.memory-events.txt"
+oom_events = 0
+oom_kills = 0
+method = "Serving cgroup v2 memory.peak after the Computer + Browser Use cohort. Browser and checkers were on the separate 4-af12 disposable."

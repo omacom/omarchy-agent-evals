@@ -1,0 +1,63 @@
+recipe = "glm-5.3-flash-tensorfold-pair"
+measured_at = "2026-12-13"
+image = "ghcr.io/omacom/omarchy-local-ai/tensorfold-glm53@sha256:109c1d0c408aa5133d451d4d606b4670d446f71ffd814340c7193ebe40308b4e"
+ctx = 262144
+load_seconds = 108.2
+fileset = "20d67758e044198f"
+method = "tools/bench: 2 warmups (a 128-token reply, a ~4K-token prompt from the corpus tail), then a short prompt, a ~32K-token prompt from bench/context.txt and a code-copying edit of bench/edit.py.txt, temperature 0, enable_thinking false, 512 tokens out, streamed"
+
+[machine]
+platform = "aarch64-gb10"
+gpu = "nvidia-gb10-pair"
+ram_class = 128
+system = "NVIDIA NVIDIA_DGX_Spark"
+kernel = "7.3.8-2-omarchy"
+cpu = "Cortex-X925 + Cortex-A725"
+gpu_driver = "620.85.02"
+
+[memory]
+observed_at_load_gib = 220.8
+min_available_during_bench_gib = 6.5
+total_gib = 121.9
+
+[short]
+prompt_tokens = 34
+completion_tokens = 50
+ttft_s = 0.18
+prefill_tok_s = 190.6
+decode_tok_s = 51.7
+total_s = 1.13
+
+[long]
+prompt_tokens = 30225
+completion_tokens = 512
+ttft_s = 17.32
+prefill_tok_s = 1745.0
+decode_tok_s = 37.7
+total_s = 30.88
+
+[edit]
+prompt_tokens = 2109
+completion_tokens = 512
+ttft_s = 1.32
+prefill_tok_s = 1599.3
+decode_tok_s = 132.5
+total_s = 5.17
+
+[[artifacts]]
+repo = "Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold"
+revision = "76c0b5173166d2795dd48860f45d8224817f894c"
+
+[computer]
+cohort = "6ff40b81678ed0831525"
+overlay = "glm-pair-computer.pi.ts"
+overlay_sha256 = "b4b173d2541ecc2afea3f0de32f2ca1aac552ce5158c5aa19a9d9bedd6c4bd92"
+rank0_cgroup_peak_bytes = 118200934400
+rank1_cgroup_peak_bytes = 8368537600
+rank0_sampled_cuda_mib = 108271
+rank1_sampled_cuda_mib = 106467
+raw_memory_at_first_case = "glm-pair-computer.initial-memory.txt"
+raw_memory_after_last_case = "glm-pair-computer.final-memory.txt"
+host_oom_delta = [0, 0]
+cgroup_oom_kills = [0, 0]
+method = "Per-rank serving cgroup v2 memory.peak and sampled CUDA allocation from the two model processes after all Computer + Browser Use tasks. Both describe unified memory and must not be added within a rank. Client workloads ran on disposable worker 3-67a5."

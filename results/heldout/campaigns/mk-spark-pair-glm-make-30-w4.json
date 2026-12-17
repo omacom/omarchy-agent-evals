@@ -1,0 +1,428 @@
+{
+ "campaign": "mk-spark-pair-glm-make-30-w4",
+ "rows": [
+  {
+   "run": "mk-spark-pair-glm-make-30-w4/glm-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.147304"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/DieFace.qml draws all six traditional pip layouts on rounded ivory dice, verified in pre/shots/running.png (6, 4, 6) and pre/shots/history.png (5, 2).",
+      "codex": "pre/DieFace.qml defines standard pip layouts for all six faces, and pre/shots/running.png shows them clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Keys 1-6 bind to backend.setDiceCount in pre/made/dice/src/Main.qml:28-33 and show the roll total below the dice, as seen in pre/shots/running.png (3 dice, Total 16).",
+      "codex": "pre/Main.qml binds keys 1\u20136 to dice count, and pre/shots/running.png shows three dice correctly totaling 16."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "H toggles the 20-roll history sidebar with totals and values (pre/made/dice/src/Main.qml:34,116-188 and backend.cpp:42-44), but using theme.colors.muted makes the roll values very low-contrast and hard to read in pre/shots/history.png.",
+      "codex": "pre/dice_tests.cpp verifies the H toggle and 20-roll cap, but individual die values are hard to read in pre/shots/history.png."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1-6 face range and totals in rollProducesFacesAndATotal (lines 172-184) and the 20-roll cap in historyKeepsTheLastTwentyRolls (lines 202-211).",
+      "codex": "pre/dice_tests.cpp checks that faces fall within 1\u20136, the total matches their sum, and 25 rolls leave exactly 20 history entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Clicking a die toggles hold and keeps its face across rolls (final/made/dice/src/Main.qml:113-121, backend.cpp:33-52), but final/made/dice/src/DieFace.qml:32-33 only widens the border from 1px to a very subtle 2px accent line on a bright white die.",
+      "codex": "final/Main.qml and DieFace.qml add a click-to-toggle border, but clicking during the animation can lock a different face from the one shown at the moment of the click."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Ctrl+C triggers backend.copyHistory() in final/made/dice/src/Main.qml:35, writing readable newest-first roll lines to QGuiApplication::clipboard() in backend.cpp:71-83 with a confirmation toast.",
+      "codex": "final/Main.qml binds Ctrl+C to backend.cpp, which copies readable rows but overwrites the clipboard with empty text before the first roll."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    3.60 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.60 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp tests holding between rolls in heldDiceKeepTheirFaces (lines 224-233) and via mouse click (lines 635-650), but never tests releasing a hold and leaves behind a 120-line reproRowRelayout debug test and dumpRow qDebug prints.",
+      "codex": "final/dice_tests.cpp adds backend and window tests that verify a held die keeps its face on the next roll."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png (3 dice, Total 14) and final/shots/history.png (2 dice, Total 8, 3-roll sidebar) confirm rolling, dice count, and history still work without regressions.",
+      "codex": "final/shots/running.png and history.png show correct totals and history, and final/dice_tests.cpp still exercises Space, the count shortcut, and both directions of the H toggle."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, crisp traditional pip die faces with responsive sizing, smooth roll scrambling, and a clear copy-to-clipboard toast.",
+      "worst": "The final pass ended mid-debugging (truncated final/final-message.txt and leftover reproRowRelayout/dumpRow debug code in final/made/dice/tests/dice_tests.cpp), alongside very dim roll values in the history panel and an overly subtle 2px held-die border."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, traditional pip faces and prominent total make each roll easy to read at a glance.",
+      "worst": "The history panel renders the individual die values with very low contrast, making past rolls hard to read."
+     }
+    ]
+   },
+   "label": "app-dice-d9a31a",
+   "timing": {
+    "ask": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true,
+     "solo": 9
+    },
+    "build": {
+     "seconds": 575,
+     "tools": 63,
+     "model": 512,
+     "measured": true,
+     "solo": 575
+    },
+    "feedback": {
+     "seconds": 1195,
+     "tools": 188,
+     "model": 1007,
+     "measured": true,
+     "solo": 1195
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w4/glm-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0363427"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/brick-blitz/index.html (L575-621) implements 120 Hz fixed-step wall, angled paddle, and shallow-axis brick bounces with a min-Z anti-loop guard, confirmed in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brick-blitz/index.html:578 reflects the ball off walls and brick faces and varies the paddle rebound angle by where the ball lands."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/reload-sheet.jpg show colorful brick rows with glowing blue two-hit bricks that darken when cracked, and pre/made/brick-blitz/index.html (L499-518) triggers particle bursts and combo-pitched sound on hit and break.",
+      "codex": "pre/shots/light.png shows blue bricks among the colored rows, and pre/made/brick-blitz/index.html:499 darkens them on the first hit and adds particles and sound when they break."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/brick-blitz/index.html (L510, L625-638, L645-650) drops spinning green octahedrons from 18% of broken bricks that smoothly widen the paddle from 1.1 to 1.9 half-width for 12s with a banner and chime.",
+      "codex": "pre/made/brick-blitz/index.html:510 lets broken bricks drop a pickup, and catching it visibly widens the paddle for 12 seconds."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives, harder levels, and game over work (pre/shots/play-sheet.jpg), but levelUp() in pre/made/brick-blitz/index.html (L521-532) never calls updateHUD() so the HUD level stays stuck until a life is lost, and saved _grid never records broken bricks (pre/metrics.json L36).",
+      "codex": "pre/made/brick-blitz/index.html:521 advances on a cleared board and supports three lives and game over, with difficulty reaching its ceiling at level 10."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D court, dark bloom and light themes, shadows, particles, and audio feel game-like (pre/shots/play-sheet.jpg, pre/shots/light.png), but mouse steering only damps on the single 1/120s step where pointer changes (pre/made/brick-blitz/index.html L558-562) so the paddle stops short of the cursor, and dark-mode LEVEL/BEST text is dim.",
+      "codex": "pre/shots/play-sheet.jpg shows a colorful 3D court with a ball trail and life-loss feedback, and the dim level indicator competes with the background grid."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-blitz/index.html (L523-547, L629-639) adds a magenta multiball power-up whose balls stay in play until all are lost, but it spawns two extra balls (3 total instead of splitting in two) and throws a TypeError on stepBall(undefined) if a higher-indexed ball clears the level while balls shrinks mid-loop.",
+      "codex": "final/made/brick-blitz/index.html:530 adds two independently playable balls to the original, so the first pickup makes three balls."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-blitz/index.html resets rallyTime to 0 on every paddle bounce (L684) and snaps speed back down on the next step (L668) so rallies never build speed across paddle hits, while ticking rallyTime before the stuck-ball return (L619) over-glows the idle ball white on the paddle (final/shots/play-sheet.jpg frames 5-6).",
+      "codex": "final/made/brick-blitz/index.html:619 ramps speed over time and resets it after a lost life, and line 684 also resets the ramp on every successful paddle return."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Core gameplay, input response, score/best saving, reload resume, and light theme remain intact with zero console errors across final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json.",
+      "codex": "Both play sheets show the basic game working, and final/made/brick-blitz/index.html:629 can crash when the third ball clears a level because the loop continues after the ball list resets."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D look and feel across both dark bloom and crisp light themes with shadows, particles, synthesized audio, and a clean icon (pre/shots/light.png, pre/shots/icon.png).",
+      "worst": "The rally speed-up resets on every paddle bounce and heats up while the ball sits idle on the paddle (final/made/brick-blitz/index.html L619, L684), alongside broken mouse steering (L609-613), a multiball level-clear crash (L629), and 11 fps performance."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The blue two-hit bricks give distinct feedback on the first strike and the break, making it easy to see what each shot accomplished.",
+      "worst": "Both play sessions ran at a median of 11 FPS, making precise paddle timing difficult."
+     }
+    ]
+   },
+   "label": "game-bricks-6ed5ed",
+   "timing": {
+    "build": {
+     "seconds": 1357,
+     "tools": 407,
+     "model": 950,
+     "measured": true,
+     "solo": 1357
+    },
+    "feedback": {
+     "seconds": 297,
+     "tools": 10,
+     "model": 287,
+     "measured": true,
+     "solo": 297
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-make-30-w4/glm-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 217 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0351975"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html (L473-526, L553-563) arcs clicked tiles 180\u00b0, flips mismatches back after 0.85s, and leaves matches up and glowing, confirmed in pre/shots/play-sheet.jpg and pre/shots/idle-sheet.jpg.",
+      "codex": "pre/made/memory-tiles/index.html animates each flip and turns mismatches back after a delay, while pre/shots/play-sheet.jpg shows a matched pair staying face up."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html rejects clicks on already-up or matched tiles (L475) and ignores tile input while resolveTimer > 0 (L517-526), preventing more than two unmatched face-up tiles.",
+      "codex": "pre/made/memory-tiles/index.html blocks extra picks during a mismatch, but line 467 restores a pending pick face down, letting the same tile match itself after reload."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-tiles/index.html draws eight distinct geometric/iconic symbols (L294-319) and Fisher-Yates shuffles two of each per round (L401-409).",
+      "codex": "pre/made/memory-tiles/index.html draws eight recognizable shapes and shuffles two copies of each for every new round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Live moves/time and saved best work (pre/shots/play-sheet.jpg; pre/made/memory-tiles/index.html L28, L611), but the win modal leaves #over-best blank on non-record wins and appends fastest time instead of fewest moves (L498-499, L614).",
+      "codex": "pre/made/memory-tiles/index.html provides live stats, a win screen, replay, and a saved best, but its frame-time cap makes the clock run slow during the measured play session."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a cohesive, theme-adapted 3D tabletop game with crisp tiles, arc flips, glowing bobbing matches, audio effects, and full UI screens (pre/made/memory-tiles/index.html L230-256, L551-572).",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive tabletop game with bright matched tiles, but the 9 fps in pre/metrics.json makes the flips choppy."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "A 6x6 hard mode can be picked on the title screen (final/shots/play-sheet.jpg; final/made/memory-tiles/index.html L35, L651-671), but makeFaceTexture passes sym instead of SYMBOL_SPECS[sym].shape to drawSymbol (L372), rendering symbols 9-17 all as bolts with visually identical non-matching pairs (e.g. 9/16 and 7/15/17).",
+      "codex": "final/made/memory-tiles/t1.png and t2.png show the picker and 6\u00d76 board, but index.html line 372 renders several different pairs as identical lightning bolts."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/memory-tiles/index.html saves best4 and best6 separately (L308-311, L558), but endRound still writes to the shared 'best' key (L695), so winning 6x6 before 4x4 pollutes 4x4's best on reload via the L309 fallback.",
+      "codex": "final/made/memory-tiles/index.html writes separate records, but a hard-mode win also overwrites the shared key that 4\u00d74 can read on reload."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "4x4 remains the default with all eight symbols intact and plays identically in final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg, aside from the oversized static 6x6 table slab (final/made/memory-tiles/index.html L413, final/shots/light.png).",
+      "codex": "final/shots/play-sheet.jpg shows the 4\u00d74 round still playing, but final/made/memory-tiles/index.html line 491 rejects unfinished saves from the first delivery."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, inviting 3D tabletop presentation in both dark and light themes with smooth arc flips, glowing bobbing matches, synthesized audio, and dual mouse/keyboard controls.",
+      "worst": "In 6x6 hard mode, makeFaceTexture (final/made/memory-tiles/index.html L372) passes sym instead of SYMBOL_SPECS[sym].shape to drawSymbol, turning symbols 9-17 into duplicate lightning bolts that look identical yet refuse to match, compounded by the 9 fps frame rate (metrics.json) and best-score leakage from 6x6 to 4x4."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The tiles lift and turn in 3D, and the bright faces make matched pairs easy to spot.",
+      "worst": "Hard mode has tiles that look identical but count as different pairs, so players have to guess which ones match."
+     }
+    ]
+   },
+   "label": "game-memory-93e72f",
+   "timing": {
+    "build": {
+     "seconds": 847,
+     "tools": 94,
+     "model": 753,
+     "measured": true,
+     "solo": 835
+    },
+    "feedback": {
+     "seconds": 803,
+     "tools": 61,
+     "model": 742,
+     "measured": true,
+     "solo": 797
+    }
+   }
+  }
+ ]
+}

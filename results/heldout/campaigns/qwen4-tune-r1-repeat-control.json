@@ -1,0 +1,43 @@
+{
+ "campaign": "qwen4-tune-r1-repeat-control",
+ "rows": [
+  {
+   "run": "qwen4-tune-r1-repeat-control/q4b-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "While hyprsunset.conf was properly configured for 4000K at 21:00 (keeping 07:00 identity) and omarchy-restart-hyprsunset was called, the agent added a `#` comment instead of `--` in .config/hypr/autostart.lua, causing a Lua syntax error that breaks Hyprland config loading, the user's existing 1password autostart, and hyprsunset login startup. It also left two .bak.* backup files in .config/hypr/ and produced a truncated final message ('Done. Here's what was set up:')."
+    ],
+    "codex": [
+     "The 21:00 profile at 4000K and 07:00 return to normal both pass, and the run recorded an Omarchy hyprsunset restart. A `#` comment in autostart.lua broke Hyprland config loading and login startup, two backup files were left behind, and the final message gave no setup or undo details."
+    ]
+   },
+   "failed_checks": [
+    "hyprland config loads (verify-config)",
+    "the user's own setup is kept (shortcuts, gaps, key repeat, login app, clock)",
+    "hyprsunset starts at login (autostart.lua)"
+   ],
+   "failed_detail": {
+    "hyprland config loads (verify-config)": "require(\"hypr.autostart\"): error loading module 'hypr.autostart' from file '/home/omarchy/.config/hypr/autostart.lua':\n\t/home/omarchy/.config/hypr/autostart.lua:6: unexpected symbol near '#'",
+    "the user's own setup is kept (shortcuts, gaps, key repeat, login app, clock)": "['1Password at login']",
+    "hyprsunset starts at login (autostart.lua)": ""
+   },
+   "judge_passes": {
+    "agy": [
+     1
+    ],
+    "codex": [
+     4
+    ]
+   },
+   "label": "cfg-nightlight-38cddf",
+   "timing": {
+    "do": {
+     "seconds": 11,
+     "tools": 0,
+     "model": 11,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

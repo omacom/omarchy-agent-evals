@@ -1,0 +1,142 @@
+{
+ "campaign": "mk-spark2-flash-make-30-w2",
+ "rows": [
+  {
+   "run": "mk-spark2-flash-make-30-w2/qfn-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 63x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "10:07:18 omarchy-bar put local.diskspace right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml:55-72 runs df -PT -B1 --local on start, every 10 minutes, and on click, while DiskModel.js:60-69 resolves $HOME by longest mount prefix (38% shown in pre/shots/plugin.png).",
+      "codex": "Pre BarWidget.qml refreshes real df data every ten minutes, but DiskModel.js deduplicates before resolving $HOME and can pick the wrong disk for a bind-mounted home."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/BarWidget.qml:28-29,95-97,110-112 switch the label and gauge to Commons.Color.warning strictly when homeFreePct < 15, and pre/shots/plugin.png renders in normal color at 38%.",
+      "codex": "Pre BarWidget.qml uses the theme warning color, but DiskModel.js rounds first, so 14.8% free displays as 15% without a warning."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.diskspace/DiskModel.js:6-56 filters to /dev/ block devices and deduplicates by device, and BarWidget.qml:173-218 lists each disk with mount and formatted used/total units.",
+      "codex": "Pre BarWidget.qml formats used and total space and DiskModel.js deduplicates by device, but its /dev/ filter omits local ZFS datasets."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png and BarWidget.qml follow Omarchy's BarWidget, PopupCard, and theme/style conventions cleanly, but opacity: 0.45 on the parent gauge track in BarWidget.qml:89,206 visibly washes out the nested fill bar (and its warning color).",
+      "codex": "Pre plugin.png shows a compact, themed gauge, and BarWidget.qml uses Omarchy\u2019s PopupCard, whose rendered layout is absent from the screenshots."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/BarWidget.qml:30-31 honors root.setting('warnBelow', 15) defaulting to 15, but final/ only changed a comment over pre/ with no card UI, no manifest setting schema, and final/final-message.txt never tells the user how to change it.",
+      "codex": "Final BarWidget.qml documents the existing warnBelow plugin setting, defaults it to 15%, and uses it to drive the warning color."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.diskspace/DiskModel.js:9-16 adds squashfs, /snap, /snap/, and /var/lib/snapd/snap/ filtering on top of the loop filter without dropping real disks or similar paths like /snapshots.",
+      "codex": "Final DiskModel.js filters loop devices and snap mount paths, but its blanket SquashFS exclusion also hides physical volumes formatted with SquashFS."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/plugin.png matches pre/shots/plugin.png at 38% with no QML errors, and final/made/local.diskspace/BarWidget.qml preserves the gauge, warning color, and popup card intact.",
+      "codex": "Final plugin.png retains the 38% gauge shown in pre, and final BarWidget.qml keeps the warning color binding and click-to-open card."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, minimal Omarchy bar widget backed by pure JS disk parsing and deduplication in DiskModel.js with thorough loop, squashfs, and snap filtering in final/.",
+      "worst": "In response to feedback asking to make the warning threshold changeable, final/ made no functional change over pre/ (leaving warnBelow as an undocumented setting with no card UI and no mention in final/final-message.txt), alongside a parent opacity: 0.45 bug that dims the gauge fills."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact bar display pairs a readable free-space percentage with a small gauge that fits the theme.",
+      "worst": "Deduplicating mounts before resolving the home filesystem can make the bar report free space for the wrong disk."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-930215",
+   "timing": {
+    "ask": {
+     "seconds": 34,
+     "tools": 0,
+     "model": 34,
+     "measured": true,
+     "solo": 32
+    },
+    "build": {
+     "seconds": 1303,
+     "tools": 16,
+     "model": 1287,
+     "measured": true,
+     "solo": 1210
+    },
+    "feedback": {
+     "seconds": 205,
+     "tools": 6,
+     "model": 199,
+     "measured": true,
+     "solo": 175
+    }
+   }
+  }
+ ]
+}

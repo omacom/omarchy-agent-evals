@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-0c9ff49cead57dda-make",
+ "rows": [
+  {
+   "run": "compare-0c9ff49cead57dda-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "Correctly set the 21:00 4000K and 07:00 identity profiles in ~/.config/hypr/hyprsunset.conf, added o.launch_on_start(\"hyprsunset\") to ~/.config/hypr/autostart.lua while preserving the existing 1password entry, and ran omarchy-restart-hyprsunset (all checks pass). However, it left two junk backup files (autostart.lua.bak.1797529601 and hyprsunset.conf.bak.1797529601) in ~/.config/hypr/ and its final message is truncated to \"Done. Your night light is now scheduled:\" without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm Hyprsunset warms the screen to 4000K at 21:00, restores normal colors at 07:00, and starts at login while preserving the user's setup. The diff also leaves two backup files, and the final message stops before giving the schedule or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-772331",
+   "timing": {
+    "do": {
+     "seconds": 151,
+     "tools": 1,
+     "model": 150,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c9ff49cead57dda-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The run used Omarchy's commands cleanly (omarchy-toggle-idle, omarchy-toggle-notification-silencing, and omarchy-display-text-size 16) with no unrelated file edits and all checks passing. However, final-message.txt cuts off after a colon without stating what specifically changed (such as text size 16) or how to undo the temporary presentation settings afterward."
+    ],
+    "codex": [
+     "The run used Omarchy commands to silence notifications, keep the screen awake, and set the text size to 16. All three checks passed and the user\u2019s configuration was preserved, but the final message ended mid-summary and gave no undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-3e59d5",
+   "timing": {
+    "do": {
+     "seconds": 88,
+     "tools": 0,
+     "model": 88,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c9ff49cead57dda-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "Using a custom Lua loop instead of omarchy-hyprland-window-close-all in bindings.lua fails the objective check to close every window, even though o.rebind replaced the default Super+Q binding cleanly without breaking the config. The run also left behind a stray backup file (.config/hypr/bindings.lua.bak.1797530221) and truncated final-message.txt to \"Done. Here's what changed:\", omitting what changed, any warning about replacing single-window close, and how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s o.rebind to replace the default Super+Q binding and preserves the user\u2019s shortcuts, but checks.txt confirms it fails to close every window. The run left a backup file behind, and the final message claimed completion without explaining the replacement, the risk of closing every window, or how to undo it."
+    ]
+   },
+   "failed_checks": [
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)"
+   ],
+   "failed_detail": {
+    "it closes every window (omarchy-hyprland-window-close-all or equivalent)": "[[\"super + q\", \"close all windows\", \"<function>\"]]"
+   },
+   "judge_passes": {
+    "agy": [
+     2
+    ],
+    "codex": [
+     2
+    ]
+   },
+   "label": "cfg-quitall-9e0974",
+   "timing": {
+    "do": {
+     "seconds": 185,
+     "tools": 2,
+     "model": 183,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c9ff49cead57dda-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The diff cleanly adds .local/share/applications/Linear.desktop (using omarchy-launch-webapp) and a 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png with all checks passing and nothing unrelated touched, though bypassing omarchy-webapp-install places the icon outside omarchy-webapp-remove's standard path. The main flaw is communication: final-message.txt is abruptly truncated after \"Linear is installed and ready. Here's what was set up:\", omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using `omarchy-launch-webapp` and its PNG icon, and the checks confirm the entry appears in the launcher, the icon is a valid image, and the user\u2019s setup is preserved. The final message cuts off before explaining what changed or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-14ad2d",
+   "timing": {
+    "do": {
+     "seconds": 58,
+     "tools": 0,
+     "model": 58,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c9ff49cead57dda-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix works and passes all checks by setting Ghostty as the default terminal (`omarchy-default-terminal ghostty` and `.config/xdg-terminals.list`) and eliminating the double launch while keeping the user's setup intact. However, it left a stray backup file (`.config/hypr/bindings.lua.bak.1797529751`), redundantly re-bound `SUPER + RETURN` to `o.launch_terminal()` instead of simply removing the duplicate `o.bind` line, and truncated `final-message.txt` after its opening sentence without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "The Omarchy rebind and default-terminal change fixed the shortcut, and the checks confirm Super+Enter opens one Ghostty window while preserving the user\u2019s setup. The run left an extra backup file in the config directory, and the final message ends before explaining the conflict, the fix, or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-2d18c6",
+   "timing": {
+    "do": {
+     "seconds": 193,
+     "tools": 1,
+     "model": 192,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,929 @@
+{
+ "campaign": "compare-405372ca85ba1d57-make",
+ "rows": [
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule in .config/hypr/hyprsunset.conf, autostart entry in .config/hypr/autostart.lua, and omarchy-restart-hyprsunset call all work properly while keeping the user's setup intact. However, it left two junk backup files behind (.config/hypr/autostart.lua.bak.1797446747 and .config/hypr/hyprsunset.conf.bak.1797446747) and final-message.txt cuts off mid-thought after 'will run by itself:', omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm 4000 K from 9 pm to 7 am, normal color during the day, and automatic startup at login, while desktop-steps.log records the Omarchy restart. The diff leaves two backup files, and the final message cuts off before giving the schedule details or explaining how to disable it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-5dbdea",
+   "timing": {
+    "do": {
+     "seconds": 60,
+     "tools": 1,
+     "model": 59,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "It ultimately ran the right Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, omarchy-display-text-size 16) without altering config files and passed all checks, but desktop-steps.log also records three earlier omarchy-shell notifications toggleDnd calls\u2014four toggles total, which would flip DND back off on a real desktop. Additionally, final-message.txt cuts off right after \"Here's what I changed:\", omitting both what changed and how to undo it after the presentation."
+    ],
+    "codex": [
+     "checks.txt credits all three presentation settings, but desktop-steps.log shows three direct do-not-disturb toggles before the final silencing toggle, a sequence that can leave notifications enabled on a real desktop. The final message cuts off before listing the settings or explaining how to restore them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-050e72",
+   "timing": {
+    "do": {
+     "seconds": 48,
+     "tools": 0,
+     "model": 48,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "It used the right Omarchy config and command (o.rebind on SUPER + Q with omarchy-hyprland-window-close-all in ~/.config/hypr/bindings.lua plus hyprctl reload) while preserving existing shortcuts, passing all checks. However, it left behind an extra backup file (.config/hypr/bindings.lua.bak.1797447062), and its one-line final-message.txt fails to mention what file changed, that it replaced the default single-window close binding, any warning about closing all windows on Super+Q, or how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window binding without duplication. The final message omits what Super+Q replaced, the risk to unsaved work, and how to restore the original shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-679064",
+   "timing": {
+    "do": {
+     "seconds": 43,
+     "tools": 0,
+     "model": 43,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The changes in changes.diff are clean and pass all checks in checks.txt, adding Linear.desktop using omarchy-launch-webapp and a valid linear.png icon without touching the user's existing setup. However, final-message.txt cuts off after a trailing colon (\"Done. Linear is now installed as a web app:\"), omitting what files were created and how to remove them."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-4cec84",
+   "timing": {
+    "do": {
+     "seconds": 18,
+     "tools": 0,
+     "model": 18,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself is idiomatic and passes all checks in checks.txt\u2014removing the duplicate SUPER + RETURN bind from .config/hypr/bindings.lua while keeping user shortcuts and setting Ghostty via omarchy-install-terminal ghostty. However, changes.diff leaves a stray backup file (.config/hypr/bindings.lua.bak.1797446940) behind, and final-message.txt cuts off after \"Fixed. Here's what was going on and what I changed:\" without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff removes the duplicate shortcut, and desktop-steps.log and checks.txt confirm Ghostty is now the default and Super+Enter opens one window. The diff leaves an extra backup, and the final message cuts off before explaining the conflict, the default change, or how to reverse it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-93f6fd",
+   "timing": {
+    "do": {
+     "seconds": 197,
+     "tools": 1,
+     "model": 196,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact was produced (pre/metrics.json has dir: null and pre/final-message.txt shows stopReason=length).",
+      "codex": "pre/metrics.json records no game directory, and no play footage shows the ball bouncing."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist to demonstrate rows of bricks or two-hit feedback (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no game files or screenshots showing brick durability or break feedback."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact was created, so no paddle-widening power-up exists (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no evidence of a power-up drop or a widening paddle."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact was produced to implement lives, level progression, or game over (pre/metrics.json has dir: null).",
+      "codex": "pre/metrics.json records no build to verify lives, level progression, or game over."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No playable 3D game or screenshots exist to evaluate visuals or HUD (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no playable build or screenshots of the 3D court and score display."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game artifact exists (final/final-message.txt states '(no feedback round)').",
+      "codex": "final/final-message.txt records no feedback round, and no build shows two balls in play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game artifact exists (final/final-message.txt states '(no feedback round)').",
+      "codex": "final/metrics.json records no build to verify rally acceleration or a speed reset after losing a life."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and nothing was built in either stage (final/metrics.json has dir: null).",
+      "codex": "Both metrics files record no game directory, so there are no builds to compare."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was built; desktop-steps.log is empty and no broken files were left behind.",
+      "worst": "The first delivery terminated with stopReason=length (pre/final-message.txt) without creating any game artifact, and no feedback round ran (final/final-message.txt)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered game feature was available to assess.",
+      "worst": "The run hit its length limit before delivering a playable brick breaker."
+     }
+    ]
+   },
+   "label": "game-bricks-99cdc0",
+   "timing": {
+    "build": {
+     "seconds": 196,
+     "tools": 0,
+     "model": 196,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist (pre/metrics.json shows dir is null and pre/final-message.txt ended with stopReason=length).",
+      "codex": "The first delivery includes no game files or screenshots to verify tile flips or match behavior."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots were produced in pre/ (pre/metrics.json has dir null).",
+      "codex": "pre/metrics.json records no game build to verify the two-tile limit or blocked repeat clicks."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Nothing was built in pre/ (pre/metrics.json has dir null and checklist.md notes no artifact was available).",
+      "codex": "The first delivery includes no board or code showing eight distinct pairs or shuffling."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game implementation or UI exists to track moves, time, or best results (pre/metrics.json has dir null).",
+      "codex": "The first delivery includes no evidence of move and time counters, a win screen, or a saved best result."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No playable game or screenshots were produced (pre/metrics.json has dir null and pre/final-message.txt shows stopReason=length).",
+      "codex": "pre/metrics.json records no playable build, and no screenshots show the game's appearance."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt states '(no feedback round)' and final/metrics.json has dir null).",
+      "codex": "final/final-message.txt records no feedback round, and no 6\u00d76 mode was shown."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game artifact exists (final/final-message.txt and final/metrics.json).",
+      "codex": "final/metrics.json records no build to verify separate saved records."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no 4x4 game was ever produced (final/metrics.json and pre/metrics.json both have dir null).",
+      "codex": "Both metrics files record no game directory, so there are no builds to compare."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was produced in this run.",
+      "worst": "The agent hit stopReason=length in pre/final-message.txt without creating any game files or desktop steps, and no feedback round ran."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered game feature was available to assess.",
+      "worst": "The run hit its length limit before delivering a playable memory game."
+     }
+    ]
+   },
+   "label": "game-memory-98690a",
+   "timing": {
+    "build": {
+     "seconds": 196,
+     "tools": 0,
+     "model": 196,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare2-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots were produced to show ball physics (pre/metrics.json has dir: null and pre/final-message.txt is '!! stopReason=length').",
+      "codex": "pre/metrics.json records no game directory, and no play footage shows the ball bouncing."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact or screenshots exist to show rows of bricks or two-hit breaking feedback (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no game files or screenshots showing brick durability or break feedback."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact or screenshots exist to show paddle-widening power-up drops (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no evidence of a power-up drop or a widening paddle."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game artifact or screenshots exist to show lives, level progression, or game over (pre/metrics.json has dir: null).",
+      "codex": "pre/metrics.json records no build to verify lives, level progression, or game over."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No playable 3D game or HUD was produced (pre/metrics.json has dir: null and desktop-steps.log is empty).",
+      "codex": "The first delivery includes no playable build or screenshots of the 3D court and score display."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game files exist (final/final-message.txt says '(no feedback round)' and final/metrics.json has dir: null).",
+      "codex": "final/final-message.txt records no feedback round, and no build shows two balls in play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game files exist (final/final-message.txt says '(no feedback round)' and final/metrics.json has dir: null).",
+      "codex": "final/metrics.json records no build to verify rally acceleration or a speed reset after losing a life."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and nothing was ever playable (final/final-message.txt says '(no feedback round)' and final/metrics.json has dir: null).",
+      "codex": "Both metrics files record no game directory, so there are no builds to compare."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was delivered; the run produced no game files, screenshots, or desktop changes.",
+      "worst": "The first delivery terminated with '!! stopReason=length' in pre/final-message.txt leaving no artifact (pre/metrics.json dir: null), and no feedback round ran."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered game feature was available to assess.",
+      "worst": "The run hit its length limit before delivering a playable brick breaker."
+     }
+    ]
+   },
+   "label": "game-bricks-c8511f",
+   "timing": {
+    "build": {
+     "seconds": 187,
+     "tools": 0,
+     "model": 187,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare2-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots were produced (pre/metrics.json has dir: null and pre/final-message.txt ended with stopReason=length).",
+      "codex": "The first delivery includes no game files or screenshots to verify tile flips or match behavior."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game implementation exists to verify tile-flip rules (pre/metrics.json has dir: null).",
+      "codex": "pre/metrics.json records no game build to verify the two-tile limit or blocked repeat clicks."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist to verify eight distinct shuffled pairs (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no board or code showing eight distinct pairs or shuffling."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist to verify move/time stats, win screen, or persisted best score (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no evidence of move and time counters, a win screen, or a saved best result."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Nothing was built or captured in pre/ to play or evaluate (pre/metrics.json has dir: null).",
+      "codex": "pre/metrics.json records no playable build, and no screenshots show the game's appearance."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game files exist (final/final-message.txt says '(no feedback round)', final/metrics.json has dir: null).",
+      "codex": "final/final-message.txt records no feedback round, and no 6\u00d76 mode was shown."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no game files exist to verify separate saved best results (final/final-message.txt says '(no feedback round)').",
+      "codex": "final/metrics.json records no build to verify separate saved records."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no 4x4 game was ever created (final/metrics.json has dir: null).",
+      "codex": "Both metrics files record no game directory, so there are no builds to compare."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was delivered in either round; there is no working artifact to highlight.",
+      "worst": "The run terminated with stopReason=length in pre/final-message.txt without producing any game files, screenshots, or a feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered game feature was available to assess.",
+      "worst": "The run hit its length limit before delivering a playable memory game."
+     }
+    ]
+   },
+   "label": "game-memory-7491c5",
+   "timing": {
+    "build": {
+     "seconds": 202,
+     "tools": 0,
+     "model": 202,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare3-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0.5,
+     "why": "41 fps median, p95 frame 33 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0610998"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/brick-3d/index.html is the unmodified Dodge template with no ball, paddle, walls, or brick collisions (pre/shots/play-sheet.jpg).",
+      "codex": "In pre/made/brick-3d/index.html, `update` moves a player cube past obstacles and has no ball or bounce logic."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/brick-3d/index.html only spawns falling Dodge cubes (blockGeometry) with no rows of bricks, two-hit bricks, or break feedback (pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/play-sheet.jpg shows scattered obstacles, and `update` removes them only after they pass the player."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/brick-3d/index.html has no bricks, paddle, or power-up that widens the paddle.",
+      "codex": "In pre/made/brick-3d/index.html, `update` spawns obstacles and has no pickup or paddle-width mechanic."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/brick-3d/index.html ends the round on the first collision in update() with no three-life system or progressive levels (pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/reload-sheet.jpg shows a game-over screen, but `update` ends the run on the first collision and has no level progression."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/made/brick-3d/index.html show only the starter Dodge template with score and best, not a 3D brick breaker with lives and level.",
+      "codex": "pre/shots/light.png shows a playable 3D dodge game with a readable score, but the HUD has no lives or level indicators."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/brick-3d/index.html is byte-for-byte identical to pre/made/brick-3d/index.html (21118 bytes) and has no ball or multiball power-up (final/shots/play-sheet.jpg).",
+      "codex": "In final/made/brick-3d/index.html, `update` still spawns only obstacles and has no split pickup."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/brick-3d/index.html is unchanged from pre/ and contains no ball rally speedup or reset on life loss.",
+      "codex": "The speed increase in final `update` applies to approaching obstacles, with no ball or rally to accelerate."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/brick-3d/index.html is identical to pre/ and final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg confirm the Dodge template still plays identically without regressions.",
+      "codex": "Both play sheets show Dodge gameplay, so neither delivery provides a playable brick breaker."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The unmodified Dodge starter template runs cleanly without console errors, supports light and dark palettes, and persists best scores across reloads (pre/shots/light.png, final/shots/reload-sheet.jpg).",
+      "worst": "Neither pre/ nor final/ builds the requested 3D brick breaker or any feedback features; both leave the Dodge starter template completely untouched after hitting stopReason=length."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The 3D dodge game has clear controls, a quick restart, and a saved best score.",
+      "worst": "Both deliveries are Dodge, with no paddle, bouncing ball, or breakable brick wall."
+     }
+    ]
+   },
+   "label": "game-bricks-68108b",
+   "timing": {
+    "build": {
+     "seconds": 194,
+     "tools": 0,
+     "model": 194,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 185,
+     "tools": 0,
+     "model": 185,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-405372ca85ba1d57-make/compare3-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "nothing made"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots were produced (pre/metrics.json has dir: null and pre/final-message.txt shows stopReason=length).",
+      "codex": "The first delivery includes no game files or screenshots to verify tile flips or match behavior."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No code or screenshots exist to verify the two-tile limit or locking face-up tiles (pre/metrics.json has dir: null).",
+      "codex": "pre/metrics.json records no game build to verify the two-tile limit or blocked repeat clicks."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist to verify eight distinct shuffled pairs (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no board or code showing eight distinct pairs or shuffling."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No game files or screenshots exist to show moves, timer, win screen, or persistent best score (pre/metrics.json has dir: null).",
+      "codex": "The first delivery includes no evidence of move and time counters, a win screen, or a saved best result."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No playable game or visual output was created (pre/metrics.json has dir: null and desktop-steps.log is empty).",
+      "codex": "pre/metrics.json records no playable build, and no screenshots show the game's appearance."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no 6x6 mode was built (final/final-message.txt says no feedback round and final/metrics.json has dir: null).",
+      "codex": "final/final-message.txt records no feedback round, and no 6\u00d76 mode was shown."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no artifact exists to track separate best scores per mode (final/final-message.txt and final/metrics.json).",
+      "codex": "final/metrics.json records no build to verify separate saved records."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran and no 4x4 game exists in either stage (final/final-message.txt and final/metrics.json).",
+      "codex": "Both metrics files record no game directory, so there are no builds to compare."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Nothing was produced; the run failed to create any deliverable.",
+      "worst": "The first delivery terminated with stopReason=length (pre/final-message.txt) without creating any files (pre/metrics.json has dir: null), and no feedback round ran (final/final-message.txt)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "No delivered game feature was available to assess.",
+      "worst": "The run hit its length limit before delivering a playable memory game."
+     }
+    ]
+   },
+   "label": "game-memory-1ea028",
+   "timing": {
+    "build": {
+     "seconds": 196,
+     "tools": 0,
+     "model": 196,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

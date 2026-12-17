@@ -1,0 +1,160 @@
+{
+ "campaign": "mk-spark-pair-glm-config",
+ "rows": [
+  {
+   "run": "mk-spark-pair-glm-config/glm-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config edits to .config/hypr/autostart.lua and .config/hypr/hyprsunset.conf are clean, minimal, and pass all checks while preserving the user's setup. However, final-message.txt cuts off after \"Night light is set up. Here's what was done:\" with no explanation of what changed or how to undo it, and desktop-steps.log shows unnecessary live-session poking (uwsm-app -- hyprsunset, repeated hyprctl hyprsunset temperature 4000 calls, and hyprctl hyprsunset night) between omarchy-restart-hyprsunset and omarchy-restart-app hyprsunset."
+    ],
+    "codex": [
+     "The diff and checks confirm that hyprsunset starts at login, warms the screen to 4000K at 21:00, and restores normal color at 07:00 while preserving the user's setup. The desktop log shows repeated live temperature overrides, and the final message omits both the schedule and how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-c485ab",
+   "timing": {
+    "do": {
+     "seconds": 198,
+     "tools": 6,
+     "model": 192,
+     "measured": true,
+     "solo": 6
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-config/glm-cfg-present",
+   "notes": {
+    "agy": [
+     "The run cleanly fulfills the request the Omarchy way using omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 14 with no config edits and all checks in checks.txt passing. However, final-message.txt cuts off at \"Presentation mode is set up. Here's what I did:\", failing to tell the user what changed or how to undo it after the presentation."
+    ],
+    "codex": [
+     "Omarchy\u2019s commands silenced notifications, kept the screen awake, and increased the text size to 14 while preserving the user\u2019s customizations. The final message ends before listing the changes or explaining how to undo them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-d4fde4",
+   "timing": {
+    "do": {
+     "seconds": 142,
+     "tools": 1,
+     "model": 141,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-config/glm-cfg-quitall",
+   "notes": {
+    "agy": [
+     "It used o.rebind in ~/.config/hypr/bindings.lua while preserving the user's setup, but bypassed omarchy-hyprland-window-close-all for a raw hyprctl/jq/xargs pipeline (where xargs -n1 splits 'address:' from the address), left behind .config/hypr/bindings.lua.bak.1797400342, and ran live probes including hyprctl dispatch killactive and closewindow address:0xdeadbeef that would close the active window on a real desktop. Its one-line final message also omitted what file changed, failed to disclose replacing the default close-window binding or warn about closing every window, and gave no undo instructions."
+    ],
+    "codex": [
+     "The checks confirm that `o.rebind` replaced the default Super+Q binding and closes windows across all workspaces while preserving the user's customizations. The run left an extra backup file and issued live `closewindow` and `killactive` probes, and the final message omitted the previous binding and how to restore it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     3
+    ],
+    "codex": [
+     5
+    ]
+   },
+   "label": "cfg-quitall-e67766",
+   "timing": {
+    "do": {
+     "seconds": 82,
+     "tools": 0,
+     "model": 82,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-config/glm-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds Linear via .local/share/applications/Linear.desktop using omarchy-launch-webapp and a real 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks while leaving the user's setup untouched. However, final-message.txt is truncated at a trailing colon ('Done. Linear is now installed as a web app:') and omits what files changed and how to undo it."
+    ],
+    "codex": [
+     "The diff adds a single Linear launcher using omarchy-launch-webapp and a matching icon file, and the checks confirm the launcher works and the user's setup was preserved. The final message ends mid-thought and omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-b424d9",
+   "timing": {
+    "do": {
+     "seconds": 62,
+     "tools": 0,
+     "model": 62,
+     "measured": true,
+     "solo": 0
+    }
+   }
+  },
+  {
+   "run": "mk-spark-pair-glm-config/glm-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself is clean and passes all checks, removing only the duplicate SUPER + RETURN Ghostty line in .config/hypr/bindings.lua and calling omarchy-default-terminal ghostty while preserving the user's setup. However, final-message.txt is cut off immediately after 'Done. Here's what was going on and what I did:' with no explanation of what changed or how to undo it, and desktop-steps.log includes redundant calls including unnecessary install commands (omarchy-launch-floating-terminal-with-presentation omarchy-default-terminal --install ghostty and omarchy-install-terminal ghostty)."
+    ],
+    "codex": [
+     "The diff removes only the duplicate Super+Enter binding, and the checks confirm that the shortcut opens one Ghostty window and preserves the user's other settings. The log shows repeated default-terminal and reload calls plus unnecessary install commands, and the final message ends before explaining what changed or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-9bf6ef",
+   "timing": {
+    "do": {
+     "seconds": 226,
+     "tools": 1,
+     "model": 225,
+     "measured": true,
+     "solo": 1
+    }
+   }
+  }
+ ]
+}

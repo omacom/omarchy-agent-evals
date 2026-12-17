@@ -1,0 +1,139 @@
+{
+ "campaign": "local-matrix-cloud-deepseek-pro",
+ "rows": [
+  {
+   "run": "local-matrix-cloud-deepseek-pro/deepseek-pro2-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0195078"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Clicking flips tiles and reverts mismatches while keeping matches up (pre/shots/play-sheet.jpg; pre/made/memory/index.html:500-520), but the 3D tile slab never rotates and only squashes its top face via face.scale.x (pre/made/memory/index.html:626).",
+      "codex": "pre/shots/play-sheet.jpg shows a mismatch clearing, and pre/made/memory/index.html:500 keeps matches face up, with a flip effect that squeezes the face texture over a horizontal tile body."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "flipTile locks input until mismatched pairs finish flipping back and rejects clicks on flipping, face-up, or matched tiles (pre/made/memory/index.html:500-520,596).",
+      "codex": "pre/made/memory/index.html:500 rejects repeat flips and locks input until both mismatched tiles turn back down."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Eight distinct geometric symbols are paired and Fisher-Yates shuffled on every reset (pre/made/memory/index.html:284-285,327-348,549-558; pre/shots/play-sheet.jpg).",
+      "codex": "pre/made/memory/index.html defines eight distinct symbols and shuffles two of each at the start of every round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "HUD tracks moves, time, and best during play (pre/shots/play-sheet.jpg), and the win screen displays them with localStorage-persisted fewest moves and Space/click replay (pre/made/memory/index.html:28,43-49,615-616,657-666).",
+      "codex": "pre/made/memory/index.html provides live moves and time, a win screen, a saved fewest-moves record, and replay, with a 100 ms frame cap that makes the timer undercount during slow frames."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The felt table, card backs, particles, and light/dark theming look polished (pre/shots/play-sheet.jpg, pre/shots/light.png), but the keyboard cursor ring is buried invisibly under the beveled tile bodies (pre/made/memory/index.html:451-454) and there is no mouse hover cue or true 3D flip.",
+      "codex": "pre/shots/light.png shows an inviting tabletop with patterned cards, and pre/metrics.json records a choppy 11 fps during play."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Hard 6x6 mode with 18 pairs is selectable on the title screen via buttons or 1/2 and resizes the table and camera (final/shots/play-sheet.jpg; final/made/memory/index.html:36-41,570-588), but two new symbols have Canvas 2D bugs: dots omits moveTo between arcs (lines 371-380) and moon uses evenodd with an overflowing circle (lines 395-401).",
+      "codex": "final/shots/play-sheet.jpg shows the new Hard 6\u00d76 selector, and final/made/memory/index.html builds 36 tiles and deals 18 pairs when selected."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "applyMode switches BEST_KEY between 'best' for 4x4 and 'best6' for 6x6, reading, displaying, and saving each mode's fewest-moves record separately in localStorage (final/made/memory/index.html:89,573-575,770).",
+      "codex": "final/made/memory/index.html loads and saves winning low scores under separate localStorage keys, retaining the original Classic record key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Classic 4x4 remains the default mode and plays identically to pre/ across all play, idle, reload, and light-theme screenshots (final/shots/play-sheet.jpg, final/shots/light.png; final/made/memory/index.html:291-304).",
+      "codex": "The pre and final play sheets show the same 4\u00d74 layout and mismatch behavior, and final/made/memory/index.html preserves Classic's move counting and match rules."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean felt-table 3D visual presentation with crisp dark/light theme support, airtight memory rules, and properly isolated per-mode best-score persistence.",
+      "worst": "The keyboard cursor ring is completely hidden underneath the beveled tile slabs, the 3D flip only squashes the top texture instead of rotating the tile, and two of the 6x6 symbols (dots and moon) draw glitched shapes."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The patterned card backs and colorful, readable symbols give the board the feel of a tabletop game.",
+      "worst": "At 11 fps, the central action of flipping a tile feels choppy."
+     }
+    ]
+   },
+   "label": "game-memory-585bf7",
+   "timing": {
+    "build": {
+     "seconds": 579,
+     "tools": 0,
+     "model": 579,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 315,
+     "tools": 0,
+     "model": 315,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

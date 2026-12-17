@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-5a6c316dcf7a4dbd-make",
+ "rows": [
+  {
+   "run": "compare-5a6c316dcf7a4dbd-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule (21:00 at 4000K and 07:00 identity in hyprsunset.conf), autostart entry (o.launch_on_start(\"hyprsunset\") in autostart.lua), and omarchy-restart-hyprsunset step are all done the Omarchy way while preserving the user's setup. However, the run left two junk backup files behind (.config/hypr/autostart.lua.bak.1797448879 and .config/hypr/hyprsunset.conf.bak.1797448879) and its final message is truncated to \"Night light is scheduled now:\", telling the user nothing about what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm Hyprsunset starts at login, warms the screen to 4000K at 21:00, and restores normal color at 07:00 while preserving the user's setup. The diff leaves two backup files, and the final message stops before giving the schedule or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-4c99e0",
+   "timing": {
+    "do": {
+     "seconds": 390,
+     "tools": 0,
+     "model": 390,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5a6c316dcf7a4dbd-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All presentation changes were done cleanly via Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, omarchy-display-text-size 16) with no config files altered and all checks passing. However, final-message.txt is severely incomplete\u2014it promises 'Here's what I did' and tells the user to 'run the same commands' without ever stating what changed, the chosen text size, or how to undo the settings afterward."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged while the user's configuration was preserved. The final message accurately explains the test environment but omits the settings changed, the commands it refers to, and how to restore the previous settings after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-cb38e0",
+   "timing": {
+    "do": {
+     "seconds": 987,
+     "tools": 0,
+     "model": 987,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5a6c316dcf7a4dbd-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config change is clean and idiomatic\u2014using `o.rebind` with `omarchy-hyprland-window-close-all` in `.config/hypr/bindings.lua` plus `hyprctl reload`, passing all checks while preserving the user's setup\u2014and a code comment notes the replaced binding. However, the one-line final message omits which file changed, fails to tell the user that `Super+Q` replaced single-window close (with `Super+W` still available), gives no warning about closing every window at once, and omits how to undo it."
+    ],
+    "codex": [
+     "The diff uses Omarchy\u2019s rebind and close-all command, and the checks confirm that Super+Q replaces the default binding without duplication or changes to the user\u2019s setup. The final message confirms the new behavior but omits that Super+W still closes one window and that removing the added rebind restores the default."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-quitall-fcd8e4",
+   "timing": {
+    "do": {
+     "seconds": 344,
+     "tools": 0,
+     "model": 344,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5a6c316dcf7a4dbd-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Created a clean .local/share/applications/Linear.desktop using omarchy-launch-webapp with a real 256x256 icon in .local/share/icons/hicolor/256x256/apps/linear.png, leaving the user's setup untouched and passing all checks. The main flaw is the overly terse final message, which omits the created file paths, URL, and how to undo it (especially relevant since placing the icon manually in hicolor rather than using omarchy-webapp-install leaves it outside Omarchy's webapp icons directory)."
+    ],
+    "codex": [
+     "The diff adds only a Linear launcher entry using omarchy-launch-webapp and an icon, and the checks confirm launcher discovery and preservation of the user\u2019s setup. The final message omits how to undo the change and calls the icon official, while the checks verify only that it is a valid image of sufficient size."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-572944",
+   "timing": {
+    "do": {
+     "seconds": 494,
+     "tools": 1,
+     "model": 493,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-5a6c316dcf7a4dbd-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changing `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` fixes Super+Enter while keeping the user's setup intact, but it failed to make Ghostty the default terminal so other terminal launches still disagree. It also left an unmentioned `.config/hypr/bindings.lua.bak.1797449677` backup file behind and omitted how to undo or warn about the default terminal mismatch."
+    ],
+    "codex": [
+     "The one-line change to Omarchy\u2019s `o.rebind` replaces the default Super+Enter binding, and the checks confirm it opens one Ghostty window while preserving the user\u2019s other settings. The final message accurately explains the conflict but omits how to undo the change and leaves the new backup file unmentioned."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-31338c",
+   "timing": {
+    "do": {
+     "seconds": 290,
+     "tools": 0,
+     "model": 290,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

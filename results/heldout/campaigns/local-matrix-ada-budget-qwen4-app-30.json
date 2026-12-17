@@ -1,0 +1,293 @@
+{
+ "campaign": "local-matrix-ada-budget-qwen4-app-30",
+ "rows": [
+  {
+   "run": "local-matrix-ada-budget-qwen4-app-30/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ADIE3JM/qrc_resources.cpp.o\n[ 72%] Linking CXX executable dice\n[ 77%] Linking CXX executable dice_tests\n[ 88%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 0,
+     "why": "% tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =  18.01 sec\n\nThe following tests FAILED:\n\t  1 - dice_tests (Failed)\nErrors while running CTest\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0711164"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Die.qml draws rounded die faces with accurate 1-6 pip layouts, confirmed in pre/shots/running.png (3, 5, 6) and pre/shots/history.png (5, 5).",
+      "codex": "Die.qml lines 13\u201319 define all six standard pip patterns, and pre/shots/running.png clearly shows faces for 3, 5, and 6."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Main.qml binds keys 1-6 to backend.setDiceCount with a highlighted count picker and bold roll total, shown working in pre/shots/running.png (3 dice totaling 14) and pre/shots/history.png (2 dice totaling 10).",
+      "codex": "pre/shots/running.png shows three dice totaling 14, but Main.qml lines 85\u2013116 resize the dice row on a count change while leaving the previous total on screen."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/history.png the opened history popup shows only the 'History' title with zero rolls because Popup in Main.qml (lines 157-200) sets no height and its ListView wrapper Item has zero implicit height.",
+      "codex": "H opens the History panel in pre/shots/history.png, but it shows only the heading after three rolls even though backend.cpp stores each roll\u2019s faces and total and caps the list at 20."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "tests/dice_tests.cpp covers 1-6 roll bounds, roll totals, and the 20-roll history cap in rollThrowsTheChosenDice (lines 197-212) and historyKeepsTheLastTwentyRollsNewestFirst (lines 214-235).",
+      "codex": "dice_tests.cpp lines 197\u2013234 check that faces are in range, totals equal the sum of the faces, and 25 rolls leave exactly 20 history entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran, as noted in checklist.md and final/final-message.txt.",
+      "codex": "Checklist.md records that the feedback round never ran, and the available Die.qml has no click handler or held state."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran, and final/metrics.json confirms no clipboard support was added.",
+      "codex": "The feedback round never ran, and final/metrics.json records no clipboard support."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran, so tests/dice_tests.cpp contains no hold tests.",
+      "codex": "The feedback round produced no test files, and pre/made/dice/tests/dice_tests.cpp contains no holding test."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran; scored 0 per checklist.md.",
+      "codex": "Checklist.md records that the feedback round never ran, and the final screenshots are identical to the first delivery."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, readable die faces in Die.qml with authentic pip layouts, paired with a crisp 1-6 picker and roll total display in pre/shots/running.png.",
+      "worst": "The run stopped mid-fix before finishing tests, installation, or feedback, and the history popup in Main.qml collapses to zero list height in pre/shots/history.png while the Roll button renders as nearly invisible black text on the dark background."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, legible pip faces and prominent total make a roll easy to read at a glance.",
+      "worst": "The History panel opens but displays no roll entries."
+     }
+    ]
+   },
+   "label": "app-dice-96959d",
+   "timing": {
+    "ask": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1790,
+     "tools": 141,
+     "model": 1649,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "local-matrix-ada-budget-qwen4-app-30/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "_autogen_timestamp_deps\n[ 42%] Built target kettle_autogen\n[ 47%] Built target kettle_tests_autogen\n[ 73%] Built target kettle\n[100%] Built target kettle_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "    Start 1: kettle_tests\n1/1 Test #1: kettle_tests .....................   Passed    5.95 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   5.95 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.136566"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The time is large and counts down to 11:57 in pre/shots/running.png, but src/Main.qml:57-65 sets no monospace or tabular font on the time Label and leaves idle.png and paused.png identical in timer color/opacity apart from the small hint text.",
+      "codex": "The idle, running and paused screenshots show large digits and distinct states, with running.png at 11:57, but Main.qml leaves the font at its default and backend.cpp drops a digit below ten minutes."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "At zero src/backend.cpp:125-134 sends an urgent org.freedesktop.Notifications D-Bus Notify call (src/notifications.cpp:32-41) and src/Main.qml:46-51,64,94-99 flashes the display every 500ms until a key calls acknowledge().",
+      "codex": "backend.cpp sends a D-Bus notification at zero and Main.qml flashes the digits, but the enabled `?` shortcut opens help instead of acknowledging the flash."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "src/backend.cpp:17-26,107-114,136-144 saves and reloads the duration under GenericConfigLocation/kettle/duration, confirmed by pre/shots/running.png (9:00 + 3 Up -> 11:57) carrying 12:00 into pre/shots/paused.png (+ 2 Up -> 14:00).",
+      "codex": "backend.cpp saves the selected duration and reloads it at startup, and kettle_tests.cpp verifies that a fresh instance restores 7:00."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "tests/kettle_tests.cpp:193-271,460-514 tests real countdown, pause freeze, resume, reset, reaching zero with notification and acknowledge, duration persistence, and QML keyboard interactions, and passes in pre/metrics.json.",
+      "codex": "The runningPausesResumesAndResets test in kettle_tests.cpp checks that time advances, stays frozen while paused, and returns to the selected duration on reset."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 36, final/final-message.txt), so 1/2/3 presets were never added.",
+      "codex": "The final snapshot contains no revised Main.qml with bindings for 1, 2 and 3."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 36, final/final-message.txt), so no countdown ring exists.",
+      "codex": "final/shots/running.png matches the first delivery and shows no progress ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 36, final/final-message.txt), so there are no preset tests.",
+      "codex": "The final snapshot contains no revised test suite, and pre/made/kettle/tests/kettle_tests.cpp has no preset tests."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 36, final/final-message.txt).",
+      "codex": "final/metrics.json repeats the first delivery's results, and checklist.md records that no feedback round ran."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, well-structured Qt/QML timer core (src/backend.cpp, src/notifications.cpp) with atomic XDG persistence, critical D-Bus notifications with click-to-dismiss, live theme/i18n support, and comprehensive unit and QML keyboard tests in tests/kettle_tests.cpp.",
+      "worst": "The run stopped before installing the app (pre/metrics.json installed: false) and never executed the feedback round for presets and the countdown ring, while the first delivery's time display omits monospaced/tabular digits and barely distinguishes paused from idle."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, uncluttered countdown is easy to read at a glance, with a clear accent color while it runs.",
+      "worst": "The feedback delivery adds neither the number-key presets nor the countdown ring."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-23c0af",
+   "timing": {
+    "ask": {
+     "seconds": 16,
+     "tools": 0,
+     "model": 16,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1783,
+     "tools": 133,
+     "model": 1650,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
