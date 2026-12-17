@@ -32,7 +32,6 @@ def values(path):
 
 def memory_sample():
     mem = values("/proc/meminfo")
-    vm = values("/proc/vmstat")
     vram = None
     try:
         used = subprocess.check_output(
@@ -44,22 +43,29 @@ def memory_sample():
         used = list(Path("/sys/class/drm").glob("card*/device/mem_info_vram_used"))
         if used:
             vram = round(sum(int(p.read_text()) for p in used) / 2**30, 3)
-    return {"at": time.time(), "ram_gib": round((mem["MemTotal"] - mem["MemAvailable"]) / 2**20, 3), "vram_gib": vram,
+    at = time.time()
+    vm = values("/proc/vmstat")
+    return {"host": socket.gethostname().split(".", 1)[0], "at": at, "until": time.time(),
+            "ram_gib": round((mem["MemTotal"] - mem["MemAvailable"]) / 2**20, 3), "vram_gib": vram,
             "swap_used_mib": round((mem["SwapTotal"] - mem["SwapFree"]) / 1024, 2),
             "swap_pages_in": vm["pswpin"], "swap_pages_out": vm["pswpout"], "oom_kills": vm["oom_kill"]}
 
 
 def sample_memory():
-    host = socket.gethostname().split(".", 1)[0]
     while True:
-        print(json.dumps({"host": host, **memory_sample()}), flush=True)
+        print(json.dumps(memory_sample()), flush=True)
         time.sleep(2)
 
 
 def memory_result(samples, started, ended, host):
-    samples = [sample for sample in samples if sample.get("host") == host and started - 5 <= sample["at"] <= ended + 5]
-    if (len(samples) < 2 or samples[0]["at"] > started + 5 or samples[-1]["at"] < ended - 5
-            or any(not 0 <= b["at"] - a["at"] <= 10 for a, b in zip(samples, samples[1:]))):
+    samples = [sample for sample in samples if sample.get("host") == host and "until" in sample
+               and started - 5 <= sample["at"] <= ended + 5]
+    before = [i for i, sample in enumerate(samples) if sample["until"] <= started]
+    after = [i for i, sample in enumerate(samples) if sample["at"] >= ended]
+    if not before or not after:
+        return None
+    samples = samples[before[-1]:after[0] + 1]
+    if len(samples) < 2 or any(not 0 <= b["at"] - a["at"] <= 10 for a, b in zip(samples, samples[1:])):
         return None
     vram = [sample["vram_gib"] for sample in samples if sample["vram_gib"] is not None]
     return {"peak_ram_gib": max(s["ram_gib"] for s in samples), "peak_vram_gib": max(vram, default=None),
@@ -163,6 +169,7 @@ def main():
                 "agent_seconds": int((run / "wall-seconds").read_text())}
 
     telemetry = data / "worker-memory.jsonl"
+    worker_before = memory_sample()
     started = time.time()
     with telemetry.open("w") as samples:
         sampler = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--sample-memory"], stdout=samples, env=env, cwd=ROOT)
@@ -205,6 +212,7 @@ def main():
             config = {name: task(name) for name in CONFIG}
             make = {name: task(name, make=True) for name in MAKE}
         finally:
+            ended = time.time()
             sampler.terminate()
             try:
                 sampler.wait(timeout=5)
@@ -212,15 +220,20 @@ def main():
                 sampler.kill()
                 sampler.wait()
 
-    ended = time.time()
+    worker_after = memory_sample()
+
     def load_samples(path):
         return [json.loads(line) for line in path.read_text().splitlines(keepends=True) if line.endswith("\n")]
 
-    worker_memory = memory_result(load_samples(telemetry), started, ended, socket.gethostname().split(".", 1)[0])
+    worker_memory = memory_result([worker_before, *load_samples(telemetry), worker_after], started, ended, worker_before["host"])
     serving_memory = None
     if local:
         host = args.model_host.split(".", 1)[0]
-        serving_memory = memory_result(load_samples(args.memory_log), started, ended, host)
+        for _ in range(5):
+            serving_memory = memory_result(load_samples(args.memory_log), started, ended, host)
+            if serving_memory is not None:
+                break
+            time.sleep(1)
     groups = {"config": config, "make": make, "needle": {"context": needle}, "voice": {VOICE: voice},
               "computer": {COMPUTER: computer}}
     counts = {group: sum(row.get("pass") is True for row in rows.values()) for group, rows in groups.items()}
