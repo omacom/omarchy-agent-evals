@@ -1,6 +1,7 @@
 """Render comparable scores and coverage by model route and local hardware class."""
 import math
 import statistics
+import tomllib
 from collections import defaultdict
 from pathlib import Path
 
@@ -51,17 +52,38 @@ def make_track_rows(agent, machine, groups, image, track):
     kind = "config" if track == "config" else "make"
     expected = {t["id"] for t in TASKS if t["kind"] == kind and
                 (kind == "config" or t["id"].startswith(track + "-"))}
-    rows = {}
-    for (identifier, host, checkers, cohort_image), cohort in groups.items():
-        if (identifier, cohort_image) != (agent, image) or (agent.startswith("pi:") and host != machine):
+    local = agent.startswith("pi:")
+    selected_host = serving_host(machine) if local else None
+    candidates, contexts = [], set()
+    for source, cohort in groups.items():
+        identifier, host, _, cohort_image = source
+        if (identifier, cohort_image) != (agent, image) or (local and serving_host(host) != selected_host):
             continue
         for row in cohort:
-            if row["task"] in expected and row["score"] is not None and comparable_duration(row):
-                key = (row["task"], row["rep"])
-                priority = (checkers == CURRENT["checks"], bool(row.get("task_timeout_seconds")),
-                            row.get("campaign_started", ""), row["run"])
-                if key not in rows or priority > rows[key][0]:
-                    rows[key] = (priority, row, (identifier, host, checkers, cohort_image))
+            if row["task"] not in expected or row["score"] is None or not comparable_duration(row):
+                continue
+            context = ((row.get("provenance") or {}).get("local") or {}).get("ctx") if local else None
+            if context is not None:
+                contexts.add(context)
+            candidates.append((source, row, context))
+
+    shared_context = next(iter(contexts)) if len(contexts) == 1 else None
+    by_context = defaultdict(dict)
+    for source, row, context in candidates:
+        if context is None and len(contexts) > 1:
+            continue
+        rows = by_context[context if context is not None else shared_context]
+        key = (row["task"], row["rep"])
+        priority = (source[2] == CURRENT["checks"], bool(row.get("task_timeout_seconds")),
+                    row.get("campaign_started", ""), row["run"])
+        if key not in rows or priority > rows[key][0]:
+            rows[key] = (priority, row, source)
+
+    def coverage(rows):
+        priorities = [priority for priority, _, _ in rows.values()]
+        return len({task for task, _ in rows}), any(p[0] for p in priorities), len(rows), max(p[2:] for p in priorities)
+
+    rows = max(by_context.values(), key=coverage, default={})
     return expected, [row for _, row, _ in rows.values()], sorted({source for _, _, source in rows.values()})
 
 
@@ -144,9 +166,19 @@ def serving_host(machine):
     return machine.split(" via ", 1)[0]
 
 
-def row_key(agent, machine):
+def deployments():
+    manifest = Path(RESULTS) / "local-matrix.toml"
+    if not manifest.is_file():
+        return {}
+    plan = tomllib.loads(manifest.read_text())
+    return {(f"pi:{row['recipe']}", row["machine"]): row for row in plan["rows"] if row.get("deployment")}
+
+
+def row_key(agent, machine, serving_deployments):
     if agent.startswith("pi:"):
         host = serving_host(machine)
+        if deployment := serving_deployments.get((agent, host)):
+            return agent, deployment["hardware"]
         return agent, ROSTER["machine_classes"].get(host, host)
     return ALIASES.get(agent, agent), ""
 
@@ -189,9 +221,10 @@ def scored_tracks():
 
 def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
     legacy = {(value["agent"], value["machine"]): value for value in out["agents"].values()}
+    serving_deployments = deployments()
     cohorts = defaultdict(list)
     for agent, machine in sorted(legacy.keys() | voice.keys() | {key[:2] for key in desktop}):
-        cohorts[row_key(agent, machine)].append((agent, machine))
+        cohorts[row_key(agent, machine, serving_deployments)].append((agent, machine))
 
     models = []
     for (agent, machine_class), members in cohorts.items():
@@ -246,10 +279,16 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
         known_charges = [cost for cost in charges if cost is not None]
         make_minutes = [seconds / 60 for track in ("game", "plugin", "app", "theme")
                         for seconds in scores[track].get("wall_times", ())]
+        machines = set()
+        for member_agent, member_machine in members:
+            if deployment := serving_deployments.get((member_agent, serving_host(member_machine))):
+                machines.add(deployment["deployment"])
+            else:
+                machines.update(member_machine.split(" via ", 1))
         models.append({
             "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
             "route": route_name(agent), "machine_class": machine_class,
-            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)}),
+            "machines": sorted(machines),
             "quality_overall": quality, "combined_overall": combined, "categories_scored": coverage,
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
@@ -263,10 +302,10 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
         -m["categories_scored"], m["name"].casefold(), m["route"], m["machine_class"],
     ))
     out["comparison"] = {"rules": RULES, "models": models}
-    return render(models), render_machine_tracks(voice, desktop, smoke_locales)
+    return render(models), render_machine_tracks(voice, desktop, smoke_locales, serving_deployments)
 
 
-def render_machine_tracks(voice, desktop, smoke_locales):
+def render_machine_tracks(voice, desktop, smoke_locales, serving_deployments):
     lines = [
         "## Voice and computer/browser quality by machine", "",
         "| Agent | Machine | Voice (en) | Voice (da) | Languages smoke | Computer + Browser Use |",
@@ -279,7 +318,11 @@ def render_machine_tracks(voice, desktop, smoke_locales):
         quality.append(max(runs, key=computer_order, default={}).get("quality"))
         if any(value is not None for value in quality):
             cells = " | ".join("–" if value is None else f"{value:.1f}" for value in quality)
-            lines.append(f"| {agent} | {machine} | {cells} |")
+            head = serving_host(machine)
+            deployment = serving_deployments.get((agent, head))
+            label = machine.replace(head, deployment["deployment"], 1) if deployment else machine
+            label = " ".join(label.replace("|", "&#124;").splitlines())
+            lines.append(f"| {agent} | {label} | {cells} |")
     return lines
 
 
@@ -300,7 +343,8 @@ def make_config_route(record):
         return providers.get(agent.split(":", 1)[0], record["route"] or route_name(agent))
 
     host = serving_host(record["machine"])
-    machine = ROSTER["machine_classes"].get(host, "unlisted hardware")
+    deployment = deployments().get((agent, host))
+    machine = deployment["hardware"] if deployment else ROSTER["machine_classes"].get(host, "unlisted hardware")
     runtime_names = {"basalt-cuda-x86": "Basalt", "gufo": "Gufo", "llamacpp-cuda": "llama.cpp",
                      "llamacpp-cuda-x86": "llama.cpp", "tensorfold": "TensorFold"}
     images = [image.rsplit("/", 1)[-1].split("@", 1)[0] for image in record["provenance"]["image"]]
@@ -337,7 +381,7 @@ def render(models):
     lines = [
         "# Omarchy agent evals: leaderboard", "",
         "Each category shows quality / speed / adjusted, all out of 100. Overall requires all six categories. Voice uses English, with Danish and language smoke reported separately. Local rows identify a recipe and its hardware class. The machines column lists the hosts behind each row. Theme and the legacy make score sit alongside the six categories. Recorded API cost sums the charges available in the selected records.", "",
-        "Cloud make and config combine comparable repetitions of the same model route, including replays from other workers. The source records retain each run’s worker. Median Make time uses the category runs. The legacy columns use the selected historical make/config cohort.", "",
+        "Cloud Make and Config combine comparable repetitions of the same model route, including replays from other workers. Local Make and Config match the serving host, recipe, runtime image and context. The source records retain each run’s worker. Median Make time uses the category runs. The legacy columns use the selected historical Make and Config cohort.", "",
         f"Make and Config use runs comparable at the {PINS['task_timeout'] // 60}-minute total limit. Earlier 60-minute-per-turn runs use archive wall time when available and agent-turn time otherwise. Longer runs remain in the campaign records.", "",
         "Historical English Voice scores for the same local recipe on the same serving host appear with a note when the runtime image was unrecorded.", "",
         row(labels), row(["---"] * len(labels)),
