@@ -1,6 +1,6 @@
 # OSWorld 2.1 on Omarchy
 
-This track prepares an Omarchy desktop port of the [OSWorld 2.1 release](https://github.com/xlang-ai/OSWorld-V2/releases/tag/osworld-v2.1) that OpenAI names in the [Skydive announcement](https://openai.com/index/meet-skydive/). The release has 108 workflows, including an [82-task offline subset](https://github.com/xlang-ai/OSWorld-V2/blob/osworld-v2.1/evaluation_examples/test_v2_offline_no_internet.json). The task and fixture pins have been verified. The [qualification record](qualification.md) contains pilot measurements. The formal trial matrix is pending.
+This track runs the qualified Omarchy port of the [OSWorld 2.1 release](https://github.com/xlang-ai/OSWorld-V2/releases/tag/osworld-v2.1) that OpenAI names in the [Skydive announcement](https://openai.com/index/meet-skydive/). The release has 108 workflows, including an [82-task offline subset](https://github.com/xlang-ai/OSWorld-V2/blob/osworld-v2.1/evaluation_examples/test_v2_offline_no_internet.json). The task and fixture pins have been verified. See the [qualification record](qualification.md) for pilots and the [census results](results.md) for all 75 scored trials on the frozen 15-task subset.
 
 ## Release setup
 
@@ -49,7 +49,7 @@ The [file control](file_control.py) runs the original file-management Task 012 a
 
 The [PDF control](pdf_control.py) runs Task 025's original document hashing and grading. Use `setup` and pass its private output as `--setup-dir` when scoring. Pass a fresh `--judge-dir`. The scorer writes numbered judge requests there and waits for an atomic reply file with the same number and an `.answer` suffix. A tools-disabled GPT-5.2 Codex CLI on the credential side can answer the text-only requests. Its sampling controls differ from the original API configuration. Keep this route in qualification until the judge settings have been calibrated for the formal run.
 
-The [audio control](audio_control.py) runs Task 084's original REAPER workflow setup and evaluator. Install REAPER, Code and FFmpeg. The adapter runs the original output probes as the desktop actor and copies the assigned deliverables to the collector for scoring.
+The [audio control](audio_control.py) runs Task 084's original REAPER workflow setup and evaluator. Install REAPER, Code and FFmpeg. The adapter runs the original output probes as the desktop actor and copies the assigned deliverables to the collector for scoring. Use the [reviewed Task 084 scoring entry point](recovery/README.md) for frozen census attempts.
 
 The [weather control](weather_control.py) runs Task 003's original GIMP and Impress setup and scorer. It transports only the assigned deck and composite files. The judge queue records the two evaluator images in their original order. Pass those images as task data to a tools-disabled GPT-5.2 Codex session on the credential side, then publish its text reply in the protected queue by atomic rename. Keep the visual judge route in qualification under the same sampling constraint as the PDF route.
 
@@ -83,13 +83,37 @@ Include every equivalent task from the 82-task offline release. The fixed seed `
 
 Run Sol and Fable once per frozen task on quattro and the combined arm, and Qwen4 once on quattro. Prepare a fresh disposable worker for each attempt. Keep subscription CLIs on the coordinator with the gated worker tool as their only tool. Use Pi with the keyless worker-local relay. Keep setup, evaluator material and raw evidence under the worker collector's protected directory. The graphical actor has its own UID and no sudo grants.
 
+Build the scorer interpreter inside an Omabot worker from a separate export of the pinned release. In that export, run `uv sync --frozen --python 3.12`. Keep its resulting environment outside the pristine release tree. Cache this environment and its managed Python installation privately for workers on the same template. Stage only `input/assets/task_ID` for the assigned trial, along with all verified task class files and the checksum manifests. Provision the arm checkout with `prepare-worker`, install the worker Polkit rule and check its installed SHA-256. Reboot and verify the graphical display at 1920×1080. Recreate `/home/user/Desktop` as the graphical user if the login removed the empty directory. The upstream setup writes its inputs to that path. [Worker Polkit rule](recovery/README.md#graphical-account-package-privileges)
+
+| Tasks | Worker packages beyond the base image |
+| --- | --- |
+| 012 | LibreOffice and Evince |
+| 013 | Google Chrome, Evince and the FormCraft containers |
+| 038 | Google Chrome and the CloudCRM, TeamChat and MailHub containers |
+| 040 | LibreOffice |
+| 042, 044 | Shotcut and FFmpeg |
+| 043 | LibreOffice, Google Chrome and the Calendar and TeamChat containers |
+| 051 | GIMP and ImageMagick |
+| 067 | MuseScore |
+| 073 | Google Chrome and the TeamChat, MailHub and ReviewSphere containers |
+| 084 | REAPER, Code and FFmpeg |
+| 103, 104 | FreeCAD, Evince, NumPy and SciPy |
+| 107 | KiCad 10.0 and its libraries |
+| 108 | Signed Arch KiCad 10.0.6 and its libraries. Stage `usr/lib` from signed Protobuf 36.0 and wxWidgets common and GTK3 3.2.12 under `/opt/osworld-kicad-compat` |
+
+Deploy the required site's original `web-compose.yml` files with the pinned website tree's `docker-compose.main.yml` under the `osworld-census` project, with the proxy's published ports bound to `127.0.0.1`. Build the site artifacts on a qualification worker and retain an image-only `docker save` archive for reuse. `site-images.json` records the images for this registration. Load those artifacts before `docker compose up --no-build`. The runner checks the actual container image IDs and their ownership during setup and scoring. Website source, task and fixture approvals are separate upstream inputs.
+
 From the private worker root, invoke the pinned release interpreter to run `trial.py setup ID SUBSET_SHA256 evidence/attempt`. The root contains `subset.json`, the fixtures and the verified release export. `trial.py start` with the same arguments writes the monotonic start time immediately before launching the contestant. Pipe `evidence/attempt/prompt.txt` into the contestant CLI. Point the gate at `evidence/attempt/tools.jsonl` with `--started evidence/attempt/started` and `--browser-hosts evidence/attempt/browser-hosts.json`. Give the client a 30-minute timeout and retain its JSON event stream as `evidence/attempt/client.jsonl`. With Pi, pass the same options to `pi_route.py` and copy its protected `tools.jsonl` from the Pi attempt subdirectory once Pi exits.
+
+Launch the subscription CLI from an empty coordinator directory. The only configured MCP command is `omabot worker exec HANDLE` followed by the constant worker command to invoke `native_desktop.py`. Sol uses model `gpt-6.2-sol`, high reasoning effort, `--json --ephemeral --ignore-user-config --ignore-rules --sandbox read-only`, and the single required `desktop` MCP tool. Disable shell, apps, skill dependency installation, multi-agent tools and web search. Fable uses model `claude-fable-5-2` with `--effort max --restricted --tools '' --setting-sources '' --strict-mcp-config --allowedTools mcp__omarchy__desktop --permission-mode dontAsk --disable-slash-commands --no-session-persistence --output-format stream-json --verbose`. Pass only the worker MCP server in `--mcp-config`. Retain the client exit status for the scorer.
 
 At the deadline, step cap or terminal action, the gate cuts off the graphical account's network access. It also freezes the verified graphical session slice on tasks whose grader reads desktop files. The site-only graders read the isolated mock backend and can still perform the original Chrome focus operation. The worker verifies this boundary before evaluation. `trial.py score` takes the same task arguments plus `--client sol|fable|qwen` and `--client-exit STATUS`. It checks the client event stream for completion, a timeout or a provider limit. It invokes the original evaluator only on a completed or capped trial and records the canonical score, telemetry and the worker package list. Retain failed attempts and provider-limit logs before replacing their workers.
 
 The budget is 500 native tool calls, including observations and rejections, with the same numerical cap as OSWorld's 500 prediction cycles. The published runner can emit more than one action in a cycle. Main task timing starts just before the client launches and ends when the worker gate closes, capped at 30 minutes, ahead of evaluator runtime. The gate separately records time after its first usable observation. Its see-to-act sample runs from a usable observation leaving worker stdio to the next mutating call arriving. Further actions without a fresh observation are unpaired. Chromium control replies and desktop accessibility observations have different granularity from screenshot-only agents.
 
 Keep one evidence directory per contestant and arm. Its evidence JSON includes `contestant`, `arm`, the registered hex `subset_sha256`, and `provenance` with the manifest's four upstream pins plus `asset_manifest_sha256`, `omarchy_commit`, `worker_image_sha256`, `packages_sha256` and `adapter_sha256`. The frozen manifest binds the transport bundle. Record every attempt in order in `trials` using the worker's `trial.json`. In `attempts/ID/N/`, retain the upstream evaluator's canonical `result.txt` for scored attempts and `attempt.log` explaining unscored attempts. Start each task's attempt numbers at 1. Preserve raw event streams and measured package fingerprints beside each record. Score timeouts using the state left at the cap. Retry provider limits after reset on a fresh worker. The collector verifies fixtures before provisioning, keeps the snapshots immutable and preserves every attempt. The tally checks recorded pins and evidence bytes. It relies on the collector to attest to what ran.
+
+Preserve each worker's base-template receipt and the raw image SHA-256 when its receipt matches a verified image. For a campaign with template refreshes, put the SHA-256 of the complete attempt-ordered image receipt roster in the group-level `worker_image_sha256` field and retain the roster beside the evidence JSON. Each scored attempt still carries its measured package-list SHA-256.
 
 ```sh
 python3 osworld/track.py tally subset.json evidence.json --registered-sha256 "$REGISTERED_SUBSET_SHA256"
