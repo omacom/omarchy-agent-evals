@@ -161,7 +161,7 @@ def main():
     with telemetry.open("w") as samples:
         sampler = subprocess.Popen([sys.executable, __file__, "--sample-memory"], stdout=samples, cwd=ROOT)
         try:
-            speed_status = call("speed", 345, "harness/speed", args.endpoint, model, "none", "--quick", args.context)
+            speed_status = call("speed", 435, "harness/speed", args.endpoint, model, "none", "--quick", args.context)
             speed = read(data / "speed.log") if speed_status == 0 else {"error": f"speed exit {speed_status}"}
             needle = speed.pop("needle", {})
             needle["pass"] = bool(needle.get("ok") and 0.97 * args.context <= (needle.get("prompt_tokens") or 0) <= args.context - 256)

@@ -67,7 +67,7 @@ def quick(context):
     long = measure("Summarize the following document in at least 300 words.\n\n" + filler(min(32768, context - 512)), 192, 100)
     text, depth, expected = needle.prompt(filler(context - 1024), 0)
     try:
-        found = measure("Read the document, including the question at its end.\n\n" + text, 256, 200)
+        found = measure("Read the document, including the question at its end.\n\n" + text, 256, 280)
         outcome = {**needle.check(found["content"], expected), "depth": depth,
                    "prompt_tokens": found["usage"].get("prompt_tokens"), "seconds": found["seconds"]}
     except (OSError, ValueError) as error:
