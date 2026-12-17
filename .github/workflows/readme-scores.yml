@@ -1,0 +1,16 @@
+name: README scores
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: harness/scores --readme
+      - run: git diff --exit-code -- README.md
