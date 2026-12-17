@@ -1,0 +1,139 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w15",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w15/inkling2mif906x-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 53x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "07:26:07 omarchy-bar put local.cputemp --section right; 07:26:33 omarchy-bar put local.cputemp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/read_cpu_temp.sh:10-43 reads /sys/class/hwmon and prioritizes package/Tctl labels, but ignores k10temp/zenpower/Tdie names, lets unlabeled tempN match *temp* above Tdie, and has no thermal_zone fallback (pre/shots/plugin.png shows -- \u00b0C).",
+      "codex": "pre/read_cpu_temp.sh ranks hwmon readings by name, but gives per-CCD and package sensors equal priority and can fall back to an unrelated device."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:25,103-104 switches to Commons.Color.warning only via isWarning, but uses temp >= 85 (with integer truncation in read_cpu_temp.sh:40), triggering at 85 \u00b0C rather than strictly above 85 \u00b0C.",
+      "codex": "pre/BarWidget.qml uses the theme\u2019s warning color, but activates it at exactly 85 \u00b0C as well as above it."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/local.cputemp/BarWidget.qml:108-282 toggles a PopupCard showing the sensor name and a live-sliding 5-minute Canvas graph with the 85 \u00b0C threshold line.",
+      "codex": "pre/BarWidget.qml wires the click to a five-minute graph and sensor label, but pre/shots/plugin.png shows only the closed widget with no reading."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders cleanly at 53x26 using BarWidget, WidgetButton, and PopupCard with zero hardcoded colors, but BarWidget.qml:158,181,217,223,265 hardcodes monospace in Canvas and uses Qt.darker on popups.text (which fails on light themes).",
+      "codex": "pre/shots/plugin.png shows a compact, unobtrusive bar widget, and pre/BarWidget.qml uses the stock PopupCard, whose rendered layout is unseen."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/read_cpu_temp.sh:46-59 reads hwmon fan*_input and final/made/local.cputemp/BarWidget.qml:184-194 displays formatted rpm when present or 'No fan speed reported' when absent.",
+      "codex": "final/BarWidget.qml adds RPM and a clear fallback, but trimming the helper\u2019s output discards the field separators when only a fan is available."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml:18-22,35-41,127-133 converts bar and card values while keeping the 85 \u00b0C threshold, but exposes no setting or card control (only an undocumented right-click backed by reload-only PersistentProperties).",
+      "codex": "final/BarWidget.qml adds a right-click toggle for both displays and keeps the comparison in Celsius, but the shortcut has no visible hint and still warns at exactly 85 \u00b0C."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/local.cputemp/BarWidget.qml, final/made/local.cputemp/read_cpu_temp.sh, and final/shots/plugin.png preserve temperature polling, warning color, and the 5-minute graph without regressions.",
+      "codex": "final/BarWidget.qml retains temperature polling, warning color, and the rolling graph, but both plugin.png screenshots show only the temperature placeholder."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, self-contained BarWidget and PopupCard implementation with zero hardcoded colors and a smooth live-sliding 5-minute Canvas temperature graph with a dashed warning threshold line.",
+      "worst": "The \u00b0C/\u00b0F unit switch has no setting or visible UI control\u2014only an undocumented right-click stored in reload-only PersistentProperties\u2014and the hwmon sensor scorer overlooks k10temp/zenpower/Tdie driver names."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact bar widget fits Omarchy\u2019s styling and keeps the five-minute history in a card.",
+      "worst": "The sensor ranking can display another device\u2019s temperature as the CPU temperature."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-2b4c72",
+   "timing": {
+    "ask": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true
+    },
+    "build": {
+     "seconds": 281,
+     "tools": 0,
+     "model": 281,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 61,
+     "tools": 0,
+     "model": 61,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

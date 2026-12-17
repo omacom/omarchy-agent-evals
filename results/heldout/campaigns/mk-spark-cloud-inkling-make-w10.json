@@ -1,0 +1,139 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w10",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w10/inkling2mif906x-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "8 fps median, p95 frame 233 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.11581"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Wall, paddle-angle, and brick bounces work in pre/made/brickfall/index.html (lines 552-593), but paddle clamping omits paddleWidth/2 so the paddle clips halfway through the side walls (lines 528, 533; pre/shots/play-sheet.jpg frames 2, 4-6) and the held ball spawns behind the paddle at PADDLE_Z + 0.55 and phases through it on launch (line 540; pre/shots/play-sheet.jpg frame 1).",
+      "codex": "pre/made/brickfall/index.html:548\u2013589 implements wall reflections and angled paddle returns, with brick corner checks that can register contact before the ball touches the brick."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Rows of colored bricks include visually distinct dark-metallic 2-hit bricks that shift to bright 1-hit material on first impact and shatter with 3D cube particles, shake, and combo sound (pre/made/brickfall/index.html lines 359-363, 492-502, 581-590; pre/shots/light.png).",
+      "codex": "pre/shots/light.png shows dark armored bricks and debris, and pre/made/brickfall/index.html:576\u2013589 can count one continuous overlap as two hits."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Destroyed bricks drop spinning glowing green capsule pills that fall toward the paddle, widen both the paddle mesh and hitbox on catch, and trigger a banner, particles, and chime (pre/made/brickfall/index.html lines 366-374, 501, 628-646).",
+      "codex": "pre/made/brickfall/index.html:492\u2013501 and 628\u2013645 implement falling drops and widening on catch, and pre/shots/play-sheet.jpg shows the wider paddle."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three lives, level clears, harder levels, and persistent Game Over/best scores are implemented (pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg; pre/made/brickfall/index.html lines 399-419, 504-522, 596-619), but on levels 5-10 the 9th brick row spawns at z = -7.27 embedded inside the back wall at z = -7.42 (lines 320, 402-406).",
+      "codex": "pre/shots/play-sheet.jpg shows lives running down to Game Over, and pre/made/brickfall/index.html:399\u2013419 and 504\u2013625 implement level clears and increasing difficulty."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It feels like a real 3D arcade game with crisp light/dark theming, shadows, particles, screens, and HUD (pre/shots/light.png), but the paddle piercing the walls, the ball starting behind the paddle, very dim dark-mode LEVEL/BEST text (.dim, line 19), and the ball lingering below the arena on Game Over (pre/shots/play-sheet.jpg frames 5-6) noticeably hurt polish.",
+      "codex": "pre/shots/light.png shows a colorful 3D arena with clear score and lives, though the level readout is faint and pre/metrics.json records a choppy 8 fps during play."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brickfall/index.html adds a distinct magenta split power-up (seen falling in final/shots/play-sheet.jpg frame 3) and a 6-ball pool (lines 351-359, 515-532, 717-728) so added balls play independently until all are lost before costing a life (lines 605-692).",
+      "codex": "final/made/brickfall/index.html:600\u2013731 adds independently playable balls during rallies, though a split caught during level clear is discarded at the next serve."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/brickfall/index.html ramps currentSpeed smoothly over time while flying (ballSpeed + rallyTimer * 0.55 capped at 28, lines 602-608), preserves it through bounces, and resets rallyTimer and currentSpeed on life loss, launch, and level start (lines 560-561, 589-590, 685-686).",
+      "codex": "final/made/brickfall/index.html:600\u2013608 gradually increases ball speed during a rally, and lines 675\u2013691 restore the level\u2019s base speed after a life is lost."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/metrics.json (0 errors, 9 fps median, RMSE 0.10115, best score persisted) and final/shots/ (play-sheet.jpg, reload-sheet.jpg, light.png) confirm all prior gameplay, controls, and theming work without regression and the Game Over lingering ball is gone.",
+      "codex": "The pre and final play sheets both show paddle movement, brick hits, scoring and Game Over, and final/made/brickfall/index.html:568\u2013580 and 702\u2013716 retain both controls and the widening pickup."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D look in both dark and light themes with satisfying particle feedback, plus well-implemented multiball and rally speed-up features after feedback.",
+      "worst": "Very low 8-9 fps median performance paired with glaring geometry bugs: the paddle clips halfway through both side walls, the held ball sits behind the paddle, and levels 5-10 spawn the top row of bricks inside the back wall."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The colorful 3D board makes the brick rows easy to scan, and the debris gives each break a satisfying visual payoff.",
+      "worst": "The first delivery\u2019s 8 fps median makes a game built around precise paddle timing feel choppy."
+     }
+    ]
+   },
+   "label": "game-bricks-14e230",
+   "timing": {
+    "build": {
+     "seconds": 315,
+     "tools": 0,
+     "model": 315,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 380,
+     "tools": 0,
+     "model": 380,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

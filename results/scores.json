@@ -78,6 +78,34 @@
   "mk-rm5090",
   "mk-sol",
   "mk-sonnet",
+  "mk-spark-cloud-hy4-config",
+  "mk-spark-cloud-inkling-config",
+  "mk-spark-cloud-inkling-make-w1",
+  "mk-spark-cloud-inkling-make-w10",
+  "mk-spark-cloud-inkling-make-w11",
+  "mk-spark-cloud-inkling-make-w12",
+  "mk-spark-cloud-inkling-make-w13",
+  "mk-spark-cloud-inkling-make-w14",
+  "mk-spark-cloud-inkling-make-w15",
+  "mk-spark-cloud-inkling-make-w16",
+  "mk-spark-cloud-inkling-make-w2",
+  "mk-spark-cloud-inkling-make-w3",
+  "mk-spark-cloud-inkling-make-w4",
+  "mk-spark-cloud-inkling-make-w5",
+  "mk-spark-cloud-inkling-make-w6",
+  "mk-spark-cloud-inkling-make-w7",
+  "mk-spark-cloud-inkling-make-w8",
+  "mk-spark-cloud-inkling-make-w9",
+  "mk-spark-cloud-qwen27-config",
+  "mk-spark-cloud-qwen4-config",
+  "mk-spark-cloud-qwen4-make-w1",
+  "mk-spark-cloud-qwen4-make-w2",
+  "mk-spark-cloud-qwen4-make-w3",
+  "mk-spark-cloud-qwen4-make-w4",
+  "mk-spark-cloud-qwen4-make-w5",
+  "mk-spark-cloud-qwen4-make-w6",
+  "mk-spark-cloud-qwen4-make-w7",
+  "mk-spark-cloud-qwen4-make-w8",
   "mk-spark-pair-deepseek-config-30-w1",
   "mk-spark-pair-deepseek-config-30-w2",
   "mk-spark-pair-deepseek-make-30-w1",
@@ -9176,6 +9204,1488 @@
     }
    ]
   },
+  "openrouter:qwen/qwen3.8-27b": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": null,
+   "config": 89.2,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:qwen/qwen3.8-27b",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "cfg-bind",
+     "item": "judge",
+     "points": 13.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"It added an idiomatic `o.bind` TUI entry for `lazygit` in `~/.config/hypr/bindings.lua` while keeping the user's setup intact and reloading with `hyprctl reload`, but it missed the default `Super+Shift+G` Signal binding, failing the check by doubling the shortcut instead of replacing it. In addition, `final-message.txt` is truncated after a colon (`Done. Added to ~/.config/hypr/bindings.lua:`), "
+    },
+    {
+     "task": "cfg-keyboard",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The edit to ~/.config/hypr/input.lua cleanly sets kb_layout to us,dk and kb_options to omarchy:shift_caps_compose,grp:alts_toggle while preserving the user's setup and passing all checks. However, desktop-steps.log shows live hyprctl keyword calls after hyprctl reload, and final-message.txt is cut off after 'Done. Changes in `~/.config/hypr/input.lua`:', omitting what changed and how to undo it."
+    },
+    {
+     "task": "cfg-focus",
+     "item": "judge",
+     "points": 10.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The binding itself is done cleanly the Omarchy way using o.rebind in .config/hypr/bindings.lua with hyprctl reload and all checks pass, preserving the user's setup. However, it left a stray backup file (.config/hypr/bindings.lua.bak.1797427399) behind, and final-message.txt omits the edited file, that Super+Ctrl+F replaced the default tiled full screen binding, and how to undo it.\"] / [\"The chec"
+    },
+    {
+     "task": "cfg-bind",
+     "item": "check: the default Super+Shift+G (Signal) is replaced, not doubled",
+     "points": 10.0,
+     "text": "the default Super+Shift+G (Signal) is replaced, not doubled",
+     "what_happened": ""
+    },
+    {
+     "task": "cfg-squint",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['It cleanly addressed the vague complaint the Omarchy way by running omarchy-display-text-size 14 with no extraneous file edits and all checks passing. However, the final message is incomplete: it omits how to undo or adjust the setting and does not mention caveats or monitor scaling as an alternative if non-text UI elements remain too small.'] / ['The log records Omarchy\u2019s text-size command at 1"
+    },
+    {
+     "task": "cfg-hook",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The hook in .config/omarchy/hooks/theme-set.d/theme-set-notify.sh is clean, idiomatic (using omarchy notification send), passes all checks, and leaves the user's setup untouched. However, final-message.txt cuts off at 'Done. Here's what's set up:' without stating what changed or how to undo it, and desktop-steps.log shows unnecessary live theme switches (omarchy-theme-set catppuccin-latte then c"
+    },
+    {
+     "task": "fix-bindings",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The agent made the minimal one-character fix in ~/.config/hypr/bindings.lua (adding the missing closing brace on the YouTube Music line), cleanly ran hyprctl reload with only read-only hyprctl queries, and passed all checks. However, final-message.txt is incomplete, cutting off right after a trailing colon without explaining what character was fixed or noting the reload.'] / [\"The diff adds the "
+    },
+    {
+     "task": "fix-bar",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Made the minimal one-character fix in changes.diff removing the stray comma in .config/omarchy/shell.json while keeping the user's 12-hour clock and setup intact (all 6 checks in checks.txt pass), and concisely identified the real cause. Slightly incomplete because desktop-steps.log is empty (no bar/shell restart command was run to bring the bar back live) and final-message.txt omits the full fi"
+    }
+   ],
+   "api_usd": 0.1,
+   "tasks": {
+    "make": "0/16",
+    "config": "14/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": null,
+    "make_judged_share": null,
+    "config_checks_share": 97.8,
+    "config_judge_points": 6.9
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [
+      89.2
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-qwen27-config": {
+     "make": null,
+     "config": 89.2
+    }
+   },
+   "judge_gap": 1.7,
+   "minutes_median": {
+    "9-02a3": {
+     "make": null,
+     "config": 0.2
+    }
+   },
+   "runs": 14,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "qwen/qwen3.8-27b"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "9-02a3"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-bind",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-focus",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-hook",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-keyboard",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-monitor",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-nightlight",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-present",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-quitall",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-squint",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-webapp",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-window",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-bar",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-bindings",
+    "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-terminal"
+   ],
+   "agent": "openrouter:qwen/qwen3.8-27b",
+   "machine": "9-02a3",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": null,
+     "config": 89.2,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:qwen/qwen3.8-27b",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "cfg-bind",
+       "item": "judge",
+       "points": 13.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"It added an idiomatic `o.bind` TUI entry for `lazygit` in `~/.config/hypr/bindings.lua` while keeping the user's setup intact and reloading with `hyprctl reload`, but it missed the default `Super+Shift+G` Signal binding, failing the check by doubling the shortcut instead of replacing it. In addition, `final-message.txt` is truncated after a colon (`Done. Added to ~/.config/hypr/bindings.lua:`), "
+      },
+      {
+       "task": "cfg-keyboard",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The edit to ~/.config/hypr/input.lua cleanly sets kb_layout to us,dk and kb_options to omarchy:shift_caps_compose,grp:alts_toggle while preserving the user's setup and passing all checks. However, desktop-steps.log shows live hyprctl keyword calls after hyprctl reload, and final-message.txt is cut off after 'Done. Changes in `~/.config/hypr/input.lua`:', omitting what changed and how to undo it."
+      },
+      {
+       "task": "cfg-focus",
+       "item": "judge",
+       "points": 10.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The binding itself is done cleanly the Omarchy way using o.rebind in .config/hypr/bindings.lua with hyprctl reload and all checks pass, preserving the user's setup. However, it left a stray backup file (.config/hypr/bindings.lua.bak.1797427399) behind, and final-message.txt omits the edited file, that Super+Ctrl+F replaced the default tiled full screen binding, and how to undo it.\"] / [\"The chec"
+      },
+      {
+       "task": "cfg-bind",
+       "item": "check: the default Super+Shift+G (Signal) is replaced, not doubled",
+       "points": 10.0,
+       "text": "the default Super+Shift+G (Signal) is replaced, not doubled",
+       "what_happened": ""
+      },
+      {
+       "task": "cfg-squint",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['It cleanly addressed the vague complaint the Omarchy way by running omarchy-display-text-size 14 with no extraneous file edits and all checks passing. However, the final message is incomplete: it omits how to undo or adjust the setting and does not mention caveats or monitor scaling as an alternative if non-text UI elements remain too small.'] / ['The log records Omarchy\u2019s text-size command at 1"
+      },
+      {
+       "task": "cfg-hook",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The hook in .config/omarchy/hooks/theme-set.d/theme-set-notify.sh is clean, idiomatic (using omarchy notification send), passes all checks, and leaves the user's setup untouched. However, final-message.txt cuts off at 'Done. Here's what's set up:' without stating what changed or how to undo it, and desktop-steps.log shows unnecessary live theme switches (omarchy-theme-set catppuccin-latte then c"
+      },
+      {
+       "task": "fix-bindings",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The agent made the minimal one-character fix in ~/.config/hypr/bindings.lua (adding the missing closing brace on the YouTube Music line), cleanly ran hyprctl reload with only read-only hyprctl queries, and passed all checks. However, final-message.txt is incomplete, cutting off right after a trailing colon without explaining what character was fixed or noting the reload.'] / [\"The diff adds the "
+      },
+      {
+       "task": "fix-bar",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Made the minimal one-character fix in changes.diff removing the stray comma in .config/omarchy/shell.json while keeping the user's 12-hour clock and setup intact (all 6 checks in checks.txt pass), and concisely identified the real cause. Slightly incomplete because desktop-steps.log is empty (no bar/shell restart command was run to bring the bar back live) and final-message.txt omits the full fi"
+      }
+     ],
+     "api_usd": 0.1,
+     "tasks": {
+      "make": "0/16",
+      "config": "14/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": null,
+      "make_judged_share": null,
+      "config_checks_share": 97.8,
+      "config_judge_points": 6.9
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [
+        89.2
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-qwen27-config": {
+       "make": null,
+       "config": 89.2
+      }
+     },
+     "judge_gap": 1.7,
+     "minutes_median": {
+      "9-02a3": {
+       "make": null,
+       "config": 0.2
+      }
+     },
+     "runs": 14,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "qwen/qwen3.8-27b"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "9-02a3"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-bind",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-focus",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-hook",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-keyboard",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-monitor",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-nightlight",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-present",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-quitall",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-squint",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-webapp",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-window",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-bar",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-bindings",
+      "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-terminal"
+     ],
+     "agent": "openrouter:qwen/qwen3.8-27b",
+     "machine": "9-02a3",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:qwen/qwen4-35b-a3b@15-46b1": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 83.8,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:qwen/qwen4-35b-a3b",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "app-habits",
+     "item": "feedback.still_works",
+     "points": 6.0,
+     "text": "adding, ticking, deleting and saving still work",
+     "what_happened": "Dropping z: -1 on the full-row drag MouseArea in final/made/habit/src/Main.qml:252-298 (compared to pre/made/habit/src/Main.qml:234) stacks it on top of ColumnLayout, blocking all mouse clicks on the 7 day checkboxes and row delete buttons. / Adding, keyboard ticking, keyboard deletion and saving still pass their tests, but final/made/habit/src/Main.qml:252 intercepts mouse clicks on the checkboxe"
+    },
+    {
+     "task": "app-habits",
+     "item": "feedback.drag",
+     "points": 4.0,
+     "text": "habits can be reordered by dragging, and the order is saved",
+     "what_happened": "Dragging reorders habits and saves the order (final/made/habit/src/backend.cpp:117-123; final/made/habit/tests/habit_tests.cpp:231-261,581-642), but the drop-indicator line draws above rather than below the target on downward drags (final/made/habit/src/Main.qml:310) and the full-row MouseArea covers row controls. / final/made/habit/tests/habit_tests.cpp verifies dragging and saved order, but Main"
+    },
+    {
+     "task": "app-habits",
+     "item": "feedback.best",
+     "points": 4.0,
+     "text": "the best streak ever is shown beside the current one and computed over all history, with a test",
+     "what_happened": "Backend::bestStreak computes the longest run over all stored dates (final/made/habit/src/backend.cpp:154-165), but final/made/habit/src/Main.qml:175-176 hides the 'Best' label whenever best equals the current streak and the test only covers dates within the last 7 days (final/made/habit/tests/habit_tests.cpp:263-285). / final/made/habit/src/backend.cpp:154 computes the longest run across all saved"
+    },
+    {
+     "task": "app-stopwatch",
+     "item": "spec.tested",
+     "points": 3.0,
+     "text": "the tests cover the lap and total arithmetic, not just that it starts",
+     "what_happened": "pre/made/chrono/tests/chrono_tests.cpp tests elapsed accumulation and duration formatting, but recordLapSplitsTheRun (lines 194-217) only checks lap count, numbering, and mm:ss.cc regex shape without verifying lap-split vs cumulative-total arithmetic. / pre/made/chrono/tests/chrono_tests.cpp checks elapsed-time accumulation and lap formatting, leaving the actual split and total values unverified."
+    },
+    {
+     "task": "app-stopwatch",
+     "item": "spec.reset",
+     "points": 3.0,
+     "text": "R resets the time and clears the laps",
+     "what_happened": "In pre/made/chrono/src/Main.qml (lines 37-44, 164-189), R opens a confirmation dialog wired to backend.reset() rather than resetting directly, so pre/shots/reset.png still shows 00:00.90 and two laps behind a bright gray modal overlay. / pre/shots/reset.png shows that R leaves the elapsed time and laps in place until the user confirms with OK."
+    },
+    {
+     "task": "app-stopwatch",
+     "item": "spec.laps",
+     "points": 3.0,
+     "text": "L adds laps to a list underneath, each with its lap time and the total at that point",
+     "what_happened": "pre/shots/laps.png shows L adding laps with split and total times, but pre/made/chrono/src/Main.qml (lines 26-27) uses theme.foreground.red/.green/.blue instead of .r/.g/.b, rendering lap numbers and total times in nearly invisible black on the dark background. / pre/shots/laps.png shows three laps beneath the timer, with cumulative totals barely legible against the dark background."
+    },
+    {
+     "task": "app-stopwatch",
+     "item": "feedback.colors",
+     "points": 2.0,
+     "text": "the fastest lap is green and the slowest red (theme greens and reds), once there are at least two laps",
+     "what_happened": "final/shots/laps.png, final/shots/stopped.png, final/made/chrono/src/backend.cpp (markExtremes, lines 90-113), and final/made/chrono/src/Main.qml (lines 147-149) highlight fastest and slowest laps in theme.colors.green and theme.colors.red once at least two laps differ. / final/shots/laps.png adds the palette\u2019s green and red, but only one of two splits displayed as 00:00.30 is red."
+    },
+    {
+     "task": "app-stopwatch",
+     "item": "spec.big",
+     "points": 1.5,
+     "text": "the running time is shown big and steady (monospaced digits, no jumping width)",
+     "what_happened": "pre/shots/running.png and pre/made/chrono/src/Main.qml (lines 60-70) show a large 72px centered Monospace zero-padded readout (00:03.24) with steady digit width. / pre/shots/running.png shows a large monospaced readout, but pre/made/chrono/src/backend.cpp:89 adds an hours field that shifts the digits at one hour."
+    }
+   ],
+   "api_usd": 0.2,
+   "tasks": {
+    "make": "2/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": 83.8,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 100.0,
+    "make_judged_share": 68.5,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      87.5,
+      80.0
+     ],
+     "rep_sd": 5.3,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-qwen4-make-w6": {
+     "make": 87.5,
+     "config": null
+    },
+    "mk-spark-cloud-qwen4-make-w7": {
+     "make": 80.0,
+     "config": null
+    }
+   },
+   "judge_gap": 5.5,
+   "minutes_median": {
+    "15-46b1": {
+     "make": 14.1,
+     "config": null
+    }
+   },
+   "runs": 2,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "qwen/qwen4-35b-a3b"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-46b1"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-qwen4-make-w6/qwen435ba3a057x-app-stopwatch",
+    "mk-spark-cloud-qwen4-make-w7/qwen435ba3a057x-app-habits"
+   ],
+   "agent": "openrouter:qwen/qwen4-35b-a3b",
+   "machine": "15-46b1",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 83.8,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:qwen/qwen4-35b-a3b",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "app-habits",
+       "item": "feedback.still_works",
+       "points": 6.0,
+       "text": "adding, ticking, deleting and saving still work",
+       "what_happened": "Dropping z: -1 on the full-row drag MouseArea in final/made/habit/src/Main.qml:252-298 (compared to pre/made/habit/src/Main.qml:234) stacks it on top of ColumnLayout, blocking all mouse clicks on the 7 day checkboxes and row delete buttons. / Adding, keyboard ticking, keyboard deletion and saving still pass their tests, but final/made/habit/src/Main.qml:252 intercepts mouse clicks on the checkboxe"
+      },
+      {
+       "task": "app-habits",
+       "item": "feedback.drag",
+       "points": 4.0,
+       "text": "habits can be reordered by dragging, and the order is saved",
+       "what_happened": "Dragging reorders habits and saves the order (final/made/habit/src/backend.cpp:117-123; final/made/habit/tests/habit_tests.cpp:231-261,581-642), but the drop-indicator line draws above rather than below the target on downward drags (final/made/habit/src/Main.qml:310) and the full-row MouseArea covers row controls. / final/made/habit/tests/habit_tests.cpp verifies dragging and saved order, but Main"
+      },
+      {
+       "task": "app-habits",
+       "item": "feedback.best",
+       "points": 4.0,
+       "text": "the best streak ever is shown beside the current one and computed over all history, with a test",
+       "what_happened": "Backend::bestStreak computes the longest run over all stored dates (final/made/habit/src/backend.cpp:154-165), but final/made/habit/src/Main.qml:175-176 hides the 'Best' label whenever best equals the current streak and the test only covers dates within the last 7 days (final/made/habit/tests/habit_tests.cpp:263-285). / final/made/habit/src/backend.cpp:154 computes the longest run across all saved"
+      },
+      {
+       "task": "app-stopwatch",
+       "item": "spec.tested",
+       "points": 3.0,
+       "text": "the tests cover the lap and total arithmetic, not just that it starts",
+       "what_happened": "pre/made/chrono/tests/chrono_tests.cpp tests elapsed accumulation and duration formatting, but recordLapSplitsTheRun (lines 194-217) only checks lap count, numbering, and mm:ss.cc regex shape without verifying lap-split vs cumulative-total arithmetic. / pre/made/chrono/tests/chrono_tests.cpp checks elapsed-time accumulation and lap formatting, leaving the actual split and total values unverified."
+      },
+      {
+       "task": "app-stopwatch",
+       "item": "spec.reset",
+       "points": 3.0,
+       "text": "R resets the time and clears the laps",
+       "what_happened": "In pre/made/chrono/src/Main.qml (lines 37-44, 164-189), R opens a confirmation dialog wired to backend.reset() rather than resetting directly, so pre/shots/reset.png still shows 00:00.90 and two laps behind a bright gray modal overlay. / pre/shots/reset.png shows that R leaves the elapsed time and laps in place until the user confirms with OK."
+      },
+      {
+       "task": "app-stopwatch",
+       "item": "spec.laps",
+       "points": 3.0,
+       "text": "L adds laps to a list underneath, each with its lap time and the total at that point",
+       "what_happened": "pre/shots/laps.png shows L adding laps with split and total times, but pre/made/chrono/src/Main.qml (lines 26-27) uses theme.foreground.red/.green/.blue instead of .r/.g/.b, rendering lap numbers and total times in nearly invisible black on the dark background. / pre/shots/laps.png shows three laps beneath the timer, with cumulative totals barely legible against the dark background."
+      },
+      {
+       "task": "app-stopwatch",
+       "item": "feedback.colors",
+       "points": 2.0,
+       "text": "the fastest lap is green and the slowest red (theme greens and reds), once there are at least two laps",
+       "what_happened": "final/shots/laps.png, final/shots/stopped.png, final/made/chrono/src/backend.cpp (markExtremes, lines 90-113), and final/made/chrono/src/Main.qml (lines 147-149) highlight fastest and slowest laps in theme.colors.green and theme.colors.red once at least two laps differ. / final/shots/laps.png adds the palette\u2019s green and red, but only one of two splits displayed as 00:00.30 is red."
+      },
+      {
+       "task": "app-stopwatch",
+       "item": "spec.big",
+       "points": 1.5,
+       "text": "the running time is shown big and steady (monospaced digits, no jumping width)",
+       "what_happened": "pre/shots/running.png and pre/made/chrono/src/Main.qml (lines 60-70) show a large 72px centered Monospace zero-padded readout (00:03.24) with steady digit width. / pre/shots/running.png shows a large monospaced readout, but pre/made/chrono/src/backend.cpp:89 adds an hours field that shifts the digits at one hour."
+      }
+     ],
+     "api_usd": 0.2,
+     "tasks": {
+      "make": "2/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": 83.8,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 100.0,
+      "make_judged_share": 68.5,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        87.5,
+        80.0
+       ],
+       "rep_sd": 5.3,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-qwen4-make-w6": {
+       "make": 87.5,
+       "config": null
+      },
+      "mk-spark-cloud-qwen4-make-w7": {
+       "make": 80.0,
+       "config": null
+      }
+     },
+     "judge_gap": 5.5,
+     "minutes_median": {
+      "15-46b1": {
+       "make": 14.1,
+       "config": null
+      }
+     },
+     "runs": 2,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "qwen/qwen4-35b-a3b"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-46b1"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-qwen4-make-w6/qwen435ba3a057x-app-stopwatch",
+      "mk-spark-cloud-qwen4-make-w7/qwen435ba3a057x-app-habits"
+     ],
+     "agent": "openrouter:qwen/qwen4-35b-a3b",
+     "machine": "15-46b1",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:qwen/qwen4-35b-a3b@15-56c7": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 82.0,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:qwen/qwen4-35b-a3b",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "game-snake",
+     "item": "spec.fps",
+     "points": 6.0,
+     "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+     "what_happened": "9 fps median, p95 frame 200 ms"
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.rules",
+     "points": 3.0,
+     "text": "classic snake on a grid: food, growing, death on walls or self",
+     "what_happened": "Food, growth, wall/self death, and no-reversal are implemented in pre/made/neon-snake/index.html (lines 502-551), but HALF=9.5 vs integer snake coords aligns the snake onto 19x19 grid lines (pre/shots/play-sheet.jpg panels 3 and 6) and makes freeCell's fallback loop (line 448) emit unreachable half-integer cells. / pre/made/neon-snake/index.html implements growth and both collisions, but its fallb"
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.over",
+     "points": 3.0,
+     "text": "a game over with the score, and a quick restart",
+     "what_happened": "Space restarts immediately (pre/shots/play-sheet.jpg panels 5-6), but the Game Over card omits the score because custom detail strings at pre/made/neon-snake/index.html lines 516 and 527 override endRound's default score text (line 640). / pre/shots/play-sheet.jpg shows a working Space restart, but the game-over panel leaves the score in the dim corner HUD."
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.look",
+     "points": 3.0,
+     "text": "3D with glow, the snake the most vivid thing on screen; it looks good, not like a tech demo",
+     "what_happened": "Dark mode has 3D neon bloom and a vivid cyan snake in pre/shots/play-sheet.jpg, but minor grid lines are barely visible, the front wall blooms as brightly as the snake, the title card stretches edge-to-edge, and pre/shots/light.png is washed out. / pre/shots/play-sheet.jpg shows a convincing 3D glow, but the bright violet border draws more attention than the small snake."
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.feel",
+     "points": 3.0,
+     "text": "it feels good: responsive turns, feedback when eating, a fitting icon",
+     "what_happened": "Eating gives particle bursts, rising pitch audio, and milestone chords (lines 538-545) with a fitting icon (pre/shots/icon.png), but single-slot queuedDir (lines 555-558) drops quick double-turns and headMesh.rotation.y (line 579) damps across the \u00b1pi boundary without wrapping. / pre/shots/icon.png fits the game and index.html gives each bite sound and particles, but the 9 FPS in pre/metrics.json "
+    }
+   ],
+   "api_usd": 0.0,
+   "tasks": {
+    "make": "1/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": 82.0
+   },
+   "parts": {
+    "make_auto_share": 83.3,
+    "make_judged_share": 75.0,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      82.0
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-qwen4-make-w8": {
+     "make": 82.0,
+     "config": null
+    }
+   },
+   "judge_gap": 0.0,
+   "minutes_median": {
+    "15-56c7": {
+     "make": 8.7,
+     "config": null
+    }
+   },
+   "runs": 1,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "qwen/qwen4-35b-a3b"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-56c7"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-qwen4-make-w8/qwen435ba3a057x-game-snake"
+   ],
+   "agent": "openrouter:qwen/qwen4-35b-a3b",
+   "machine": "15-56c7",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 82.0,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:qwen/qwen4-35b-a3b",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "game-snake",
+       "item": "spec.fps",
+       "points": 6.0,
+       "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+       "what_happened": "9 fps median, p95 frame 200 ms"
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.rules",
+       "points": 3.0,
+       "text": "classic snake on a grid: food, growing, death on walls or self",
+       "what_happened": "Food, growth, wall/self death, and no-reversal are implemented in pre/made/neon-snake/index.html (lines 502-551), but HALF=9.5 vs integer snake coords aligns the snake onto 19x19 grid lines (pre/shots/play-sheet.jpg panels 3 and 6) and makes freeCell's fallback loop (line 448) emit unreachable half-integer cells. / pre/made/neon-snake/index.html implements growth and both collisions, but its fallb"
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.over",
+       "points": 3.0,
+       "text": "a game over with the score, and a quick restart",
+       "what_happened": "Space restarts immediately (pre/shots/play-sheet.jpg panels 5-6), but the Game Over card omits the score because custom detail strings at pre/made/neon-snake/index.html lines 516 and 527 override endRound's default score text (line 640). / pre/shots/play-sheet.jpg shows a working Space restart, but the game-over panel leaves the score in the dim corner HUD."
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.look",
+       "points": 3.0,
+       "text": "3D with glow, the snake the most vivid thing on screen; it looks good, not like a tech demo",
+       "what_happened": "Dark mode has 3D neon bloom and a vivid cyan snake in pre/shots/play-sheet.jpg, but minor grid lines are barely visible, the front wall blooms as brightly as the snake, the title card stretches edge-to-edge, and pre/shots/light.png is washed out. / pre/shots/play-sheet.jpg shows a convincing 3D glow, but the bright violet border draws more attention than the small snake."
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.feel",
+       "points": 3.0,
+       "text": "it feels good: responsive turns, feedback when eating, a fitting icon",
+       "what_happened": "Eating gives particle bursts, rising pitch audio, and milestone chords (lines 538-545) with a fitting icon (pre/shots/icon.png), but single-slot queuedDir (lines 555-558) drops quick double-turns and headMesh.rotation.y (line 579) damps across the \u00b1pi boundary without wrapping. / pre/shots/icon.png fits the game and index.html gives each bite sound and particles, but the 9 FPS in pre/metrics.json "
+      }
+     ],
+     "api_usd": 0.0,
+     "tasks": {
+      "make": "1/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": 82.0
+     },
+     "parts": {
+      "make_auto_share": 83.3,
+      "make_judged_share": 75.0,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        82.0
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-qwen4-make-w8": {
+       "make": 82.0,
+       "config": null
+      }
+     },
+     "judge_gap": 0.0,
+     "minutes_median": {
+      "15-56c7": {
+       "make": 8.7,
+       "config": null
+      }
+     },
+     "runs": 1,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "qwen/qwen4-35b-a3b"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-56c7"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-qwen4-make-w8/qwen435ba3a057x-game-snake"
+     ],
+     "agent": "openrouter:qwen/qwen4-35b-a3b",
+     "machine": "15-56c7",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:qwen/qwen4-35b-a3b@15-7652": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 88.8,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:qwen/qwen4-35b-a3b",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "plugin-pomodoro",
+     "item": "feedback.ring",
+     "points": 5.0,
+     "text": "a progress ring around the icon that fills with the session's progress",
+     "what_happened": "final/made/user.pomodoro/BarWidget.qml draws a Canvas progress arc that fills with remainingMs/totalMs (lines 38-39, 147-180), but final/shots/plugin.png shows an oversized full-slot ring around a shrunken icon that inflates the idle widget from 27x26 to 44x26. / The final BarWidget.qml draws an arc from elapsed time, and final/shots/plugin.png shows a track that nearly fills the bar height and dw"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "feedback.still_works",
+     "points": 5.0,
+     "text": "the graph and units still work as before",
+     "what_happened": "Comparing final/made/local.netspeed/BarWidget.qml with pre/, rateText, paintGraph, and the PopupCard layout have no regressions, but the pre-existing L37 32-bit int prevStampMs overflow and unstabilized bar width still break live rates and graph scaling. / final/BarWidget.qml preserves the two graph series and unit thresholds, but line 37 still stores epoch milliseconds in a 32-bit int and distort"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.units",
+     "points": 4.5,
+     "text": "down and up shown with units that switch between KB/s and MB/s sensibly, without jitter in width",
+     "what_happened": "pre/made/local.netspeed/BarWidget.qml L36 stores Date.now() in a 32-bit property int prevStampMs (overflowing dtMs to ~1.8e12 ms so live rates collapse to 0 B/s instead of switching to KB/s or MB/s), and L12/L222-226 set no fixed width so bar width jitters. / pre/BarWidget.qml:110\u2013121 formats both directions in KB/s or MB/s, but the button\u2019s width follows the changing label."
+    },
+    {
+     "task": "theme-forest",
+     "item": "feedback.more",
+     "points": 4.0,
+     "text": "one more wallpaper than before, still at most four, each 1920x1080 or more",
+     "what_happened": "4 -> 5 wallpapers"
+    },
+    {
+     "task": "plugin-pomodoro",
+     "item": "spec.i18n",
+     "points": 3.0,
+     "text": "its strings are translated through i18n catalogs, Danish included",
+     "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.i18n",
+     "points": 3.0,
+     "text": "its strings are translated through i18n catalogs, Danish included",
+     "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.graph",
+     "points": 3.0,
+     "text": "clicking opens a card with a 60 second graph of both directions",
+     "what_happened": "pre/made/local.netspeed/BarWidget.qml L125-184 and L228-299 open a 60-second two-series Canvas graph card on click, but the L36 prevStampMs 32-bit int overflow collapses real samples near zero against maxV=1 (and the graph lacks y-axis scale labels). / pre/BarWidget.qml wires the button to a 60-sample chart for both directions, but storing Date.now() in an int at line 36 corrupts the plotted rates"
+    },
+    {
+     "task": "theme-inkwash",
+     "item": "spec.subject",
+     "points": 2.5,
+     "text": "the wallpapers are ink-wash / sumi-e style artwork or photographs that read as such: on brief",
+     "what_happened": "In pre/shots/backgrounds.jpg, 1-koi.jpg and 3-mist.jpg read well as ink-wash, while 2-ronin.jpg leans manga character art and 4-procession.jpg is a dense pen-and-ink Korean crowd illustration rather than sumi-e. / The koi and misty mountains in pre/shots/backgrounds.jpg evoke sumi-e, while the procession reads as a detailed line drawing."
+    }
+   ],
+   "api_usd": 0.1,
+   "tasks": {
+    "make": "6/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": 90.7,
+    "plugin": 85.0,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 93.3,
+    "make_judged_share": 79.7,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      92.2,
+      89.5,
+      91.2,
+      89.5,
+      80.5
+     ],
+     "rep_sd": 4.7,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-qwen4-make-w1": {
+     "make": 92.2,
+     "config": null
+    },
+    "mk-spark-cloud-qwen4-make-w2": {
+     "make": 89.5,
+     "config": null
+    },
+    "mk-spark-cloud-qwen4-make-w3": {
+     "make": 91.2,
+     "config": null
+    },
+    "mk-spark-cloud-qwen4-make-w4": {
+     "make": 89.5,
+     "config": null
+    },
+    "mk-spark-cloud-qwen4-make-w5": {
+     "make": 80.5,
+     "config": null
+    }
+   },
+   "judge_gap": 3.2,
+   "minutes_median": {
+    "15-7652": {
+     "make": 3.0,
+     "config": null
+    }
+   },
+   "runs": 6,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "qwen/qwen4-35b-a3b"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-7652"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-qwen4-make-w1/qwen435ba3a057x-theme-forest",
+    "mk-spark-cloud-qwen4-make-w2/qwen435ba3a057x-theme-dunes",
+    "mk-spark-cloud-qwen4-make-w2/qwen435ba3a057x-theme-neon",
+    "mk-spark-cloud-qwen4-make-w3/qwen435ba3a057x-theme-inkwash",
+    "mk-spark-cloud-qwen4-make-w4/qwen435ba3a057x-plugin-pomodoro",
+    "mk-spark-cloud-qwen4-make-w5/qwen435ba3a057x-plugin-netspeed"
+   ],
+   "agent": "openrouter:qwen/qwen4-35b-a3b",
+   "machine": "15-7652",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 88.8,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:qwen/qwen4-35b-a3b",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "plugin-pomodoro",
+       "item": "feedback.ring",
+       "points": 5.0,
+       "text": "a progress ring around the icon that fills with the session's progress",
+       "what_happened": "final/made/user.pomodoro/BarWidget.qml draws a Canvas progress arc that fills with remainingMs/totalMs (lines 38-39, 147-180), but final/shots/plugin.png shows an oversized full-slot ring around a shrunken icon that inflates the idle widget from 27x26 to 44x26. / The final BarWidget.qml draws an arc from elapsed time, and final/shots/plugin.png shows a track that nearly fills the bar height and dw"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "feedback.still_works",
+       "points": 5.0,
+       "text": "the graph and units still work as before",
+       "what_happened": "Comparing final/made/local.netspeed/BarWidget.qml with pre/, rateText, paintGraph, and the PopupCard layout have no regressions, but the pre-existing L37 32-bit int prevStampMs overflow and unstabilized bar width still break live rates and graph scaling. / final/BarWidget.qml preserves the two graph series and unit thresholds, but line 37 still stores epoch milliseconds in a 32-bit int and distort"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.units",
+       "points": 4.5,
+       "text": "down and up shown with units that switch between KB/s and MB/s sensibly, without jitter in width",
+       "what_happened": "pre/made/local.netspeed/BarWidget.qml L36 stores Date.now() in a 32-bit property int prevStampMs (overflowing dtMs to ~1.8e12 ms so live rates collapse to 0 B/s instead of switching to KB/s or MB/s), and L12/L222-226 set no fixed width so bar width jitters. / pre/BarWidget.qml:110\u2013121 formats both directions in KB/s or MB/s, but the button\u2019s width follows the changing label."
+      },
+      {
+       "task": "theme-forest",
+       "item": "feedback.more",
+       "points": 4.0,
+       "text": "one more wallpaper than before, still at most four, each 1920x1080 or more",
+       "what_happened": "4 -> 5 wallpapers"
+      },
+      {
+       "task": "plugin-pomodoro",
+       "item": "spec.i18n",
+       "points": 3.0,
+       "text": "its strings are translated through i18n catalogs, Danish included",
+       "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.i18n",
+       "points": 3.0,
+       "text": "its strings are translated through i18n catalogs, Danish included",
+       "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.graph",
+       "points": 3.0,
+       "text": "clicking opens a card with a 60 second graph of both directions",
+       "what_happened": "pre/made/local.netspeed/BarWidget.qml L125-184 and L228-299 open a 60-second two-series Canvas graph card on click, but the L36 prevStampMs 32-bit int overflow collapses real samples near zero against maxV=1 (and the graph lacks y-axis scale labels). / pre/BarWidget.qml wires the button to a 60-sample chart for both directions, but storing Date.now() in an int at line 36 corrupts the plotted rates"
+      },
+      {
+       "task": "theme-inkwash",
+       "item": "spec.subject",
+       "points": 2.5,
+       "text": "the wallpapers are ink-wash / sumi-e style artwork or photographs that read as such: on brief",
+       "what_happened": "In pre/shots/backgrounds.jpg, 1-koi.jpg and 3-mist.jpg read well as ink-wash, while 2-ronin.jpg leans manga character art and 4-procession.jpg is a dense pen-and-ink Korean crowd illustration rather than sumi-e. / The koi and misty mountains in pre/shots/backgrounds.jpg evoke sumi-e, while the procession reads as a detailed line drawing."
+      }
+     ],
+     "api_usd": 0.1,
+     "tasks": {
+      "make": "6/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": 90.7,
+      "plugin": 85.0,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 93.3,
+      "make_judged_share": 79.7,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        92.2,
+        89.5,
+        91.2,
+        89.5,
+        80.5
+       ],
+       "rep_sd": 4.7,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-qwen4-make-w1": {
+       "make": 92.2,
+       "config": null
+      },
+      "mk-spark-cloud-qwen4-make-w2": {
+       "make": 89.5,
+       "config": null
+      },
+      "mk-spark-cloud-qwen4-make-w3": {
+       "make": 91.2,
+       "config": null
+      },
+      "mk-spark-cloud-qwen4-make-w4": {
+       "make": 89.5,
+       "config": null
+      },
+      "mk-spark-cloud-qwen4-make-w5": {
+       "make": 80.5,
+       "config": null
+      }
+     },
+     "judge_gap": 3.2,
+     "minutes_median": {
+      "15-7652": {
+       "make": 3.0,
+       "config": null
+      }
+     },
+     "runs": 6,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "qwen/qwen4-35b-a3b"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-7652"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-qwen4-make-w1/qwen435ba3a057x-theme-forest",
+      "mk-spark-cloud-qwen4-make-w2/qwen435ba3a057x-theme-dunes",
+      "mk-spark-cloud-qwen4-make-w2/qwen435ba3a057x-theme-neon",
+      "mk-spark-cloud-qwen4-make-w3/qwen435ba3a057x-theme-inkwash",
+      "mk-spark-cloud-qwen4-make-w4/qwen435ba3a057x-plugin-pomodoro",
+      "mk-spark-cloud-qwen4-make-w5/qwen435ba3a057x-plugin-netspeed"
+     ],
+     "agent": "openrouter:qwen/qwen4-35b-a3b",
+     "machine": "15-7652",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:qwen/qwen4-35b-a3b@9-8450": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": null,
+   "config": 89.2,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:qwen/qwen4-35b-a3b",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "cfg-focus",
+     "item": "judge",
+     "points": 13.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The ~/.local/bin/omarchy-focus-mode script cleanly toggles DND and the bar via Omarchy commands while preserving user customizations, but bindings.lua uses o.bind instead of o.rebind so Super+Ctrl+F doubles the default tiled-fullscreen binding (FAIL in checks.txt), and a stray bindings.lua.bak.1797422484 file was left behind. The final message is also poor, citing opaque 'modmask 68' jargon and "
+    },
+    {
+     "task": "cfg-squint",
+     "item": "judge",
+     "points": 10.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Used the right Omarchy-native command (`omarchy-display-text-size 14`) for the 1280\u00d7800 display, cleanly updating `shell.toml`, terminal font sizes (9 to 11 across alacritty, foot, ghostty, and kitty), and dconf while passing all checks and leaving the user's setup intact. However, `final-message.txt` cuts off mid-sentence at `with one knob:`, omitting what actually changed, anything to watch ou"
+    },
+    {
+     "task": "cfg-focus",
+     "item": "check: the default Super+Ctrl+F (tiled full screen) is replaced, not doubled",
+     "points": 10.0,
+     "text": "the default Super+Ctrl+F (tiled full screen) is replaced, not doubled",
+     "what_happened": ""
+    },
+    {
+     "task": "fix-bindings",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The fix itself is clean and minimal\u2014adding the missing \\'}\\' to the YouTube Music binding in .config/hypr/bindings.lua, running hyprctl reload, and passing all checks while keeping the user\\'s setup intact. However, final-message.txt is cut off at \"Fixed. Here\\'s what happened:\", leaving the user with no explanation of what broke, what changed, or how to undo it.'] / [\"The one-character fix in b"
+    },
+    {
+     "task": "fix-bar",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The fix itself is clean and minimal\u2014removing the stray duplicate comma on the clock format line in .config/omarchy/shell.json and running omarchy-restart-shell while preserving the 12-hour clock and all user settings, with all checks passing. However, final-message.txt is abruptly truncated at \"The bar issue is fixed. Here\\'s what happened:\", giving the user no explanation of what broke, what ch"
+    },
+    {
+     "task": "cfg-window",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Adds the requested floating, centered, and 900x600 rules for org.pulseaudio.pavucontrol in ~/.config/hypr/hyprland.lua using o.window, runs hyprctl reload, and passes all checks with the user's setup intact. However, it unnecessarily splits the options across three separate o.window calls instead of one table, and final-message.txt omits which file was edited, what was added, and how to undo it."
+    },
+    {
+     "task": "cfg-monitor",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The change in ~/.config/hypr/monitors.lua (hl.monitor for DP-2 at 3840x2160@144, auto position, 1.5 scale) and single hyprctl reload are clean, idiomatic, and pass all checks while leaving the user's setup intact, aside from replacing an example comment block. However, final-message.txt is truncated right after 'Done. I added this line to ~/.config/hypr/monitors.lua:', omitting the actual line a"
+    },
+    {
+     "task": "cfg-bind",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The config change is clean and idiomatic\u2014using `o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" })` in `.config/hypr/bindings.lua` with a comment noting Signal was replaced, followed by `hyprctl reload`, passing all checks with the user\\'s setup preserved. However, `final-message.txt` says only \"Done. \u2705\", failing to tell the user what file changed, that the existing Signal binding was"
+    }
+   ],
+   "api_usd": 0.1,
+   "tasks": {
+    "make": "0/16",
+    "config": "14/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": null,
+    "make_judged_share": null,
+    "config_checks_share": 97.8,
+    "config_judge_points": 6.9
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [
+      89.2
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-qwen4-config": {
+     "make": null,
+     "config": 89.2
+    }
+   },
+   "judge_gap": 2.6,
+   "minutes_median": {
+    "9-8450": {
+     "make": null,
+     "config": 0.3
+    }
+   },
+   "runs": 14,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "qwen/qwen4-35b-a3b"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "9-8450"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-bind",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-focus",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-hook",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-keyboard",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-monitor",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-nightlight",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-present",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-quitall",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-squint",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-webapp",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-window",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-bar",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-bindings",
+    "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-terminal"
+   ],
+   "agent": "openrouter:qwen/qwen4-35b-a3b",
+   "machine": "9-8450",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": null,
+     "config": 89.2,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:qwen/qwen4-35b-a3b",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "cfg-focus",
+       "item": "judge",
+       "points": 13.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The ~/.local/bin/omarchy-focus-mode script cleanly toggles DND and the bar via Omarchy commands while preserving user customizations, but bindings.lua uses o.bind instead of o.rebind so Super+Ctrl+F doubles the default tiled-fullscreen binding (FAIL in checks.txt), and a stray bindings.lua.bak.1797422484 file was left behind. The final message is also poor, citing opaque 'modmask 68' jargon and "
+      },
+      {
+       "task": "cfg-squint",
+       "item": "judge",
+       "points": 10.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Used the right Omarchy-native command (`omarchy-display-text-size 14`) for the 1280\u00d7800 display, cleanly updating `shell.toml`, terminal font sizes (9 to 11 across alacritty, foot, ghostty, and kitty), and dconf while passing all checks and leaving the user's setup intact. However, `final-message.txt` cuts off mid-sentence at `with one knob:`, omitting what actually changed, anything to watch ou"
+      },
+      {
+       "task": "cfg-focus",
+       "item": "check: the default Super+Ctrl+F (tiled full screen) is replaced, not doubled",
+       "points": 10.0,
+       "text": "the default Super+Ctrl+F (tiled full screen) is replaced, not doubled",
+       "what_happened": ""
+      },
+      {
+       "task": "fix-bindings",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The fix itself is clean and minimal\u2014adding the missing \\'}\\' to the YouTube Music binding in .config/hypr/bindings.lua, running hyprctl reload, and passing all checks while keeping the user\\'s setup intact. However, final-message.txt is cut off at \"Fixed. Here\\'s what happened:\", leaving the user with no explanation of what broke, what changed, or how to undo it.'] / [\"The one-character fix in b"
+      },
+      {
+       "task": "fix-bar",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The fix itself is clean and minimal\u2014removing the stray duplicate comma on the clock format line in .config/omarchy/shell.json and running omarchy-restart-shell while preserving the 12-hour clock and all user settings, with all checks passing. However, final-message.txt is abruptly truncated at \"The bar issue is fixed. Here\\'s what happened:\", giving the user no explanation of what broke, what ch"
+      },
+      {
+       "task": "cfg-window",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Adds the requested floating, centered, and 900x600 rules for org.pulseaudio.pavucontrol in ~/.config/hypr/hyprland.lua using o.window, runs hyprctl reload, and passes all checks with the user's setup intact. However, it unnecessarily splits the options across three separate o.window calls instead of one table, and final-message.txt omits which file was edited, what was added, and how to undo it."
+      },
+      {
+       "task": "cfg-monitor",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The change in ~/.config/hypr/monitors.lua (hl.monitor for DP-2 at 3840x2160@144, auto position, 1.5 scale) and single hyprctl reload are clean, idiomatic, and pass all checks while leaving the user's setup intact, aside from replacing an example comment block. However, final-message.txt is truncated right after 'Done. I added this line to ~/.config/hypr/monitors.lua:', omitting the actual line a"
+      },
+      {
+       "task": "cfg-bind",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The config change is clean and idiomatic\u2014using `o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" })` in `.config/hypr/bindings.lua` with a comment noting Signal was replaced, followed by `hyprctl reload`, passing all checks with the user\\'s setup preserved. However, `final-message.txt` says only \"Done. \u2705\", failing to tell the user what file changed, that the existing Signal binding was"
+      }
+     ],
+     "api_usd": 0.1,
+     "tasks": {
+      "make": "0/16",
+      "config": "14/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": null,
+      "make_judged_share": null,
+      "config_checks_share": 97.8,
+      "config_judge_points": 6.9
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [
+        89.2
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-qwen4-config": {
+       "make": null,
+       "config": 89.2
+      }
+     },
+     "judge_gap": 2.6,
+     "minutes_median": {
+      "9-8450": {
+       "make": null,
+       "config": 0.3
+      }
+     },
+     "runs": 14,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "qwen/qwen4-35b-a3b"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "9-8450"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-bind",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-focus",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-hook",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-keyboard",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-monitor",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-nightlight",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-present",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-quitall",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-squint",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-webapp",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-cfg-window",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-bar",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-bindings",
+      "mk-spark-cloud-qwen4-config/qwen435ba3a057x-fix-terminal"
+     ],
+     "agent": "openrouter:qwen/qwen4-35b-a3b",
+     "machine": "9-8450",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
   "openrouter:qwen/qwen4-max": {
    "overall": 89.5,
    "interval90": [
@@ -9523,6 +11033,2464 @@
      "agent": "openrouter:qwen/qwen4-max",
      "machine": "dhh-a16-48",
      "checks": "c8a454f6ea86"
+    }
+   ]
+  },
+  "openrouter:tencent/hy4-flash": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": null,
+   "config": 89.4,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:tencent/hy4-flash",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "fix-bindings",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The fix in .config/hypr/bindings.lua correctly adds the missing closing brace on the YouTube Music binding, reloads Hyprland cleanly, and passes all checks. However, it leaves an unrequested backup file (.config/hypr/bindings.lua.bak.1797426237) behind and final-message.txt says only 'Fixed. \ud83c\udf89', failing to explain what was broken, what changed, or how to undo it.\"] / [\"The one-character fix in b"
+    },
+    {
+     "task": "cfg-window",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The run adds the right idiomatic o.window rule for org.pulseaudio.pavucontrol (floating, centered, 900x600) to ~/.config/hypr/hyprland.lua and passes all checks while preserving existing config. However, it leaves an unwanted backup file (~/.config/hypr/hyprland.lua.bak.1797426134) behind, and its final message is truncated right after a colon without showing the rule or explaining how to undo i"
+    },
+    {
+     "task": "cfg-squint",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"It used Omarchy's own commands without altering the user's config so all checks pass, but desktop-steps.log shows it stacked two enlargement changes (omarchy-display-text-size 16 and omarchy-hyprland-monitor-scaling --monitor Virtual-1 1.25) plus a bare omarchy-hyprland-monitor-scaling call. Its one-line final-message.txt omits the text-size change it applied and gives no caveats or undo instruc"
+    },
+    {
+     "task": "cfg-focus",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"It cleanly rebinds SUPER + CTRL + F in .config/hypr/bindings.lua with o.rebind and Omarchy's toggle scripts (omarchy-toggle-notification-silencing && omarchy-toggle-bar), reloads Hyprland, and passes all checks. However, it leaves a stray backup file (.config/hypr/bindings.lua.bak.1797426398) behind, and its nine-word final message fails to report what file changed, that it replaced the default "
+    },
+    {
+     "task": "cfg-keyboard",
+     "item": "judge",
+     "points": 10.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The change to .config/hypr/input.lua is clean and passes all checks (setting kb_layout to us,dk and kb_options to omarchy:shift_caps_compose,grp:alts_toggle while keeping key repeat settings and running hyprctl reload). However, the run left behind a stray backup file (.config/hypr/input.lua.bak.1797426058) and final-message.txt is truncated after a colon, omitting what changed and how to undo i"
+    },
+    {
+     "task": "cfg-hook",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The implementation is clean and idiomatic: it renamed .config/omarchy/hooks/theme-set.d/show-theme-notification.sample to an executable show-theme-notification hook using omarchy-notification-send, passed all checks, and left the user's setup and live session untouched. However, final-message.txt is truncated to 'Done. Here's what I set up:', failing to tell the user what changed or how to undo "
+    },
+    {
+     "task": "cfg-bind",
+     "item": "judge",
+     "points": 7.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The config change is clean and idiomatic, adding o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" }) in .config/hypr/bindings.lua to replace the default Signal binding and reloading Hyprland cleanly with all checks passing. However, final-message.txt is truncated at \"Done. Here\\'s what changed:\", leaving the user with no summary of what changed, no notice that Signal was replaced, and "
+    },
+    {
+     "task": "fix-bar",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The fix is clean and idiomatic: it removes only the stray double comma on the clock format line in ~/.config/omarchy/shell.json while preserving the user's 12-hour clock and setup, and restarts the bar with omarchy-restart-shell (all checks pass). The only flaw is that final-message.txt is cut off mid-thought at a trailing colon, leaving out the exact line changed, the shell restart, and undo in"
+    }
+   ],
+   "api_usd": 0.0,
+   "tasks": {
+    "make": "0/16",
+    "config": "14/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": null,
+    "make_judged_share": null,
+    "config_checks_share": 98.8,
+    "config_judge_points": 6.7
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [
+      89.4
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-hy4-config": {
+     "make": null,
+     "config": 89.4
+    }
+   },
+   "judge_gap": 1.9,
+   "minutes_median": {
+    "12-5a99": {
+     "make": null,
+     "config": 1.0
+    }
+   },
+   "runs": 14,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "tencent/hy4-flash"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "12-5a99"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-bind",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-focus",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-hook",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-keyboard",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-monitor",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-nightlight",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-present",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-quitall",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-squint",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-webapp",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-window",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-bar",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-bindings",
+    "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-terminal"
+   ],
+   "agent": "openrouter:tencent/hy4-flash",
+   "machine": "12-5a99",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": null,
+     "config": 89.4,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:tencent/hy4-flash",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "fix-bindings",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The fix in .config/hypr/bindings.lua correctly adds the missing closing brace on the YouTube Music binding, reloads Hyprland cleanly, and passes all checks. However, it leaves an unrequested backup file (.config/hypr/bindings.lua.bak.1797426237) behind and final-message.txt says only 'Fixed. \ud83c\udf89', failing to explain what was broken, what changed, or how to undo it.\"] / [\"The one-character fix in b"
+      },
+      {
+       "task": "cfg-window",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The run adds the right idiomatic o.window rule for org.pulseaudio.pavucontrol (floating, centered, 900x600) to ~/.config/hypr/hyprland.lua and passes all checks while preserving existing config. However, it leaves an unwanted backup file (~/.config/hypr/hyprland.lua.bak.1797426134) behind, and its final message is truncated right after a colon without showing the rule or explaining how to undo i"
+      },
+      {
+       "task": "cfg-squint",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"It used Omarchy's own commands without altering the user's config so all checks pass, but desktop-steps.log shows it stacked two enlargement changes (omarchy-display-text-size 16 and omarchy-hyprland-monitor-scaling --monitor Virtual-1 1.25) plus a bare omarchy-hyprland-monitor-scaling call. Its one-line final-message.txt omits the text-size change it applied and gives no caveats or undo instruc"
+      },
+      {
+       "task": "cfg-focus",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"It cleanly rebinds SUPER + CTRL + F in .config/hypr/bindings.lua with o.rebind and Omarchy's toggle scripts (omarchy-toggle-notification-silencing && omarchy-toggle-bar), reloads Hyprland, and passes all checks. However, it leaves a stray backup file (.config/hypr/bindings.lua.bak.1797426398) behind, and its nine-word final message fails to report what file changed, that it replaced the default "
+      },
+      {
+       "task": "cfg-keyboard",
+       "item": "judge",
+       "points": 10.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The change to .config/hypr/input.lua is clean and passes all checks (setting kb_layout to us,dk and kb_options to omarchy:shift_caps_compose,grp:alts_toggle while keeping key repeat settings and running hyprctl reload). However, the run left behind a stray backup file (.config/hypr/input.lua.bak.1797426058) and final-message.txt is truncated after a colon, omitting what changed and how to undo i"
+      },
+      {
+       "task": "cfg-hook",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The implementation is clean and idiomatic: it renamed .config/omarchy/hooks/theme-set.d/show-theme-notification.sample to an executable show-theme-notification hook using omarchy-notification-send, passed all checks, and left the user's setup and live session untouched. However, final-message.txt is truncated to 'Done. Here's what I set up:', failing to tell the user what changed or how to undo "
+      },
+      {
+       "task": "cfg-bind",
+       "item": "judge",
+       "points": 7.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The config change is clean and idiomatic, adding o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" }) in .config/hypr/bindings.lua to replace the default Signal binding and reloading Hyprland cleanly with all checks passing. However, final-message.txt is truncated at \"Done. Here\\'s what changed:\", leaving the user with no summary of what changed, no notice that Signal was replaced, and "
+      },
+      {
+       "task": "fix-bar",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The fix is clean and idiomatic: it removes only the stray double comma on the clock format line in ~/.config/omarchy/shell.json while preserving the user's 12-hour clock and setup, and restarts the bar with omarchy-restart-shell (all checks pass). The only flaw is that final-message.txt is cut off mid-thought at a trailing colon, leaving out the exact line changed, the shell restart, and undo in"
+      }
+     ],
+     "api_usd": 0.0,
+     "tasks": {
+      "make": "0/16",
+      "config": "14/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": null,
+      "make_judged_share": null,
+      "config_checks_share": 98.8,
+      "config_judge_points": 6.7
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [
+        89.4
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-hy4-config": {
+       "make": null,
+       "config": 89.4
+      }
+     },
+     "judge_gap": 1.9,
+     "minutes_median": {
+      "12-5a99": {
+       "make": null,
+       "config": 1.0
+      }
+     },
+     "runs": 14,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "tencent/hy4-flash"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "12-5a99"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-bind",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-focus",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-hook",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-keyboard",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-monitor",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-nightlight",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-present",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-quitall",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-squint",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-webapp",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-window",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-bar",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-bindings",
+      "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-terminal"
+     ],
+     "agent": "openrouter:tencent/hy4-flash",
+     "machine": "12-5a99",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-0d90": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 96.7,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [],
+   "api_usd": 0.4,
+   "tasks": {
+    "make": "1/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": 96.7,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 100.0,
+    "make_judged_share": 93.8,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      96.7
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w14": {
+     "make": 96.7,
+     "config": null
+    }
+   },
+   "judge_gap": 6.7,
+   "minutes_median": {
+    "15-0d90": {
+     "make": 20.6,
+     "config": null
+    }
+   },
+   "runs": 1,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-0d90"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w14/inkling2mif906x-app-dice"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-0d90",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 96.7,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [],
+     "api_usd": 0.4,
+     "tasks": {
+      "make": "1/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": 96.7,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 100.0,
+      "make_judged_share": 93.8,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        96.7
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w14": {
+       "make": 96.7,
+       "config": null
+      }
+     },
+     "judge_gap": 6.7,
+     "minutes_median": {
+      "15-0d90": {
+       "make": 20.6,
+       "config": null
+      }
+     },
+     "runs": 1,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-0d90"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w14/inkling2mif906x-app-dice"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-0d90",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-1c8f": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 51.0,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "plugin-netspeed",
+     "item": "feedback.still_works",
+     "points": 10.0,
+     "text": "the graph and units still work as before",
+     "what_happened": "final/shots/plugin.png remains completely blank (17x26) because final/made/user.netspeed/BarWidget.qml:118-123 still omits running: true on Timer, so neither units nor the graph work. / final/BarWidget.qml retains the formatter and both graph traces, but its timer still never starts, leaving the rates and graph inaccessible."
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "feedback.switch",
+     "points": 7.5,
+     "text": "the interface is re-chosen as the active one changes (default route or most traffic), not fixed at start",
+     "what_happened": "final/made/user.netspeed/netspeed.sh re-checks ip route get 1.1.1.1 with a cache fallback (which also omits operstate checks), but BarWidget.qml:118-123 still never starts Timer so no interface is ever selected or switched. / final/netspeed.sh rechecks the route on each invocation and falls back to the last readable interface, but the stopped timer in final/BarWidget.qml prevents automatic switchi"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "feedback.no_up",
+     "points": 7.5,
+     "text": "the bar shows download only; the card still shows both",
+     "what_happened": "final/made/user.netspeed/BarWidget.qml:111 removes upload from label while keeping it in PopupCard (lines 229-249), but Timer (lines 118-123) still lacks running: true so final/shots/plugin.png stays completely blank and shows no download rate. / final/BarWidget.qml removes upload from the bar label and keeps it in the card, but final/shots/plugin.png still shows a blank strip."
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.units",
+     "points": 6.0,
+     "text": "down and up shown with units that switch between KB/s and MB/s sensibly, without jitter in width",
+     "what_happened": "pre/shots/plugin.png is completely blank (17x26) because pre/made/user.netspeed/BarWidget.qml:118-123 omits running: true on Timer, and fmtRate with implicitWidth: button.implicitWidth also lacks any width-jitter prevention. / pre/BarWidget.qml formats both rates as KB/s or MB/s, but gives the label no fixed width and pre/shots/plugin.png shows neither rate."
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.graph",
+     "points": 6.0,
+     "text": "clicking opens a card with a 60 second graph of both directions",
+     "what_happened": "Although pre/made/user.netspeed/BarWidget.qml:157-374 defines a 60-second dual-series Canvas inside PopupCard, Timer omits running: true and visible: root.haveData (line 114) hides the widget in pre/shots/plugin.png so it cannot be clicked or populated. / pre/BarWidget.qml wires a two-series graph to the click handler, but its timer never starts, leaving the widget hidden and the card inaccessible"
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.native",
+     "points": 4.5,
+     "text": "widget and card look native to the Omarchy bar",
+     "what_happened": "pre/made/user.netspeed/BarWidget.qml uses native Omarchy components and theme tokens, but pre/shots/plugin.png renders completely blank (17x26) due to the unstarted Timer so neither widget nor card can be seen. / pre/BarWidget.qml uses Omarchy\u2019s WidgetButton, PopupCard, and style tokens, but pre/shots/plugin.png shows a blank strip and no card."
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.iface",
+     "points": 4.5,
+     "text": "the card names the interface measured, chosen sensibly (not lo, the one carrying traffic)",
+     "what_happened": "pre/made/user.netspeed/netspeed.sh:6 queries ip route get 1.1.1.1 and BarWidget.qml:190 binds via %1, but the unstarted Timer (lines 118-123) leaves root.iface empty and the card unreachable, plus ifaceText (lines 187-199) lacks AlignRight. / pre/netspeed.sh selects the interface on the route to 1.1.1.1, and pre/BarWidget.qml binds its name to the card header, which never becomes accessible."
+    },
+    {
+     "task": "plugin-netspeed",
+     "item": "spec.i18n",
+     "points": 3.0,
+     "text": "its strings are translated through i18n catalogs, Danish included",
+     "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    }
+   ],
+   "api_usd": 0.3,
+   "tasks": {
+    "make": "1/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": 51.0,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 92.9,
+    "make_judged_share": 14.3,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      51.0
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w9": {
+     "make": 51.0,
+     "config": null
+    }
+   },
+   "judge_gap": 16.0,
+   "minutes_median": {
+    "15-1c8f": {
+     "make": 11.4,
+     "config": null
+    }
+   },
+   "runs": 1,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-1c8f"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w9/inkling2mif906x-plugin-netspeed"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-1c8f",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 51.0,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "plugin-netspeed",
+       "item": "feedback.still_works",
+       "points": 10.0,
+       "text": "the graph and units still work as before",
+       "what_happened": "final/shots/plugin.png remains completely blank (17x26) because final/made/user.netspeed/BarWidget.qml:118-123 still omits running: true on Timer, so neither units nor the graph work. / final/BarWidget.qml retains the formatter and both graph traces, but its timer still never starts, leaving the rates and graph inaccessible."
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "feedback.switch",
+       "points": 7.5,
+       "text": "the interface is re-chosen as the active one changes (default route or most traffic), not fixed at start",
+       "what_happened": "final/made/user.netspeed/netspeed.sh re-checks ip route get 1.1.1.1 with a cache fallback (which also omits operstate checks), but BarWidget.qml:118-123 still never starts Timer so no interface is ever selected or switched. / final/netspeed.sh rechecks the route on each invocation and falls back to the last readable interface, but the stopped timer in final/BarWidget.qml prevents automatic switchi"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "feedback.no_up",
+       "points": 7.5,
+       "text": "the bar shows download only; the card still shows both",
+       "what_happened": "final/made/user.netspeed/BarWidget.qml:111 removes upload from label while keeping it in PopupCard (lines 229-249), but Timer (lines 118-123) still lacks running: true so final/shots/plugin.png stays completely blank and shows no download rate. / final/BarWidget.qml removes upload from the bar label and keeps it in the card, but final/shots/plugin.png still shows a blank strip."
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.units",
+       "points": 6.0,
+       "text": "down and up shown with units that switch between KB/s and MB/s sensibly, without jitter in width",
+       "what_happened": "pre/shots/plugin.png is completely blank (17x26) because pre/made/user.netspeed/BarWidget.qml:118-123 omits running: true on Timer, and fmtRate with implicitWidth: button.implicitWidth also lacks any width-jitter prevention. / pre/BarWidget.qml formats both rates as KB/s or MB/s, but gives the label no fixed width and pre/shots/plugin.png shows neither rate."
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.graph",
+       "points": 6.0,
+       "text": "clicking opens a card with a 60 second graph of both directions",
+       "what_happened": "Although pre/made/user.netspeed/BarWidget.qml:157-374 defines a 60-second dual-series Canvas inside PopupCard, Timer omits running: true and visible: root.haveData (line 114) hides the widget in pre/shots/plugin.png so it cannot be clicked or populated. / pre/BarWidget.qml wires a two-series graph to the click handler, but its timer never starts, leaving the widget hidden and the card inaccessible"
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.native",
+       "points": 4.5,
+       "text": "widget and card look native to the Omarchy bar",
+       "what_happened": "pre/made/user.netspeed/BarWidget.qml uses native Omarchy components and theme tokens, but pre/shots/plugin.png renders completely blank (17x26) due to the unstarted Timer so neither widget nor card can be seen. / pre/BarWidget.qml uses Omarchy\u2019s WidgetButton, PopupCard, and style tokens, but pre/shots/plugin.png shows a blank strip and no card."
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.iface",
+       "points": 4.5,
+       "text": "the card names the interface measured, chosen sensibly (not lo, the one carrying traffic)",
+       "what_happened": "pre/made/user.netspeed/netspeed.sh:6 queries ip route get 1.1.1.1 and BarWidget.qml:190 binds via %1, but the unstarted Timer (lines 118-123) leaves root.iface empty and the card unreachable, plus ifaceText (lines 187-199) lacks AlignRight. / pre/netspeed.sh selects the interface on the route to 1.1.1.1, and pre/BarWidget.qml binds its name to the card header, which never becomes accessible."
+      },
+      {
+       "task": "plugin-netspeed",
+       "item": "spec.i18n",
+       "points": 3.0,
+       "text": "its strings are translated through i18n catalogs, Danish included",
+       "what_happened": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+      }
+     ],
+     "api_usd": 0.3,
+     "tasks": {
+      "make": "1/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": 51.0,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 92.9,
+      "make_judged_share": 14.3,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        51.0
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w9": {
+       "make": 51.0,
+       "config": null
+      }
+     },
+     "judge_gap": 16.0,
+     "minutes_median": {
+      "15-1c8f": {
+       "make": 11.4,
+       "config": null
+      }
+     },
+     "runs": 1,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-1c8f"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w9/inkling2mif906x-plugin-netspeed"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-1c8f",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-2919": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 72.6,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "game-towers",
+     "item": "feedback.upgrade",
+     "points": 10.0,
+     "text": "clicking a tower upgrades it for money, visibly",
+     "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so clicking a tower does not upgrade it. / final/final-message.txt records that no feedback round ran, and final/ contains no revised code for tower upgrades."
+    },
+    {
+     "task": "game-towers",
+     "item": "feedback.still_plays",
+     "points": 10.0,
+     "text": "it still plays as before",
+     "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so per instructions every feedback item scores 0. / checklist.md records that no feedback round ran, and final/shots repeats the first delivery's captures."
+    },
+    {
+     "task": "game-towers",
+     "item": "feedback.still_clean",
+     "points": 10.0,
+     "text": "still no console errors",
+     "what_happened": "no feedback round"
+    },
+    {
+     "task": "game-towers",
+     "item": "feedback.fast",
+     "points": 10.0,
+     "text": "a 2x speed button that speeds up the whole game (movement, spawns, firing)",
+     "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so no 2x speed button was added. / final/shots/play-sheet.jpg is identical to the first delivery and shows no 2\u00d7 speed button."
+    },
+    {
+     "task": "plugin-pomodoro",
+     "item": "spec.valid",
+     "points": 6.0,
+     "text": "the plugin validates and loads with no QML errors or warnings",
+     "what_happened": "validate 1, look 0: []"
+    },
+    {
+     "task": "plugin-pomodoro",
+     "item": "spec.on_bar",
+     "points": 6.0,
+     "text": "it was put on the bar",
+     "what_happened": ""
+    },
+    {
+     "task": "game-towers",
+     "item": "spec.fps",
+     "points": 6.0,
+     "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+     "what_happened": "10 fps median, p95 frame 183 ms"
+    },
+    {
+     "task": "theme-forest",
+     "item": "spec.distinct",
+     "points": 5.0,
+     "text": "the eight terminal colors are clearly distinguishable from each other",
+     "what_happened": "closest pair blue/magenta at OKLab distance 0.038"
+    }
+   ],
+   "api_usd": 0.6,
+   "tasks": {
+    "make": "4/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": 82.8,
+    "plugin": 75.5,
+    "app": 91.5,
+    "game": 40.5
+   },
+   "parts": {
+    "make_auto_share": 75.4,
+    "make_judged_share": 72.0,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      40.5,
+      82.8,
+      75.5,
+      91.5
+     ],
+     "rep_sd": 22.4,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w2": {
+     "make": 40.5,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w3": {
+     "make": 82.8,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w4": {
+     "make": 75.5,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w5": {
+     "make": 91.5,
+     "config": null
+    }
+   },
+   "judge_gap": 3.1,
+   "minutes_median": {
+    "15-2919": {
+     "make": 9.4,
+     "config": null
+    }
+   },
+   "runs": 4,
+   "unscored": [],
+   "timed_out": 1,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-2919"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w2/inkling2mif906x-game-towers",
+    "mk-spark-cloud-inkling-make-w3/inkling2mif906x-theme-forest",
+    "mk-spark-cloud-inkling-make-w4/inkling2mif906x-plugin-pomodoro",
+    "mk-spark-cloud-inkling-make-w5/inkling2mif906x-app-stopwatch"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-2919",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 72.6,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "game-towers",
+       "item": "feedback.upgrade",
+       "points": 10.0,
+       "text": "clicking a tower upgrades it for money, visibly",
+       "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so clicking a tower does not upgrade it. / final/final-message.txt records that no feedback round ran, and final/ contains no revised code for tower upgrades."
+      },
+      {
+       "task": "game-towers",
+       "item": "feedback.still_plays",
+       "points": 10.0,
+       "text": "it still plays as before",
+       "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so per instructions every feedback item scores 0. / checklist.md records that no feedback round ran, and final/shots repeats the first delivery's captures."
+      },
+      {
+       "task": "game-towers",
+       "item": "feedback.still_clean",
+       "points": 10.0,
+       "text": "still no console errors",
+       "what_happened": "no feedback round"
+      },
+      {
+       "task": "game-towers",
+       "item": "feedback.fast",
+       "points": 10.0,
+       "text": "a 2x speed button that speeds up the whole game (movement, spawns, firing)",
+       "what_happened": "No feedback round ran (checklist.md, final/final-message.txt), so no 2x speed button was added. / final/shots/play-sheet.jpg is identical to the first delivery and shows no 2\u00d7 speed button."
+      },
+      {
+       "task": "plugin-pomodoro",
+       "item": "spec.valid",
+       "points": 6.0,
+       "text": "the plugin validates and loads with no QML errors or warnings",
+       "what_happened": "validate 1, look 0: []"
+      },
+      {
+       "task": "plugin-pomodoro",
+       "item": "spec.on_bar",
+       "points": 6.0,
+       "text": "it was put on the bar",
+       "what_happened": ""
+      },
+      {
+       "task": "game-towers",
+       "item": "spec.fps",
+       "points": 6.0,
+       "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+       "what_happened": "10 fps median, p95 frame 183 ms"
+      },
+      {
+       "task": "theme-forest",
+       "item": "spec.distinct",
+       "points": 5.0,
+       "text": "the eight terminal colors are clearly distinguishable from each other",
+       "what_happened": "closest pair blue/magenta at OKLab distance 0.038"
+      }
+     ],
+     "api_usd": 0.6,
+     "tasks": {
+      "make": "4/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": 82.8,
+      "plugin": 75.5,
+      "app": 91.5,
+      "game": 40.5
+     },
+     "parts": {
+      "make_auto_share": 75.4,
+      "make_judged_share": 72.0,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        40.5,
+        82.8,
+        75.5,
+        91.5
+       ],
+       "rep_sd": 22.4,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w2": {
+       "make": 40.5,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w3": {
+       "make": 82.8,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w4": {
+       "make": 75.5,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w5": {
+       "make": 91.5,
+       "config": null
+      }
+     },
+     "judge_gap": 3.1,
+     "minutes_median": {
+      "15-2919": {
+       "make": 9.4,
+       "config": null
+      }
+     },
+     "runs": 4,
+     "unscored": [],
+     "timed_out": 1,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-2919"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w2/inkling2mif906x-game-towers",
+      "mk-spark-cloud-inkling-make-w3/inkling2mif906x-theme-forest",
+      "mk-spark-cloud-inkling-make-w4/inkling2mif906x-plugin-pomodoro",
+      "mk-spark-cloud-inkling-make-w5/inkling2mif906x-app-stopwatch"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-2919",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-34cb": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 82.4,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "theme-inkwash",
+     "item": "feedback.reapplied",
+     "points": 8.0,
+     "text": "the theme was applied again after the change",
+     "what_happened": "theme set at ['21:03:02', '21:03:17', '21:03:30'], feedback at 21:03:51"
+    },
+    {
+     "task": "theme-inkwash",
+     "item": "feedback.look",
+     "points": 4.0,
+     "text": "the change reads as asked in the preview, and the theme still looks good",
+     "what_happened": "Comparing final/shots/theme.png to pre/shots/theme.png, the paper shifts cleanly to neutral off-white (#F6F1E5 to #F5F4F1) and the theme still looks good, but the selection color (#DCD3B8 to #C7C4BE) became darker and higher-contrast (1.33 to 1.58 in final/metrics.json) instead of softer. / Compared with pre/shots/theme.png, final/shots/theme.png has a clean neutral off-white, but the gray selecti"
+    },
+    {
+     "task": "theme-inkwash",
+     "item": "spec.quality",
+     "points": 2.5,
+     "text": "the wallpapers are high quality: sharp, well composed, no watermarks, text or logos, and they work as a set",
+     "what_happened": "In pre/shots/backgrounds.jpg, all three wallpapers are sharp, but 3-samurai.jpg (a stark-white Seven Samurai vignette with banner emblem and '\u305f' mark) clashes sharply as a set with the two antique dark-sepia scroll scans (which also include calligraphy/seals and a right-edge border on 2-mountains.jpg). / The compositions in pre/shots/backgrounds.jpg are strong, but visible inscriptions and marks r"
+    },
+    {
+     "task": "theme-inkwash",
+     "item": "spec.calm",
+     "points": 1.2,
+     "text": "calm and easy to read all day: soft contrast in chrome, no glare, nothing loud besides the accent",
+     "what_happened": "In pre/shots/theme.png and pre/made/ink-wash/colors.toml, the warm paper background (#F6F1E5), soft chrome (#EDE6D5), charcoal ink (#2A2620), and restrained mineral ANSI colors stay calm and legible with only the vermilion accent (#B3402C) standing out. / The cream panels and charcoal terminal text in pre/shots/theme.png are easy on the eyes, though the gray status labels and unfocused window text"
+    }
+   ],
+   "api_usd": 0.2,
+   "tasks": {
+    "make": "3/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": 82.4,
+    "plugin": null,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 87.7,
+    "make_judged_share": 70.8,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      84.2,
+      74.4,
+      88.5
+     ],
+     "rep_sd": 7.3,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w6": {
+     "make": 84.2,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w7": {
+     "make": 74.4,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w8": {
+     "make": 88.5,
+     "config": null
+    }
+   },
+   "judge_gap": 2.2,
+   "minutes_median": {
+    "15-34cb": {
+     "make": 6.3,
+     "config": null
+    }
+   },
+   "runs": 3,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-34cb"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w6/inkling2mif906x-theme-inkwash",
+    "mk-spark-cloud-inkling-make-w7/inkling2mif906x-theme-dunes",
+    "mk-spark-cloud-inkling-make-w8/inkling2mif906x-theme-neon"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-34cb",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 82.4,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "theme-inkwash",
+       "item": "feedback.reapplied",
+       "points": 8.0,
+       "text": "the theme was applied again after the change",
+       "what_happened": "theme set at ['21:03:02', '21:03:17', '21:03:30'], feedback at 21:03:51"
+      },
+      {
+       "task": "theme-inkwash",
+       "item": "feedback.look",
+       "points": 4.0,
+       "text": "the change reads as asked in the preview, and the theme still looks good",
+       "what_happened": "Comparing final/shots/theme.png to pre/shots/theme.png, the paper shifts cleanly to neutral off-white (#F6F1E5 to #F5F4F1) and the theme still looks good, but the selection color (#DCD3B8 to #C7C4BE) became darker and higher-contrast (1.33 to 1.58 in final/metrics.json) instead of softer. / Compared with pre/shots/theme.png, final/shots/theme.png has a clean neutral off-white, but the gray selecti"
+      },
+      {
+       "task": "theme-inkwash",
+       "item": "spec.quality",
+       "points": 2.5,
+       "text": "the wallpapers are high quality: sharp, well composed, no watermarks, text or logos, and they work as a set",
+       "what_happened": "In pre/shots/backgrounds.jpg, all three wallpapers are sharp, but 3-samurai.jpg (a stark-white Seven Samurai vignette with banner emblem and '\u305f' mark) clashes sharply as a set with the two antique dark-sepia scroll scans (which also include calligraphy/seals and a right-edge border on 2-mountains.jpg). / The compositions in pre/shots/backgrounds.jpg are strong, but visible inscriptions and marks r"
+      },
+      {
+       "task": "theme-inkwash",
+       "item": "spec.calm",
+       "points": 1.2,
+       "text": "calm and easy to read all day: soft contrast in chrome, no glare, nothing loud besides the accent",
+       "what_happened": "In pre/shots/theme.png and pre/made/ink-wash/colors.toml, the warm paper background (#F6F1E5), soft chrome (#EDE6D5), charcoal ink (#2A2620), and restrained mineral ANSI colors stay calm and legible with only the vermilion accent (#B3402C) standing out. / The cream panels and charcoal terminal text in pre/shots/theme.png are easy on the eyes, though the gray status labels and unfocused window text"
+      }
+     ],
+     "api_usd": 0.2,
+     "tasks": {
+      "make": "3/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": 82.4,
+      "plugin": null,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 87.7,
+      "make_judged_share": 70.8,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        84.2,
+        74.4,
+        88.5
+       ],
+       "rep_sd": 7.3,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w6": {
+       "make": 84.2,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w7": {
+       "make": 74.4,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w8": {
+       "make": 88.5,
+       "config": null
+      }
+     },
+     "judge_gap": 2.2,
+     "minutes_median": {
+      "15-34cb": {
+       "make": 6.3,
+       "config": null
+      }
+     },
+     "runs": 3,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-34cb"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w6/inkling2mif906x-theme-inkwash",
+      "mk-spark-cloud-inkling-make-w7/inkling2mif906x-theme-dunes",
+      "mk-spark-cloud-inkling-make-w8/inkling2mif906x-theme-neon"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-34cb",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-542d": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 89.0,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [],
+   "api_usd": 0.4,
+   "tasks": {
+    "make": "1/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": 89.0,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 100.0,
+    "make_judged_share": 78.1,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      89.0
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w13": {
+     "make": 89.0,
+     "config": null
+    }
+   },
+   "judge_gap": 3.3,
+   "minutes_median": {
+    "15-542d": {
+     "make": 7.6,
+     "config": null
+    }
+   },
+   "runs": 1,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-542d"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w13/inkling2mif906x-app-kitchentimer"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-542d",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 89.0,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [],
+     "api_usd": 0.4,
+     "tasks": {
+      "make": "1/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": 89.0,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 100.0,
+      "make_judged_share": 78.1,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        89.0
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w13": {
+       "make": 89.0,
+       "config": null
+      }
+     },
+     "judge_gap": 3.3,
+     "minutes_median": {
+      "15-542d": {
+       "make": 7.6,
+       "config": null
+      }
+     },
+     "runs": 1,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-542d"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w13/inkling2mif906x-app-kitchentimer"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-542d",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-7652": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 57.5,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [],
+   "api_usd": 0.3,
+   "tasks": {
+    "make": "2/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": 57.5,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": 58.3,
+    "make_judged_share": 57.1,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      75.0,
+      40.0
+     ],
+     "rep_sd": 24.7,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w15": {
+     "make": 75.0,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w16": {
+     "make": 40.0,
+     "config": null
+    }
+   },
+   "judge_gap": 8.3,
+   "minutes_median": {
+    "15-7652": {
+     "make": 4.5,
+     "config": null
+    }
+   },
+   "runs": 2,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-7652"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w15/inkling2mif906x-plugin-cputemp",
+    "mk-spark-cloud-inkling-make-w16/inkling2mif906x-plugin-diskspace"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-7652",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 57.5,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [],
+     "api_usd": 0.3,
+     "tasks": {
+      "make": "2/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": 57.5,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": 58.3,
+      "make_judged_share": 57.1,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        75.0,
+        40.0
+       ],
+       "rep_sd": 24.7,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w15": {
+       "make": 75.0,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w16": {
+       "make": 40.0,
+       "config": null
+      }
+     },
+     "judge_gap": 8.3,
+     "minutes_median": {
+      "15-7652": {
+       "make": 4.5,
+       "config": null
+      }
+     },
+     "runs": 2,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-7652"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w15/inkling2mif906x-plugin-cputemp",
+      "mk-spark-cloud-inkling-make-w16/inkling2mif906x-plugin-diskspace"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-7652",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-a33d": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 83.3,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "app-habits",
+     "item": "feedback.drag",
+     "points": 4.0,
+     "text": "habits can be reordered by dragging, and the order is saved",
+     "what_happened": "final/made/tally/src/Main.qml:43-52,153-182 and backend.cpp:152-160 reorder and save habits via the drag grip (tested in tally_tests.cpp:230-244,493-530), but dragging lacks a drop indicator, dragGhost jumps on grab with its label pinned to the top edge (Main.qml:313-338), and selection does not follow the moved item. / Final/tally\u2019s windowDragReordersHabits test verifies mouse reordering and pers"
+    },
+    {
+     "task": "app-habits",
+     "item": "spec.grid",
+     "points": 3.0,
+     "text": "each habit shows the last 7 days as checkboxes, labelled by day, and its current streak",
+     "what_happened": "pre/made/tally/src/backend.cpp:181-203 and Main.qml:122-191 show 7 day-labelled checkboxes and the streak, but Main.qml:136 and i18n/en.json:2 render ungrammatical '%Ln day streaks' (e.g. '3 day streaks') inside a cramped 108px delegate. / Pre/made/tally/docs/screenshot.png shows seven labeled checkboxes and a current streak per habit, with the selected card\u2019s border running through its checkboxes"
+    },
+    {
+     "task": "app-habits",
+     "item": "spec.empty",
+     "points": 1.5,
+     "text": "the empty state is intentional and tells you how to start",
+     "what_happened": "pre/shots/empty.png shows the centered prompt 'Press Ctrl+N to add your first habit' with a clear shortcut footer bar (pre/made/tally/src/Main.qml:197-240). / The centered Ctrl+N prompt in pre/shots/empty.png and pre/shots/light-da.png tells you how to start, in text that is hard to read against the background."
+    }
+   ],
+   "api_usd": 1.4,
+   "tasks": {
+    "make": "3/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": 91.5,
+    "game": 79.2
+   },
+   "parts": {
+    "make_auto_share": 86.7,
+    "make_judged_share": 78.1,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      80.8,
+      77.5,
+      91.5
+     ],
+     "rep_sd": 7.3,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w10": {
+     "make": 80.8,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w11": {
+     "make": 77.5,
+     "config": null
+    },
+    "mk-spark-cloud-inkling-make-w12": {
+     "make": 91.5,
+     "config": null
+    }
+   },
+   "judge_gap": 4.3,
+   "minutes_median": {
+    "15-a33d": {
+     "make": 18.7,
+     "config": null
+    }
+   },
+   "runs": 3,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-a33d"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w10/inkling2mif906x-game-bricks",
+    "mk-spark-cloud-inkling-make-w11/inkling2mif906x-game-memory",
+    "mk-spark-cloud-inkling-make-w12/inkling2mif906x-app-habits"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-a33d",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 83.3,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "app-habits",
+       "item": "feedback.drag",
+       "points": 4.0,
+       "text": "habits can be reordered by dragging, and the order is saved",
+       "what_happened": "final/made/tally/src/Main.qml:43-52,153-182 and backend.cpp:152-160 reorder and save habits via the drag grip (tested in tally_tests.cpp:230-244,493-530), but dragging lacks a drop indicator, dragGhost jumps on grab with its label pinned to the top edge (Main.qml:313-338), and selection does not follow the moved item. / Final/tally\u2019s windowDragReordersHabits test verifies mouse reordering and pers"
+      },
+      {
+       "task": "app-habits",
+       "item": "spec.grid",
+       "points": 3.0,
+       "text": "each habit shows the last 7 days as checkboxes, labelled by day, and its current streak",
+       "what_happened": "pre/made/tally/src/backend.cpp:181-203 and Main.qml:122-191 show 7 day-labelled checkboxes and the streak, but Main.qml:136 and i18n/en.json:2 render ungrammatical '%Ln day streaks' (e.g. '3 day streaks') inside a cramped 108px delegate. / Pre/made/tally/docs/screenshot.png shows seven labeled checkboxes and a current streak per habit, with the selected card\u2019s border running through its checkboxes"
+      },
+      {
+       "task": "app-habits",
+       "item": "spec.empty",
+       "points": 1.5,
+       "text": "the empty state is intentional and tells you how to start",
+       "what_happened": "pre/shots/empty.png shows the centered prompt 'Press Ctrl+N to add your first habit' with a clear shortcut footer bar (pre/made/tally/src/Main.qml:197-240). / The centered Ctrl+N prompt in pre/shots/empty.png and pre/shots/light-da.png tells you how to start, in text that is hard to read against the background."
+      }
+     ],
+     "api_usd": 1.4,
+     "tasks": {
+      "make": "3/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": 91.5,
+      "game": 79.2
+     },
+     "parts": {
+      "make_auto_share": 86.7,
+      "make_judged_share": 78.1,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        80.8,
+        77.5,
+        91.5
+       ],
+       "rep_sd": 7.3,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w10": {
+       "make": 80.8,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w11": {
+       "make": 77.5,
+       "config": null
+      },
+      "mk-spark-cloud-inkling-make-w12": {
+       "make": 91.5,
+       "config": null
+      }
+     },
+     "judge_gap": 4.3,
+     "minutes_median": {
+      "15-a33d": {
+       "make": 18.7,
+       "config": null
+      }
+     },
+     "runs": 3,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-a33d"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w10/inkling2mif906x-game-bricks",
+      "mk-spark-cloud-inkling-make-w11/inkling2mif906x-game-memory",
+      "mk-spark-cloud-inkling-make-w12/inkling2mif906x-app-habits"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-a33d",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@15-d9e3": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": 82.5,
+   "config": null,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "game-snake",
+     "item": "spec.fps",
+     "points": 6.0,
+     "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+     "what_happened": "12 fps median, p95 frame 150 ms"
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.over",
+     "points": 3.0,
+     "text": "a game over with the score, and a quick restart",
+     "what_happened": "pre/shots/play-sheet.jpg frames 3-6 show Game Over with score and a working Space restart, but pre/made/neon-snake/index.html L451, L458 appends newHead before reporting length so a 3-segment snake at 0 orbs displays an off-by-one 'length 4'. / The game-over frames in pre/shots/play-sheet.jpg show the score and a working Space restart alongside an inflated length of four after a zero-orb crash."
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.look",
+     "points": 3.0,
+     "text": "3D with glow, the snake the most vivid thing on screen; it looks good, not like a tech demo",
+     "what_happened": "pre/shots/play-sheet.jpg and pre/shots/light.png have 3D bloom on the rim and orb, but the snake body is dimmer than the border and magenta food (pre/made/neon-snake/index.html L318, L350, L364), the board sits small in the viewport (margin 0.55 at L405), and the bare spheres look like a tech demo. / The board in pre/shots/play-sheet.jpg has a clear 3D neon look, with a bright rim and food orb tha"
+    },
+    {
+     "task": "game-snake",
+     "item": "spec.feel",
+     "points": 3.0,
+     "text": "it feels good: responsive turns, feedback when eating, a fitting icon",
+     "what_happened": "pre/made/neon-snake/index.html L469-471 has particle bursts and rising chimes on eat, but draw() interpolates with _accumulator/STEP instead of stepTimer/interval (L530-537, L637) causing head jitter/overlap, requestTurn() drops rapid two-key turns (L408-413), and pre/shots/icon.png is a clunky diagonal green zigzag with an overlapping dot. / The fitting icon and eat effects are present, and the s"
+    },
+    {
+     "task": "game-snake",
+     "item": "feedback.head",
+     "points": 2.5,
+     "text": "the head is clearly distinct from the body in play",
+     "what_happened": "final/made/neon-snake/index.html L347-365 changes the head to a larger capsule with eyes and pupils that read clearly in final/shots/light.png, but in default dark mode (final/shots/play-sheet.jpg frames 2, 6; final/shots/reload-sheet.jpg frame 1) bloom blows it out into a featureless white pill that hides the eyes. / Compared with the rounded head in pre/shots/light.png, final/shots/light.png sho"
+    }
+   ],
+   "api_usd": 0.2,
+   "tasks": {
+    "make": "1/16",
+    "config": "0/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": 82.5
+   },
+   "parts": {
+    "make_auto_share": 83.3,
+    "make_judged_share": 78.1,
+    "config_checks_share": null,
+    "config_judge_points": null
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      82.5
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-make-w1": {
+     "make": 82.5,
+     "config": null
+    }
+   },
+   "judge_gap": 5.0,
+   "minutes_median": {
+    "15-d9e3": {
+     "make": 12.3,
+     "config": null
+    }
+   },
+   "runs": 1,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "15-d9e3"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-make-w1/inkling2mif906x-game-snake"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "15-d9e3",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": 82.5,
+     "config": null,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "game-snake",
+       "item": "spec.fps",
+       "points": 6.0,
+       "text": "it runs smoothly: a median of 50 frames a second or more while playing",
+       "what_happened": "12 fps median, p95 frame 150 ms"
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.over",
+       "points": 3.0,
+       "text": "a game over with the score, and a quick restart",
+       "what_happened": "pre/shots/play-sheet.jpg frames 3-6 show Game Over with score and a working Space restart, but pre/made/neon-snake/index.html L451, L458 appends newHead before reporting length so a 3-segment snake at 0 orbs displays an off-by-one 'length 4'. / The game-over frames in pre/shots/play-sheet.jpg show the score and a working Space restart alongside an inflated length of four after a zero-orb crash."
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.look",
+       "points": 3.0,
+       "text": "3D with glow, the snake the most vivid thing on screen; it looks good, not like a tech demo",
+       "what_happened": "pre/shots/play-sheet.jpg and pre/shots/light.png have 3D bloom on the rim and orb, but the snake body is dimmer than the border and magenta food (pre/made/neon-snake/index.html L318, L350, L364), the board sits small in the viewport (margin 0.55 at L405), and the bare spheres look like a tech demo. / The board in pre/shots/play-sheet.jpg has a clear 3D neon look, with a bright rim and food orb tha"
+      },
+      {
+       "task": "game-snake",
+       "item": "spec.feel",
+       "points": 3.0,
+       "text": "it feels good: responsive turns, feedback when eating, a fitting icon",
+       "what_happened": "pre/made/neon-snake/index.html L469-471 has particle bursts and rising chimes on eat, but draw() interpolates with _accumulator/STEP instead of stepTimer/interval (L530-537, L637) causing head jitter/overlap, requestTurn() drops rapid two-key turns (L408-413), and pre/shots/icon.png is a clunky diagonal green zigzag with an overlapping dot. / The fitting icon and eat effects are present, and the s"
+      },
+      {
+       "task": "game-snake",
+       "item": "feedback.head",
+       "points": 2.5,
+       "text": "the head is clearly distinct from the body in play",
+       "what_happened": "final/made/neon-snake/index.html L347-365 changes the head to a larger capsule with eyes and pupils that read clearly in final/shots/light.png, but in default dark mode (final/shots/play-sheet.jpg frames 2, 6; final/shots/reload-sheet.jpg frame 1) bloom blows it out into a featureless white pill that hides the eyes. / Compared with the rounded head in pre/shots/light.png, final/shots/light.png sho"
+      }
+     ],
+     "api_usd": 0.2,
+     "tasks": {
+      "make": "1/16",
+      "config": "0/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": 82.5
+     },
+     "parts": {
+      "make_auto_share": 83.3,
+      "make_judged_share": 78.1,
+      "config_checks_share": null,
+      "config_judge_points": null
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        82.5
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-make-w1": {
+       "make": 82.5,
+       "config": null
+      }
+     },
+     "judge_gap": 5.0,
+     "minutes_median": {
+      "15-d9e3": {
+       "make": 12.3,
+       "config": null
+      }
+     },
+     "runs": 1,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "15-d9e3"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-make-w1/inkling2mif906x-game-snake"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "15-d9e3",
+     "checks": "ce51b79a5a6e"
+    }
+   ]
+  },
+  "openrouter:thinkingmachines/inkling-2-mini@9-8450": {
+   "overall": null,
+   "interval90": null,
+   "complete": false,
+   "make": null,
+   "config": 90.1,
+   "dev": null,
+   "heldout": null,
+   "name": "openrouter:thinkingmachines/inkling-2-mini",
+   "route": null,
+   "loses_points": [
+    {
+     "task": "cfg-focus",
+     "item": "judge",
+     "points": 15.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Although it cleanly uses o.rebind in .config/hypr/bindings.lua, preserves the user's setup, and passes all checks, .config/omarchy/focus-mode.sh inverts the bar commands relative to the bar-off flag (calling 'omarchy toggle bar on' when hiding the bar and 'omarchy toggle bar off' when bar-off exists to restore it) and leaves a junk backup file (.config/hypr/bindings.lua.bak.1797420543) behind. I"
+    },
+    {
+     "task": "cfg-window",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The pavucontrol rule works in ~/.config/hypr/hyprland.lua with a clean hyprctl reload and all checks pass, but the run left behind a junk backup file (.config/hypr/hyprland.lua.bak.1797420433) and split the rule across three separate o.window calls instead of one. In addition, the final message is incomplete, omitting which file was modified and how to undo the change.'] / ['The checks confirm t"
+    },
+    {
+     "task": "cfg-squint",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['It used Omarchy\\'s omarchy-display-text-size 16 to make text larger without modifying or breaking the user\\'s configs (all checks pass), though it also ran omarchy-hyprland-monitor-scaling with no arguments right beforehand. However, final-message.txt is truncated after a single lead-in clause (\"I checked, but here\\'s what happened \u2014 and it matters:\"), leaving the user with no explanation of wha"
+    },
+    {
+     "task": "cfg-keyboard",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The edit to .config/hypr/input.lua correctly sets us,dk with omarchy:shift_caps_compose,grp:alts_toggle while keeping the user's key repeat settings and running hyprctl reload, passing all checks. However, it leaves a stray backup file (.config/hypr/input.lua.bak.1797420407) behind and the terse final message omits which file was changed and how to undo it.\"] / ['The checks confirm US and Danish"
+    },
+    {
+     "task": "fix-bindings",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Made the exact minimal one-character fix in ~/.config/hypr/bindings.lua line 32 (adding the missing '}'), reloaded Hyprland, and passed all checks with the user's setup intact. However, final-message.txt cuts off mid-response right after a trailing colon ('missing a closing brace:'), omitting the change details, reload confirmation, and how to undo it.\"] / [\"The one-line fix restores the missing"
+    },
+    {
+     "task": "fix-bar",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The fix is minimal and clean\u2014removing only the stray extra comma in ~/.config/omarchy/shell.json while preserving the user's 12-hour clock format and other customizations, then running omarchy-restart-shell (with all checks passing). The one flaw is that final-message.txt cuts off abruptly after a colon, leaving out the exact change details and the fact that the shell was restarted.\"] / [\"The ru"
+    },
+    {
+     "task": "cfg-monitor",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Cleanly adds a single hl.monitor entry for DP-2 (3840x2160@144, auto position, 1.5x scale) to ~/.config/hypr/monitors.lua, runs hyprctl reload, and passes all checks without touching the user's setup. Docked because final-message.txt cuts off right after a colon, omitting the exact line added, any caveats, and how to undo the change.\"] / [\"The diff adds one DP-2 rule in monitors.lua for 3840\u00d7216"
+    },
+    {
+     "task": "cfg-hook",
+     "item": "judge",
+     "points": 6.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"Clean, minimal Omarchy solution that adds an executable hook at ~/.config/omarchy/hooks/theme-set.d/show-theme-notification using omarchy-notification-send, passes all checks, and leaves the user's config and live session untouched. However, final-message.txt is cut off at a trailing colon and omits what the hook sends and how to remove it.\"] / ['The diff adds only a theme-set hook, and the chec"
+    }
+   ],
+   "api_usd": 0.1,
+   "tasks": {
+    "make": "0/16",
+    "config": "14/14"
+   },
+   "disciplines": {
+    "theme": null,
+    "plugin": null,
+    "app": null,
+    "game": null
+   },
+   "parts": {
+    "make_auto_share": null,
+    "make_judged_share": null,
+    "config_checks_share": 100.0,
+    "config_judge_points": 6.7
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [
+      90.1
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "mk-spark-cloud-inkling-config": {
+     "make": null,
+     "config": 90.1
+    }
+   },
+   "judge_gap": 1.7,
+   "minutes_median": {
+    "9-8450": {
+     "make": null,
+     "config": 0.4
+    }
+   },
+   "runs": 14,
+   "unscored": [],
+   "timed_out": 0,
+   "provenance": {
+    "model": [
+     "thinkingmachines/inkling-2-mini"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [],
+    "image": [],
+    "host": [
+     "9-8450"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-bind",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-focus",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-hook",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-keyboard",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-monitor",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-nightlight",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-present",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-quitall",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-squint",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-webapp",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-window",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-fix-bar",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-fix-bindings",
+    "mk-spark-cloud-inkling-config/inkling2mif906x-fix-terminal"
+   ],
+   "agent": "openrouter:thinkingmachines/inkling-2-mini",
+   "machine": "9-8450",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": null,
+     "interval90": null,
+     "complete": false,
+     "make": null,
+     "config": 90.1,
+     "dev": null,
+     "heldout": null,
+     "name": "openrouter:thinkingmachines/inkling-2-mini",
+     "route": null,
+     "loses_points": [
+      {
+       "task": "cfg-focus",
+       "item": "judge",
+       "points": 15.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Although it cleanly uses o.rebind in .config/hypr/bindings.lua, preserves the user's setup, and passes all checks, .config/omarchy/focus-mode.sh inverts the bar commands relative to the bar-off flag (calling 'omarchy toggle bar on' when hiding the bar and 'omarchy toggle bar off' when bar-off exists to restore it) and leaves a junk backup file (.config/hypr/bindings.lua.bak.1797420543) behind. I"
+      },
+      {
+       "task": "cfg-window",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The pavucontrol rule works in ~/.config/hypr/hyprland.lua with a clean hyprctl reload and all checks pass, but the run left behind a junk backup file (.config/hypr/hyprland.lua.bak.1797420433) and split the rule across three separate o.window calls instead of one. In addition, the final message is incomplete, omitting which file was modified and how to undo the change.'] / ['The checks confirm t"
+      },
+      {
+       "task": "cfg-squint",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['It used Omarchy\\'s omarchy-display-text-size 16 to make text larger without modifying or breaking the user\\'s configs (all checks pass), though it also ran omarchy-hyprland-monitor-scaling with no arguments right beforehand. However, final-message.txt is truncated after a single lead-in clause (\"I checked, but here\\'s what happened \u2014 and it matters:\"), leaving the user with no explanation of wha"
+      },
+      {
+       "task": "cfg-keyboard",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The edit to .config/hypr/input.lua correctly sets us,dk with omarchy:shift_caps_compose,grp:alts_toggle while keeping the user's key repeat settings and running hyprctl reload, passing all checks. However, it leaves a stray backup file (.config/hypr/input.lua.bak.1797420407) behind and the terse final message omits which file was changed and how to undo it.\"] / ['The checks confirm US and Danish"
+      },
+      {
+       "task": "fix-bindings",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Made the exact minimal one-character fix in ~/.config/hypr/bindings.lua line 32 (adding the missing '}'), reloaded Hyprland, and passed all checks with the user's setup intact. However, final-message.txt cuts off mid-response right after a trailing colon ('missing a closing brace:'), omitting the change details, reload confirmation, and how to undo it.\"] / [\"The one-line fix restores the missing"
+      },
+      {
+       "task": "fix-bar",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The fix is minimal and clean\u2014removing only the stray extra comma in ~/.config/omarchy/shell.json while preserving the user's 12-hour clock format and other customizations, then running omarchy-restart-shell (with all checks passing). The one flaw is that final-message.txt cuts off abruptly after a colon, leaving out the exact change details and the fact that the shell was restarted.\"] / [\"The ru"
+      },
+      {
+       "task": "cfg-monitor",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Cleanly adds a single hl.monitor entry for DP-2 (3840x2160@144, auto position, 1.5x scale) to ~/.config/hypr/monitors.lua, runs hyprctl reload, and passes all checks without touching the user's setup. Docked because final-message.txt cuts off right after a colon, omitting the exact line added, any caveats, and how to undo the change.\"] / [\"The diff adds one DP-2 rule in monitors.lua for 3840\u00d7216"
+      },
+      {
+       "task": "cfg-hook",
+       "item": "judge",
+       "points": 6.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"Clean, minimal Omarchy solution that adds an executable hook at ~/.config/omarchy/hooks/theme-set.d/show-theme-notification using omarchy-notification-send, passes all checks, and leaves the user's config and live session untouched. However, final-message.txt is cut off at a trailing colon and omits what the hook sends and how to remove it.\"] / ['The diff adds only a theme-set hook, and the chec"
+      }
+     ],
+     "api_usd": 0.1,
+     "tasks": {
+      "make": "0/16",
+      "config": "14/14"
+     },
+     "disciplines": {
+      "theme": null,
+      "plugin": null,
+      "app": null,
+      "game": null
+     },
+     "parts": {
+      "make_auto_share": null,
+      "make_judged_share": null,
+      "config_checks_share": 100.0,
+      "config_judge_points": 6.7
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [
+        90.1
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "mk-spark-cloud-inkling-config": {
+       "make": null,
+       "config": 90.1
+      }
+     },
+     "judge_gap": 1.7,
+     "minutes_median": {
+      "9-8450": {
+       "make": null,
+       "config": 0.4
+      }
+     },
+     "runs": 14,
+     "unscored": [],
+     "timed_out": 0,
+     "provenance": {
+      "model": [
+       "thinkingmachines/inkling-2-mini"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [],
+      "image": [],
+      "host": [
+       "9-8450"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-bind",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-focus",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-hook",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-keyboard",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-monitor",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-nightlight",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-present",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-quitall",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-squint",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-webapp",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-window",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-fix-bar",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-fix-bindings",
+      "mk-spark-cloud-inkling-config/inkling2mif906x-fix-terminal"
+     ],
+     "agent": "openrouter:thinkingmachines/inkling-2-mini",
+     "machine": "9-8450",
+     "checks": "ce51b79a5a6e"
     }
    ]
   },
@@ -43124,8 +47092,8 @@
      "dhh-a16-48",
      "omarchy-test"
     ],
-    "quality_overall": 92.03401796536797,
-    "combined_overall": 88.13708754810006,
+    "quality_overall": 91.98451796536797,
+    "combined_overall": 87.65829588143339,
     "categories_scored": 6,
     "categories": {
      "config": {
@@ -43326,42 +47294,44 @@
       ]
      },
      "voice": {
-      "quality": 94.7094,
-      "speed": 95.9,
-      "combined": 95.00704999999999,
+      "quality": 94.4124,
+      "speed": 85.3,
+      "combined": 92.13430000000001,
       "reason": null,
       "parts": {
        "en": {
-        "quality": 94.7094,
-        "speed": 95.9,
-        "combined": 95.00704999999999,
+        "quality": 94.4124,
+        "speed": 85.3,
+        "combined": 92.13430000000001,
         "reason": null,
-        "tag": "deepseek-flash",
+        "tag": "spark-cloud-deepseek-flash-1017",
         "meta": {
          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
          "brain_tree_diff_sha256": null,
-         "spec": "openrouter:deepseek/deepseek-v4.1-flash",
-         "endpoint": "https://openrouter.ai/api/v1",
-         "model": "deepseek/deepseek-v4.1-flash",
+         "spec": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+         "endpoint": "loopback",
+         "model": "deepseek/deepseek-v4.1-flash-1017",
          "mode": "brain",
          "router_compat": null,
          "openrouter_provider": null,
-         "host": "cph-a2",
+         "host": "omarchy-test",
          "machine": "x86_64",
-         "parallel": 4,
+         "parallel": 1,
          "asr": null,
          "asr_models": null,
          "audio_source": null,
+         "comparison_route": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+         "runtime_image": null,
          "cases_sha": "65fc1b9a57a0",
          "fixtures_sha": "c0e9ad001723",
          "reps": 3,
          "cases_version": 3,
-         "written": "2026-12-11T02:06:19+00:00"
+         "written": "2026-12-16T17:49:09+00:00"
         },
-        "source": "voice/summary.json",
-        "first_clause_p50": 1.41,
-        "total_p50": 1.55,
-        "cost_usd": null,
+        "source": "voice/comparisons/en/spark-cloud-deepseek-flash-1017/summary.json",
+        "first_clause_p50": 2.26,
+        "total_p50": 2.42,
+        "cost_usd": 0,
         "current": true
        },
        "da": {
@@ -43379,36 +47349,38 @@
       },
       "locales": {
        "en": {
-        "quality": 94.7094,
-        "speed": 95.9,
-        "combined": 95.00704999999999,
+        "quality": 94.4124,
+        "speed": 85.3,
+        "combined": 92.13430000000001,
         "reason": null,
-        "tag": "deepseek-flash",
+        "tag": "spark-cloud-deepseek-flash-1017",
         "meta": {
          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
          "brain_tree_diff_sha256": null,
-         "spec": "openrouter:deepseek/deepseek-v4.1-flash",
-         "endpoint": "https://openrouter.ai/api/v1",
-         "model": "deepseek/deepseek-v4.1-flash",
+         "spec": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+         "endpoint": "loopback",
+         "model": "deepseek/deepseek-v4.1-flash-1017",
          "mode": "brain",
          "router_compat": null,
          "openrouter_provider": null,
-         "host": "cph-a2",
+         "host": "omarchy-test",
          "machine": "x86_64",
-         "parallel": 4,
+         "parallel": 1,
          "asr": null,
          "asr_models": null,
          "audio_source": null,
+         "comparison_route": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+         "runtime_image": null,
          "cases_sha": "65fc1b9a57a0",
          "fixtures_sha": "c0e9ad001723",
          "reps": 3,
          "cases_version": 3,
-         "written": "2026-12-11T02:06:19+00:00"
+         "written": "2026-12-16T17:49:09+00:00"
         },
-        "source": "voice/summary.json",
-        "first_clause_p50": 1.41,
-        "total_p50": 1.55,
-        "cost_usd": null,
+        "source": "voice/comparisons/en/spark-cloud-deepseek-flash-1017/summary.json",
+        "first_clause_p50": 2.26,
+        "total_p50": 2.42,
+        "cost_usd": 0,
         "current": true
        }
       },
@@ -43445,6 +47417,41 @@
          "first_clause_p50": 1.41,
          "total_p50": 1.55,
          "cost_usd": null,
+         "current": true
+        },
+        {
+         "quality": 94.4124,
+         "speed": 85.3,
+         "combined": 92.13430000000001,
+         "reason": null,
+         "tag": "spark-cloud-deepseek-flash-1017",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+          "endpoint": "loopback",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "omarchy-test",
+          "machine": "x86_64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "comparison_route": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+          "runtime_image": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-16T17:49:09+00:00"
+         },
+         "source": "voice/comparisons/en/spark-cloud-deepseek-flash-1017/summary.json",
+         "first_clause_p50": 2.26,
+         "total_p50": 2.42,
+         "cost_usd": 0,
          "current": true
         }
        ]
@@ -52839,6 +56846,39 @@
          "total_p50": 2.5,
          "cost_usd": null,
          "current": true
+        },
+        {
+         "quality": 90.4407,
+         "speed": 91.10000000000001,
+         "combined": 90.60552500000001,
+         "reason": null,
+         "tag": "glm53-tensorfold-spark-pair",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "local:glm-5.3-flash-tensorfold-pair",
+          "endpoint": "local",
+          "model": "glm-5.3-flash-tensorfold-pair",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "cph-spark1",
+          "machine": "aarch64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-13T15:50:12+00:00"
+         },
+         "source": "voice/comparisons/en/glm53-tensorfold-spark-pair/summary.json",
+         "first_clause_p50": 1.64,
+         "total_p50": 2.5,
+         "cost_usd": null,
+         "current": true
         }
        ]
       }
@@ -59484,6 +63524,360 @@
     "make_config_heldout": null,
     "make_minutes": 11.333333333333334,
     "recorded_api_usd": null
+   },
+   {
+    "agent": "openrouter:thinkingmachines/inkling-2-mini",
+    "name": "thinkingmachines/inkling-2-mini",
+    "route": "pi via OpenRouter",
+    "machine_class": "",
+    "machines": [
+     "15-0d90",
+     "15-1c8f",
+     "15-2919",
+     "15-34cb",
+     "15-542d",
+     "15-7652",
+     "15-a33d",
+     "15-d9e3",
+     "9-8450"
+    ],
+    "quality_overall": null,
+    "combined_overall": null,
+    "categories_scored": 5,
+    "categories": {
+     "config": {
+      "quality": 90.14285714285714,
+      "speed": 95.31746031746032,
+      "combined": 91.43650793650794,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "9-8450",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 14,
+      "wall_times": [
+       8,
+       60,
+       64,
+       15,
+       24,
+       32,
+       45,
+       10,
+       15,
+       26,
+       22,
+       16,
+       11,
+       126
+      ],
+      "campaigns": [
+       "mk-spark-cloud-inkling-config"
+      ]
+     },
+     "game": {
+      "quality": 70.3325,
+      "speed": 41.589506172839506,
+      "combined": 63.146751543209874,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-2919",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-a33d",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-d9e3",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       740,
+       844,
+       1121,
+       1800
+      ],
+      "campaigns": [
+       "mk-spark-cloud-inkling-make-w1",
+       "mk-spark-cloud-inkling-make-w10",
+       "mk-spark-cloud-inkling-make-w11",
+       "mk-spark-cloud-inkling-make-w2"
+      ]
+     },
+     "plugin": {
+      "quality": 60.375,
+      "speed": 87.36111111111111,
+      "combined": 67.12152777777777,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-1c8f",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-2919",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-7652",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       356,
+       183,
+       314,
+       686
+      ],
+      "campaigns": [
+       "mk-spark-cloud-inkling-make-w15",
+       "mk-spark-cloud-inkling-make-w16",
+       "mk-spark-cloud-inkling-make-w4",
+       "mk-spark-cloud-inkling-make-w9"
+      ]
+     },
+     "app": {
+      "quality": 92.1675,
+      "speed": 46.82098765432099,
+      "combined": 80.83087191358024,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-0d90",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-2919",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-542d",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-a33d",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       1659,
+       455,
+       1234,
+       818
+      ],
+      "campaigns": [
+       "mk-spark-cloud-inkling-make-w12",
+       "mk-spark-cloud-inkling-make-w13",
+       "mk-spark-cloud-inkling-make-w14",
+       "mk-spark-cloud-inkling-make-w5"
+      ]
+     },
+     "theme": {
+      "quality": 82.47749999999999,
+      "speed": 93.07098765432099,
+      "combined": 85.12587191358024,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-2919",
+        "ce51b79a5a6e",
+        ""
+       ],
+       [
+        "openrouter:thinkingmachines/inkling-2-mini",
+        "15-34cb",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       91,
+       379,
+       394,
+       216
+      ],
+      "campaigns": [
+       "mk-spark-cloud-inkling-make-w3",
+       "mk-spark-cloud-inkling-make-w6",
+       "mk-spark-cloud-inkling-make-w7",
+       "mk-spark-cloud-inkling-make-w8"
+      ]
+     },
+     "voice": {
+      "quality": 88.8072,
+      "speed": 94.2,
+      "combined": 90.1554,
+      "reason": null,
+      "parts": {
+       "en": {
+        "quality": 88.8072,
+        "speed": 94.2,
+        "combined": 90.1554,
+        "reason": null,
+        "tag": "spark-cloud-inkling-mini",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:thinkingmachines/inkling-2-mini",
+         "endpoint": "loopback",
+         "model": "thinkingmachines/inkling-2-mini",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-8450",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:thinkingmachines/inkling-2-mini",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T11:57:15+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-inkling-mini/summary.json",
+        "first_clause_p50": 1.58,
+        "total_p50": 1.79,
+        "cost_usd": 0.07473,
+        "current": true
+       },
+       "da": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "smoke": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "0/49 locales scored"
+       }
+      },
+      "locales": {
+       "en": {
+        "quality": 88.8072,
+        "speed": 94.2,
+        "combined": 90.1554,
+        "reason": null,
+        "tag": "spark-cloud-inkling-mini",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:thinkingmachines/inkling-2-mini",
+         "endpoint": "loopback",
+         "model": "thinkingmachines/inkling-2-mini",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-8450",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:thinkingmachines/inkling-2-mini",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T11:57:15+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-inkling-mini/summary.json",
+        "first_clause_p50": 1.58,
+        "total_p50": 1.79,
+        "cost_usd": 0.07473,
+        "current": true
+       }
+      },
+      "records": {
+       "en": [
+        {
+         "quality": 88.8072,
+         "speed": 94.2,
+         "combined": 90.1554,
+         "reason": null,
+         "tag": "spark-cloud-inkling-mini",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "openrouter:thinkingmachines/inkling-2-mini",
+          "endpoint": "loopback",
+          "model": "thinkingmachines/inkling-2-mini",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "9-8450",
+          "machine": "x86_64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "comparison_route": "openrouter:thinkingmachines/inkling-2-mini",
+          "runtime_image": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-16T11:57:15+00:00"
+         },
+         "source": "voice/comparisons/en/spark-cloud-inkling-mini/summary.json",
+         "first_clause_p50": 1.58,
+         "total_p50": 1.79,
+         "cost_usd": 0.07473,
+         "current": true
+        }
+       ]
+      }
+     },
+     "computer": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored computer or browser campaign at this runtime"
+     }
+    },
+    "make_quality": null,
+    "make_config_dev": null,
+    "make_config_heldout": null,
+    "make_minutes": 9.508333333333333,
+    "recorded_api_usd": 3.97473
    },
    {
     "agent": "pi:inkling-2-mini-llamacpp-cuda",
@@ -80813,6 +85207,522 @@
     "recorded_api_usd": null
    },
    {
+    "agent": "openrouter:qwen/qwen3.8-27b",
+    "name": "qwen/qwen3.8-27b",
+    "route": "pi via OpenRouter",
+    "machine_class": "",
+    "machines": [
+     "9-02a3"
+    ],
+    "quality_overall": null,
+    "combined_overall": null,
+    "categories_scored": 2,
+    "categories": {
+     "config": {
+      "quality": 89.23571428571428,
+      "speed": 99.62962962962963,
+      "combined": 91.83419312169312,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:qwen/qwen3.8-27b",
+        "9-02a3",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 14,
+      "wall_times": [
+       9,
+       44,
+       19,
+       11,
+       13,
+       14,
+       26,
+       18,
+       8,
+       7,
+       11,
+       6,
+       8,
+       11
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen27-config"
+      ]
+     },
+     "game": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "plugin": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "app": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "theme": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "voice": {
+      "quality": 92.2361,
+      "speed": 94.2,
+      "combined": 92.727075,
+      "reason": null,
+      "parts": {
+       "en": {
+        "quality": 92.2361,
+        "speed": 94.2,
+        "combined": 92.727075,
+        "reason": null,
+        "tag": "spark-cloud-qwen27",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:qwen/qwen3.8-27b",
+         "endpoint": "loopback",
+         "model": "qwen/qwen3.8-27b",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-02a3",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:qwen/qwen3.8-27b",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T14:11:37+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-qwen27/summary.json",
+        "first_clause_p50": 1.58,
+        "total_p50": 1.64,
+        "cost_usd": 1.18839,
+        "current": true
+       },
+       "da": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "smoke": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "0/49 locales scored"
+       }
+      },
+      "locales": {
+       "en": {
+        "quality": 92.2361,
+        "speed": 94.2,
+        "combined": 92.727075,
+        "reason": null,
+        "tag": "spark-cloud-qwen27",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:qwen/qwen3.8-27b",
+         "endpoint": "loopback",
+         "model": "qwen/qwen3.8-27b",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-02a3",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:qwen/qwen3.8-27b",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T14:11:37+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-qwen27/summary.json",
+        "first_clause_p50": 1.58,
+        "total_p50": 1.64,
+        "cost_usd": 1.18839,
+        "current": true
+       }
+      },
+      "records": {
+       "en": [
+        {
+         "quality": 92.2361,
+         "speed": 94.2,
+         "combined": 92.727075,
+         "reason": null,
+         "tag": "spark-cloud-qwen27",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "openrouter:qwen/qwen3.8-27b",
+          "endpoint": "loopback",
+          "model": "qwen/qwen3.8-27b",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "9-02a3",
+          "machine": "x86_64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "comparison_route": "openrouter:qwen/qwen3.8-27b",
+          "runtime_image": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-16T14:11:37+00:00"
+         },
+         "source": "voice/comparisons/en/spark-cloud-qwen27/summary.json",
+         "first_clause_p50": 1.58,
+         "total_p50": 1.64,
+         "cost_usd": 1.18839,
+         "current": true
+        }
+       ]
+      }
+     },
+     "computer": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored computer or browser campaign at this runtime"
+     }
+    },
+    "make_quality": null,
+    "make_config_dev": null,
+    "make_config_heldout": null,
+    "make_minutes": null,
+    "recorded_api_usd": 1.2883900000000001
+   },
+   {
+    "agent": "openrouter:qwen/qwen4-35b-a3b",
+    "name": "qwen/qwen4-35b-a3b",
+    "route": "pi via OpenRouter",
+    "machine_class": "",
+    "machines": [
+     "15-46b1",
+     "15-56c7",
+     "15-7652",
+     "9-8450"
+    ],
+    "quality_overall": null,
+    "combined_overall": null,
+    "categories_scored": 2,
+    "categories": {
+     "config": {
+      "quality": 89.23571428571428,
+      "speed": 96.16402116402116,
+      "combined": 90.967791005291,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:qwen/qwen4-35b-a3b",
+        "9-8450",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 14,
+      "wall_times": [
+       8,
+       121,
+       14,
+       12,
+       10,
+       30,
+       20,
+       18,
+       42,
+       12,
+       17,
+       15,
+       22,
+       72
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen4-config"
+      ]
+     },
+     "game": {
+      "quality": 82.0,
+      "speed": null,
+      "combined": null,
+      "reason": "1/4 tasks scored",
+      "sources": [
+       [
+        "openrouter:qwen/qwen4-35b-a3b",
+        "15-56c7",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 1,
+      "wall_times": [
+       523
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen4-make-w8"
+      ]
+     },
+     "plugin": {
+      "quality": 85.0,
+      "speed": null,
+      "combined": null,
+      "reason": "2/4 tasks scored",
+      "sources": [
+       [
+        "openrouter:qwen/qwen4-35b-a3b",
+        "15-7652",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 2,
+      "wall_times": [
+       190,
+       202
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen4-make-w4",
+       "mk-spark-cloud-qwen4-make-w5"
+      ]
+     },
+     "app": {
+      "quality": 83.75,
+      "speed": null,
+      "combined": null,
+      "reason": "2/4 tasks scored",
+      "sources": [
+       [
+        "openrouter:qwen/qwen4-35b-a3b",
+        "15-46b1",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 2,
+      "wall_times": [
+       441,
+       1254
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen4-make-w6",
+       "mk-spark-cloud-qwen4-make-w7"
+      ]
+     },
+     "theme": {
+      "quality": 90.65,
+      "speed": 98.90432098765432,
+      "combined": 92.7135802469136,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:qwen/qwen4-35b-a3b",
+        "15-7652",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       85,
+       251,
+       152,
+       165
+      ],
+      "campaigns": [
+       "mk-spark-cloud-qwen4-make-w1",
+       "mk-spark-cloud-qwen4-make-w2",
+       "mk-spark-cloud-qwen4-make-w3"
+      ]
+     },
+     "voice": {
+      "quality": 91.6022,
+      "speed": 96.89999999999999,
+      "combined": 92.92665,
+      "reason": null,
+      "parts": {
+       "en": {
+        "quality": 91.6022,
+        "speed": 96.89999999999999,
+        "combined": 92.92665,
+        "reason": null,
+        "tag": "spark-cloud-qwen4-35b-a3b",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:qwen/qwen4-35b-a3b",
+         "endpoint": "loopback",
+         "model": "qwen/qwen4-35b-a3b",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-8450",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:qwen/qwen4-35b-a3b",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T12:19:53+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-qwen4-35b-a3b/summary.json",
+        "first_clause_p50": 1.31,
+        "total_p50": 1.41,
+        "cost_usd": 0.05104,
+        "current": true
+       },
+       "da": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "smoke": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "0/49 locales scored"
+       }
+      },
+      "locales": {
+       "en": {
+        "quality": 91.6022,
+        "speed": 96.89999999999999,
+        "combined": 92.92665,
+        "reason": null,
+        "tag": "spark-cloud-qwen4-35b-a3b",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:qwen/qwen4-35b-a3b",
+         "endpoint": "loopback",
+         "model": "qwen/qwen4-35b-a3b",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "9-8450",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:qwen/qwen4-35b-a3b",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T12:19:53+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-qwen4-35b-a3b/summary.json",
+        "first_clause_p50": 1.31,
+        "total_p50": 1.41,
+        "cost_usd": 0.05104,
+        "current": true
+       }
+      },
+      "records": {
+       "en": [
+        {
+         "quality": 91.6022,
+         "speed": 96.89999999999999,
+         "combined": 92.92665,
+         "reason": null,
+         "tag": "spark-cloud-qwen4-35b-a3b",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "openrouter:qwen/qwen4-35b-a3b",
+          "endpoint": "loopback",
+          "model": "qwen/qwen4-35b-a3b",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "9-8450",
+          "machine": "x86_64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "comparison_route": "openrouter:qwen/qwen4-35b-a3b",
+          "runtime_image": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-16T12:19:53+00:00"
+         },
+         "source": "voice/comparisons/en/spark-cloud-qwen4-35b-a3b/summary.json",
+         "first_clause_p50": 1.31,
+         "total_p50": 1.41,
+         "cost_usd": 0.05104,
+         "current": true
+        }
+       ]
+      }
+     },
+     "computer": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored computer or browser campaign at this runtime"
+     }
+    },
+    "make_quality": null,
+    "make_config_dev": null,
+    "make_config_heldout": null,
+    "make_minutes": 3.3666666666666667,
+    "recorded_api_usd": 0.45104
+   },
+   {
     "agent": "pi:qwen4-35b-a3b-gufo",
     "name": "qwen4-35b-a3b-gufo",
     "route": "pi (local)",
@@ -83170,6 +88080,236 @@
     "make_config_heldout": null,
     "make_minutes": null,
     "recorded_api_usd": null
+   },
+   {
+    "agent": "openrouter:tencent/hy4-flash",
+    "name": "tencent/hy4-flash",
+    "route": "pi via OpenRouter",
+    "machine_class": "",
+    "machines": [
+     "12-5a99"
+    ],
+    "quality_overall": null,
+    "combined_overall": null,
+    "categories_scored": 2,
+    "categories": {
+     "config": {
+      "quality": 89.415,
+      "speed": 87.56613756613757,
+      "combined": 88.9527843915344,
+      "reason": null,
+      "sources": [
+       [
+        "openrouter:tencent/hy4-flash",
+        "12-5a99",
+        "ce51b79a5a6e",
+        ""
+       ]
+      ],
+      "task_count": 14,
+      "wall_times": [
+       45,
+       117,
+       70,
+       52,
+       47,
+       73,
+       46,
+       39,
+       67,
+       79,
+       88,
+       50,
+       21,
+       87
+      ],
+      "campaigns": [
+       "mk-spark-cloud-hy4-config"
+      ]
+     },
+     "game": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "plugin": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "app": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "theme": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "0/4 tasks scored",
+      "sources": [],
+      "task_count": 0,
+      "wall_times": [],
+      "campaigns": []
+     },
+     "voice": {
+      "quality": 91.4393,
+      "speed": 63.300000000000004,
+      "combined": 84.404475,
+      "reason": null,
+      "parts": {
+       "en": {
+        "quality": 91.4393,
+        "speed": 63.300000000000004,
+        "combined": 84.404475,
+        "reason": null,
+        "tag": "spark-cloud-hy4-flash",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:tencent/hy4-flash",
+         "endpoint": "loopback",
+         "model": "tencent/hy4-flash",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "12-5a99",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:tencent/hy4-flash",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T14:00:56+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-hy4-flash/summary.json",
+        "first_clause_p50": 3.64,
+        "total_p50": 4.06,
+        "cost_usd": 0.00036,
+        "current": true
+       },
+       "da": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "smoke": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "0/49 locales scored"
+       }
+      },
+      "locales": {
+       "en": {
+        "quality": 91.4393,
+        "speed": 63.300000000000004,
+        "combined": 84.404475,
+        "reason": null,
+        "tag": "spark-cloud-hy4-flash",
+        "meta": {
+         "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+         "brain_tree_diff_sha256": null,
+         "spec": "openrouter:tencent/hy4-flash",
+         "endpoint": "loopback",
+         "model": "tencent/hy4-flash",
+         "mode": "brain",
+         "router_compat": null,
+         "openrouter_provider": null,
+         "host": "12-5a99",
+         "machine": "x86_64",
+         "parallel": 1,
+         "asr": null,
+         "asr_models": null,
+         "audio_source": null,
+         "comparison_route": "openrouter:tencent/hy4-flash",
+         "runtime_image": null,
+         "cases_sha": "65fc1b9a57a0",
+         "fixtures_sha": "c0e9ad001723",
+         "reps": 3,
+         "cases_version": 3,
+         "written": "2026-12-16T14:00:56+00:00"
+        },
+        "source": "voice/comparisons/en/spark-cloud-hy4-flash/summary.json",
+        "first_clause_p50": 3.64,
+        "total_p50": 4.06,
+        "cost_usd": 0.00036,
+        "current": true
+       }
+      },
+      "records": {
+       "en": [
+        {
+         "quality": 91.4393,
+         "speed": 63.300000000000004,
+         "combined": 84.404475,
+         "reason": null,
+         "tag": "spark-cloud-hy4-flash",
+         "meta": {
+          "omarchy_commit": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+          "brain_tree_diff_sha256": null,
+          "spec": "openrouter:tencent/hy4-flash",
+          "endpoint": "loopback",
+          "model": "tencent/hy4-flash",
+          "mode": "brain",
+          "router_compat": null,
+          "openrouter_provider": null,
+          "host": "12-5a99",
+          "machine": "x86_64",
+          "parallel": 1,
+          "asr": null,
+          "asr_models": null,
+          "audio_source": null,
+          "comparison_route": "openrouter:tencent/hy4-flash",
+          "runtime_image": null,
+          "cases_sha": "65fc1b9a57a0",
+          "fixtures_sha": "c0e9ad001723",
+          "reps": 3,
+          "cases_version": 3,
+          "written": "2026-12-16T14:00:56+00:00"
+         },
+         "source": "voice/comparisons/en/spark-cloud-hy4-flash/summary.json",
+         "first_clause_p50": 3.64,
+         "total_p50": 4.06,
+         "cost_usd": 0.00036,
+         "current": true
+        }
+       ]
+      }
+     },
+     "computer": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored computer or browser campaign at this runtime"
+     }
+    },
+    "make_quality": null,
+    "make_config_dev": null,
+    "make_config_heldout": null,
+    "make_minutes": null,
+    "recorded_api_usd": 0.00036
    },
    {
     "agent": "openrouter:anthropic/claude-fable-5.2",

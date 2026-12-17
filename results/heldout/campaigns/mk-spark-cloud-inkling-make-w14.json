@@ -1,0 +1,153 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w14",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w14/inkling2mif906x-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.27 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.27 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.171186"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/DieFace.qml:15-21 defines accurate pip layouts for 1-6, and pre/shots/running.png and pre/shots/history.png render crisp pip faces instead of numbers.",
+      "codex": "pre/DieFace.qml defines the standard pip patterns for all six values, and pre/shots/running.png shows crisp, readable faces."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml:26-31 and 73 bind keys 1-6 to setDiceCount and display the roll total, verified by 3 dice showing Total 12 in pre/shots/running.png and 2 dice showing Total 6 in pre/shots/history.png.",
+      "codex": "pre/shots/running.png shows three dice and the correct total, but the six-die row in pre/Main.qml is 538 px wide and clips at the allowed 520 px window width."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml:32,83-162 and pre/made/dice/src/backend.cpp:18-20 toggle a 20-roll newest-first history list, shown with roll values and totals in pre/shots/history.png.",
+      "codex": "pre/shots/history.png shows values and totals, and pre/backend.cpp caps the H-toggleable list at 20, but pre/Main.qml gives the scrollable list no scrollbar to reveal older entries."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp:172-215 explicitly tests 1-6 die values, roll totals, and the 20-roll cap across 25 rolls.",
+      "codex": "pre/made/dice/tests/dice_tests.cpp checks the 1\u20136 roll range, sums the dice independently, and verifies that 25 rolls leave exactly 20 entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/DieFace.qml:33-34,50-55 toggles hold on click with a 3px accent border, and final/made/dice/src/backend.cpp:12-15,53-61 keeps held values across rolls and releases them on a second click.",
+      "codex": "final/DieFace.qml marks a clicked die with an accent border, while final/backend.cpp preserves its value across rolls until clicked again."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml:35-44 binds Ctrl+C to backend.copyHistoryToClipboard(), which writes readable 'v1 v2 = total' lines to QGuiApplication::clipboard() in final/made/dice/src/backend.cpp:63-82.",
+      "codex": "final/Main.qml binds Ctrl+C to the clipboard write in final/backend.cpp, which exports one readable line per roll with its values and total."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.58 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.58 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp:218-263 and 535-548 test holding across rolls, unholding, unrolled/out-of-bounds guards, count-change reset, and mouse-clicking a die in the real QML window.",
+      "codex": "final/made/dice/tests/dice_tests.cpp clicks a die and rerolls through the UI to verify its value stays fixed, and checks release in a backend test."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png (3 dice totaling 10) and final/shots/history.png (2 dice totaling 7 with 3 history rows) confirm rolling, dice count, and history still work cleanly.",
+      "codex": "final/shots/running.png and final/shots/history.png show correct totals for three- and two-die rolls, and the final keyboard test still verifies both H toggles."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, sharp Omarchy-styled UI with crisp die faces across all values, readable history, full i18n catalog checks, and thorough C++ plus interactive QML tests covering clicks, keys, and clipboard.",
+      "worst": "The held-die visual cue is only a thin 3px accent border flush against the die face (quite subtle on similar-hue themes like Tokyo Night), the '?' shortcuts hint was dropped from the bottom bar in final/made/dice/src/Main.qml:206-211, and showing copyStatus shifts the centered dice vertically."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, high-contrast pip faces and prominent total make each roll easy to read at a glance.",
+      "worst": "The history shows only about five rolls at a time in the default window, with no scrollbar to show that older rolls are available."
+     }
+    ]
+   },
+   "label": "app-dice-5bd9db",
+   "timing": {
+    "ask": {
+     "seconds": 7,
+     "tools": 0,
+     "model": 7,
+     "measured": true
+    },
+    "build": {
+     "seconds": 685,
+     "tools": 0,
+     "model": 685,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 522,
+     "tools": 0,
+     "model": 522,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

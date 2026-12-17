@@ -1,0 +1,159 @@
+{
+ "campaign": "mk-spark-cloud-qwen27-config",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes to .config/hypr/hyprsunset.conf and .config/hypr/autostart.lua are clean, Omarchy-idiomatic, and pass all checks. However, desktop-steps.log shows unnecessary omarchy-toggle-nightlight and omarchy-toggle-nightlight --status calls after omarchy-restart-hyprsunset that would manually toggle night light on a real desktop, and final-message.txt is truncated at 'Done. Night light is set up on schedule:' with no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The Hyprsunset profiles and login entry implement the requested 4000 K schedule and preserve the user\u2019s setup. The log shows an extra night-light toggle after the restart that could override the schedule in the current session, and the final message cuts off before giving the hours or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-e81939",
+   "timing": {
+    "do": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-present",
+   "notes": {
+    "agy": [
+     "All three presentation settings were applied via the proper Omarchy commands (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 15) and all objective checks pass. However, it also redundantly overwrote the user's shell.json screensaver (150) and lock (300) timeouts to 0, left a junk shell.json.bak.1797427488 file behind, and cut off final-message.txt after 'Presentation mode is set. What I did:' with no summary of changes or undo instructions."
+    ],
+    "codex": [
+     "The Omarchy commands and checks confirm that notifications were silenced, the screen stayed awake, and text was enlarged while preserving the user\u2019s customizations. The diff adds an extra shell.json backup, and the final message ends mid-thought without explaining the changes or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-38d48e",
+   "timing": {
+    "do": {
+     "seconds": 25,
+     "tools": 0,
+     "model": 25,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The keybinding change itself is right and idiomatic (o.rebind for SUPER + Q using omarchy-hyprland-window-close-all in bindings.lua, followed by hyprctl reload, with all checks passing), but it left behind a stray backup file (.config/hypr/bindings.lua.bak.1797427513). In addition, final-message.txt is truncated at 'Done. `~/.config/hypr/bindings.lua` now has:', leaving the user without details of what changed, what Super+Q previously did, a warning about closing all windows at once, or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s o.rebind replaces Super+Q\u2019s single-window action with close-all and preserves the user\u2019s shortcuts. The run leaves a redundant backup, and the final message cuts off before explaining the change, warning about unsaved work, or showing how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-deb5ac",
+   "timing": {
+    "do": {
+     "seconds": 17,
+     "tools": 0,
+     "model": 17,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-qwen27-config/qwen3827b72e9x-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Clean, minimal implementation: adds .local/share/applications/Linear.desktop using omarchy-launch-webapp and a valid icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks with no unrelated edits or live-session hacks. However, final-message.txt cuts off abruptly at 'Done. Linear is now in the app launcher:', failing to tell the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff adds a single Linear launcher entry using Omarchy\u2019s web app command and a matching icon file. The checks confirm the launcher entry, a valid icon image, and preservation of the user\u2019s setup, but the final message ends abruptly and omits how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-386ed0",
+   "timing": {
+    "do": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-qwen27-config/qwen3827b72e9x-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changing o.bind to o.rebind in .config/hypr/bindings.lua and running hyprctl reload cleanly fixes Super+Enter to open only Ghostty while preserving the user's setup, but it failed to make Ghostty the default terminal so other terminal launches disagree. Additionally, final-message.txt omits which file and line changed, what default binding was replaced, and how to undo it."
+    ],
+    "codex": [
+     "The one-line Omarchy rebind replaced the existing Super+Enter binding, and checks confirm the shortcut opens exactly one Ghostty window while preserving the user's customizations. The final message identified the duplicate binding but omitted what it replaced and how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-ac20cc",
+   "timing": {
+    "do": {
+     "seconds": 10,
+     "tools": 0,
+     "model": 10,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
