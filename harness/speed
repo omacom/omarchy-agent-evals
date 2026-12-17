@@ -4,9 +4,10 @@
 # 600-word story, prefill tokens/s on a ~6,000-word document (the pinned
 # Omarchy's game skill), and time to first token; the median of three each.
 import json, os, sys, time, urllib.request
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CLONE
+from common import CLONE, ROOT
 
 ep, model, key = sys.argv[1:4]
 try:
@@ -15,23 +16,69 @@ except OSError:
     long = " ".join(f"line {i} of a long document about window managers and themes." for i in range(600))
 
 
-def ask(messages, max_tokens):
+def ask(messages, max_tokens, timeout=900, keep_text=False):
     body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0, "stream": True,
                        "stream_options": {"include_usage": True}}).encode()
     req = urllib.request.Request(f"{ep}/chat/completions", body, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    t0, first, usage = time.time(), None, {}
-    with urllib.request.urlopen(req, timeout=900) as r:
+    t0, first, usage = time.monotonic(), None, {}
+    content = []
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         for line in r:
             line = line.decode().strip()
             if not line.startswith("data:") or line.endswith("[DONE]"):
                 continue
             e = json.loads(line[5:])
+            if e.get("error"):
+                raise ValueError("model returned an error in its stream")
             d = e["choices"][0].get("delta", {}) if e.get("choices") else {}
             if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
-                first = time.time()
+                first = time.monotonic()
+            if keep_text and d.get("content"):
+                content.append(d["content"])
             usage = e.get("usage") or usage
-    t1 = time.time()
-    return {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
+    t1 = time.monotonic()
+    result = {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
+    if keep_text:
+        result.update(content="".join(content), ttft=round(first - t0, 3) if first is not None else None)
+    return result
+
+
+def quick(context):
+    sys.path.insert(0, str(Path(ROOT) / "quality"))
+    import needle
+
+    corpus = (Path(ROOT) / "quality/data/filler.txt").read_text()[:16384]
+
+    def measure(text, cap, timeout):
+        return ask([{"role": "user", "content": text}], cap, timeout=timeout, keep_text=True)
+
+    def filler(target):
+        chars = round(len(corpus) * target / sample_tokens)
+        return (corpus * (chars // len(corpus) + 1))[:chars]
+
+    def decode(run):
+        tokens = run["usage"].get("completion_tokens", 0)
+        seconds, first = run["seconds"], run["ttft"]
+        return round((tokens - 1) / (seconds - first), 2) if tokens > 1 and first is not None and seconds > first else None
+
+    sample = measure("Reply OK.\n\n" + corpus, 1, 20)
+    sample_tokens = sample["usage"]["prompt_tokens"]
+    short = measure("Write a 600-word short story about a lighthouse keeper who discovers a mechanical bird. Plain prose.", 192, 30)
+    long = measure("Summarize the following document in at least 300 words.\n\n" + filler(min(32768, context - 512)), 192, 100)
+    text, depth, expected = needle.prompt(filler(context - 1024), 0)
+    try:
+        found = measure("Read the document, including the question at its end.\n\n" + text, 256, 200)
+        outcome = {**needle.check(found["content"], expected), "depth": depth,
+                   "prompt_tokens": found["usage"].get("prompt_tokens"), "seconds": found["seconds"]}
+    except (OSError, ValueError) as error:
+        outcome = {"error": type(error).__name__}
+    return {"short_tok_s": decode(short), "long_tok_s": decode(long), "ttft_32k_seconds": long["ttft"],
+            "long_prompt_tokens": long["usage"].get("prompt_tokens"), "needle": outcome}
+
+
+if sys.argv[4:5] == ["--quick"]:
+    print(json.dumps(quick(int(sys.argv[5]))))
+    sys.exit(0)
 
 
 res = {"model": model, "runs": []}
