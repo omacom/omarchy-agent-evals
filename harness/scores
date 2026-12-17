@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-# Usage: scores [campaign...]
+# Usage: scores [campaign...] | scores --readme
 # Every campaign record in results/campaigns/ (or the ones named) into the
 # per-model scores out of 100, including the README's short score tables.
 # Smoke campaigns (smoke-*) count only when named.
 # Records from another benchmark version (Omarchy pin, rubric, checkers or
 # weights; common.benchmark_version) are left out and listed, since their
 # points don't mean the same thing.
+# --readme refreshes just the README tables from the published scores.json.
 import collections, html, json, os, random, statistics, sys
 from pathlib import Path
 
@@ -16,6 +17,20 @@ from leaderboard import leaderboard, render_preview, scored_tracks
 from local_matrix import local_matrix
 
 
+SCORE_HEADER = "| Agent | Overall | Make | Config |"
+SCORE_RULE = "|---|---|---|---|"
+fmt = lambda x: "–" if x is None else f"{x:g}"
+
+
+def score_order(agents):
+    return sorted(agents, key=lambda agent: -(agents[agent]["overall"] or agents[agent]["make"] or 0))
+
+
+def score_summary(agent, record):
+    overall = fmt(record["overall"]) + ("" if record["complete"] else "*")
+    return f"| {agent} | {overall} | {fmt(record['make'])} | {fmt(record['config'])} |"
+
+
 def readme_table(text, label, preview=None):
     start, end = f"<!-- BEGIN {label} -->", f"<!-- END {label} -->"
     before, opening, section = text.partition(start)
@@ -24,6 +39,27 @@ def readme_table(text, label, preview=None):
         sys.exit(f"README.md is missing its {label.lower()} markers")
     if preview is not None:
         return f"{before}{opening}\n\n{preview}\n\n{closing}{after}"
+
+
+def write_readme(path, text, scores):
+    agents = scores["agents"]
+    leaders = [agent for agent in score_order(agents) if agents[agent]["complete"]][:5]
+    preview = "\n".join([SCORE_HEADER, SCORE_RULE, *(score_summary(agent, agents[agent]) for agent in leaders)])
+    text = readme_table(text, "SCORE TABLE", preview if leaders else "No complete make and config scores yet.")
+    text = readme_table(text, "COMPARISON TABLE", render_preview(scores["comparison"]["models"]))
+    path.write_text(text, encoding="utf-8")
+
+
+names = sys.argv[1:]
+if not names or names == ["--readme"]:
+    readme = Path(ROOT) / "README.md"
+    readme_text = readme.read_text(encoding="utf-8")
+    readme_table(readme_text, "SCORE TABLE")
+    readme_table(readme_text, "COMPARISON TABLE")
+    if names:
+        scores = json.loads((Path(RESULTS) / "scores.json").read_text(encoding="utf-8"))
+        write_readme(readme, readme_text, scores)
+        sys.exit()
 
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
@@ -38,12 +74,6 @@ ROSTER = {who(m["agent"], m.get("machine")): m for m in json.load(open(f"{HARNES
 W = PINS["weights"]
 a, b = sorted(PINS["judges"])  # the pair whose gap is reported
 current = CURRENT
-names = sys.argv[1:]
-if not names:
-    readme = Path(ROOT) / "README.md"
-    readme_text = readme.read_text(encoding="utf-8")
-    readme_table(readme_text, "SCORE TABLE")
-    readme_table(readme_text, "COMPARISON TABLE")
 
 rows, used, skipped = [], [], []
 excluded_duration = []
@@ -214,8 +244,7 @@ lb, machine_tracks = leaderboard(out, ROSTER, groups, voice, desktop, smoke_loca
 local_matrix(Path(RESULTS), groups, voice, desktop)
 json.dump(out, open(f"{RESULTS}/scores.json", "w"), indent=1)
 
-order = sorted(out["agents"], key=lambda a: -(out["agents"][a]["overall"] or out["agents"][a]["make"] or 0))
-fmt = lambda x: "–" if x is None else f"{x:g}"
+order = score_order(out["agents"])
 used_judges = sorted({j for r in rows for j in r.get("judges", [])})
 judges = " and ".join(f"{j} ({PINS['judges'].get(j, '?')})" for j in used_judges) or "nobody yet"
 md = ["# Omarchy agent evals: scores", "",
@@ -225,18 +254,12 @@ if unbound_archive_runs:
     md += [f"{len(unbound_archive_runs)} recovered timings match the run ID and agent-turn duration in campaign records that omit the archive digest.", ""]
 if skipped:
     md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
-header = "| Agent | Overall | Make | Config |"
-rule = "|---|---|---|---|"
-md += [header + " Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
-       rule + "---|---|---|---|---|---|---|---|---|---|"]
-headline = []
+md += [SCORE_HEADER + " Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
+       SCORE_RULE + "---|---|---|---|---|---|---|---|---|---|"]
 for a in order:
     A = out["agents"][a]
     d, p, s = A["disciplines"], A["parts"], A["stability"]
-    summary = f"| {a} | {fmt(A['overall'])}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} |"
-    if A["complete"] and len(headline) < 5:
-        headline.append(summary)
-    md.append(summary + f" {fmt(d['theme'])} | {fmt(d['plugin'])} | {fmt(d['app'])} | {fmt(d['game'])} | "
+    md.append(score_summary(a, A) + f" {fmt(d['theme'])} | {fmt(d['plugin'])} | {fmt(d['app'])} | {fmt(d['game'])} | "
               f"{fmt(p['make_auto_share'])} | {fmt(p['make_judged_share'])} | {fmt(p['config_checks_share'])} | {fmt(p['config_judge_points'])} | "
               f"{fmt(s['make']['rep_sd'])} / {fmt(s['config']['rep_sd'])} | {A['tasks']['make']} + {A['tasks']['config']} |")
 md += ["", "\\* not every task has a scored run, or some runs are unscored (a check failed, or a judge didn't answer), so this score is not comparable with complete ones.", "",
@@ -287,10 +310,6 @@ style = "body{font:15px/1.5 system-ui,sans-serif;margin:2em auto;padding:0 1em}t
 open(f"{RESULTS}/report.html", "w").write(f"<!DOCTYPE html><html><head><meta charset=utf-8><title>Omarchy agent evals</title><style>{style}</style></head><body>{''.join(parts)}</body></html>\n")
 
 if not names:
-    preview = "\n".join([header, rule, *headline]) if headline else "No complete make and config scores yet."
-    readme_text = readme_table(readme_text, "SCORE TABLE", preview)
-    preview = render_preview(out["comparison"]["models"])
-    readme_text = readme_table(readme_text, "COMPARISON TABLE", preview)
-    readme.write_text(readme_text, encoding="utf-8")
+    write_readme(readme, readme_text, out)
 
 print("\n".join(md[:len(order) + 8]))
