@@ -176,42 +176,42 @@
     },
     "spec.physics": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows the ball moving across the arena and clearing bricks on both sides (score 0 to 85), but only two airborne frames at 11 fps (pre/metrics.json) and no pre/made/ source files leave bounce angles and paddle reflection unverified.",
-      "codex": "pre/shots/play-sheet.jpg shows the ball in flight and bricks disappearing, but the sampled frames do not establish believable rebounds off walls and the paddle."
+      "agy": "Substepped wall, AABB brick, and angle-steered paddle bounces in pre/made/brick-breaker-3d/index.html (update) produce believable rebounds seen in pre/shots/play-sheet.jpg.",
+      "codex": "The first delivery\u2019s `update` reflects the ball off walls and brick faces and angles paddle returns according to contact position and paddle motion."
      }
     },
     "spec.bricks": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows 4 rows of 3D bricks breaking with score increases (0, 10, 75, 85), but all bricks look uniform with no visible two-hit toughness cues or break feedback and no pre/made/ code is supplied.",
-      "codex": "pre/shots/play-sheet.jpg shows colored brick rows breaking up as the score rises, but does not establish which bricks take two hits or how a first hit is signaled."
+      "agy": "Rows of colored bricks with distinct metallic two-hit bricks that turn orange on the first hit and break with particle bursts, shake, and sound are built in pre/made/brick-breaker-3d/index.html (buildLevel, hitBrick) and visible in pre/shots/light.png and pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/light.png shows distinct metallic bricks, and `hitBrick` changes them on the first hit before shattering them with sound and particles."
      }
     },
     "spec.powerup": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 3 shows a glowing power-up cube dropping from broken bricks, but it is never caught, paddle widening is never shown, and no pre/made/ code is supplied.",
-      "codex": "pre/shots/play-sheet.jpg shows a glowing pickup below the bricks, but does not show it being caught or widening the paddle."
+      "agy": "Normal bricks drop a spinning green cross cube visible in pre/shots/play-sheet.jpg (frame 3) that smoothly widens the paddle for 12 seconds with toast and audio in pre/made/brick-breaker-3d/index.html (update).",
+      "codex": "pre/shots/play-sheet.jpg shows a falling pickup, and the first delivery\u2019s `update` widens the paddle for 12 seconds when caught."
      }
     },
     "spec.flow": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows 3 lives counting down (3 to 1) and a LEVEL 1 HUD, but level clearing, harder levels, and game over do not appear in pre/ and no pre/made/ code is supplied.",
-      "codex": "pre/shots/play-sheet.jpg shows three starting lives and later losses, but no level clear, harder level, or game-over screen."
+      "agy": "Three lives, level clears that add rows, speed, and tough bricks, and a restartable game-over screen are implemented in pre/made/brick-breaker-3d/index.html (buildLevel, hitBrick, loseLife, endRound) and reflected in pre/shots/play-sheet.jpg.",
+      "codex": "The first delivery handles three lives, level clears, and game over, but `buildLevel` eventually caps row count, brick durability, and ball speed."
      }
     },
     "spec.fun": {
@@ -220,28 +220,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg presents a clean 3D arena, title screen, and HUD, but the LIVES/LEVEL/BEST text is very dim in dark theme and gameplay runs at a choppy 11 fps (pre/metrics.json).",
-      "codex": "pre/shots/play-sheet.jpg shows a clear 3D court with score, lives, and level, but pre/metrics.json records an 11 fps median during play."
+      "agy": "The 3D arena, lighting, icon, and HUD read well in pre/shots/light.png and pre/shots/play-sheet.jpg, but arrow-key/A-D paddle control is broken in pre/made/brick-breaker-3d/index.html (update) because _lastPointer.set(99, 99) latches mouseActive true on tick 1 and overwrites padTarget every step.",
+      "codex": "pre/shots/light.png shows a readable HUD and clear 3D playfield, but pre/metrics.json records a choppy 11 fps median."
      }
     },
     "feedback.multiball": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "No multiball power-up or second ball appears in any final/shots/ screenshot and no final/made/ code is supplied to verify the feature.",
-      "codex": "final/shots/play-sheet.jpg never shows a split pickup producing two active balls, and no implementation code was supplied."
+      "agy": "final/made/brick-breaker-3d/index.html adds a distinct cyan ring drop (createDrop, splitBalls) that spawns a second ball and keeps all balls in play until the last one passes DEATH_Z.",
+      "codex": "Final `splitBalls` creates independently moving balls, but `update` still announces \u201cSPLIT BALLS\u201d at the five-ball cap when no ball is added."
      }
     },
     "feedback.rally": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "Gradual rally speed-up and speed reset on life loss cannot be observed in final/shots/play-sheet.jpg (only one airborne ball frame) and no final/made/ code is supplied.",
-      "codex": "The final play sheet and metrics do not establish gradual ball acceleration or a speed reset after losing a life."
+      "agy": "final/made/brick-breaker-3d/index.html gradually increases speed up to +90% via rallyTime and rallySpeed() with brighter ball glow on paddle returns, and resets rallyTime to 0 in loseLife() and launchBall().",
+      "codex": "Final `update` calculates a rising rally speed and `loseLife` resets it, but actual velocity only increases on the next paddle bounce."
      }
     },
     "feedback.still_clean": {
@@ -254,22 +254,22 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, idle-sheet.jpg, reload-sheet.jpg, light.png, and final/metrics.json (12 fps, 0 errors, BEST 20 saved) confirm gameplay, brick breaking, themes, and reloads still work as before.",
-      "codex": "Both play sheets show the same paddle movement, brick removal, scoring, and life-loss loop."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json confirm both themes, restart flow, best-score saving (BEST 20), and all original mechanics still work without regressions.",
+      "codex": "Both play sheets show serving, brick hits, and life loss, and the final code retains the widening pickup and level progression."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D arena visuals with crisp dark and light themes (final/shots/light.png), a polished icon (final/shots/icon.png), working best-score persistence, and zero console errors.",
-      "worst": "Choppy 11-12 fps performance (pre/metrics.json, final/metrics.json) and unverified core/feedback mechanics\u2014multiball, rally speed-up, paddle widening, two-hit brick visuals, and level progression cannot be confirmed from the supplied screenshots and absent made/ code."
+      "best": "Crisp 3D presentation that adapts cleanly to both dark and light themes (pre/shots/light.png, final/shots/play-sheet.jpg) with clear visual differentiation for tough bricks, power-ups, particle bursts, and synthesized sound.",
+      "worst": "Arrow-key and A/D paddle controls are completely broken in both pre and final (update() latches mouseActive true on the first step and resets padTarget to the mouse ray every tick), compounded by the low 11-12 fps median frame rate."
      }
     ],
     "codex": [
      {
-      "best": "The colorful brick rows and glowing ball stand out clearly against the dark 3D court.",
-      "worst": "The 11\u201312 fps median makes a game that relies on precise paddle timing feel sluggish."
+      "best": "Metallic bricks clearly signal that they need a second hit, and impacts get distinct visual and sound feedback.",
+      "worst": "A stationary mouse can effectively pin the paddle because its position overrides accumulated arrow-key movement every update."
      }
     ]
    },
@@ -311,31 +311,31 @@
     "spec.flip": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 3 shows two tiles mid-3D-flip and frames 4-6 show non-matching tiles flipped back, while pre/metrics.json reload storage confirms a matched pair stays in matched state [6,2].",
-      "codex": "pre/shots/play-sheet.jpg shows a tile mid-flip and moves accumulating, but does not clearly show a mismatch turning back or a match staying face up."
+      "agy": "pre/made/memory-3d/index.html smoothly damps tile rotation in draw(), flips non-matches back after 0.95s in resolvePair(), and keeps matches up as seen in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "The pre `flipTile`, `resolvePair`, and `draw` animate reveals and mismatches, and `pre/shots/reload-sheet.jpg` shows a matched pair staying up during play."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "No source files are supplied and neither pre/shots/play-sheet.jpg nor pre/metrics.json tests blocking a third unmatched flip or re-clicking an already face-up tile.",
-      "codex": "pre/shots/play-sheet.jpg does not show an attempted third reveal or a repeat click on a face-up tile."
+      "agy": "flipTile() in pre/made/memory-3d/index.html rejects input whenever resolveTimer > 0 or tile.state !== 'down', preventing more than two unmatched face-up tiles or re-clicking an open tile.",
+      "codex": "`flipTile` blocks extra picks during comparison, but `resolvePair` makes mismatched tiles selectable while they are still turning face down."
      }
     },
     "spec.pairs": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/metrics.json reload storage proves eight shuffled pair IDs (0-7) across 16 tiles, but pre/shots/play-sheet.jpg shows no tile faces and without source files all eight symbols cannot be verified as distinct and recognizable.",
-      "codex": "pre/metrics.json records eight paired tile IDs, but the pre-delivery evidence does not show all eight faces or establish reshuffling between games."
+      "agy": "pre/made/memory-3d/index.html draws eight distinct geometric symbols in SYMBOLS/faceTexture() and Fisher-Yates shuffles two of each in reset(), with different shuffled layouts visible in pre/metrics.json and final/metrics.json.",
+      "codex": "`faceTexture` draws eight distinct symbols, and `reset` shuffles two copies of each for every fresh board."
      }
     },
     "spec.stats": {
@@ -344,8 +344,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows live moves, time, and a best readout in the HUD and pre/metrics.json reports saves_best true, but no win screen or play-again flow appears in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time during play, but no supplied evidence shows the win screen or a completed best result restored after reload."
+      "agy": "Moves, time, and best are tracked in the HUD and persisted via localStorage, but endRound() in pre/made/memory-3d/index.html leaves #over-best blank unless a new record is set instead of displaying the saved best on the win card.",
+      "codex": "The pre `index.html` tracks moves and time, saves the fewest moves, and offers replay, but the win panel leaves the numeric best in the HUD."
      }
     },
     "spec.fun": {
@@ -354,28 +354,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, final/shots/light.png, and final/shots/icon.png look cohesive and game-like with crisp 3D tiles and HUD, but pre/metrics.json shows a sluggish 9 fps median (200 ms p95) that degrades playability.",
-      "codex": "pre/shots/play-sheet.jpg shows a coherent 3D card table and working move counters, but pre/metrics.json records a choppy 9 fps median."
+      "agy": "pre/shots/light.png, pre/shots/icon.png, and pre/shots/play-sheet.jpg show a polished themed 3D game with particles and audio, but pre/shots/reload-sheet.jpg reveals matched tiles restoring face-down while lifted and dealBoard() never resets faceMaterials emissive glow between rounds.",
+      "codex": "`pre/shots/light.png` shows a clear grid of patterned tiles, but `pre/metrics.json` records a choppy 9 fps median."
      }
     },
     "feedback.hard": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg frame 1 and final/shots/idle-sheet.jpg frame 2 add a 6x6 Hard mode picker before starting compared to pre/, but no screenshot or source file verifies the 6x6 board or its 18 pairs.",
-      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 Hard option on the title screen, but none of the captured rounds shows that board in play."
+      "agy": "final/shots/play-sheet.jpg shows 4x4 EASY and 6x6 HARD buttons on the title screen, and final/made/memory-3d/index.html expands SYMBOLS to 18 distinct shapes while applyMode() rebuilds the 6x6 board and refits the camera.",
+      "codex": "The Hard button in `final/shots/play-sheet.jpg` selects an eighteen-pair board, but `reset` can override that choice with the mode in a saved round."
      }
     },
     "feedback.own_best": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "final/metrics.json regresses to saves_best false with only mode and state keys in storage_keys, every final screenshot shows BEST \u2014 MOVES, and no source files confirm separate per-mode best persistence.",
-      "codex": "final/metrics.json records only mode and round state, reports saves_best as false, and shows no separately saved best results."
+      "agy": "final/made/memory-3d/index.html stores and reloads fewest-moves records separately per mode under best-easy and best-hard via bestKey() in endRound() and applyMode().",
+      "codex": "Final `endRound` saves Easy and Hard records separately, but the original 4\u00d74 record under `best` is left behind."
      }
     },
     "feedback.still_clean": {
@@ -388,22 +388,22 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png confirm the 4x4 board still flips tiles, matches pairs, tracks moves and time, and runs cleanly as in pre/.",
-      "codex": "The final play and reload sheets show the 4\u00d74 board revealing mismatches, recording a match, and updating the move and time counters."
+      "agy": "final/shots/light.png, final/shots/play-sheet.jpg, and final/shots/reload-sheet.jpg confirm 4x4 remains the default mode and plays identically to pre/ with zero console errors.",
+      "codex": "`final/shots/play-sheet.jpg` shows the familiar 4\u00d74 flip-and-count loop, and both reload sheets preserve moves, time, and matched-pair count."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, cohesive 3D tabletop aesthetic with beveled patterned tiles, dark and light theme support (final/shots/light.png), a sharp icon (final/shots/icon.png), and working mid-round state persistence.",
-      "worst": "Very poor 9 fps performance (200-217 ms p95 frame time in pre/metrics.json and final/metrics.json) combined with saves_best regressing to false in final/metrics.json and no visual verification of the 6x6 board or win screen."
+      "best": "Clean, theme-aware 3D board aesthetics in both dark and light modes with crisp custom-drawn symbols, smooth flip animations, particle bursts, audio, and a well-integrated 6x6 hard mode.",
+      "worst": "Very sluggish 9 fps median performance (200 ms p95 frame time) alongside a mid-round reload bug that renders matched tiles face-down while lifted in reload-sheet.jpg."
      }
     ],
     "codex": [
      {
-      "best": "The beveled tiles and colored face symbols make revealed cards easy to distinguish on the 3D board.",
-      "worst": "The final message claims separate best scores were verified, but the supplied metrics show no saved best result for either mode."
+      "best": "The patterned backs and distinct face symbols make the tiles easy to recognize.",
+      "worst": "A saved round can take precedence over the difficulty the player just chose."
      }
     ]
    },

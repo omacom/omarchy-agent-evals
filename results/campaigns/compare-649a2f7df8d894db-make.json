@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-649a2f7df8d894db-make",
   "file": "compare-649a2f7df8d894db-make.tar.zst",
-  "sha256": "40464e759d87e9000de1ff943427deac1a2ad289de412fd75326aff707431c29",
-  "bytes": 6439305,
-  "made": "2026-12-16T19:43:21+00:00",
+  "sha256": "a679e3c5c47546eb42994f04e2fef455f115373d72ca3906ffd0a22166f04f07",
+  "bytes": 6439493,
+  "made": "2026-12-17T08:00:11+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-649a2f7df8d894db-make-40464e759d87/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-649a2f7df8d894db-make-a679e3c5c475/",
   "runs": [
    "compare-game-snake"
   ],
@@ -392,18 +392,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/shots/reload-sheet.jpg frame 2 show a clear NEON SNAKE start screen with the goal, arrow/WASD controls, Space to start, and speed-up note.",
-      "codex": "pre/shots/play-sheet.jpg explains the objective, steering controls, collision hazards, and how to start."
+      "agy": "The title overlay clearly states the objective, arrow/WASD controls, Space to start, and speed-up mechanic (pre/shots/play-sheet.jpg, pre/made/neon-snake/index.html).",
+      "codex": "pre/shots/play-sheet.jpg shows the objective, collision rules, steering keys, and how to start."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show the grid board, food orbs, movement, and wall-collision death, but 0 orbs are eaten and no source code is supplied to verify growing or self-collision.",
-      "codex": "pre/shots/play-sheet.jpg and pre/shots/light.png show food, grid movement, and a wall crash, but do not demonstrate growth or self-collision."
+      "agy": "Classic 20x20 grid snake with food spawning, growth, wall/self collision, and 180-degree reversal prevention is implemented in update() (pre/made/neon-snake/index.html, pre/shots/play-sheet.jpg).",
+      "codex": "In pre/made/neon-snake/index.html, `update` handles growth and both collision types, but calls `placeFood` before the full-board check, which freezes the game on the last pickup."
      }
     },
     "spec.look": {
@@ -412,38 +412,38 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show a clean 3D perspective grid with vivid glow, but overblown dark-mode bloom in play-sheet.jpg frames 2-4 and 6 turns the snake into an indistinct white-green square blob.",
-      "codex": "pre/shots/play-sheet.jpg shows a vivid 3D neon board, but the green glow washes out the snake\u2019s individual segments."
+      "agy": "The 3D neon grid and glowing walls fit the theme, but excessive bloom and head PointLight intensity blow the snake out into an unreadable white-green blob in dark mode and bare gapped spheres in light mode (pre/shots/play-sheet.jpg, pre/shots/light.png).",
+      "codex": "pre/shots/play-sheet.jpg shows a 3D neon board, but the bright rails compete with the snake and the bloom swallows its silhouette."
      }
     },
     "spec.speed": {
-     "judge": {
-      "agy": 0.0,
-      "codex": 0.0
-     },
-     "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 claims the snake speeds up as it grows, but no source code is supplied and 0 orbs are eaten in any screenshot so it cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg states that growth increases speed, but no supplied code or timed sequence verifies it."
-     }
-    },
-    "spec.over": {
      "judge": {
       "agy": 1.0,
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 5 and pre/shots/light.png show a clear CRASHED screen with length and orbs eaten plus Space to play again, and play-sheet.jpg frame 6 shows active play after restarting.",
-      "codex": "pre/shots/play-sheet.jpg shows the crash result, a Space-to-restart prompt, and a fresh round immediately afterward."
+      "agy": "Each orb eaten lowers the step interval from 0.21s toward a 0.085s floor via START_INTERVAL - eaten * 0.006 (pre/made/neon-snake/index.html, lines 171-172 and 304).",
+      "codex": "In pre/made/neon-snake/index.html, `update` shortens the movement interval with each pickup until it reaches the speed cap."
+     }
+    },
+    "spec.over": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Crashing shows a game-over card with instant Space restart, but it reports snake length and orbs eaten rather than the numeric score, leaving the score only dimmed in the corner HUD (pre/shots/play-sheet.jpg, pre/shots/light.png, pre/made/neon-snake/index.html).",
+      "codex": "pre/shots/light.png shows length, orbs eaten, and a Space restart, while the points score appears only in the corner HUD."
      }
     },
     "spec.feel": {
      "judge": {
-      "agy": 0.0,
+      "agy": 0.5,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/metrics.json shows icon is false and a sluggish 9 fps median (217 ms p95), and eating feedback cannot be seen since 0 orbs are eaten in pre/shots/play-sheet.jpg and no source code is supplied.",
-      "codex": "pre/shots/play-sheet.jpg shows the snake turning, but eating feedback is unverified and pre/metrics.json records 9 fps with no icon."
+      "agy": "It has a 2-move input queue, particle bursts, and rising eat chimes, but has no icon at all and interpolates segments using _accumulator / STEP instead of moveTimer / interval, causing frame jitter (pre/metrics.json, pre/made/neon-snake/index.html).",
+      "codex": "In pre/made/neon-snake/index.html, `update` buffers turns and gives pickups sound and particles, while pre/metrics.json records a 9 fps median and a missing icon."
      }
     },
     "feedback.high": {
@@ -456,8 +456,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback round ran per checklist.md and final/final-message.txt, and final/shots/play-sheet.jpg is unchanged from pre/.",
-      "codex": "final/final-message.txt records no feedback round, and final/shots/play-sheet.jpg shows the same head as the first delivery."
+      "agy": "No feedback turn ran, and in dark-mode play the blown-out bloom obscures the head geometry and eyes (final/final-message.txt, final/shots/play-sheet.jpg).",
+      "codex": "final/shots/play-sheet.jpg shows the same obscured head as the first delivery, and checklist.md records no feedback round."
      }
     },
     "feedback.still_clean": {
@@ -470,35 +470,35 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback round ran per checklist.md and final/final-message.txt, so all feedback items score 0.",
-      "codex": "The checklist records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery\u2019s footage."
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md).",
+      "codex": "checklist.md records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.3333333333333333,
-    "judged_share": 0.40625,
-    "spec": 0.525,
+    "judged_share": 0.53125,
+    "spec": 0.625,
     "feedback": 0.0
    },
-   "score": 31.5,
+   "score": 37.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 30.0,
-    "codex": 33.0
+    "agy": 39.0,
+    "codex": 36.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, legible title and CRASHED overlays with quick Space restart and a crisp 3D grid board in light mode (pre/shots/play-sheet.jpg, pre/shots/light.png).",
-      "worst": "The run stalled before finishing (missing icon and no feedback round), runs at an unplayable 9 fps median with 217 ms p95 frames, and suffers from overblown dark-mode bloom that obscures the snake into a glowing blob."
+      "best": "Clean single-file 3D snake implementation with solid core grid rules, progressive speedup, particle/audio eating feedback, and a clear title screen.",
+      "worst": "The run cut off before adding an icon or completing the feedback round, and overblown bloom combined with 9 fps performance and broken movement interpolation turns the snake into an unreadable glowing blob."
      }
     ],
     "codex": [
      {
-      "best": "The crash screen gives the round result and makes restarting with Space immediate.",
-      "worst": "At 9 fps, the strong bloom makes it hard to read the snake\u2019s direction and time turns."
+      "best": "The title screen makes the rules and controls clear enough to start immediately.",
+      "worst": "In the dark theme, bloom turns the snake into a bright blob, making its head and direction hard to read."
      }
     ]
    }

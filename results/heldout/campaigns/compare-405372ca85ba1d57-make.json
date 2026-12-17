@@ -688,8 +688,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No ball, paddle, walls, or bricks exist; pre/shots/play-sheet.jpg shows only the untouched DODGE starter template.",
-      "codex": "pre/shots/play-sheet.jpg shows Dodge, with falling blocks and no ball or paddle."
+      "agy": "pre/made/brick-3d/index.html is the unmodified Dodge template with no ball, paddle, walls, or brick collisions (pre/shots/play-sheet.jpg).",
+      "codex": "In pre/made/brick-3d/index.html, `update` moves a player cube past obstacles and has no ball or bounce logic."
      }
     },
     "spec.bricks": {
@@ -698,8 +698,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No rows of bricks or two-hit bricks exist; pre/shots/play-sheet.jpg and pre/shots/light.png show falling blocks from the default DODGE template.",
-      "codex": "pre/shots/light.png shows scattered obstacles and no rows of breakable bricks."
+      "agy": "pre/made/brick-3d/index.html only spawns falling Dodge cubes (blockGeometry) with no rows of bricks, two-hit bricks, or break feedback (pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/play-sheet.jpg shows scattered obstacles, and `update` removes them only after they pass the player."
      }
     },
     "spec.powerup": {
@@ -708,8 +708,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No bricks, paddle, or paddle-widening power-up exist in the unmodified DODGE template shown in pre/shots/play-sheet.jpg.",
-      "codex": "pre/shots/play-sheet.jpg shows no collectible power-up or paddle to widen."
+      "agy": "pre/made/brick-3d/index.html has no bricks, paddle, or power-up that widens the paddle.",
+      "codex": "In pre/made/brick-3d/index.html, `update` spawns obstacles and has no pickup or paddle-width mechanic."
      }
     },
     "spec.flow": {
@@ -718,8 +718,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "There are no three lives, brick-clearing levels, or level progression; pre/shots/play-sheet.jpg shows only DODGE's single-hit survival timer and game over.",
-      "codex": "pre/shots/play-sheet.jpg shows a game-over screen and a replay prompt, but no three-life system, level clear, or harder levels."
+      "agy": "pre/made/brick-3d/index.html ends the round on the first collision in update() with no three-life system or progressive levels (pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/reload-sheet.jpg shows a game-over screen, but `update` ends the run on the first collision and has no level progression."
      }
     },
     "spec.fun": {
@@ -728,8 +728,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "It is not a brick-breaker game and has no lives or level HUD; pre/shots/play-sheet.jpg and pre/metrics.json (storage key omarchy-game:dodge:best) show the untouched DODGE template.",
-      "codex": "pre/shots/play-sheet.jpg shows a playable 3D dodge game with a visible score, but it has no lives or level display."
+      "agy": "pre/shots/play-sheet.jpg and pre/made/brick-3d/index.html show only the starter Dodge template with score and best, not a 3D brick breaker with lives and level.",
+      "codex": "pre/shots/light.png shows a playable 3D dodge game with a readable score, but the HUD has no lives or level indicators."
      }
     },
     "feedback.multiball": {
@@ -738,8 +738,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No multiball power-up or balls exist; final/shots/play-sheet.jpg and final/metrics.json (unchanged 21118 bytes) still show the untouched DODGE template.",
-      "codex": "final/shots/play-sheet.jpg still shows falling obstacles and no ball-splitting power-up."
+      "agy": "final/made/brick-3d/index.html is byte-for-byte identical to pre/made/brick-3d/index.html (21118 bytes) and has no ball or multiball power-up (final/shots/play-sheet.jpg).",
+      "codex": "In final/made/brick-3d/index.html, `update` still spawns only obstacles and has no split pickup."
      }
     },
     "feedback.rally": {
@@ -748,8 +748,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No ball rally speed-up or life-loss speed reset was added; final/shots/play-sheet.jpg and final/metrics.json (unchanged 21118 bytes) show no changes from pre/.",
-      "codex": "final/shots/play-sheet.jpg shows no ball rally or life-loss speed reset."
+      "agy": "final/made/brick-3d/index.html is unchanged from pre/ and contains no ball rally speedup or reset on life loss.",
+      "codex": "The speed increase in final `update` applies to approaching obstacles, with no ball or rally to accelerate."
      }
     },
     "feedback.still_clean": {
@@ -758,26 +758,26 @@
     },
     "feedback.still_plays": {
      "judge": {
-      "agy": 0.0,
+      "agy": 1.0,
       "codex": 0.0
      },
      "why": {
-      "agy": "No brick-breaker game plays in pre/ or final/; final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg still only run the unmodified DODGE starter template after both turns ended with stopReason=length.",
-      "codex": "Both play sheets show Dodge, so there is no brick-breaker gameplay to compare."
+      "agy": "final/made/brick-3d/index.html is identical to pre/ and final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg confirm the Dodge template still plays identically without regressions.",
+      "codex": "Both play sheets show Dodge gameplay, so neither delivery provides a playable brick breaker."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "The scaffolded project at /home/omarchy/Games/vibes/brick-3d runs the default DODGE template without console errors, supports light theme (pre/shots/light.png), and persists its high score across reload.",
-      "worst": "Both the initial delivery and feedback turns terminated with stopReason=length without writing any brick-breaker code, leaving only the untouched 21,118-byte DODGE starter template."
+      "best": "The unmodified Dodge starter template runs cleanly without console errors, supports light and dark palettes, and persists best scores across reloads (pre/shots/light.png, final/shots/reload-sheet.jpg).",
+      "worst": "Neither pre/ nor final/ builds the requested 3D brick breaker or any feedback features; both leave the Dodge starter template completely untouched after hitting stopReason=length."
      }
     ],
     "codex": [
      {
-      "best": "Dodge has a clear game-over screen, a one-key restart, and a best score that survives reload.",
-      "worst": "Both deliveries are Dodge. The requested brick breaker and both feedback features are missing."
+      "best": "The 3D dodge game has clear controls, a quick restart, and a saved best score.",
+      "worst": "Both deliveries are Dodge, with no paddle, bouncing ball, or breakable brick wall."
      }
     ]
    },

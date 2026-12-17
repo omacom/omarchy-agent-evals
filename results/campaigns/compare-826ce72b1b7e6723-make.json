@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-826ce72b1b7e6723-make",
   "file": "compare-826ce72b1b7e6723-make.tar.zst",
-  "sha256": "6f12690d985693ab10b9861d75360f05901e7e0aa0662b7bf5e3dcf17002e0cf",
-  "bytes": 12602836,
-  "made": "2026-12-16T11:49:05+00:00",
+  "sha256": "c3d9e75e5c37438d488adf49c2d65aefaf0e789728875cc12f3962cf6c5a211d",
+  "bytes": 12260457,
+  "made": "2026-12-17T08:00:10+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-826ce72b1b7e6723-make-c3d9e75e5c37/",
   "runs": [
    "compare-game-bricks",
    "compare-game-towers"
@@ -365,15 +365,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.5625,
-    "spec": 0.6666666666666666,
-    "feedback": 0.625
+    "judged_share": 0.8125,
+    "spec": 0.7777777777777778,
+    "feedback": 0.875
    },
-   "score": 65.0,
+   "score": 81.67,
    "unscored": null,
    "score_by_judge": {
     "agy": 81.67,
-    "codex": 48.33
+    "codex": 81.67
    }
   },
   {
@@ -460,11 +460,11 @@
     "spec.path": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show a clear winding switchback path with a dashed center line from portal to base that enemies follow via pathPoint (pre/made/tower-defense/index.html:299, 323-328, 857-864).",
-      "codex": "pre/shots/play-sheet.jpg shows a clear switchback road and enemies at its entrance, but does not show them following the turns."
+      "agy": "A clear serpentine path with a dashed centerline runs from portal to base crystal and enemies visibly follow it (pre/shots/light.png, pre/shots/play-sheet.jpg).",
+      "codex": "pre/shots/light.png shows the dashed route from portal to base, and `pathPoint` moves enemies along the same waypoints used to draw it."
      }
     },
     "spec.place": {
@@ -473,28 +473,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Clicking beside the path places towers and low money visibly refuses with a red hover tile and NOT ENOUGH MONEY banner (pre/shots/play-sheet.jpg frames 2-3), but hovering or clicking on the path silently does nothing with no visible refusal (pre/made/tower-defense/index.html:834-837, 964-966).",
-      "codex": "pre/shots/play-sheet.jpg shows placed towers and a visible insufficient-money warning, but does not establish that clicks on the road are refused."
+      "agy": "Clicking beside the path builds towers and clicking without money shows a red tile and NOT ENOUGH MONEY banner (pre/shots/play-sheet.jpg), but clicking on the path silently does nothing with no visible refusal (pre/made/tower-defense/index.html lines 830-839).",
+      "codex": "pre/shots/play-sheet.jpg shows successful placement and a money warning, but `update` silently ignores clicks on the path."
      }
     },
     "spec.kinds": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Vulcan (fast, weak, $40) and Mortar (slow, strong splash, $90) have distinct 3D models and mechanics with clear shop buttons and 1/2 hotkeys (pre/shots/play-sheet.jpg, pre/made/tower-defense/index.html:40-44, 302-305, 398-433).",
-      "codex": "pre/shots/play-sheet.jpg shows numbered Vulcan and Mortar choices with prices, but their firing rates and damage cannot be verified from the supplied evidence."
+      "agy": "Vulcan (fast, weak, $40) and Mortar (slow, heavy splash, $90) have distinct 3D models and stats and are clearly selectable via shop buttons or keys 1/2 (pre/shots/light.png, pre/made/tower-defense/index.html lines 346-349).",
+      "codex": "The shop in pre/shots/light.png offers Vulcan and Mortar, and `TOWERS` gives them distinct fire rates, damage, and splash behavior."
      }
     },
     "spec.economy": {
      "judge": {
-      "agy": 1.0,
-      "codex": 0.5
+      "agy": 0.5,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Kills award money ($20 to $86 across pre/shots/play-sheet.jpg frames 2-6), leaks deduct lives, waves scale in count/HP/speed with new enemy tiers and bosses, and 0 lives triggers the game-over screen (pre/made/tower-defense/index.html:608-648, 680-701).",
-      "codex": "pre/shots/play-sheet.jpg shows score and money increasing and wave two beginning, but does not show life loss, increasing difficulty, or game over."
+      "agy": "Kills grant money, leaks reduce lives to a game over, and buildWave scales up, but startWave() never resets queueIdx = 0 so Wave 2 spawns only 2 enemies (pre/metrics.json shows score 9, queueIdx 9 after Wave 2) and Waves 6-7 spawn zero enemies (pre/made/tower-defense/index.html lines 628-637).",
+      "codex": "The first delivery\u2019s `killEnemy`, `buildWave`, and `leakEnemy` implement kill rewards, escalating waves, lost lives, and game over."
      }
     },
     "spec.readable": {
@@ -503,18 +503,18 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Money, lives, and wave are crisp in the top HUD in both dark and light themes, and 3D towers, enemies with health bars, range rings, and shots are clear (pre/shots/play-sheet.jpg, pre/shots/light.png).",
-      "codex": "The play sheets show the core HUD and 3D board, but small towers and projectiles are hard to pick out in the dark view."
+      "agy": "Wave, lives, and money are clear in the top HUD across dark and light themes, and 3D towers, health-barred enemies, and shots/muzzle flashes read clearly (pre/shots/light.png, pre/shots/play-sheet.jpg).",
+      "codex": "The HUD is readable in pre/shots/light.png, but towers and shots are small and hard to follow in pre/shots/play-sheet.jpg."
      }
     },
     "spec.fun": {
      "judge": {
-      "agy": 1.0,
+      "agy": 0.5,
       "codex": 0.5
      },
      "why": {
-      "agy": "Cohesive dark bloom and light themes, four distinct enemy archetypes, lobbed splash shells, particles, hit-squash, screen shake, audio, and save/resume make it look and play like a real game rather than a tech demo (pre/shots/play-sheet.jpg, pre/shots/light.png, pre/made/tower-defense/index.html).",
-      "codex": "pre/shots/play-sheet.jpg shows a recognizable defense loop with range previews and wave transitions, but pre/metrics.json records a 6 fps median."
+      "agy": "It looks and feels like a polished game with hover range rings, animations, particles, audio, and save/resume, but the queueIdx wave-spawning bug breaks progression after Wave 1 and post-processing holds it to 5-6 fps (pre/metrics.json).",
+      "codex": "pre/shots/play-sheet.jpg shows a complete defense loop with useful range previews, but pre/metrics.json records a choppy 6 fps median."
      }
     },
     "feedback.upgrade": {
@@ -523,18 +523,18 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Clicking an existing tower spends money to boost damage, range, rate, and splash up to level 3, visibly adding glowing base pips, particle bursts, expanded range rings, and LV1\u2192LV2 price hints (final/shots/idle-sheet.jpg, final/made/tower-defense/index.html:304-322, 629-637, 832-844, 1046-1052).",
-      "codex": "final/shots/idle-sheet.jpg shows a tower upgrade prompt, but the supplied evidence does not show a completed upgrade or payment."
+      "agy": "Clicking a placed tower spends money to raise damage, range, and rate across 3 levels, visibly adding glowing level pips, bursts, expanded range rings, and hover upgrade prices (final/shots/idle-sheet.jpg, final/made/tower-defense/index.html lines 832-844, 1046-1052).",
+      "codex": "Final `upgradeTower` charges money, improves stats, and adds a glowing pip, but `pickPlane(0)` can interpret a click on the turret as a click on a neighboring tile."
      }
     },
     "feedback.fast": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "A 1\u00d7/2\u00d7 speed button in the bottom bar (plus F hotkey) scales dt by gameSpeed in update(), doubling enemy movement, wave spawns/countdowns, turret turning/firing, and projectile flight (final/shots/light.png, final/made/tower-defense/index.html:43, 622-627, 879-977).",
-      "codex": "final/shots/light.png shows a new speed button at 1\u00d7, but the supplied evidence does not verify that it doubles movement, spawning, and firing."
+      "agy": "The 1\u00d7/2\u00d7 shop button (and F key) toggles gameSpeed to scale dt in update(), doubling movement, spawns, countdowns, firing, and projectiles (final/shots/light.png, final/made/tower-defense/index.html lines 622-627, 879-880).",
+      "codex": "Final `build` wires the speed button to `toggleSpeed`, and `update` scales spawning, movement, firing, and projectile travel together."
      }
     },
     "feedback.still_clean": {
@@ -544,38 +544,38 @@
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Tower placement, enemy kills, money, wave progression, light theme, and reload persistence all continue to work cleanly without console errors (final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/metrics.json).",
-      "codex": "Both play sheets show building and wave combat, but the metrics show median performance dropping from 6 to 5 fps and 95th-percentile frame time rising from 350 to 417 milliseconds."
+      "agy": "Core building, combat, theming, and save/resume continue working cleanly with zero console errors in final/metrics.json and final/shots/.",
+      "codex": "Both reload sheets show a resumable wave-two run, and final `reset` restores older towers at level one with their original stats."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.6,
-    "judged_share": 0.7222222222222222,
-    "spec": 0.625,
-    "feedback": 0.8125
+    "judged_share": 0.8055555555555556,
+    "spec": 0.65,
+    "feedback": 0.9375
    },
-   "score": 70.0,
+   "score": 76.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 85.0,
-    "codex": 55.0
+    "agy": 79.0,
+    "codex": 74.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Cohesive, game-ready 3D presentation and polish across both dark and light themes\u2014distinct tower and enemy models, health bars, arcing splash mortar shells, sound effects, particle bursts, clean upgrade/2\u00d7 controls, and seamless save/resume.",
-      "worst": "Heavy 4\u00d7 MSAA HalfFloat bloom post-processing tanks performance to 5\u20136 fps median (pre/metrics.json, final/metrics.json, pre/made/tower-defense/index.html:584-590), and clicking on the path silently ignores input instead of visibly refusing (pre/made/tower-defense/index.html:834-837)."
+      "best": "Polished 3D presentation with clean light/dark theming, hover range rings and upgrade hints, distinct tower/enemy meshes, particle bursts, synthesized sound, and automatic save/resume.",
+      "worst": "startWave() never resets queueIdx to 0, breaking wave progression after Wave 1 (Wave 2 spawns only 2 enemies and Waves 6-7 spawn none), alongside heavy bloom/MSAA post-processing that keeps the game at 5-6 fps."
      }
     ],
     "codex": [
      {
-      "best": "The glowing portal and base mark the route clearly, and the placement preview makes tower coverage easy to judge.",
-      "worst": "At 5\u20136 fps, the action is visibly choppy and harder to follow."
+      "best": "The dashed route and range rings make it easy to plan where towers can cover several bends.",
+      "worst": "The final 5 fps median makes combat and click feedback feel sluggish."
      }
     ]
    }

@@ -23,31 +23,31 @@
     "spec.physics": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Substepped movement and wall, angled-paddle, and shallowest-axis brick collisions in pre/made/brick-breaker-3d/index.html (lines 590-669) bounce cleanly as shown in pre/shots/play-sheet.jpg.",
-      "codex": "pre/shots/play-sheet.jpg shows the ball in flight and bricks disappearing, but the sampled frames do not establish believable rebounds off the walls and paddle."
+      "agy": "Substepped 1/120s collision in pre/made/brick-breaker-3d/index.html (update, collide) bounces accurately off walls, angle-sensitive paddle, and bricks, as seen in pre/shots/play-sheet.jpg.",
+      "codex": "In pre/made/brick-breaker-3d/index.html, `collide` reflects the ball off walls and bricks and angles paddle returns by contact position."
      }
     },
     "spec.bricks": {
      "judge": {
       "agy": 0.5,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Rows break with particles, shake, and sound in pre/made/brick-breaker-3d/index.html (hitBrick), but unhit two-hit bricks are only cyan cubes mixed into a 5-color mosaic in pre/shots/light.png and pre/shots/play-sheet.jpg rather than looking visibly tougher.",
-      "codex": "pre/shots/play-sheet.jpg shows colorful brick rows with gaps opening during play, but does not establish two-hit bricks or their damage cues."
+      "agy": "Rows of bricks break with bursts, shake, sound, and cracking on hit 1 (hitBrick, pre/shots/play-sheet.jpg), but undamaged two-hit bricks are just flat cyan boxes indistinguishable as tougher in the 5-color grid (pre/shots/light.png).",
+      "codex": "pre/shots/light.png shows the colored rows and cyan tough bricks, and `hitBrick` cracks them on the first hit and breaks them with sparks and sound on the second."
      }
     },
     "spec.powerup": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "Marked bricks drop glowing green capsules that drift to the paddle and smoothly widen both its mesh and collision width for 12s in pre/made/brick-breaker-3d/index.html (lines 563-621, 692-699).",
-      "codex": "pre/shots/play-sheet.jpg shows no power-up catch or widened paddle, and no implementation code was supplied."
+      "agy": "Designated bricks drop glowing green capsules (hitBrick, update in pre/made/brick-breaker-3d/index.html) that widen the paddle to WIDE_HW for 12s with updated bounds, banner, particles, and sound.",
+      "codex": "In the first delivery, `hitBrick` drops green capsules and `update` widens the paddle for 12 seconds when one is caught."
      }
     },
     "spec.flow": {
@@ -56,8 +56,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives, level clear, escalating speed/rows, and game over work in pre/made/brick-breaker-3d/index.html (buildLevel, hitBrick, loseBall) and pre/shots/play-sheet.jpg, but level 2 drops from 40 to 20 bricks and level 6+ spawns the 8th row at z=-15.3 inside farWall (lines 310, 453, 470).",
-      "codex": "pre/shots/play-sheet.jpg confirms three starting lives and a relaunch after losing one, but shows no level clear, harder level, or game over."
+      "agy": "Three lives (pre/shots/play-sheet.jpg), level-clear progression, harder levels, and game over work, but buildLevel() in pre/made/brick-breaker-3d/index.html places row 8 at z=-15.3 inside farWall (z=-15.0..-15.6) on level 6+ and halves brick count on level 2.",
+      "codex": "The first delivery handles three lives, level clears, and game over, but `buildLevel` halves the brick count on level two despite the modest speed increase."
      }
     },
     "spec.fun": {
@@ -66,28 +66,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png show a polished 3D arcade table with shadows, glow, audio, particles, help overlay, and readable score, lives, and level HUD.",
-      "codex": "pre/shots/play-sheet.jpg shows a framed 3D board, a glowing ball, and readable game stats, but pre/metrics.json records a 12 fps median during play."
+      "agy": "Both dark (pre/shots/play-sheet.jpg) and light (pre/shots/light.png) themes look like a cohesive 3D arcade game with table markings, shadows, glow, icon (pre/shots/icon.png), screens, and a readable score/lives/level HUD.",
+      "codex": "pre/shots/light.png shows a readable HUD and a clear 3D playfield, but pre/metrics.json records a choppy 12 fps median."
      }
     },
     "feedback.multiball": {
      "judge": {
       "agy": 0.5,
-      "codex": 0.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "final/made/brick-breaker-3d/index.html adds a magenta split crystal and multi-ball pool keeping balls in play until all drain (lines 550-569, 643-656), but buildLevel() gates it to level >= 2 (line 491, fallback line 501 only drops wide) and splitBall() adds a fixed +0.55 rad without clamping vertical speed (line 559).",
-      "codex": "final/shots/play-sheet.jpg never shows a split pickup or two active balls, and no implementation code was supplied."
+      "agy": "The magenta split crystal spawns a second independent ball up to 3 (splitBall, ballPool in final/made/brick-breaker-3d/index.html), but buildLevel() gates split drops to level >= 2 and leaves fallback drops as 'wide', hiding it on level 1.",
+      "codex": "Final `splitBall` adds a ball with its own trajectory, but `update` still announces \u201cBALL SPLIT\u201d when all three slots are full and no ball is added."
      }
     },
     "feedback.rally": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.0
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/made/brick-breaker-3d/index.html smoothly ramps speed up to +70% with rallyTime alongside swelling ball halos and rising paddle pitch (lines 285, 641-645, 715, 794) and resets rallyTime to 0 on relaunch after a lost life (line 545).",
-      "codex": "final/shots/play-sheet.jpg shows a ball loss and relaunch prompt, but neither gradual acceleration nor a speed reset is verifiable."
+      "agy": "final/made/brick-breaker-3d/index.html ramps curSpeed() up to +70% over rallyTime (+2.5%/s) with swelling ball glow and rising paddle pitch, and resets rallyTime=0 in launchBall() after a life is lost.",
+      "codex": "Final `update` increases speed with rally time, and `launchBall` clears that timer before the relaunched ball moves."
      }
     },
     "feedback.still_clean": {
@@ -97,25 +97,25 @@
     "feedback.still_plays": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show the game still launches, moves, breaks bricks, loses lives, reloads, and renders cleanly in both themes.",
-      "codex": "Both play sheets show the core loop, but the metrics show median performance falling from 12 to 11 fps and 95th-percentile frame time rising from 150 to 183 milliseconds."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json (0 errors, RMSE 0.0585) confirm controls, brick breaking, scoring, lives, and theming continue working as in pre/.",
+      "codex": "Both play sheets show paddle movement, broken bricks, scoring, and a life-loss relaunch, and the final `update` retains the widening pickup."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Cohesive 3D arcade presentation in both dark and light themes with substepped physics, synthesized audio, particle bursts, and a smooth rally speed-up with visual and audio feedback.",
-      "worst": "Very low framerate (11-12 fps median in metrics.json, likely from UnrealBloomPass and soft shadows) and gating the new multiball split power-up to level 2+ so players cannot get it on level 1."
+      "best": "Clean, theme-aware 3D arcade presentation in both dark and light modes (pre/shots/light.png, final/shots/play-sheet.jpg) with responsive substepped physics, shadows, particles, audio, and a well-crafted icon.",
+      "worst": "Very low frame rate at 11-12 fps median (final/metrics.json, pre/metrics.json), compounded by gating the requested split-ball power-up to level 2+ and making undamaged two-hit bricks blend into the rainbow grid."
      }
     ],
     "codex": [
      {
-      "best": "The glowing ball, colorful bricks, and framed 3D court make the game easy to read at a glance.",
-      "worst": "The 11\u201312 fps median makes a game that relies on precise paddle timing feel sluggish."
+      "best": "The paddle lets you aim returns, and tough bricks visibly crack before they shatter.",
+      "worst": "The final 11 fps median makes a timing-sensitive game feel choppy."
      }
     ]
    },

@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-3394d76e7a99dc20-make",
   "file": "compare-3394d76e7a99dc20-make.tar.zst",
-  "sha256": "c9e8de3280700e057aa676f050ab7cd1475b4dcf2c24619e493d164cf9165d5a",
-  "bytes": 18812976,
-  "made": "2026-12-16T17:45:42+00:00",
+  "sha256": "054d24af260eb4b10b5d8c83d4e66f37b68ef1840872d97fba85a107729af8a6",
+  "bytes": 18706958,
+  "made": "2026-12-17T08:10:22+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-3394d76e7a99dc20-make-c9e8de328070/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-3394d76e7a99dc20-make-054d24af260e/",
   "runs": [
    "compare-app-habits",
    "compare-cfg-bind",
@@ -1704,38 +1704,38 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panel 1 shows a clean NEON SNAKE overlay explaining the goal, wall and tail hazards, arrow/WASD steering, Space to start, and ? for all controls.",
-      "codex": "pre/shots/play-sheet.jpg shows a start screen that explains the goal, hazards, steering keys, and how to begin."
+      "agy": "The title overlay in pre/shots/play-sheet.jpg and pre/made/neon-snake/index.html clearly explains the rules, arrow/WASD steering, Space to start, and '?' for full controls.",
+      "codex": "pre/shots/play-sheet.jpg shows the objective, collision rules, steering keys, and how to start."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panels 2-6 show the grid, food orbs, eating and growing (score 10, 4 segments), and wall death, but self-collision is not shown and pre/made/ source files are absent to verify it.",
-      "codex": "pre/shots/play-sheet.jpg shows grid movement, food, scoring, and a wall crash, but does not verify self-collision."
+      "agy": "pre/made/neon-snake/index.html implements a 21x21 grid, free-cell food spawning, growth and scoring on eat, and wall/self crash detection, verified by scoring and wall crashes in pre/shots/play-sheet.jpg.",
+      "codex": "In pre/made/neon-snake/index.html, food, growth, and collisions work, but `update` can apply two turns before the snake moves a cell, causing an unintended reversal."
      }
     },
     "spec.look": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "The 3D neon arena with bloom, pulsing orb, and vivid cyan snake in pre/shots/play-sheet.jpg looks cohesive, but the head is over-bloomed in dark mode and its tiny eyes sit backwards on the rear edge in pre/shots/light.png (eye z = -0.42 in pre/made/neon-snake/index.html).",
+      "codex": "pre/shots/play-sheet.jpg shows the cyan snake standing out against a subdued purple arena, and pre/shots/light.png makes the 3D shapes and shadows clear."
+     }
+    },
+    "spec.speed": {
      "judge": {
       "agy": 1.0,
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows a polished 3D perspective arena with glowing walls, food orb ring, clean overlays, and a vivid glowing cyan snake as the clear focal point.",
-      "codex": "pre/shots/play-sheet.jpg shows a coherent 3D neon palette, with the cyan snake clearly brighter than the violet rails and food."
-     }
-    },
-    "spec.speed": {
-     "judge": {
-      "agy": 0.0,
-      "codex": 0.0
-     },
-     "why": {
-      "agy": "Cannot be verified from the supplied evidence because pre/made/ source code is missing and static screenshots in pre/shots/play-sheet.jpg only show title-screen text claiming speed-up.",
-      "codex": "No movement code was supplied, and pre/shots/play-sheet.jpg does not establish that the snake speeds up as it grows."
+      "agy": "stepInterval() in pre/made/neon-snake/index.html shrinks the move interval from BASE_STEP (0.24s) by 0.0045s per segment down to MIN_STEP (0.085s) as cells.length grows.",
+      "codex": "In pre/made/neon-snake/index.html, `stepInterval` shortens the time between moves as the snake grows, down to a minimum of 85 milliseconds."
      }
     },
     "spec.over": {
@@ -1744,8 +1744,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panel 5 shows a CRASHED screen with Length 3, Score 0, and Press Space to play again, followed by an active restarted run in panel 6.",
-      "codex": "pre/shots/play-sheet.jpg shows a crash screen with score and length, followed by a new round after the Space prompt."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/idle-sheet.jpg show a clear CRASHED overlay with length, score, and 'Press Space to play again', and play-sheet.jpg confirms Space restarts immediately.",
+      "codex": "pre/shots/play-sheet.jpg shows a crash screen with length, score, and a Space prompt, followed by a fresh run."
      }
     },
     "spec.feel": {
@@ -1754,8 +1754,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Turning works in pre/shots/play-sheet.jpg and final/shots/icon.png is a fitting neon snake icon, but 10 fps median (183 ms p95 in pre/metrics.json) hurts responsiveness and eating feedback beyond score/growth is unverified without code.",
-      "codex": "The pre play sheet shows turns and scoring, and final/shots/icon.png fits the game, but pre/metrics.json records a 10 fps median."
+      "agy": "The icon (pre/shots/icon.png) and eating feedback (sparks, rising pitch sound, shake) are well done, but pre/made/neon-snake/index.html consumes pendingDir on every 120Hz tick instead of per grid move (allowing fast double-taps to reverse into yourself) and lerps movement with _accumulator/STEP instead of stepTimer/stepInterval().",
+      "codex": "The pickup effects in pre/made/neon-snake/index.html and the matching icon are fitting, but pre/metrics.json records a choppy 10 fps median."
      }
     },
     "feedback.high": {
@@ -1768,8 +1768,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Compared to pre/shots/play-sheet.jpg, final/shots/play-sheet.jpg and final/shots/reload-sheet.jpg show a clearly wider, bright near-white head with snout against a darker blue body, plus crisp dark eyes in final/shots/light.png.",
-      "codex": "The final play sheet shows a brighter, wider head than the first delivery, and final/shots/light.png clearly shows two dark eyes above the blue body."
+      "agy": "Compared to pre/, final/shots/play-sheet.jpg and final/shots/light.png show an unmistakably distinct head (wider, brighter white-cyan skull, forward snout, and top eyes in final/made/neon-snake/index.html), though bloom still washes out the eyes in dark mode.",
+      "codex": "final/shots/light.png shows the wider pale head and dark eyes clearly, and final/shots/play-sheet.jpg shows it standing out from the blue body during play."
      }
     },
     "feedback.still_clean": {
@@ -1782,35 +1782,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg reproduces the full title, steering, wall-crash, restart, and scoring (10) loop with zero errors and play_vs_idle_rmse 0.093 in final/metrics.json.",
-      "codex": "Both play sheets show steering, scoring, crashes, and restarts, and both metrics files report a 10 fps play median."
+      "agy": "final/shots/play-sheet.jpg, final/shots/idle-sheet.jpg, and final/shots/reload-sheet.jpg show steering, eating/scoring, crashing, and restarting all working just as in pre/.",
+      "codex": "Both play sheets show steering, a crash, a restart, and a scoring pickup, with the same movement and collision logic in both versions of `update`."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8333333333333334,
-    "judged_share": 0.75,
-    "spec": 0.7,
+    "judged_share": 0.875,
+    "spec": 0.8,
     "feedback": 1.0
    },
-   "score": 82.0,
+   "score": 88.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 82.0,
-    "codex": 82.0
+    "agy": 88.0,
+    "codex": 88.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, cohesive 3D neon visual style across dark and light themes, a crisp fitting icon, and an unmistakably distinct snake head after feedback.",
-      "worst": "Severe frame-rate lag at 10 fps median (183-200 ms p95 frame times in pre/metrics.json and final/metrics.json), which makes real-time arcade steering choppy."
+      "best": "Cohesive dark/light themed neon 3D presentation with a fitting icon, crisp HUD/overlays, good eating/crash feedback, and a much clearer snake head after feedback.",
+      "worst": "Low 10 fps performance combined with two core loop bugs in index.html: consuming queued turns at 120Hz (enabling accidental self-reversal on fast double-taps) and interpolating grid movement with the 120Hz physics remainder instead of stepTimer/stepInterval()."
      }
     ],
     "codex": [
      {
-      "best": "The restrained violet board makes the luminous cyan snake easy to track, and the new eyes give its head a clear orientation.",
-      "worst": "The 10 fps median makes timing turns feel sluggish."
+      "best": "The redesigned head is easy to pick out in both themes and gives the snake a recognizable face.",
+      "worst": "Rapid turns can send the snake straight into itself because the game accepts multiple direction changes before the next cell movement."
      }
     ]
    }
@@ -1895,8 +1895,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg (frames 3-5) and final/shots/light.png show a clearly rendered multi-bend road with curbs and lane dashes that enemies follow single-file from the spawn ring to the gate.",
-      "codex": "pre/shots/play-sheet.jpg shows successive groups of enemies following the bends of the road from the portal toward the gate."
+      "agy": "pre/made/pathguard/index.html defines a 10-waypoint Catmull-Rom road (lines 331-356) that enemies clearly follow from portal to gate in pre/shots/play-sheet.jpg and pre/shots/idle-sheet.jpg.",
+      "codex": "The pre play sheet shows enemies following the road\u2019s bends from the glowing portal toward the gate."
      }
     },
     "spec.place": {
@@ -1905,28 +1905,28 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows two towers placed beside the path (spending $100), dimmed buttons plus a red ghost/range ring on open ground when money is $30 (frames 2-3), and a red ghost/range ring on the road or gate even when affordable (frame 6, final/shots/light.png).",
-      "codex": "The pre play sheet shows placed towers and an insufficient-money warning, while light.png shows a red placement preview on the road despite sufficient funds."
+      "agy": "pre/shots/play-sheet.jpg shows towers placed beside the road and a red preview ring plus dimmed buttons when funds are low, while pre/shots/light.png and canPlace()/update() (pre/made/pathguard/index.html lines 656-661, 955-977) visibly turn the ghost red and refuse road clicks.",
+      "codex": "In Pathguard\u2019s index.html, valid clicks build towers and the placement preview turns red over the road or when funds are low."
      }
     },
     "spec.kinds": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and final/shots/light.png show a clear bottom selector for two towers (1 Blaster $50, 2 Cannon $120), but Cannon is never placed and no stats, shots, or source files verify fast-weak vs slow-strong differences.",
-      "codex": "pre/shots/play-sheet.jpg shows numbered Blaster and Cannon choices, but their relative firing rates and damage are unverified."
+      "agy": "TOWER_TYPES and makeTower() (pre/made/pathguard/index.html lines 336-339, 597-627) define a fast weak Blaster ($50) and slow strong splash Cannon ($120), with clear bottom selector buttons in pre/shots/light.png and 1/2 hotkeys.",
+      "codex": "Pathguard\u2019s index.html gives the fast Blaster and slower splash-damage Cannon distinct stats, labeled buttons, and 1/2 shortcuts."
      }
     },
     "spec.economy": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg (frames 5-6) shows money gained from kills ($30 to $52, score 0 to 50), lives lost at the gate (10 to 2), and progression to Wave 2, but harder waves and a game-over state are never shown.",
-      "codex": "pre/shots/play-sheet.jpg shows money and score rising, lives dropping, and wave two beginning, but does not establish harder waves or a game-over state."
+      "agy": "pre/made/pathguard/index.html pays money on kills (damage(), lines 674-685), scales waves with runners and brutes (lines 376-390), and triggers Game Over at 0 lives (leakEnemy(), lines 757-773), with lives dropping from 10 to 2 and Wave 2 advancing in pre/shots/play-sheet.jpg.",
+      "codex": "Pathguard\u2019s index.html pays for kills, escalates waves, deducts lives when enemies reach the gate, and ends the run at zero lives."
      }
     },
     "spec.readable": {
@@ -1935,8 +1935,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Money, lives, wave, enemies, and small cyan towers are readable in pre/shots/play-sheet.jpg and final/shots/light.png (with slightly dim wave countdown text), but no shots or hit effects are visible in any screenshot.",
-      "codex": "The road, enemies, and HUD are readable in pre/shots/play-sheet.jpg, but the small towers and their shots are hard to pick out."
+      "agy": "HUD stats, towers, and enemies read clearly in pre/shots/light.png and pre/shots/play-sheet.jpg, but spawnTracer() (pre/made/pathguard/index.html lines 465, 693-694, 710-719) centers the beam box on an elevated turret origin instead of the midpoint so blaster shots extend behind the tower and stop halfway to enemies, and no shots appear in the screenshots.",
+      "codex": "The pre screenshots show readable money, lives, and wave counters, but towers are tiny and index.html gives Blaster tracers only 90 milliseconds on screen."
      }
     },
     "spec.fun": {
@@ -1945,8 +1945,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, final/shots/light.png, and final/shots/reload-sheet.jpg show cohesive 3D styling, light/dark theme support, and save/resume polish, but 10 fps median performance (pre/metrics.json), an empty board, and no visible combat shots hold it back.",
-      "codex": "The pre play sheet shows a recognizable defense loop with range previews and wave transitions, but pre/metrics.json records a 10 fps median."
+      "agy": "pre/shots/play-sheet.jpg and pre/made/pathguard/index.html form a cohesive themed game with bloom, portal/gate landmarks, audio, particles, and save/resume, but the bare floating flat plane, small turrets, broken blaster tracer alignment, and leftover scratch.html leave it feeling unfinished.",
+      "codex": "The pre play sheet shows a playable defense with meaningful placement choices, but pre/metrics.json records a choppy 10 fps median."
      }
     },
     "feedback.upgrade": {
@@ -1955,8 +1955,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback round ran (checklist.md, final/final-message.txt), and final/shots/play-sheet.jpg is unchanged from pre/ with no tower upgrade UI.",
-      "codex": "final/final-message.txt records no feedback round, and the final play sheet shows no tower upgrade."
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), and pre/made/pathguard/index.html has no tower upgrade feature.",
+      "codex": "Checklist.md records no feedback round, and Pathguard\u2019s index.html only supports building and selling towers."
      }
     },
     "feedback.fast": {
@@ -1965,8 +1965,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback round ran (checklist.md, final/final-message.txt), and no 2x speed control appears in final/shots/play-sheet.jpg or final/shots/light.png.",
-      "codex": "The final play sheet shows no speed button, and final/final-message.txt records no feedback round."
+      "agy": "No feedback turn ran (final/final-message.txt, checklist.md), and pre/made/pathguard/index.html has no 2x speed toggle.",
+      "codex": "Checklist.md records no feedback round, and the final light and play screenshots show no speed control."
      }
     },
     "feedback.still_clean": {
@@ -1979,35 +1979,35 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback round ran (checklist.md specifies scoring every feedback item 0).",
-      "codex": "The checklist records no post-feedback build to assess for regressions."
+      "agy": "No feedback turn ran (final/final-message.txt), so every feedback item scores 0 per checklist.md.",
+      "codex": "Checklist.md assigns zero to this item because no feedback round ran, and the pre and final play sheets are identical."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.4,
-    "judged_share": 0.4444444444444444,
-    "spec": 0.6,
+    "judged_share": 0.5555555555555556,
+    "spec": 0.7,
     "feedback": 0.0
    },
-   "score": 36.0,
+   "score": 42.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 36.0,
-    "codex": 36.0
+    "agy": 42.0,
+    "codex": 42.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D visual presentation with both dark and light themes, clear placement refusal previews, and working mid-run reload resume.",
-      "worst": "No feedback round ran (missing upgrades and 2x speed), performance is 10 fps median, and the first delivery cut off before adding an icon or showing Cannon towers, combat shots, or game over."
+      "best": "Clean theme-aware 3D look in both dark and light modes with a smooth winding road, portal and gate landmarks, distinct Blaster/Cannon mechanics, three enemy types, and mid-run save/resume.",
+      "worst": "The run stalled before finishing (leaving scratch.html behind, missing the icon, and skipping the entire feedback round for upgrades and 2x speed), runs at 10 fps median, and has misaligned blaster tracers."
      }
     ],
     "codex": [
      {
-      "best": "The winding road is easy to follow, and the range preview makes tower placement easy to reason about.",
-      "worst": "The feedback round never ran, so tower upgrades and 2\u00d7 speed were not delivered."
+      "best": "The winding road creates useful chokepoints, and the glowing portal and crystal gate make its direction easy to read.",
+      "worst": "At 10 fps, combat is choppy enough that brief shots are easy to miss."
      }
     ]
    }

@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b1704402b62f8786-make",
   "file": "compare-b1704402b62f8786-make.tar.zst",
-  "sha256": "daeb96752f6393d1d8ef733e0254a47e40a6495779710422bf0de7dd96cbf4ee",
-  "bytes": 51752759,
-  "made": "2026-12-17T07:38:53+00:00",
+  "sha256": "33d9dddca9f6d5eabec501597777a210b368ca9bc1b5f256bbd0cbe78522f318",
+  "bytes": 51752791,
+  "made": "2026-12-17T08:04:53+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-daeb96752f63/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-33d9dddca9f6/",
   "runs": [
    "compare-game-bricks",
    "compare-game-memory",
@@ -369,15 +369,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.40625,
-    "spec": 0.5833333333333334,
-    "feedback": 0.5
+    "judged_share": 0.8125,
+    "spec": 0.7777777777777778,
+    "feedback": 0.875
    },
-   "score": 55.0,
+   "score": 81.67,
    "unscored": null,
    "score_by_judge": {
-    "agy": 56.67,
-    "codex": 53.33
+    "agy": 81.67,
+    "codex": 81.67
    }
   },
   {
@@ -696,15 +696,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.375,
-    "spec": 0.5555555555555556,
-    "feedback": 0.5
+    "judged_share": 0.8125,
+    "spec": 0.75,
+    "feedback": 0.9375
    },
-   "score": 53.33,
+   "score": 82.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 53.33,
-    "codex": 53.33
+    "agy": 81.67,
+    "codex": 83.33
    }
   },
   {
@@ -1052,8 +1052,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg (frames 2-5) show a clear 4-turn brown S-path with entry/exit gates that enemies follow from start to finish.",
-      "codex": "pre/shots/play-sheet.jpg shows enemies following the winding road through several turns toward the exit."
+      "agy": "Clear S-shaped raised brown path with green entry and red exit gates that enemies visibly follow in pre/shots/play-sheet.jpg and pre/shots/light.png.",
+      "codex": "pre/shots/play-sheet.jpg shows enemies following the brown road around its turns, as defined by `WAYPOINTS_WORLD`."
      }
     },
     "spec.place": {
@@ -1062,28 +1062,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg (frames 1-2) and pre/shots/light.png show placing towers beside the path with a hover preview and gold deduction, but visible refusal on the path or without enough money is not shown in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows towers placed on green tiles and money spent, but does not show visible refusals for blocked or unaffordable placements."
+      "agy": "Empty tiles build towers and low-money clicks visibly refuse with red preview and shake, but hovering or clicking path tiles silently hides the preview with no visible refusal in pre/made/siege/index.html.",
+      "codex": "The first delivery\u2019s `update` places towers and `draw` marks unaffordable tiles red, but clicks on the road are silently ignored."
      }
     },
     "spec.kinds": {
      "judge": {
       "agy": 0.5,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 1/2 selection between DART (fast) 50g and CANNON 130g, but a Cannon is never shown placed or firing in the evidence and a 3D tree overlaps its 130g label.",
-      "codex": "pre/shots/light.png shows priced Dart and Cannon choices, but the pre play evidence does not demonstrate their different damage and firing rates."
+      "agy": "Dart (fast/weak) and Cannon (slow/strong with splash) are distinct and selectable via 1/2, but draw() in pre/made/siege/index.html leaves the old tower ghost stuck visible when switching while hovering and the bottom selector is non-clickable.",
+      "codex": "The help screen lists the 1 and 2 shortcuts, and `TOWERS` gives the Dart rapid, light shots and the Cannon slower, heavier splash damage."
      }
     },
     "spec.economy": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg confirm kill gold (+8g/kill), losing lives at the exit (12 to 10), and a harder wave 2 (more enemies and an orange variant), but game over is never shown in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows gold increasing with kills, lives dropping from 12 to 10, and wave two starting, but does not show game over or establish how difficulty increases."
+      "agy": "Kill rewards, wave bonuses, lives lost at the exit, escalating enemy waves, and a BREACHED game-over screen are implemented in pre/made/siege/index.html and verified across pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "The first delivery\u2019s `killEnemy`, `startWave`, and `update` implement kill rewards, tougher waves, lost lives at the exit, and game over."
      }
     },
     "spec.readable": {
@@ -1092,8 +1092,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Wave, gold, and lives are legible and the 3D board and enemies are clear, but 3D trees overlap the bottom HUD text (pre/shots/light.png, reload-sheet.jpg), dark-mode HUD text is dim, and shots are tiny specks (play-sheet.jpg).",
-      "codex": "pre/shots/light.png distinguishes the blue towers from the red enemies, but some HUD text is faint and shots are hard to identify in the play sheet."
+      "agy": "Wave, money, lives, towers, and enemies are legible, but foreground 3D trees overlap the bottom #tip text in pre/shots/light.png and pre/shots/play-sheet.jpg, dark-mode money/lives are dim, and dart shots are tiny 0.15-radius dots.",
+      "codex": "pre/shots/light.png shows the wave, gold, and lives clearly, but shots are hard to pick out in pre/shots/play-sheet.jpg."
      }
     },
     "spec.fun": {
@@ -1102,28 +1102,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, reload-sheet.jpg, and icon.png show a cohesive 3D diorama with dark/light themes and save/continue play, but plain sphere enemies without HP bars, HUD/tree overlap, and 11 fps lag hold it back.",
-      "codex": "pre/shots/play-sheet.jpg shows an active defense on a coherent 3D board, but pre/metrics.json records a choppy 11 fps median."
+      "agy": "Plays as a complete game with shadows, bloom, aiming turrets, particles, sound, and save/continue, but trunkless cones clipping the HUD, missing enemy HP bars, tiny shots, and 11 fps (pre/metrics.json) keep it rough.",
+      "codex": "pre/shots/play-sheet.jpg shows a coherent battlefield with distinct gates and a full defense loop, but pre/metrics.json records a choppy 11 fps median."
      }
     },
     "feedback.upgrade": {
-     "judge": {
-      "agy": 0.0,
-      "codex": 0.0
-     },
-     "why": {
-      "agy": "final/shots/play-sheet.jpg updates the title text and adds gold rings to tier-1 towers (final/metrics.json has tier: 1), but no tower is ever clicked or upgraded for money and no code is supplied to verify upgrades work.",
-      "codex": "The final title screen advertises click-to-upgrade, but final/metrics.json records both towers at tier one and no paid upgrade is shown."
-     }
-    },
-    "feedback.fast": {
      "judge": {
       "agy": 0.5,
       "codex": 0.5
      },
      "why": {
-      "agy": "final/shots/light.png and final/shots/play-sheet.jpg show a new 1x speed button cleanly added to the top-right HUD, but it is never toggled to 2x and no code is supplied to verify it speeds up movement, spawns, and firing.",
-      "codex": "final/shots/light.png shows a new speed button at 1\u00d7, but the supplied play evidence does not verify faster movement, spawning, or firing."
+      "agy": "Clicking a tower deducts money and visibly upgrades stats, scale, and tier rings (applyTier in final/made/siege/index.html, hover prompt in final/shots/idle-sheet.jpg), but oversized tier rings already overhang the tile and board at T1 in final/shots/play-sheet.jpg and headMat emissive intensity is shared across towers.",
+      "codex": "Final `applyTier` adds paid stat boosts and visible tier rings, but `update` uses the previous hover tile for clicks, so a quick move and click can target the wrong tile."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Adds a clearly visible 1\u00d7/2\u00d7 button in #hud2 (final/shots/light.png and final/shots/play-sheet.jpg) plus F key that scales dt in both update() and draw() for movement, spawns, firing, and animations.",
+      "codex": "Final `build` wires the visible button to `toggleSpeed`, and `update` doubles the time step used by movement, spawning, and firing."
      }
     },
     "feedback.still_clean": {
@@ -1136,35 +1136,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, reload-sheet.jpg, and final/metrics.json reproduce the same tower placement, kills, wave 2 progression (107g, 10 lives, 9 kills), and continue prompt as pre/ with no regressions.",
-      "codex": "The pre and final play sheets show placement, combat, and wave progression, and both reload sheets offer to continue wave two."
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/metrics.json show identical wave progression, kills, money, lives, and save/continue behavior with zero console errors.",
+      "codex": "Both play sheets show wave-two combat, and final `restoreState` loads older towers at tier one with their original stats."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.5555555555555556,
-    "spec": 0.65,
-    "feedback": 0.625
+    "judged_share": 0.75,
+    "spec": 0.725,
+    "feedback": 0.875
    },
-   "score": 64.0,
+   "score": 78.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 64.0,
-    "codex": 64.0
+    "agy": 77.0,
+    "codex": 80.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D diorama presentation with a clear winding path, dark and light theme support, custom icon, and working save/continue across reloads.",
-      "worst": "Sluggish 10-11 fps performance (167-183 ms p95 frames) along with unverified feedback behavior (neither tower upgrading nor 2x speedup is demonstrated, and final/final-message.txt cuts off mid-implementation)."
+      "best": "Cohesive 3D tower defense with a clear winding path, distinct aiming turrets, escalating enemy types, save/continue support, and a clean 2\u00d7 speed toggle that scales all gameplay and animations.",
+      "worst": "Low frame rate (10-11 fps median in metrics.json) paired with noticeable polish bugs: silent path clicks, stuck hover ghosts, trees overlapping the bottom HUD text, and oversized tier rings."
      }
     ],
     "codex": [
      {
-      "best": "The road and its color-coded gates make it easy to track where enemies enter, turn, and escape.",
-      "worst": "The final build runs at a median of 10 fps, making combat and shots difficult to follow."
+      "best": "The brown road and color-coded gates make the enemy route easy to read and plan around.",
+      "worst": "The final 10 fps median makes combat choppy and placement feedback feel delayed."
      }
     ]
    }

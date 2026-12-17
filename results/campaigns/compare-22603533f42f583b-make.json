@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-22603533f42f583b-make",
   "file": "compare-22603533f42f583b-make.tar.zst",
-  "sha256": "8f33a30a120d65b96dda3aaed8e39bf34da57819822bcf2c1058a55b5252e874",
-  "bytes": 30725130,
-  "made": "2026-12-16T17:34:28+00:00",
+  "sha256": "8c22a61d45b6702d97f3048eb9b5fd1fcecbd469c647512ed4815425ecbb0c95",
+  "bytes": 30733090,
+  "made": "2026-12-17T08:07:35+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-22603533f42f583b-make-8f33a30a120d/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-22603533f42f583b-make-8c22a61d45b6/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -1467,15 +1467,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.4375,
-    "spec": 0.6111111111111112,
-    "feedback": 0.5
+    "judged_share": 0.84375,
+    "spec": 0.8055555555555556,
+    "feedback": 0.875
    },
-   "score": 56.67,
+   "score": 83.33,
    "unscored": null,
    "score_by_judge": {
-    "agy": 56.67,
-    "codex": 56.67
+    "agy": 90.0,
+    "codex": 76.67
    }
   },
   {
@@ -1529,15 +1529,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.46875,
-    "spec": 0.5833333333333334,
-    "feedback": 0.625
+    "judged_share": 0.78125,
+    "spec": 0.75,
+    "feedback": 0.875
    },
-   "score": 60.0,
+   "score": 80.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 61.67,
-    "codex": 58.33
+    "agy": 86.67,
+    "codex": 73.33
    }
   },
   {
@@ -1626,18 +1626,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panel 1 shows a clean NEON SNAKE overlay explaining pellets, growth, speed, hazards, arrow/WASD steering, and Space to start.",
-      "codex": "pre/shots/play-sheet.jpg explains how to steer, what to eat, what ends a run, and how to start."
+      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/made/neon-snake/index.html (#title) clearly state the goal, hazards, steering keys, Space to start, and ? for full controls.",
+      "codex": "The opening panel in `pre/shots/play-sheet.jpg` explains growth, speed, hazards, steering, and how to start."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg confirms the grid, food, growing (4 to 5 segments, score 0 to 10), and wall death (HIT THE WALL), but self-collision is neither shown nor verifiable without source code.",
-      "codex": "pre/shots/play-sheet.jpg shows pellet collection, growth, and a wall crash, but does not demonstrate self-collision."
+      "agy": "pre/made/neon-snake/index.html (tick, spawnFood) and pre/shots/play-sheet.jpg frames 2-5 implement 21x21 grid movement, food spawning, growing, wall death, and self-collision with tail-vacating logic.",
+      "codex": "`tick` handles grid movement, growth, and collisions, but `spawnFood` can place a pellet on an occupied cell after 300 attempts."
      }
     },
     "spec.look": {
@@ -1646,38 +1646,38 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg has tasteful 3D perspective and neon glow with a vivid lime snake, but the snake reads as visibly separated primitive spheres on a bare grid.",
-      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D neon board, but the bright perimeter competes with the snake for attention."
+      "agy": "pre/shots/play-sheet.jpg has appealing 3D neon glow in dark mode, but pre/shots/light.png washes the snake out until it is barely visible, tail spheres separate into beads in frame 6, and wall bars overshoot at corners.",
+      "codex": "`pre/shots/play-sheet.jpg` shows a glowing 3D snake and grid, but the bright blue perimeter dominates the board."
      }
     },
     "spec.speed": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "No source code was supplied to inspect speed scaling, and the static screenshots in pre/shots/play-sheet.jpg cannot confirm the snake actually speeds up as it grows.",
-      "codex": "pre/shots/play-sheet.jpg states the speed rule, but the supplied evidence includes no source or timed comparison confirming acceleration."
+      "agy": "pre/made/neon-snake/index.html (speedForLength, tick) lowers stepTime from 0.175s down to 0.072s as snake.length grows, despite a negligible 5ms initial dip on the first pellet.",
+      "codex": "`tick` recalculates speed before the queued growth occurs, so the first pellet lengthens the movement interval from 170 to 175 milliseconds."
      }
     },
     "spec.over": {
      "judge": {
       "agy": 0.5,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg panels 5-6 show HIT THE WALL and a working Space restart, but the overlay only shows pellets and length while leaving the point score in the dim top-left HUD.",
-      "codex": "pre/shots/play-sheet.jpg shows a wall-crash screen with the pellet count, a Space-to-restart prompt, and a fresh round afterward."
+      "agy": "pre/shots/idle-sheet.jpg frame 1 and pre/made/neon-snake/index.html (die) offer quick restart and pellet/segment counts, but the game-over card omits the numeric score while the corner HUD is dimmed under the overlay.",
+      "codex": "`pre/shots/light.png` shows the crash cause, pellet count, and Space restart, with the points total left in the faint corner HUD."
      }
     },
     "spec.feel": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows working turns and final/shots/icon.png (icon true in pre/metrics.json) is fitting, but 9 fps median (233 ms p95 in pre/metrics.json) hurts responsiveness and eating feedback beyond growth isn't visible.",
-      "codex": "pre/shots/play-sheet.jpg shows turns and a score increase after eating, but pre/metrics.json records a choppy 9 fps median."
+      "agy": "pre/made/neon-snake/index.html (queueDir, tick, burst) combines a 3-turn 120Hz input buffer and smooth interpolation with particle bursts, an expanding ring, and rising synth audio, matched by a crisp icon in pre/shots/icon.png.",
+      "codex": "The pre `index.html` buffers turns and gives pickups sound, sparks, and an expanding ring, and `pre/shots/icon.png` fits the game, but `pre/metrics.json` records 9 fps."
      }
     },
     "feedback.high": {
@@ -1690,8 +1690,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg panels 2, 3, 4, and 6 show a larger bright cyan head that stands out unmistakably from the lime-green body compared to uniform green spheres in pre/shots/play-sheet.jpg.",
-      "codex": "final/shots/play-sheet.jpg shows a larger cyan head that stands out clearly against the green body during turns."
+      "agy": "final/shots/play-sheet.jpg frames 2-6 and final/made/neon-snake/index.html (headMesh, tongue) make the head unmistakably distinct from the green body via a larger cyan glowing sphere, dark eyes, cyan light, and flicking red tongue.",
+      "codex": "`final/shots/play-sheet.jpg` shows a cyan head clearly separated from the green body at several points during play."
      }
     },
     "feedback.still_clean": {
@@ -1704,35 +1704,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/idle-sheet.jpg, and final/metrics.json (9 fps, RMSE 0.11458, 0 errors, eating/wall-death/restart intact) confirm gameplay matches pre/ with no regressions.",
-      "codex": "The pre and final play sheets show steering, wall crashes, and quick restarts, and final/shots/idle-sheet.jpg confirms pellet scoring and growth."
+      "agy": "final/shots/play-sheet.jpg, final/shots/idle-sheet.jpg, and final/metrics.json confirm steering, eating, growth, wall death, quick restart, and best-score persistence all still work without regressions.",
+      "codex": "The pre and final `tick` functions use the same movement and collision rules, and `final/shots/play-sheet.jpg` shows steering, a crash, and a restart."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8333333333333334,
-    "judged_share": 0.65625,
-    "spec": 0.625,
+    "judged_share": 0.78125,
+    "spec": 0.725,
     "feedback": 1.0
    },
-   "score": 77.5,
+   "score": 83.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 76.0,
+    "agy": 88.0,
     "codex": 79.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, legible neon presentation with a fitting icon, light-theme support, and a clearly distinct cyan snake head after feedback.",
-      "worst": "Sluggish 9 fps median performance (217-283 ms p95 frame times in metrics.json) paired with a snake body that still looks like separated primitive spheres."
+      "best": "Crisp dark-mode neon 3D presentation paired with responsive buffered turns, rich audio-visual eating feedback, a clean matching icon, and an unmistakable cyan head after feedback.",
+      "worst": "Very low frame rate (9 fps median in metrics.json) and a washed-out light theme in light.png where the snake nearly disappears against the grid."
      }
     ],
     "codex": [
      {
-      "best": "The cyan head makes the snake\u2019s direction much easier to read at a glance.",
-      "worst": "Both builds run at a median of 9 fps, making steering feel choppy in a game that depends on timing."
+      "best": "The cyan head makes it easy to track the front of the snake through turns.",
+      "worst": "At 9 fps, the snake moves in visible jumps and quick turns are hard to time."
      }
     ]
    }

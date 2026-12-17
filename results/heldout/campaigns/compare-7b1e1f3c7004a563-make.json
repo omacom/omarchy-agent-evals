@@ -173,41 +173,41 @@
     "spec.physics": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "In pre/shots/play-sheet.jpg frames 2-6 and pre/shots/reload-sheet.jpg frame 1, the ball rebounds off paddle and walls to break bricks across multiple rows and sides and falls past the bottom cleanly when missed.",
-      "codex": "pre/shots/play-sheet.jpg shows a moving ball and bricks disappearing, but the sampled frames do not establish believable bounces off all three surfaces."
+      "agy": "stepBall in pre/made/brick-breaker-3d/index.html substeps at 240 Hz with exact wall bounds, hit-offset paddle reflection angles, and minimum-penetration brick bounce resolution matching pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "In pre/index.html, stepBall reflects the ball off walls and brick faces and angles paddle rebounds by contact position."
      }
     },
     "spec.bricks": {
      "judge": {
       "agy": 0.5,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "Four rows of 3D bricks break and add score in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg, but no bricks look visibly tougher or damaged in pre/shots/light.png and no break effects are visible.",
-      "codex": "pre/shots/play-sheet.jpg shows colored rows and bricks disappearing as the score rises, but does not show a tougher brick taking two hits."
+      "agy": "buildLevel in pre/made/brick-breaker-3d/index.html creates brick rows with burst and audio break feedback (pre/shots/light.png, pre/shots/play-sheet.jpg), but spawns zero two-hit bricks on level 1 (twoChance = level < 2 ? 0) and on later levels only marks them with slightly higher emissiveIntensity (0.3 vs 0.08).",
+      "codex": "In pre/index.html, tougher bricks glow more brightly, darken on the first hit, and burst into particles on the second."
      }
     },
     "spec.powerup": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "A dropped power-up capsule is visible mid-court behind the overlay in pre/shots/play-sheet.jpg frames 4-6, but catching it and widening the paddle is never shown in any screenshot.",
-      "codex": "pre/shots/play-sheet.jpg describes green capsules on the title screen but does not show one dropping, being caught, or widening the paddle."
+      "agy": "buildLevel, spawnPowerup, and update in pre/made/brick-breaker-3d/index.html drop spinning green capsules (~16% chance, guaranteed at least one per level) that widen the paddle from 2.6 to 4.2 for 12 seconds with particle and audio feedback when caught.",
+      "codex": "In pre/index.html, catching a green capsule widens the paddle for 12 seconds and triggers a chime and particle burst."
      }
     },
     "spec.flow": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "Three lives decrementing to Game Over with saved best score are clear in pre/shots/play-sheet.jpg and pre/metrics.json, but clearing a level and advancing to harder levels are never shown.",
-      "codex": "pre/shots/play-sheet.jpg shows three starting lives and a game-over screen, but no captured round clears level one."
+      "agy": "pre/made/brick-breaker-3d/index.html and pre/shots/play-sheet.jpg implement three lives, level clearing with faster speed, extra rows, and two-hit bricks on later levels, plus a game-over screen with saved best score and restart.",
+      "codex": "The pre play sheet shows the three-life run ending in Game Over, and pre/index.html advances cleared levels, but difficulty stops increasing at level 8."
      }
     },
     "spec.fun": {
@@ -216,8 +216,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "It presents as a real 3D game with title, Game Over, icon, and light/dark themes in pre/shots/light.png and pre/shots/play-sheet.jpg, but the dark-mode level/lives HUD is dim, bricks lack visual feedback, and pre/metrics.json records only 10 fps.",
-      "codex": "pre/shots/light.png shows a clear 3D court and HUD, but pre/metrics.json records a choppy 10 fps median for a timing-sensitive game."
+      "agy": "Clean 3D visuals, icon, and light/dark HUD (pre/shots/light.png, pre/shots/play-sheet.jpg), but update in pre/made/brick-breaker-3d/index.html snaps the paddle back to the stationary mouse cursor via pickPlane whenever arrow keys are released, and the dim HUD labels are low-contrast in dark mode.",
+      "codex": "The pre light shot shows a readable 3D court and HUD, but pre/metrics.json records a choppy 10 fps median during play."
      }
     },
     "feedback.multiball": {
@@ -226,8 +226,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, and final/shots/play-sheet.jpg is unchanged from pre/.",
-      "codex": "final/final-message.txt records that no feedback round ran, so no split-ball power-up was delivered."
+      "agy": "No feedback round ran (final/final-message.txt) and no multiball power-up was added.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html only handles the paddle-widening capsule."
      }
     },
     "feedback.rally": {
@@ -236,8 +236,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, and final/shots/play-sheet.jpg is unchanged from pre/.",
-      "codex": "final/final-message.txt records that no feedback round ran, so rally acceleration and its reset were not demonstrated."
+      "agy": "No feedback round ran (final/final-message.txt) and ball speed does not ramp up during a rally.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html increases ball speed only when a level clears."
      }
     },
     "feedback.still_clean": {
@@ -250,22 +250,22 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran per checklist.md line 22 and final/final-message.txt, so all feedback items score 0.",
-      "codex": "The checklist records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery\u2019s play sequence."
+      "agy": "No feedback round ran (final/final-message.txt and checklist.md require scoring every feedback item 0).",
+      "codex": "Checklist.md assigns zero to all feedback items because no feedback round ran, and the pre and final play sheets are identical."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D arena with soft shadows, cohesive light and dark themes, a crisp icon, and complete title, Game Over, and high-score presentation.",
-      "worst": "No feedback round ran (leaving multiball and rally speedup unbuilt), performance is only 10 fps (200 ms p95), and tougher two-hit bricks, paddle widening, and progression beyond level 1 are not shown."
+      "best": "Polished single-file Three.js presentation with clean dark and light theme support, shadows, particle bursts, synthesized sound effects, and solid ball bounce physics.",
+      "worst": "No feedback round ran (missing multiball and rally speed-up), and the first delivery runs at 10 fps median while breaking keyboard play by snapping the paddle back to the mouse cursor whenever arrow keys are released."
      }
     ],
     "codex": [
      {
-      "best": "The clean 3D court makes the ball, paddle, and colored brick rows easy to distinguish.",
-      "worst": "The 10 fps median makes paddle timing choppy, and neither requested feedback feature was delivered."
+      "best": "Brick hits have distinct feedback, with a visible damage state before tougher bricks shatter.",
+      "worst": "At 10 fps, the ball is hard to track when lining up a return."
      }
     ]
    },
@@ -300,32 +300,32 @@
     },
     "spec.flip": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows single flips, non-matching pairs flipping back, and matching crescent moons staying face up, but no mid-flip animation frame is visible and pre/made/ code is absent to verify animation.",
-      "codex": "pre/shots/play-sheet.jpg shows mismatched tiles turning back down and matched moons staying up, but does not show the flip animation in progress."
+      "agy": "Clicking or pressing Space animates tiles with a parabolic flip, mismatches flip back after 0.85s, and matches stay face up and glow (flipTile/update/draw in pre/made/memory/index.html, pre/shots/play-sheet.jpg).",
+      "codex": "The pre play sheet shows revealed symbols and a lasting match, and index.html animates flips and turns mismatches back after 0.85 seconds."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg never shows more than two unmatched tiles up and keeps moves at 4 across frames 4-6, but without pre/made/ code the mismatch click-lock and no-reclick guards cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg does not show an attempted third reveal or a repeat click on a face-up tile."
+      "agy": "flipTile in pre/made/memory/index.html blocks flipping matched tiles, already face-up tiles, or a third tile while a mismatch is pending.",
+      "codex": "In index.html, update clears the mismatch lock before the cards finish turning down, allowing a card that still looks face up to be picked again."
      }
     },
     "spec.pairs": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows four distinct recognizable icons (triangle, lightning, flower, crescent pair) and pre/shots/reload-sheet.jpg with pre/metrics.json indicates shuffling across games, but the other four pairs cannot be seen without pre/made/ code.",
-      "codex": "pre/shots/play-sheet.jpg shows several recognizable symbols and a matched pair, but does not establish all eight pairs or reshuffling between games."
+      "agy": "paintSymbol and reset in pre/made/memory/index.html render eight distinct recognizable symbol pairs and Fisher-Yates shuffle them each game (pre/shots/play-sheet.jpg).",
+      "codex": "In index.html, reset shuffles two copies of each of eight distinct shapes for every new round."
      }
     },
     "spec.stats": {
@@ -334,8 +334,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show live moves, time, and BEST \u2014 while pre/metrics.json reports saves_best true, but no win screen, saved best display, or play-again control is shown or verifiable without pre/made/ code.",
-      "codex": "pre/shots/play-sheet.jpg shows move and time counters, but pre/shots/reload-sheet.jpg shows the timer going backward and no restored best result."
+      "agy": "HUD tracks moves and time and localStorage persists fewest moves with Space/click replay, but endRound in pre/made/memory/index.html leaves #over-best blank on non-record wins instead of showing the best score on the win screen and keeps incrementing elapsed during the 1s winDelay.",
+      "codex": "Index.html shows moves, time, and replay on the win panel, but the numeric best stays in the HUD and the pre reload sheet shows the timer rolling back from 0:49 to 0:16."
      }
     },
     "spec.fun": {
@@ -344,8 +344,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png present a clean, cohesive 3D board with dark/light themes, hover lift, and readable icons, but 9 fps performance (pre/metrics.json) and sparse flat visuals keep it from feeling fully polished.",
-      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D board and clear matching feedback, but pre/metrics.json records a choppy 9 fps median."
+      "agy": "The felt slab, card textures, animations, particles, streak audio, and light/dark themes feel like a real game (pre/shots/play-sheet.jpg, pre/shots/light.png), but the cursor ring is hidden underneath the tiles and restoreSaved in pre/made/memory/index.html omits tile kinds and matchedCount, soft-locking reloaded rounds with matches.",
+      "codex": "The pre play sheet shows a coherent tabletop design with glowing matches, but pre/metrics.json records a choppy 9 fps median."
      }
     },
     "feedback.hard": {
@@ -354,8 +354,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran (checklist.md, final/final-message.txt), and final/shots/play-sheet.jpg is unchanged with no 6x6 mode picker.",
-      "codex": "final/final-message.txt records no feedback round, and final/shots/play-sheet.jpg shows only the original 4\u00d74 board."
+      "agy": "No feedback round ran (final/final-message.txt), so no 6x6 mode was implemented.",
+      "codex": "Checklist.md records no feedback round, and the final title still shows only the eight-pair game."
      }
     },
     "feedback.own_best": {
@@ -364,8 +364,8 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran (checklist.md, final/final-message.txt), so separate per-mode best results were never implemented.",
-      "codex": "final/metrics.json shows only the original game-state key and no separate best results."
+      "agy": "No feedback round ran (final/final-message.txt), so separate per-mode best scores were not implemented.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html uses a single best-score key."
      }
     },
     "feedback.still_clean": {
@@ -378,22 +378,22 @@
       "codex": 0.0
      },
      "why": {
-      "agy": "No feedback turn ran (checklist.md explicitly directs scoring every feedback item 0).",
-      "codex": "The checklist records no feedback round, and final/shots/play-sheet.jpg repeats the first delivery\u2019s footage."
+      "agy": "No feedback round ran (final/final-message.txt), so all feedback items score 0 per checklist.md.",
+      "codex": "Checklist.md assigns zero because no feedback round ran, and the pre and final play sheets are identical."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "A clean, cohesive 3D board with dark and light themes, hover-lifted patterned tiles, bright matched-pair highlighting, and working core flip/match gameplay in pre/shots/play-sheet.jpg and pre/shots/light.png.",
-      "worst": "The run stalled before finishing (pre/final-message.txt) with 9 fps median performance and no icon (pre/metrics.json), no source files in pre/made/, and no feedback turn at all (final/final-message.txt) leaving the 6x6 hard mode completely missing."
+      "best": "Polished 3D tabletop presentation with a beveled felt board, crisp custom symbols, smooth flip/glow/particle animations, streak audio, and clean dark and light theme support.",
+      "worst": "No feedback round ran (missing the 6x6 hard mode and per-mode best scores), and the initial build suffers from 9 fps performance, no Game Vibes icon, and a broken mid-game reload restore that soft-locks matched boards."
      }
     ],
     "codex": [
      {
-      "best": "The beveled board and brightly colored face symbols make matches easy to recognize.",
-      "worst": "The feedback round never ran, so the requested 6\u00d76 mode and its separate best result were never delivered."
+      "best": "The patterned backs and bold, color-coded symbols make reveals and matches easy to read.",
+      "worst": "Reloading after a match can make the round unwinnable because the save restores which tiles were matched without restoring their symbols or the matched count."
      }
     ]
    },

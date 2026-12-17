@@ -310,22 +310,22 @@
     },
     "spec.flip": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows tiles flipping, non-matches flipping back, and matched purple hexagons staying up, but neither flip animation nor click handling can be confirmed without mid-flip frames or source files.",
-      "codex": "pre/shots/play-sheet.jpg shows tiles turning face up and a matched pair staying up, but does not capture the flip animation or a mismatched pair turning back over."
+      "agy": "Tiles smoothly animate via THREE.MathUtils.damp in pre/made/memory/index.html, mismatches flip back after 0.85s, and matches stay face up as shown in pre/shots/play-sheet.jpg.",
+      "codex": "`pre/made/memory/index.html` animates clicked tiles, turns mismatches back after 0.85 seconds, and leaves matches face up."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "Cannot be seen to be met from the evidence: pre/shots/play-sheet.jpg never shows two unmatched tiles at once or re-click blocking, and no source code is included.",
-      "codex": "pre/shots/play-sheet.jpg does not demonstrate blocking a third unmatched flip or a click on an already face-up tile."
+      "agy": "flipTile() in pre/made/memory/index.html blocks clicking already-up or matched tiles and ignores input while pending is active, preventing more than two unmatched tiles face up at once.",
+      "codex": "`flipTile` blocks repeat picks and a third flip during comparison, but `applyResume` restores unmatched face-up tiles without restoring the pending turn."
      }
     },
     "spec.pairs": {
@@ -334,8 +334,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/metrics.json line 31 shows a shuffled 8-pair deck (IDs 0-7) and pre/shots/play-sheet.jpg vs pre/shots/reload-sheet.jpg confirm reshuffling with three distinct symbols visible, but the other five symbols cannot be verified.",
-      "codex": "pre/metrics.json records eight paired IDs, while the screenshots reveal only a few symbols."
+      "agy": "pre/made/memory/index.html defines eight distinct symbol pairs, but build() only shuffles the deck once on page load and freshBoard() never reshuffles for subsequent games.",
+      "codex": "`build` shuffles eight recognizable pairs on page load, but `freshBoard` reuses that layout when starting another round."
      }
     },
     "spec.stats": {
@@ -344,8 +344,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows moves, timer, and BEST in the HUD and pre/metrics.json line 51 reports saves_best true, but no screenshot or file shows the win screen or play-again control.",
-      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time, but the supplied evidence does not show a win screen, replay option, or saved best move count."
+      "agy": "Moves, time, and saved best show in the HUD (pre/shots/play-sheet.jpg) and fewest moves persist via localStorage, but #over-best in pre/made/memory/index.html is blank on non-record wins instead of showing the best result on the win screen.",
+      "codex": "The pre `index.html` counts moves and time, saves the fewest moves, and offers replay, but `pre/shots/reload-sheet.jpg` shows the timer rolling back."
      }
     },
     "spec.fun": {
@@ -354,28 +354,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png look like a stylish 3D game with dark/light themes and glowing matches, but the blue cursor bracket is visibly misaligned up-left in every shot and pre/metrics.json reports 11 fps.",
-      "codex": "pre/shots/light.png shows a distinct 3D board with readable counters, but pre/metrics.json records a choppy 11 fps median during play."
+      "agy": "The 3D board, glowing symbols, particles, and sound feel game-like, but ringTexture() in pre/made/memory/index.html omits ctx.translate(128, 128), leaving a broken clipped corner artifact on the cursor in pre/shots/light.png and pre/shots/play-sheet.jpg.",
+      "codex": "`pre/shots/play-sheet.jpg` shows a cohesive 3D board and clear matched pairs, but `pre/metrics.json` records a choppy 11 fps median."
      }
     },
     "feedback.hard": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg shows a 4 \u00d7 4 / 6 \u00d7 6 selector on the title screen before starting, but no screenshot or source file verifies a working 6x6 board with eighteen distinct pairs.",
-      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 option on the title screen, but the captures do not show an eighteen-pair game in play."
+      "agy": "final/shots/play-sheet.jpg shows 4x4 and 6x6 mode buttons on the title screen, and final/made/memory/index.html deals 18 distinct symbol pairs onto a resized 6x6 board.",
+      "codex": "The selector in `final/shots/play-sheet.jpg` is wired to `freshBoard`, which deals eighteen shuffled pairs in 6\u00d76 mode."
      }
     },
     "feedback.own_best": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "Cannot be verified from the evidence: final/metrics.json only shows omarchy-game:memory:state with unchanged saves_best true, and no screenshot shows separate per-mode best results.",
-      "codex": "final/metrics.json records a 4\u00d74 round save without evidence of separately persisted best move counts."
+      "agy": "final/made/memory/index.html saves and loads fewest moves separately under best4 and best6 in selectMode(), applyResume(), and on win.",
+      "codex": "Final `index.html` saves separate `best4` and `best6` records, but it leaves the original 4\u00d74 record behind under `best`."
      }
     },
     "feedback.still_clean": {
@@ -388,22 +388,22 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "4x4 still plays in final/shots/play-sheet.jpg, but reloading a 4x4 game in final/shots/reload-sheet.jpg leaks four extra tiles protruding past the bottom border of the board due to saving a 36-element deck for grid 4 in final/metrics.json line 31.",
-      "codex": "The final play sheet shows the familiar 4\u00d74 game, but the final reload screen shows extra tiles below the board that were absent before."
+      "agy": "Fresh 4x4 rounds still play cleanly (final/shots/play-sheet.jpg), but resuming a saved 4x4 game renders 20 extra tiles spilling off the bottom of the board as seen in final/shots/reload-sheet.jpg due to saveState() saving all 36 tiles and applyResume() using s.tiles.length.",
+      "codex": "`final/shots/play-sheet.jpg` shows normal 4\u00d74 play, but `applyResume` uses all 36 saved slots, producing extra rows in `final/shots/reload-sheet.jpg`."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D bevelled board presentation with crisp icon, dark and light theme support, and glowing matched tiles (pre/shots/icon.png, pre/shots/light.png, pre/shots/play-sheet.jpg).",
-      "worst": "Choppy 10-11 fps performance (pre/metrics.json, final/metrics.json), a brokenly offset blue tile cursor in every shot, and a reload bug in final/shots/reload-sheet.jpg where four extra 6x6 tiles hang off the bottom of the 4x4 board."
+      "best": "Cohesive 3D presentation with clean procedural tile art, match lift/particles, audio feedback, and separate per-mode 4x4 and 6x6 best tracking.",
+      "worst": "Runs at 10-11 fps alongside noticeable bugs: a clipped cursor ring in both builds, missing reshuffle on replay in pre, and 20 extra tiles spilling off the 4x4 board on resume in final."
      }
     ],
     "codex": [
      {
-      "best": "The patterned tile backs and brightly colored face symbols give the board a clear, cohesive look.",
-      "worst": "The feedback delivery shows a 6\u00d76 selector without demonstrating the hard-mode game or its separate best result."
+      "best": "The patterned tile backs and bright matched faces make the board easy to scan.",
+      "worst": "Reloading a 4\u00d74 save from the updated game adds 20 tiles outside the board."
      }
     ]
    },
@@ -572,32 +572,32 @@
     },
     "spec.flip": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Tiles flip up and non-matching ones flip back down in pre/shots/play-sheet.jpg (frames 2-4), but neither a flip animation nor a matching pair staying face up is shown in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows tiles revealing symbols and later returning face down, but does not capture the animation or show a matched pair staying up."
+      "agy": "pre/made/memory3d/index.html lines 502-588 animate arcing 3D flips, return mismatched pairs face down after 0.85s, and keep matched pairs lifted and glowing, as seen in pre/shots/play-sheet.jpg.",
+      "codex": "The pre play sheet shows tiles turning over, and pre/index.html animates mismatches back down while leaving matches raised."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg never shows more than one unmatched tile up and pre/metrics.json tracks faceUp, pair, and lock, but blocking clicks on already face-up tiles or during lock cannot be verified from the evidence.",
-      "codex": "pre/shots/play-sheet.jpg does not demonstrate blocking a third unmatched flip or a repeat click on a face-up tile."
+      "agy": "tryFlip in pre/made/memory3d/index.html line 503 blocks input during mismatch lockTimer or when two tiles are already flipped, and rejects already matched or face-up tiles.",
+      "codex": "In pre/index.html, update clears the mismatch lock while the tiles are still turning back, so tryFlip can accept another pick while a face is visible."
      }
     },
     "spec.pairs": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/metrics.json shows a shuffled 16-tile array of eight pairs (0-7) and pre/shots/play-sheet.jpg plus pre/shots/reload-sheet.jpg show three distinct colored shapes, but the remaining five symbols and per-game reshuffling are not shown.",
-      "codex": "pre/metrics.json records eight paired symbol IDs, while the screenshots show only a few symbols and do not establish reshuffling between games."
+      "agy": "pre/made/memory3d/index.html lines 316-325 and 426-431 define eight distinct geometric symbols in palette colors (clear in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg) and Fisher-Yates shuffle them each game.",
+      "codex": "In pre/index.html, newLayout shuffles two copies of each of eight recognizable shapes for every new round."
      }
     },
     "spec.stats": {
@@ -606,38 +606,38 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "Moves, elapsed time, and BEST are shown while playing in pre/shots/play-sheet.jpg and pre/shots/light.png with saves_best true in pre/metrics.json, but the win screen and play-again control never appear in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time, but the supplied evidence does not show a win screen, replay option, or saved best move count."
+      "agy": "HUD moves/time and localStorage best persistence work (pre/shots/play-sheet.jpg, pre/made/memory3d/index.html lines 28, 78, 636), but endRound line 639 leaves #over-best blank on non-record wins instead of showing the best result on the win card.",
+      "codex": "Pre/index.html shows moves, time and a replay prompt, but the win panel leaves the numeric best in the HUD."
      }
     },
     "spec.fun": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "The dark and light 3D board, HUD, and icon look clean in pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png, but the circular blue cursor ring awkwardly clips the square tile corners and pre/metrics.json shows a sluggish 9 fps median.",
-      "codex": "pre/shots/light.png shows a readable 3D board, but pre/metrics.json records a choppy 9 fps median during play."
+      "agy": "pre/shots/icon.png, pre/shots/light.png, and pre/shots/play-sheet.jpg show a polished 3D board with shadows, patterned backs, bold symbols, arcing flips, particle bursts, screen shake, and synthesized audio.",
+      "codex": "The pre play sheet shows a cohesive 3D board with colorful reveals, but pre/metrics.json records a choppy 9 fps median."
      }
     },
     "feedback.hard": {
      "judge": {
-      "agy": 0.5,
+      "agy": 0.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "A 4x4/6x6 picker appears on the title screen in final/shots/play-sheet.jpg (frame 1) and final/metrics.json stores omarchy-game:memory3d:mode, but no 6x6 grid or eighteen pairs are ever shown in the evidence.",
-      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 option before starting, but the supplied captures do not show eighteen pairs in play."
+      "agy": "While a 4x4/6x6 picker was added (final/shots/play-sheet.jpg frame 1), final/made/memory3d/index.html line 378 indexes the FACE_COLOR function as an array (FACE_COLOR[p]), yielding undefined colors so flipped tiles render blank instead of 18 recognizable pairs.",
+      "codex": "The final title offers 6\u00d76 and newLayout deals 18 pairs, but final/index.html indexes FACE_COLOR as an array, leaving the symbols invisible."
      }
     },
     "feedback.own_best": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 0.5,
+      "codex": 0.5
      },
      "why": {
-      "agy": "Every screenshot in final/shots/ shows only BEST \u2014 in 4x4 mode and final/metrics.json only records omarchy-game:memory3d:mode plus the same generic saves_best flag, so separate per-mode best results cannot be verified.",
-      "codex": "final/metrics.json records the selected board size without evidence of separately saved best move counts."
+      "agy": "final/made/memory3d/index.html lines 467 and 651 separate saved best4 and best6 keys per mode, but line 599 checks tiles.every(x => x.matched) across all 36 pre-allocated tiles, making 4x4 unwinnable and preventing best4 from ever being saved.",
+      "codex": "Final/index.html uses size-specific record keys, but it drops the old 4\u00d74 best and the 4\u00d74 win check prevents earning a replacement."
      }
     },
     "feedback.still_clean": {
@@ -650,22 +650,22 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "In final/shots/play-sheet.jpg (frames 3-6), flipped 4x4 tiles render completely blank with no visible symbols unlike pre/shots/play-sheet.jpg, and final/shots/reload-sheet.jpg regresses by resetting to the title screen instead of restoring the board.",
-      "codex": "The final 4\u00d74 play sheet shows blank revealed faces where the pre version showed symbols, and the final reload sheet returns to zero moves where the pre version preserved progress."
+      "agy": "final/shots/play-sheet.jpg frames 3-6 show flipped 4x4 tiles are now blank due to FACE_COLOR[p] (line 378), 4x4 cannot be won because line 599 checks all 36 tiles, and 4x4 reload restore broke (final/shots/reload-sheet.jpg, lines 521 and 549).",
+      "codex": "The final play sheet still shows 4\u00d74 flips and move counts, but tryFlip requires all 36 tiles to match, including 20 hidden tiles."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, cohesive dark and light themed 3D tabletop presentation with a crisp icon, clear HUD, and well-styled title overlay in pre/shots/icon.png, pre/shots/light.png, and pre/shots/play-sheet.jpg.",
-      "worst": "After the feedback edit, flipped 4x4 tiles render completely blank with no visible symbols in final/shots/play-sheet.jpg, mid-round reload restore regresses in final/shots/reload-sheet.jpg, and both builds run at 9 fps median."
+      "best": "The initial 4x4 game in pre/ has genuine 3D polish and game feel\u2014crisp icons, smooth arcing tile flips, glowing lifted matches, particle bursts, audio feedback, and clean dark and light theme support.",
+      "worst": "The 6x6 update in final/made/memory3d/index.html broke both modes by indexing the FACE_COLOR function with brackets (line 378), leaving flipped tiles blank in final/shots/play-sheet.jpg, and checking tiles.every(x => x.matched) over all 36 tiles (line 599), making 4x4 unwinnable and breaking mid-round restore."
      }
     ],
     "codex": [
      {
-      "best": "The title screen makes the two board sizes easy to find before starting.",
-      "worst": "Some revealed tiles appear blank in the updated 4\u00d74 game, leaving the player without a symbol to match."
+      "best": "The original bright shapes and diagonal tile backs made each reveal easy to read.",
+      "worst": "The update makes revealed tiles look blank, taking away the visual clues the game depends on."
      }
     ]
    },

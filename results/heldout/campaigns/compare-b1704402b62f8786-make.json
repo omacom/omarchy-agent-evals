@@ -26,68 +26,68 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows the ball launching, rebounding off bricks, and passing the bottom edge, but wall and paddle bounces cannot be verified from the screenshots or missing pre/made/ code.",
-      "codex": "pre/shots/play-sheet.jpg shows the ball in flight and bricks disappearing, but does not show enough of the trajectory to judge wall and paddle rebounds."
+      "agy": "Walls, paddle, and underside brick hits work in pre/shots/play-sheet.jpg, but brick collision in pre/made/brick-breaker/index.html unconditionally sets ballVz = Math.abs(ballVz) and snaps ballMesh.position.z below the brick, teleporting balls through bricks on top or side hits.",
+      "codex": "The first delivery\u2019s `update` handles wall and paddle rebounds, but every brick collision sends the ball toward the paddle even on side or rear hits."
      }
     },
     "spec.bricks": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 5x8 colored brick rows with raised caps on tougher bricks and bricks disappearing on hit, but two-hit durability and break effects are not shown in pre/ evidence.",
-      "codex": "pre/shots/light.png shows capped bricks and pre/shots/play-sheet.jpg shows bricks disappearing, but neither captures a capped brick surviving a first hit."
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 5x8 colored brick rows with clearly capped two-hit bricks that shed their cap on first hit and break with particle bursts, camera shake, and sound in pre/made/brick-breaker/index.html.",
+      "codex": "pre/shots/light.png shows capped tough bricks, and `update` removes the cap on the first hit and shatters the brick with particles and sound on the second."
      }
     },
     "spec.powerup": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "No power-up drop or widened paddle appears in pre/shots/play-sheet.jpg or pre/shots/light.png, and pre/made/ code is absent so pre/final-message.txt cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg does not show a falling power-up being caught or the paddle widening."
+      "agy": "pre/made/brick-breaker/index.html drops spinning green octahedrons from destroyed bricks (30% chance plus a 40%-remaining guarantee) that smoothly widen the paddle 1.65x for 9 seconds with shimmer, toast, and updated hitboxes.",
+      "codex": "The first delivery\u2019s `spawnPowerup` drops green gems from bricks, and `update` and `draw` widen the paddle for nine seconds after a catch."
      }
     },
     "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/made/brick-breaker/index.html implement three lives resetting to the paddle, a level-clear bonus advancing to harder levels (more rows, more two-hit bricks, faster speed), and a replayable Game Over screen.",
+      "codex": "The first delivery\u2019s `reset`, `update`, and `buildLevel` implement three lives, game over, level-clear transitions, and increasing difficulty."
+     }
+    },
+    "spec.fun": {
      "judge": {
       "agy": 0.5,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg confirm LV 1 with three lives decrementing on miss and resetting on reload, but level clear, harder levels, and game over are not shown in the evidence.",
-      "codex": "pre/shots/play-sheet.jpg shows three starting lives and a life lost, but the supplied shots never reach a level clear, a harder level, or game over."
-     }
-    },
-    "spec.fun": {
-     "judge": {
-      "agy": 1.0,
-      "codex": 0.5
-     },
-     "why": {
-      "agy": "pre/shots/light.png, pre/shots/play-sheet.jpg, and pre/shots/icon.png present a polished 3D arena with shadows, light and dark themes, a clean start overlay, and readable score, level, and lives HUD.",
-      "codex": "pre/shots/light.png shows a clear 3D court and readable score, lives, and level, but pre/metrics.json records a choppy 11 fps median."
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show a polished 3D arena with bloom, shadows, bursts, and readable score/level/lives HUD, but pre/made/brick-breaker/index.html never clears hasPointer on key input so releasing an arrow key snaps the paddle back to the mouse cursor.",
+      "codex": "pre/shots/light.png shows a readable HUD and a clean 3D arena, but pre/metrics.json records an 11 fps median that makes returns hard to time."
      }
     },
     "feedback.multiball": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg only adds split-ball wording to the title overlay; no power-up drop or second ball appears in gameplay and final/made/ code is not provided.",
-      "codex": "final/shots/play-sheet.jpg advertises a split-ball power-up on the title screen, but never shows two balls in play."
+      "agy": "final/made/brick-breaker/index.html adds a distinct dual-sphere cyan split power-up (catchSplit) that splits each active ball into two diverging balls tracked independently until all balls are lost.",
+      "codex": "Final `catchSplit` creates two balls with distinct trajectories, and final `update` tracks each separately and deducts a life only when all are gone."
      }
     },
     "feedback.rally": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 0.5,
+      "codex": 0.5
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg captures only one mid-flight frame before a missed ball and final/made/ code is absent, so gradual rally speed-up and speed reset on life loss cannot be verified.",
-      "codex": "final/shots/play-sheet.jpg shows the ball returning to the paddle after a lost life, but does not establish acceleration or a speed reset."
+      "agy": "final/made/brick-breaker/index.html ramps ballSpeed while in play and resets it on life loss, but +1.4/s doubles base speed in ~9 seconds and paddle bounces clamp speed to 30 while the rally timer caps at 33, slowing the ball on paddle hits.",
+      "codex": "Final `update` accelerates the ball over time and resets its speed after a life loss, but its lower paddle-bounce cap can slow down a long rally."
      }
     },
     "feedback.still_clean": {
@@ -100,22 +100,22 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json show the game still starts, breaks bricks with visible particle bursts, tracks score/lives, and reloads cleanly with zero errors.",
-      "codex": "The pre and final play sheets both show paddle movement, bricks breaking for points, and the ball returning to the paddle after a lost life."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json show the game still launches, breaks bricks, tracks score and lives, and runs cleanly without regressions.",
+      "codex": "Both play sheets show paddle movement, brick hits, scoring, and a return to the ready position after a miss, and the final code retains the widening pickup."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, cohesive 3D presentation across light and dark themes with shadows, distinct raised caps on tougher bricks, readable HUD, and a crisp custom icon.",
-      "worst": "Poor performance (11-12 fps median, 167-250 ms p95 in pre/metrics.json and final/metrics.json) and no verifiable visual or code evidence for power-ups, multiball, rally speed-up, level progression, or game over."
+      "best": "Cohesive, readable 3D presentation in both dark and light themes with capped two-hit bricks, particle bursts, audio feedback, and clear HUD overlays.",
+      "worst": "Brick collision unconditionally snaps the ball below the brick with downward velocity (phasing through top/side impacts), compounded by 11-12 fps performance and keyboard movement snapping back to the mouse pointer."
      }
     ],
     "codex": [
      {
-      "best": "The colored brick rows, visible caps, and raised rails make the 3D court easy to read.",
-      "worst": "The final build runs at a median of 12 fps, making it hard to track the ball and time a return."
+      "best": "The caps make two-hit bricks easy to spot and give the first hit a clear visual payoff.",
+      "worst": "Brick rebounds can be misleading because side and rear hits are redirected toward the paddle."
      }
     ]
    },
@@ -294,38 +294,38 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg show the ball moving around the arena and breaking bricks up to 700 points, but sparse stills and absent pre/made/ code leave wall bounces and deflection physics unverified.",
-      "codex": "pre/shots/play-sheet.jpg shows the ball in play and bricks disappearing, but the frames are too far apart to verify wall and paddle rebounds."
+      "agy": "Walls and paddle bounce well in pre/made/brick-breaker/index.html, but brick collision checks `ballVz < 0` only and always reflects downward, so the ball phases through bricks while moving down and never bounces off brick sides.",
+      "codex": "The first delivery\u2019s `update` handles wall bounces and angled paddle returns, but bricks only register balls moving toward the back wall, so a returning ball can pass through them."
      }
     },
     "spec.bricks": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 4x10 brick rows with visibly taller, brighter tough bricks and gaps from broken bricks, but neither two-hit damage progression nor break feedback is visible in pre/shots/ and no pre/made/ code is supplied.",
-      "codex": "pre/shots/light.png shows raised bricks among the rows, and pre/shots/play-sheet.jpg shows bricks disappearing as the score rises, without demonstrating two hits on one brick."
+      "agy": "pre/shots/light.png and pre/made/brick-breaker/index.html (`buildLevel`, `update`) show colorful brick rows with visibly taller glowing 2-HP bricks that shrink and lighten on the first hit and break with particle bursts, sound, and screen shake.",
+      "codex": "pre/shots/light.png shows taller two-hit bricks, and the first delivery\u2019s `update` changes their height and color on the first hit and shatters them on the second."
      }
     },
     "spec.powerup": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "No falling power-up or widened paddle appears anywhere in pre/shots/play-sheet.jpg, pre/shots/light.png, or pre/shots/reload-sheet.jpg, and no pre/made/ code is provided to verify it.",
-      "codex": "pre/shots/play-sheet.jpg shows no power-up drop, catch, or visible paddle widening."
+      "agy": "In pre/made/brick-breaker/index.html (`dropPowerup`, `update`), broken bricks have a 28% chance to drop a spinning glowing green cube that widens `paddleWidth` with a flash animation and chime when caught.",
+      "codex": "The first delivery\u2019s `dropPowerup` releases green boxes from broken bricks, and catching them in `update` increases the paddle\u2019s width."
      }
     },
     "spec.flow": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg verify three lives, game over, replay, and persisted best scores, but every frame stays on LV 1 so level clearing and harder subsequent levels cannot be verified without pre/made/ code.",
-      "codex": "pre/shots/play-sheet.jpg shows three starting lives and game over at zero, with every captured round ending on level 1."
+      "agy": "pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg, and pre/made/brick-breaker/index.html (`levelSpec`, `nextLevel`, `endRound`) deliver 3 lives, level clear progression with more rows/2-HP bricks/speed and narrower paddles, game over, retry, and saved best score.",
+      "codex": "The first delivery implements three lives, level clears, and game over, but `levelSpec` stops increasing every difficulty setting by level seven."
      }
     },
     "spec.fun": {
@@ -334,28 +334,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "The 3D arena, title/game-over cards, icon, and light mode in pre/shots/light.png look polished, but LV/LIVES/BEST HUD text is very dim in dark mode (pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg) and the paddle blends into the same-colored blue side walls.",
-      "codex": "pre/shots/light.png shows a colorful 3D court with a legible HUD, but pre/metrics.json records a choppy 11 fps median during play."
+      "agy": "The 3D arena, bloom, shadows, and light mode (pre/shots/light.png) look like a real game, but in dark mode (pre/shots/play-sheet.jpg) the `.dim` level/lives HUD is low-contrast and the paddle visually merges into the identically colored side rails at the edges.",
+      "codex": "pre/shots/light.png shows a clear 3D arena and readable score, lives, and level, but pre/metrics.json records a choppy 11 fps median."
      }
     },
     "feedback.multiball": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Although final/shots/play-sheet.jpg frame 1 updates the title text to mention splitting the ball, no multiball power-up or second ball appears in any final/shots/ screenshot and no final/made/ code is supplied to verify it.",
-      "codex": "final/shots/play-sheet.jpg mentions splitting the ball on the start screen, but never shows two balls in play."
+      "agy": "final/made/brick-breaker/index.html (`dropPowerup`, `splitBalls`, `update`) adds a distinct cyan octahedron power-up that splits active balls into diverging trajectories and only deducts a life when `balls.length === 0`.",
+      "codex": "Final `splitBalls` gives an added ball its own trajectory, and `update` keeps each ball in play independently and charges a life only when the last ball falls."
      }
     },
     "feedback.rally": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 0.5,
+      "codex": 1.0
      },
      "why": {
-      "agy": "Neither final/shots/play-sheet.jpg nor final/metrics.json provides any evidence of ball speed increasing during a rally or resetting after losing a life, and no final/made/ code is supplied.",
-      "codex": "final/shots/play-sheet.jpg does not establish a gradual speed increase within a rally or a reset after losing a life."
+      "agy": "final/made/brick-breaker/index.html (`currentSpeed`, `attachBall`) increases ball speed during a rally and resets `rallyTime = 0` on life loss, but `ballSpeed + rallyTime * 1.05` ramps too steeply\u2014hitting 3x Lv 1 speed (`26`) in ~17s and outpacing the `11` u/s keyboard paddle.",
+      "codex": "Final `currentSpeed` raises speed with elapsed rally time, and `attachBall` resets that timer after a life is lost."
      }
     },
     "feedback.still_clean": {
@@ -368,22 +368,22 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json (play_vs_idle_rmse 0.0797, saved best 525, zero errors) confirm the game still plays, scores, persists high scores, and renders both themes as before.",
-      "codex": "The pre and final play and reload sheets both show brick clearing, scoring, life loss, game over, and a best score retained after reload."
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json show gameplay, damaged 2-HP bricks, game over, and persisted best score (`525`) all working as before with no regressions.",
+      "codex": "Both play sheets show paddle movement, scoring, life loss, and game over, and the final code preserves paddle widening and level advancement."
      }
     }
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D presentation with dark and light theme support, crisp title and game-over cards, visibly taller tough bricks, a neat icon, and persistent high-score saving across reloads.",
-      "worst": "Very poor frame rate at 10-11 fps median (pre/metrics.json, final/metrics.json), low-contrast dark-mode HUD text, and unverified power-ups, level progression, multiball, and rally speed-up in the supplied evidence."
+      "best": "Polished 3D arcade presentation across both dark and light themes (pre/shots/light.png, final/shots/play-sheet.jpg) with clearly taller glowing 2-HP bricks, particle bursts, audio, and distinct widen/split power-up shapes.",
+      "worst": "Brick collisions in index.html only trigger when `ballVz < 0` and always bounce downward\u2014causing the ball to pass straight through bricks on the way down and ignore brick sides\u2014alongside sluggish 10\u201311 fps performance in metrics.json."
      }
     ],
     "codex": [
      {
-      "best": "The colorful 3D court makes the ball, paddle, and brick rows easy to distinguish in both themes.",
-      "worst": "The game runs at a median of 10\u201311 fps, making a timing-sensitive paddle game feel choppy."
+      "best": "The taller bricks visibly change after the first hit, so their remaining durability is easy to read.",
+      "worst": "Balls can pass through bricks on the return trip, making some bank shots behave unpredictably."
      }
     ]
    },
