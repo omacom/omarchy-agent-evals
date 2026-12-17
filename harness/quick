@@ -65,11 +65,13 @@ def memory_result(samples, started, ended, host):
     if not before or not after:
         return None
     samples = samples[before[-1]:after[0] + 1]
-    if len(samples) < 2 or any(not 0 <= b["at"] - a["at"] <= 10 for a, b in zip(samples, samples[1:])):
+    gaps = [b["at"] - a["at"] for a, b in zip(samples, samples[1:])]
+    if not gaps or min(gaps) < 0:
         return None
     vram = [sample["vram_gib"] for sample in samples if sample["vram_gib"] is not None]
     return {"peak_ram_gib": max(s["ram_gib"] for s in samples), "peak_vram_gib": max(vram, default=None),
             "peak_swap_used_mib": max(s["swap_used_mib"] for s in samples),
+            "max_sample_gap_seconds": round(max(gaps), 2),
             **{key: samples[-1][key] - samples[0][key] for key in ("swap_pages_in", "swap_pages_out", "oom_kills")}}
 
 
@@ -275,7 +277,7 @@ def main():
     print(f"| First token at 32K | {show(speed.get('ttft_32k_seconds'))} s | ≤ 90 |")
     memory = memory or {}
     scope = "serving host" if local else "worker"
-    print(f"| Peak RAM / VRAM ({scope}) | {show(memory.get('peak_ram_gib'))} / {show(memory.get('peak_vram_gib'))} GiB | |")
+    print(f"| Peak RAM / VRAM ({scope}) | {show(memory.get('peak_ram_gib'))} / {show(memory.get('peak_vram_gib'))} GiB | {show(memory.get('max_sample_gap_seconds'))} s max sample gap |")
     print(f"| Swap in / out ({scope}) | {show(memory.get('swap_pages_in'))} / {show(memory.get('swap_pages_out'))} pages | 0 out |")
     print(f"| OOM kills ({scope}) | {show(memory.get('oom_kills'))} | 0 |")
     failed = ", ".join(gate for gate, passed in gates.items() if not passed)

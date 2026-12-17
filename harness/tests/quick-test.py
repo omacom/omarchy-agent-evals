@@ -24,6 +24,11 @@ class MemoryCoverageTest(unittest.TestCase):
         result = memory_result(readings, 100, 104, "server")
         self.assertEqual((result["swap_pages_out"], result["oom_kills"]), (3, 1))
 
+    def test_gap_is_reported_and_bracketing_counters_still_count(self):
+        readings = [sample(99.8, 99.9), sample(126.1, 126.2, swap_out=3, oom=1)]
+        result = memory_result(readings, 100, 126, "server")
+        self.assertEqual((result["max_sample_gap_seconds"], result["swap_pages_out"], result["oom_kills"]), (26.3, 3, 1))
+
 
 if __name__ == "__main__":
     unittest.main()
