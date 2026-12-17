@@ -1,0 +1,139 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w16",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w16/inkling2mif906x-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "validate 1, look 1: []"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "widget: 0x26"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Polls findmnt --real --bytes every 60s in pre/made/omarchy.diskspace/BarWidget.qml:104-119, but the prefix check on lines 70-71 fails for target '/' (home.charAt(1) !== '/'), leaving homeDisk null and no percentage in pre/shots/plugin.png.",
+      "codex": "Pre BarWidget.qml polls findmnt every minute, but its mount-prefix check misses ordinary home directories on the root filesystem."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Switches card rows to Commons.Color.urgent only below 15% free in pre/made/omarchy.diskspace/BarWidget.qml:199,248,279, but the bar WidgetButton binds active: root.lowSpace (line 128) instead of urgent color and lowSpace never fires when homeDisk is null on '/'.",
+      "codex": "Pre BarWidget.qml applies the strict 15% cutoff to the button\u2019s active state, but only the card explicitly uses the theme\u2019s warning color."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Uses findmnt --real to exclude pseudo filesystems and deduplicates bind mounts and subvolumes by device in pre/made/omarchy.diskspace/BarWidget.qml:46-57,106, listing each disk with used and total space via formatBytes (lines 78-86,223).",
+      "codex": "Pre BarWidget.qml formats readable used and total values and strips subvolume suffixes, but deduplicates by source name, so device aliases can produce duplicate rows."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Uses native Omarchy BarWidget, WidgetButton, PopupCard, Style, and Commons.Color in pre/made/omarchy.diskspace/BarWidget.qml, but pre/shots/plugin.png and pre/metrics.json show a 0x26 widget missing implicit sizing that overlaps neighbors and renders only a bare icon.",
+      "codex": "Pre BarWidget.qml uses Omarchy\u2019s WidgetButton and PopupCard, but pre/shots/plugin.png shows only an icon in a slot that pre/metrics.json measures at zero width."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Reads setting('threshold', null) defaulting to 15% in final/made/omarchy.diskspace/BarWidget.qml:23-30,225, but provides no card control or manifest/final-message documentation to discover it and bar lowSpace still cannot fire on '/' due to the unfixed homeDisk bug (lines 93-94).",
+      "codex": "Final BarWidget.qml adds a shell.json threshold that defaults to 15%, but the unchanged home-mount lookup prevents it from taking effect for homes on the root filesystem."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Filters /dev/loop* and /snap* mounts in final/made/omarchy.diskspace/BarWidget.qml:49-58 while still walking children, but source.indexOf('snap') !== -1 on line 56 is overbroad and can drop legitimate devices or volumes containing 'snap' (e.g., snapshots).",
+      "codex": "Final BarWidget.qml filters loop devices and snap mounts, but also hides legitimate volumes with names such as /dev/mapper/snapshots."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "validate 1, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Fixes widget sizing to 27x26 in final/made/omarchy.diskspace/BarWidget.qml:122-123 and keeps the card layout intact, but final/shots/plugin.png still shows only a bare icon with no percentage or bar warning because the '/' prefix bug (lines 93-94) was never fixed.",
+      "codex": "Final BarWidget.qml retains the card and its themed gauges, but final/shots/plugin.png still shows only a disk icon with no free-space reading."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The PopupCard layout and findmnt --real device deduplication in BarWidget.qml cleanly use native Omarchy components, theme colors, usage bars, and readable byte formatting.",
+      "worst": "The plugin fails validation in both stages due to the reserved omarchy.diskspace id (and was never added to the bar), and a '/' prefix-matching bug in BarWidget.qml leaves homeDisk null so the bar widget only renders a bare drive icon with no percentage."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The card design pairs readable used and total figures with a compact, theme-colored gauge for each disk.",
+      "worst": "On a typical system with home on the root filesystem, the widget stays an icon and never shows free space or warns when it runs low."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-a04136",
+   "timing": {
+    "ask": {
+     "seconds": 1,
+     "tools": 0,
+     "model": 1,
+     "measured": true
+    },
+    "build": {
+     "seconds": 107,
+     "tools": 0,
+     "model": 107,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 66,
+     "tools": 0,
+     "model": 66,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

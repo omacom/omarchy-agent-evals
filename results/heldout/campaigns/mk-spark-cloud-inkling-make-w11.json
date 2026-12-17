@@ -1,0 +1,139 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w11",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w11/inkling2mif906x-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0143822"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/made/memory/index.html flipTile() (lines 582-586), the mismatch branch omits t.target = Math.PI, so the second non-matching tile never flips face up even though first-tile flips, matching pairs, and the 0.9s flip-back timer animate.",
+      "codex": "Matching tiles animate and stay up, but the mismatch branch in pre/made/memory/index.html:583 never reveals the second tile."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pending blocks flipping a third tile and t.matched blocks matched tiles, but flipTile() (lines 566-569) lets you click the currently face-up tile to unflip it for zero moves instead of ignoring the click.",
+      "codex": "pre/made/memory/index.html:557\u2013569 blocks input during a mismatch and protects matched tiles, but clicking the first face-up tile again turns it back down."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Eight distinct shapes are paired and Fisher-Yates shuffled each game in pre/made/memory/index.html, but the moon symbol (lines 348-353) uses destination-out on a transparent canvas texture, punching a visible hole through the card face onto the box underneath.",
+      "codex": "pre/made/memory/index.html:305\u2013356 and :473\u2013480 define eight recognizable symbols and shuffle two copies of each for every new board."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Moves, elapsed time, and best score appear in the HUD (pre/shots/play-sheet.jpg), and win()/endRound() (lines 591-604, 722-731) display moves, time, and fewest-moves best persisted in localStorage with Space/click to replay.",
+      "codex": "The HUD and win screen report moves and time, with a saved best and replay, but the frame cap at pre/made/memory/index.html:740 makes the timer run slow on long frames."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D tray, shadows, dark/light themes (pre/shots/light.png), confetti, and synthesized audio feel game-like, but the broken mismatch flip, unstyled white New game button (pre/shots/play-sheet.jpg), and high floating cursor ring noticeably hurt polish and playability.",
+      "codex": "The glowing 3D tiles in pre/shots/play-sheet.jpg give the game character, but the 10 fps measured in pre/metrics.json makes play feel choppy."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg shows a styled 4x4/6x6 mode picker on the title screen selectable by click or 1/2, and final/made/memory/index.html implements 18 distinct symbols, 36 tiles, tray scaling, and camera refitting for 6x6.",
+      "codex": "The title screen in final/shots/idle-sheet.jpg offers 6\u00d76, and final/made/memory/index.html:278\u2013284 and :581\u2013588 build it with eighteen shuffled pairs."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html stores separate best-4x4 and best-6x6 keys (lines 279-280, 728-742), migrates legacy bests to 4x4, and displays each mode's own best on its title button.",
+      "codex": "final/made/memory/index.html:278\u2013280 and :724\u2013742 save a lower winning move count under a separate key for each mode."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png confirm 4x4 remains the default mode with the same layout, matching, theme support, and saved-state resume (state-4x4) with no regressions.",
+      "codex": "final/shots/play-sheet.jpg shows the 4\u00d74 board still counting moves and holding matches face up, but final/made/memory/index.html:300 deletes any unfinished round saved by the first delivery."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D board presentation with cohesive dark/light theming, synthesized audio, saved-game resume, and a polished 4x4/6x6 title picker that tracks separate per-mode bests.",
+      "worst": "In both pre and final index.html, flipTile() forgets to set t.target = Math.PI when two tiles do not match, so the second tile never flips face up and breaks the core Memory gameplay."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The beveled 3D tiles, dotted backs, and colored symbols give the board a clear, cohesive look in both themes.",
+      "worst": "When two tiles differ, the second tile stays hidden, so a missed guess teaches you nothing about that tile."
+     }
+    ]
+   },
+   "label": "game-memory-fa5d49",
+   "timing": {
+    "build": {
+     "seconds": 666,
+     "tools": 0,
+     "model": 666,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 306,
+     "tools": 0,
+     "model": 306,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

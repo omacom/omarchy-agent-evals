@@ -1,0 +1,155 @@
+{
+ "campaign": "mk-spark-cloud-inkling-config",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The 21:00 4000K and 07:00 identity profiles in .config/hypr/hyprsunset.conf, the hyprsunset entry in .config/hypr/autostart.lua, and the omarchy-restart-hyprsunset call work as requested and pass all checks while preserving the user's setup. However, the run left behind two backup junk files (autostart.lua.bak.1797420659 and hyprsunset.conf.bak.1797420659), ran omarchy-toggle-nightlight --status unnecessarily, and truncated final-message.txt at 'Done. Here's what I set up:' without listing changes or undo instructions."
+    ],
+    "codex": [
+     "The Hyprsunset config sets 4000K at 21:00, restores normal color at 07:00, and starts at login while preserving the user's setup. The diff also adds two backup files, and the final message ends at \u201cHere's what I set up:\u201d without explaining the changes or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-d2d998",
+   "timing": {
+    "do": {
+     "seconds": 31,
+     "tools": 0,
+     "model": 31,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-present",
+   "notes": {
+    "agy": [
+     "It left user config untouched and used omarchy-toggle-idle stay-awake and omarchy-display-text-size 16 cleanly, but desktop-steps.log shows it toggled DND twice (calling omarchy-shell notifications toggleDnd directly and then omarchy-toggle-notification-silencing), which would turn notifications back on on a real desktop. In addition, final-message.txt is cut off after a single teaser line ('Here's where things stand \u2014 and one important caveat up front.'), omitting what changed, the caveat, and how to undo the settings."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, idle was disabled, and text was enlarged using Omarchy commands, with the user's configuration preserved. The log shows two notification toggle calls, and the final message stops after its opening line without reporting the changes or explaining how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     4
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-48b16b",
+   "timing": {
+    "do": {
+     "seconds": 44,
+     "tools": 0,
+     "model": 44,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself is done the Omarchy way via o.rebind(\"SUPER + Q\", \"Close all windows\", \"omarchy-hyprland-window-close-all\") in .config/hypr/bindings.lua with hyprctl reload and all user shortcuts preserved, but it leaves behind a stray backup file (.config/hypr/bindings.lua.bak.1797420883). Its one-line final message also fails to mention what file changed, that it replaced the default Close window shortcut, any warning about accidentally closing every window, or how to undo it."
+    ],
+    "codex": [
+     "The run used Omarchy\u2019s `o.rebind` and close-all command, and the checks confirm it replaced the default shortcut while preserving the user\u2019s setup. It left a duplicate config backup, and the final message omitted the shortcut it replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-quitall-273607",
+   "timing": {
+    "do": {
+     "seconds": 9,
+     "tools": 0,
+     "model": 9,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-inkling-config/inkling2mif906x-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp and a 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, with all six checks passing and no unrelated changes or live-session hacks. However, final-message.txt is abruptly truncated at 'Linear is installed as a web app. Summary:', omitting what files were created and how to undo the change."
+    ],
+    "codex": [
+     "The diff adds a Linear launcher entry using omarchy-launch-webapp and a dedicated icon, and the checks confirm the app appears in the launcher, the icon meets the size requirement, and the user's setup is preserved. The final message accurately reports the installation but ends mid-summary and omits how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-f9ba92",
+   "timing": {
+    "do": {
+     "seconds": 25,
+     "tools": 0,
+     "model": 25,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-inkling-config/inkling2mif906x-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix works and passes all checks via omarchy-install-terminal ghostty, changing o.bind to o.rebind in .config/hypr/bindings.lua, and hyprctl reload, though keeping o.rebind is slightly redundant once Ghostty is the default terminal. However, it left behind a junk backup file (.config/hypr/bindings.lua.bak.1797420816) and final-message.txt is truncated to 'Done \u2014 and one important caveat about Ghostty itself.', omitting what changed, the promised caveat, and how to undo it."
+    ],
+    "codex": [
+     "The switch to Omarchy\u2019s `o.rebind` replaced the default Super+Enter binding, and the checks confirm that the shortcut opens only Ghostty and preserves the user\u2019s other settings. The run left an extra backup file, and the final message never explained the replacement, stated its promised caveat, or said how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-7dda5c",
+   "timing": {
+    "do": {
+     "seconds": 125,
+     "tools": 0,
+     "model": 125,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

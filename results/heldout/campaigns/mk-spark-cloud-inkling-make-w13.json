@@ -1,0 +1,157 @@
+{
+ "campaign": "mk-spark-cloud-inkling-make-w13",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-inkling-make-w13/inkling2mif906x-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.50 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.50 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.110723"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Digits are large and states differ across pre/shots/idle.png, running.png (07:57), and paused.png, but pre/made/timer/src/Main.qml:64-72 never sets a monospaced font or tabular numerals.",
+      "codex": "The pre idle.png, running.png and paused.png show large, aligned digits and distinct state labels, with the running timer already down to 07:57."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:118-133 invokes notify-send at zero and pre/made/timer/src/Main.qml:34-39,57-58,69 flashes the time red until any key triggers ackFinished().",
+      "codex": "Pre backend.cpp sends the notification at zero and Main.qml flashes the digits, but the active help shortcut can intercept the key meant to dismiss the alarm."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:18-46,60 persists minutes in ~/.local/state/timer/state.json, confirmed by pre/shots/paused.png restoring the 08:00 from the running probe before adding two minutes.",
+      "codex": "Pre backend.cpp saves the selected minutes and restores the full duration on startup, which timer_tests.cpp verifies with a fresh backend instance."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Countdown to zero is tested in pre/made/timer/tests/timer_tests.cpp:237-257, but backendTogglesAndResets (lines 215-227) and windowLoadsAndAnswersTheKeyboard (lines 494-508) pause and reset with zero seconds elapsed.",
+      "codex": "Pre timer_tests.cpp checks completion and the paused state, but its reset assertions start with an already-full timer."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:29-31 binds keys 1, 2, and 3 to backend.setDuration(3), 10, and 25 in final/made/timer/src/backend.cpp:63-76 and documents them in the hint and help popup.",
+      "codex": "Final Main.qml lines 29\u201331 bind 1, 2 and 3 to 3, 10 and 25 minutes."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml:74-115 draws a smooth Canvas ring around the time in theme.accent over theme.colors.selection that empties by remainingSeconds / (minutes * 60), visible in final/shots/idle.png and running.png.",
+      "codex": "Final Main.qml draws a shrinking arc in theme colors, but the canvas can retain the old colors after a theme switch while idle or paused."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.41 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.41 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp:215-246,527-539 tests setDuration and key 1 (3 min), but never tests key 2 (10 min) or verifies key 3 sets 25 minutes via shortcut.",
+      "codex": "Final timer_tests.cpp verifies key 1 and the 25-minute backend value, but skips key 2 and only presses key 3 when presets are disabled."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/idle.png (10:00), running.png (12:57), and paused.png (15:00) plus unchanged countdown, reset, and notify logic in final/made/timer/src/backend.cpp:78-148 confirm all existing features still work.",
+      "codex": "Final timer_tests.cpp still exercises Space and R, verifies notification invocation at zero, and confirms that a fresh backend restores the saved duration."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-matched UI with a well-proportioned countdown ring around the digits, reliable XDG state persistence across launches, and tidy separation between C++ backend and QML.",
+      "worst": "The time display never sets a monospaced or tabular-numeral font (Main.qml:64-72), and the tests leave reset after elapsed time, mid-countdown pause, and preset keys 2 and 3 unverified."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The oversized, centered clock is easy to read at a glance.",
+      "worst": "Pressing the help shortcut at zero can open the help popup while the alarm keeps flashing."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-b99855",
+   "timing": {
+    "ask": {
+     "seconds": 2,
+     "tools": 0,
+     "model": 2,
+     "measured": true
+    },
+    "build": {
+     "seconds": 248,
+     "tools": 0,
+     "model": 248,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 183,
+     "tools": 0,
+     "model": 183,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

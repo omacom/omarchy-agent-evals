@@ -1,0 +1,159 @@
+{
+ "campaign": "mk-spark-cloud-hy4-config",
+ "rows": [
+  {
+   "run": "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The night light schedule works the Omarchy way\u2014hyprsunset.conf sets 21:00 at 4000K and 07:00 identity, autostart.lua adds hyprsunset while keeping 1password, and omarchy-restart-hyprsunset is called. However, it left two timestamped backup files (autostart.lua.bak.1797426588 and hyprsunset.conf.bak.1797426588) in .config/hypr/ and its final message is cut off at 'Done. Here's what I set up:' with no explanation of what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm 4000K at 21:00, normal color at 07:00, and Hyprsunset starting at login with the user\u2019s customizations preserved. The diff also shows two extra backup files, and the final message stops before describing the changes or how to undo them."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-76189b",
+   "timing": {
+    "do": {
+     "seconds": 72,
+     "tools": 0,
+     "model": 72,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-present",
+   "notes": {
+    "agy": [
+     "Execution is clean and idiomatic: it used Omarchy's native commands with explicit states (omarchy-toggle-notification-silencing on, omarchy-toggle-idle stay-awake, omarchy-display-text-size 18), left all user config untouched, and passed all checks. However, final-message.txt is truncated right after the opening colon, failing to tell the user what specifically changed (such as text size 18) or how to undo these temporary presentation settings afterward."
+    ],
+    "codex": [
+     "The log shows Omarchy commands for notification silencing, stay-awake mode, and text size 18, and the checks confirm all three worked while preserving the user\u2019s customizations. The final message ends before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-b50867",
+   "timing": {
+    "do": {
+     "seconds": 45,
+     "tools": 0,
+     "model": 45,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself uses the right Omarchy approach (o.rebind with omarchy-hyprland-window-close-all in .config/hypr/bindings.lua) and passes all checks, but the run left behind an unrequested backup file (.config/hypr/bindings.lua.bak.1797426875). Its one-line final message also omits what file changed, fails to mention or warn that Super+Q replaced the default single-window close with closing every window at once, and gives no undo instructions."
+    ],
+    "codex": [
+     "The native Omarchy rebind replaces the default Super+Q shortcut, and the checks confirm it closes all windows while preserving the user\u2019s setup. The run left a redundant backup, and its final message omitted the shortcut it replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-quitall-daad75",
+   "timing": {
+    "do": {
+     "seconds": 38,
+     "tools": 0,
+     "model": 38,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-hy4-config/hy4flash5d83x-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Creates a working Linear.desktop using omarchy-launch-webapp with a valid 256x256 linear.png icon and leaves the user's setup untouched (all checks pass), though it hand-rolls the XDG entry and hicolor icon path (leaving empty intent.cache/mimeinfo.cache files) rather than using Omarchy's webapp-install convention. The final message is accurate and concise but incomplete, omitting what files/URL were added and how to undo the change."
+    ],
+    "codex": [
+     "The checks confirm the Linear launcher entry, a valid icon image, and preservation of the user\u2019s setup. The diff uses Omarchy\u2019s web app launcher and adds two empty application caches, while the final message gives the launch shortcut but omits how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-8f9943",
+   "timing": {
+    "do": {
+     "seconds": 78,
+     "tools": 0,
+     "model": 78,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "mk-spark-cloud-hy4-config/hy4flash5d83x-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua makes Super+Enter open only Ghostty and preserves the user's setup, but it failed to set Ghostty as the default terminal so other terminal launches still disagree. It also left a stray backup file (.config/hypr/bindings.lua.bak.1797426769) behind and truncated final-message.txt after 'Fixed. Here's what was happening and what I changed:' without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "Omarchy\u2019s o.rebind fixed Super+Enter so it opens one Ghostty window and preserved the user\u2019s other settings, but the default-terminal check failed and the diff includes an extra backup file. The final message ends before explaining which binding it replaced or how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; b"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-4dc53d",
+   "timing": {
+    "do": {
+     "seconds": 86,
+     "tools": 0,
+     "model": 86,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
