@@ -4,7 +4,7 @@ The Omarchy task list was registered before formal runs and covers all 15 workfl
 
 ## Omarchy measurements
 
-| Contestant and arm | Strict passes | Strict success and 95% CI | Mean partial reward and 95% CI | Mean / median minutes | Mean / median calls | Mean / median see-to-act |
+| Contestant and arm | Strict passes | Strict success and 95% CI | Mean partial reward and 95% CI | Mean / median minutes | Mean / median calls | Mean / median worker-side see-to-act |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | GPT-6.2 Sol high · quattro | 4/15 | 26.7% [10.9–52.0] | 70.6% [35.5–100] | 5.41 / 5.08 | 314.1 / 325 | 2.16 / 1.89 s |
 | GPT-6.2 Sol high · combined | 4/15 | 26.7% [10.9–52.0] | 60.2% [25.2–95.3] | 5.46 / 5.17 | 290.0 / 236 | 2.10 / 1.74 s |
@@ -57,7 +57,9 @@ Fable recorded 4 strict passes on quattro and 3 on combined. Mean partial reward
 | OS and terminal | 0/1 [0–79.3%] | 10.0% [0–100] | 14.74 / 14.74 |
 | Other desktop | 1/5 [3.6–62.4%] | 20.2% [0–80.9] | 28.35 / 30.00 |
 
-Strict success requires the original canonical reward of 1.0. The intervals model uncertainty conditional on the 15 measured workflows, using Wilson for strict outcomes and Hoeffding for rewards bounded to [0, 1]. The 67 excluded offline workflows fall outside that scope. Each domain has just one to five workflows, so many intervals span most or all of the possible range. Time is measured on the scored trial from launch to the terminal action, call cap or wall cap. See-to-act times pair a usable observation with the next mutating request. Sol contributed 1,252 pairs on quattro and 1,241 on combined, Fable contributed 1,777 and 1,708 pairs, and Qwen4 contributed 747. [Numeric results and trial provenance](results.json)
+Strict success requires the original canonical reward of 1.0. The intervals model uncertainty conditional on the 15 measured workflows, using Wilson for strict outcomes and Hoeffding for rewards bounded to [0, 1]. The 67 excluded offline workflows fall outside that scope. Each domain has just one to five workflows, so many intervals span most or all of the possible range. Time is measured on the scored trial from launch to the terminal action, call cap or wall cap.
+
+See-to-act times come from the worker gate. Clients can queue commands before receiving the observation, and the saved traces cannot distinguish those pairs. Queuing can shorten the reported intervals, which limits their use as a measure of model reaction time. Sol contributed 1,252 pairs on quattro and 1,241 on combined, Fable contributed 1,777 and 1,708 pairs, and Qwen4 contributed 747. [Timing protocol](README.md#run-and-record) · [Numeric results and trial provenance](results.json)
 
 Qwen4 used Pi 1.10.0, a 262,144-token context and a 16,384-token output limit. Inference ran on the NVIDIA N1x XPS with the stock CUDA llama.cpp runtime (`4698db9b2c3e4bee442af7a4b47eaad9d680307edc2438e3ce2e0454645f1088`) and Unsloth UD-Q4_K_XL weights (`85a51187d937d87d799be9a10fa30732ee31432c`). Nine trials reached the wall cap. Qwen4 passed the Shotcut and three-site browser workflows.
 
