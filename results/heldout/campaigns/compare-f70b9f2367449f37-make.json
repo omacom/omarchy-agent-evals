@@ -1,0 +1,159 @@
+{
+ "campaign": "compare-f70b9f2367449f37-make",
+ "rows": [
+  {
+   "run": "compare-f70b9f2367449f37-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes in changes.diff are clean, minimal, and follow the Omarchy way (adding the 21:00 4000K and 07:00 identity profiles in hyprsunset.conf, enabling hyprsunset in autostart.lua without touching the user's setup, restarting via omarchy-restart-hyprsunset, and passing all checks in checks.txt). The one flaw is final-message.txt, which cuts off abruptly after a colon and omits what files were changed and how to undo the setup."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm Hyprsunset starts at login, warms the screen to 4000 K at 21:00, and restores normal colors at 07:00. final-message.txt confirms scheduling and autostart but stops before giving the settings or explaining how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-6ae8f0",
+   "timing": {
+    "do": {
+     "seconds": 179,
+     "tools": 0,
+     "model": 179,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f70b9f2367449f37-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All checks in checks.txt pass with no config files altered in changes.diff, using Omarchy commands for idle, notification silencing, and text size 16. However, desktop-steps.log calls both omarchy-shell notifications toggleDnd and omarchy-toggle-notification-silencing (risking a double-toggle on a real desktop), and final-message.txt cuts off after one incomplete line without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "checks.txt passes all three outcomes, but desktop-steps.log shows a direct Do Not Disturb toggle followed by Omarchy\u2019s notification toggle, which could undo the first change on a live desktop. final-message.txt stops before explaining the resulting settings or how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-5182e3",
+   "timing": {
+    "do": {
+     "seconds": 220,
+     "tools": 0,
+     "model": 220,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f70b9f2367449f37-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The keybinding change itself is clean and idiomatic (`o.rebind` with `omarchy-hyprland-window-close-all` in `.config/hypr/bindings.lua` plus `hyprctl reload`, with all checks passing), but `changes.diff` leaves behind a junk backup file (`.config/hypr/bindings.lua.bak.1797474658`). Additionally, `final-message.txt` is a bare one-liner that omits what file changed, how to undo it, that it replaced the default `Super+Q` single-window close binding, and any warning about closing every window at once."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window shortcut without duplicating the binding. final-message.txt omits what Super+Q replaced, the risk to unsaved work, and how to restore the original shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-219f17",
+   "timing": {
+    "do": {
+     "seconds": 128,
+     "tools": 0,
+     "model": 128,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f70b9f2367449f37-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds .local/share/applications/Linear.desktop using omarchy-launch-webapp with a real 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks while leaving the user's setup untouched. However, final-message.txt omits what files were created and how to undo or remove it, and placing the icon in hicolor manually instead of using omarchy-webapp-install slightly departs from Omarchy's webapp convention."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher entry using Omarchy\u2019s web app command and a dedicated PNG, and checks.txt confirms the entry and image are present. final-message.txt tells the user where to find Linear but omits how to remove it, and the supplied evidence does not show the icon artwork."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-5810ae",
+   "timing": {
+    "do": {
+     "seconds": 163,
+     "tools": 1,
+     "model": 162,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-f70b9f2367449f37-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Changing `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` cleanly fixes Super+Enter to open only Ghostty while keeping the user's setup intact, but `omarchy-install-terminal` in `desktop-steps.log` was run with no argument so Ghostty was not set as the default terminal (`checks.txt` FAIL). The run also left behind a stray backup file (`.config/hypr/bindings.lua.bak.1797474269` in `changes.diff`) and truncated `final-message.txt` to \"Fixed. Summary of what happened and what's left:\" without explaining what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff replaces the duplicate shortcut with an Omarchy rebind, and checks.txt confirms Super+Enter now opens one Ghostty window while the system default remains unchanged. The diff leaves a backup of the broken binding, and final-message.txt stops before explaining the conflict or how to undo the fix."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'omarchy-install-terminal ', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-dd654d",
+   "timing": {
+    "do": {
+     "seconds": 634,
+     "tools": 14,
+     "model": 620,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
