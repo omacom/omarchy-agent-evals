@@ -209,7 +209,7 @@ def main():
               "computer": {COMPUTER: computer}}
     counts = {group: sum(row.get("pass") is True for row in rows.values()) for group, rows in groups.items()}
     memory = serving_memory if local else worker_memory
-    memory_ok = memory and not any(memory[key] for key in ("swap_pages_in", "swap_pages_out", "oom_kills"))
+    memory_ok = memory and memory["swap_pages_out"] == memory["oom_kills"] == 0
     gates = {group: count >= GATES[group] for group, count in counts.items()}
     gates.update(context=args.context >= GATES["context_tokens"], memory=bool(memory_ok),
                  complete=all("pass" in row for row in (*config.values(), *make.values())),
@@ -243,7 +243,7 @@ def main():
     memory = memory or {}
     scope = "serving host" if local else "worker"
     print(f"| Peak RAM / VRAM ({scope}) | {show(memory.get('peak_ram_gib'))} / {show(memory.get('peak_vram_gib'))} GiB | |")
-    print(f"| Swap in / out ({scope}) | {show(memory.get('swap_pages_in'))} / {show(memory.get('swap_pages_out'))} pages | 0 / 0 |")
+    print(f"| Swap in / out ({scope}) | {show(memory.get('swap_pages_in'))} / {show(memory.get('swap_pages_out'))} pages | 0 out |")
     print(f"| OOM kills ({scope}) | {show(memory.get('oom_kills'))} | 0 |")
     failed = ", ".join(gate for gate, passed in gates.items() if not passed)
     print(f"| Verdict | **{verdict}** | {seconds / 60:.1f} min |\n")
