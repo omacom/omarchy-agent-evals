@@ -142,3 +142,4 @@ The [full comparison](results/leaderboard.md) gives quality, speed and adjusted 
 - [Running the evals](docs/running.md)
 - [Hardware and model routes](docs/hardware.md)
 - [Judging and repeatability](docs/judging.md)
+- [OSWorld 2.1 on Omarchy](docs/osworld.md)
