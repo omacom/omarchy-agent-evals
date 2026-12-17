@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-7b1e1f3c7004a563-make",
   "file": "compare-7b1e1f3c7004a563-make.tar.zst",
-  "sha256": "ae50f80bc23b76ae5328443b08a6705d458ff53690c2d3bf15d65913a82b3ca7",
-  "bytes": 10629584,
-  "made": "2026-12-17T08:12:16+00:00",
+  "sha256": "f369655f3e1fafa4403a2370038fb9c9d8c895fd3dcac3f3cf41a665e78bde4d",
+  "bytes": 13355119,
+  "made": "2026-12-17T08:52:04+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-7b1e1f3c7004a563-make-ae50f80bc23b/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-7b1e1f3c7004a563-make-f369655f3e1f/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -176,7 +176,8 @@
    "compare-game-memory",
    "compare-game-snake",
    "compare-game-towers",
-   "compare-plugin-pomodoro"
+   "compare-plugin-pomodoro",
+   "compare2-game-snake"
   ],
   "manifest": {
    "campaign": "compare-7b1e1f3c7004a563-make",
@@ -2128,6 +2129,197 @@
      {
       "best": "The compact native stopwatch starts a focus session with one click and automatically moves into a break.",
       "worst": "Both feedback requests are missing: there is no progress ring, and the break is still five minutes."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare2-game-snake",
+   "label": "game-snake-511bd3",
+   "agent": "pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+   "task": "game-snake",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 30.0,
+   "turns": 1,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+    "image": "sha256:a863f5bd4849cf86ed6d0488970d82ff61e4b40d19c20f5abd2c3cca2db28045",
+    "local": {
+     "recipe": "qwen4-35b-a3b-iq3s-64k-llamacpp-arc",
+     "ctx": 65536
+    },
+    "host": "dhh-dell-ptl-32 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 39,
+     "model": 1761,
+     "measured": true
+    }
+   },
+   "tool_calls": 26,
+   "failed_calls": 2,
+   "output_tokens": 40909,
+   "input_tokens": 883017,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "5 fps median, p95 frame 367 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.201153"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.title": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "The #title overlay in pre/made/neon-snake/index.html and pre/shots/play-sheet.jpg clearly explains the goal, arrow/WASD steering, Space to start, and ? for help.",
+      "codex": "The pre play sheet shows a title screen that explains the goal, steering controls, and how to start."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "step(), eat(), and spawnFood() in pre/made/neon-snake/index.html implement 15x15 grid movement, unoccupied food spawning, growth, and wall/self collision (wall death shown in pre/shots/play-sheet.jpg).",
+      "codex": "In index.html, the snake grows when it eats, food spawns in free cells, and wall or body collisions end the round."
+     }
+    },
+    "spec.look": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "3D bloom and particles exist in pre/made/neon-snake/index.html, but pre/shots/play-sheet.jpg shows over-bright walls washing out the floor grid and blowing out the head, while the food is faint in pre/shots/light.png.",
+      "codex": "The pre play sheet shows a glowing 3D arena, but the bright rails dominate the snake and wash out the grid."
+     }
+    },
+    "spec.speed": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "eat() in pre/made/neon-snake/index.html lowers stepInterval from 0.165s by 0.0025s per orb eaten down to 0.068s.",
+      "codex": "In index.html, eat shortens the movement interval by 2.5 milliseconds per orb until it reaches the speed cap."
+     }
+    },
+    "spec.over": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show instant Space restart on game over, but die() in pre/made/neon-snake/index.html displays orbs and length instead of the point score while the modal dims the corner HUD.",
+      "codex": "The pre light screenshot shows a Space restart prompt, but the game-over panel gives orb count and length while the point score stays in the HUD."
+     }
+    },
+    "spec.feel": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/neon-snake/index.html implements a 3-turn queue, eat particles, rising audio, and score pop, but there is no icon (icon: false in pre/metrics.json) and 5 fps hurts responsiveness.",
+      "codex": "Index.html buffers turns and gives pickups sound and particles, but pre/metrics.json records 5 fps and no icon."
+     }
+    },
+    "feedback.high": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.head": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt).",
+      "codex": "Checklist.md records no feedback round, and both play sheets show the same bright head and cyan body."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt).",
+      "codex": "Checklist.md assigns zero because no feedback round ran, and the pre and final play sheets are identical."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.3333333333333333,
+    "judged_share": 0.5625,
+    "spec": 0.65,
+    "feedback": 0.0
+   },
+   "score": 39.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 39.0,
+    "codex": 39.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean classic snake mechanics and polish in pre/made/neon-snake/index.html, including a 3-move input queue, smooth interpolation, steady speed-up, and layered particle and audio feedback on eating.",
+      "worst": "The run appears cut off incomplete: it lacks an icon, runs at 5 fps with heavy bloom that washes out the dark-mode grid behind overpowering walls, and had no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The turn buffer handles quick corners without allowing an immediate reversal.",
+      "worst": "At 5 fps, steering feels delayed and tight turns are hard to time."
      }
     ]
    }
