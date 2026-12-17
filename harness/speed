@@ -29,7 +29,7 @@ def ask(messages, max_tokens, timeout=900, keep_text=False):
             if not line.startswith("data:") or line.endswith("[DONE]"):
                 continue
             e = json.loads(line[5:])
-            if e.get("error"):
+            if keep_text and e.get("error"):
                 raise ValueError("model returned an error in its stream")
             d = e["choices"][0].get("delta", {}) if e.get("choices") else {}
             if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
@@ -75,14 +75,18 @@ def quick(context):
     if short_tps is None:
         errors["short"] = short.get("error", "no measurable completion tokens")
     sample_tokens = sample.get("usage", {}).get("prompt_tokens")
+    result = {"short_tok_s": short_tps, "errors": errors}
     if not isinstance(sample_tokens, int) or sample_tokens <= 0:
         errors["calibration"] = sample.get("error", "no calibration prompt token count")
-        return {"short_tok_s": short_tps, "errors": errors}
+        return result
+    print(json.dumps(result), flush=True)
     long = measure("Summarize the following document in at least 300 words.\n\n" + filler(min(32768, context - 512)), 192, 100)
     long_tps = decode(long)
     long_tokens = long.get("usage", {}).get("prompt_tokens")
     if long_tps is None or not long_tokens:
         errors["32k"] = long.get("error", "missing token counts or timing")
+    result.update(long_tok_s=long_tps, ttft_32k_seconds=long.get("ttft"), long_prompt_tokens=long_tokens)
+    print(json.dumps(result), flush=True)
     text, depth, expected = needle.prompt(filler(context - 1024), 0)
     found = measure("Read the document, including the question at its end.\n\n" + text, 256, 280)
     if "error" in found:
@@ -90,8 +94,7 @@ def quick(context):
     else:
         outcome = {**needle.check(found["content"], expected), "depth": depth,
                    "prompt_tokens": found["usage"].get("prompt_tokens"), "seconds": found["seconds"]}
-    return {"short_tok_s": short_tps, "long_tok_s": long_tps, "ttft_32k_seconds": long.get("ttft"),
-            "long_prompt_tokens": long_tokens, "needle": outcome, "errors": errors}
+    return {**result, "needle": outcome}
 
 
 if sys.argv[4:5] == ["--quick"]:
