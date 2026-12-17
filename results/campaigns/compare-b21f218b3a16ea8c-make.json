@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b21f218b3a16ea8c-make",
   "file": "compare-b21f218b3a16ea8c-make.tar.zst",
-  "sha256": "d29f2c13a628541625f2bbd65f5750ddb6085690f01d08f09bf2b4e7d20489b9",
-  "bytes": 66048061,
-  "made": "2026-12-17T03:10:55+00:00",
+  "sha256": "69a86028c0f8701f2058c882fc59e4b820c3724b794ec3f19dc72da37a6fde35",
+  "bytes": 66049338,
+  "made": "2026-12-17T07:45:36+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-d29f2c13a628/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-69a86028c0f8/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -1465,15 +1465,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.46875,
-    "spec": 0.5833333333333334,
-    "feedback": 0.625
+    "judged_share": 0.75,
+    "spec": 0.75,
+    "feedback": 0.8125
    },
-   "score": 60.0,
+   "score": 77.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 61.67,
-    "codex": 58.33
+    "agy": 81.67,
+    "codex": 73.33
    }
   },
   {
@@ -1562,8 +1562,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 shows a clean NEON SNAKE start screen explaining the goal, hazards, arrow/WASD steering, and Space to start.",
-      "codex": "pre/shots/play-sheet.jpg explains the objective, steering keys, collision hazards, and how to start."
+      "agy": "pre/shots/play-sheet.jpg (frame 1) and pre/made/neon-snake/index.html (#title, #help) clearly present the rules, arrow/WASD steering, Space to start, and a full controls overlay.",
+      "codex": "The opening panel in `pre/shots/play-sheet.jpg` explains the objective, hazards, steering keys, and how to start."
      }
     },
     "spec.rules": {
@@ -1572,8 +1572,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show grid movement, food spawning, and self-collision game over, but eating/growing and wall deaths are never shown (score stays 0, no source code supplied) and biting yourself at length 4 is suspect.",
-      "codex": "pre/shots/play-sheet.jpg shows food and a self-collision, but the supplied play sequence does not demonstrate growth or a wall collision."
+      "agy": "pre/made/neon-snake/index.html implements a 19x19 grid, food, growth, and wall/self collision, but update() drains turnQueue on every 120Hz tick before stepTimer expires, allowing 180-degree self-reversals as seen in pre/shots/play-sheet.jpg ('You bit yourself at length 4').",
+      "codex": "`update` implements grid movement, food, growth, and collisions, but it can consume two turns before moving a cell and reverse the snake into itself."
      }
     },
     "spec.look": {
@@ -1582,28 +1582,28 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg has 3D perspective and neon bloom, but the blinding perimeter walls overpower the dim snake body and the bare primitive-cube board (especially in pre/shots/light.png) still looks like a tech demo.",
-      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D neon board, but the bright perimeter competes with the snake and washes out the grid."
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/light.png show 3D geometry, bloom, and shadows, but the blinding border walls overpower the dim un-glowing MeshBasicMaterial body cubes and light mode renders a flat grey board.",
+      "codex": "`pre/shots/play-sheet.jpg` shows a 3D board with convincing neon glow, but the bright perimeter dominates the snake."
      }
     },
     "spec.speed": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 0.5
      },
      "why": {
-      "agy": "No source code is present in the supplied evidence (pre/made/ is absent) and the snake never eats or grows in pre/shots/play-sheet.jpg (score stays 0), so speed-up cannot be verified beyond start-screen text.",
-      "codex": "pre/shots/play-sheet.jpg states that each bite increases speed, but no supplied code or timed sequence verifies it."
+      "agy": "pre/made/neon-snake/index.html steadily reduces stepInterval from BASE_STEP (0.24s) to MIN_STEP (0.08s) via STEP_DECAY (0.005s) per segment grown.",
+      "codex": "`update` shortens the move interval based on length, but it checks before queued growth takes effect, so the first orb gives no speed boost."
      }
     },
     "spec.over": {
      "judge": {
       "agy": 0.5,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 5-6 show a GAME OVER modal and working quick restart via Space, but the modal only reports length 4 instead of the score (left in the dim top-left HUD).",
-      "codex": "pre/shots/play-sheet.jpg shows the round result, a Space-to-restart prompt, and a fresh round afterward."
+      "agy": "pre/shots/play-sheet.jpg (frames 5-6) shows a GAME OVER screen with quick Space restart, but die() replaces the score detail with length so the dialog omits the final score.",
+      "codex": "`pre/shots/play-sheet.jpg` shows the crash cause and a working Space restart, with the actual score left in the corner HUD."
      }
     },
     "spec.feel": {
@@ -1612,8 +1612,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/icon.png is crisp and fitting and turns register in pre/shots/play-sheet.jpg frames 2-4, but 4 fps with 500 ms p95 frame times in pre/metrics.json severely hurts responsiveness and eating feedback is never shown or verifiable.",
-      "codex": "pre/shots/icon.png fits the game and the play sheet shows turns, but pre/metrics.json records a 4 fps median and the footage shows no eating feedback."
+      "agy": "pre/shots/icon.png is a fitting icon and pre/made/neon-snake/index.html includes eating spark bursts, score pop, and synth audio, but draining turnQueue before stepTimer breaks buffered turns and causes suicide reversals.",
+      "codex": "`pre/made/neon-snake/index.html` gives pickups sound, sparks, and a score pulse, and `pre/shots/icon.png` fits the game, but `pre/metrics.json` records a 4 fps median."
      }
     },
     "feedback.high": {
@@ -1622,12 +1622,12 @@
     },
     "feedback.head": {
      "judge": {
-      "agy": 1.0,
+      "agy": 0.5,
       "codex": 1.0
      },
      "why": {
-      "agy": "In final/shots/play-sheet.jpg (frames 2, 6), final/shots/reload-sheet.jpg (frame 1), and final/shots/light.png, the enlarged elongated white-hot head is unmistakably distinct from the dim cubic body segments compared to pre/.",
-      "codex": "final/shots/light.png shows a larger, pale snout that stands out clearly against the darker square body segments."
+      "agy": "final/shots/play-sheet.jpg and final/shots/light.png make the larger white-hot elongated head clearly distinct from the square body, but bloom swallows the eyes in dark mode and the PALETTE.background eyes protrude as white bumps in final/shots/light.png.",
+      "codex": "`final/shots/light.png` and `final/shots/play-sheet.jpg` show a larger, pale snout that stands out against the darker square body segments."
      }
     },
     "feedback.still_clean": {
@@ -1640,35 +1640,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show the full flow (title, steering, game over, Space restart, light mode, zero errors) working as before with no regressions.",
-      "codex": "Both play sheets show steering, a self-collision game over, and a fresh round after restarting."
+      "agy": "final/shots/play-sheet.jpg, final/shots/idle-sheet.jpg, and final/metrics.json confirm the game starts, steers, ends, and restarts just as in pre/ with no new errors or regressions.",
+      "codex": "The pre and final `index.html` files use the same movement and collision logic, and the final play sheet shows steering, a crash, and a restart."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8333333333333334,
-    "judged_share": 0.65625,
-    "spec": 0.625,
-    "feedback": 1.0
+    "judged_share": 0.6875,
+    "spec": 0.675,
+    "feedback": 0.9375
    },
-   "score": 77.5,
+   "score": 78.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 76.0,
+    "agy": 77.0,
     "codex": 79.0
    },
    "notes": {
     "agy": [
      {
-      "best": "The crisp icon (pre/shots/icon.png), clean title/restart flow, and the unmistakable elongated white-hot snake head added in final/shots/play-sheet.jpg and final/shots/light.png.",
-      "worst": "Severely sluggish 4 fps / 500 ms p95 performance (pre/metrics.json, final/metrics.json) paired with overblown neon border walls that outshine the dim snake body."
+      "best": "Clean, cohesive UI with clear title/help screens, a fitting minimalist icon, and thoughtful eating/crash audiovisual effects.",
+      "worst": "update() drains turnQueue on every 120Hz tick before stepTimer expires, breaking turn buffering and allowing instant 180-degree suicide reversals at length 4, compounded by 4 fps performance under bloom."
      }
     ],
     "codex": [
      {
-      "best": "The revised head makes the snake\u2019s direction clear at a glance, especially in the light theme.",
-      "worst": "Both builds run at a median of 4 fps, making it difficult to time turns reliably."
+      "best": "The brighter, rounded head is easy to track in both themes.",
+      "worst": "Steering is unreliable at 4 fps, and two quick turns can reverse the snake into its own body before it advances a cell."
      }
     ]
    }
@@ -1724,15 +1724,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.375,
-    "spec": 0.5555555555555556,
-    "feedback": 0.5
+    "judged_share": 0.78125,
+    "spec": 0.75,
+    "feedback": 0.875
    },
-   "score": 53.33,
+   "score": 80.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 53.33,
-    "codex": 53.33
+    "agy": 78.33,
+    "codex": 81.67
    }
   },
   {
@@ -1883,18 +1883,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 shows a clear NEON SNAKE start screen explaining the goal, arrow/WASD controls, and Space to start.",
-      "codex": "pre/shots/play-sheet.jpg opens with the objective, steering controls, and Space to start."
+      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/made/neon-snake/index.html #title clearly state the objective, arrow/WASD steering, Space to start, and ? for full controls.",
+      "codex": "The title screen in pre/shots/play-sheet.jpg explains how to grow, steer, and start."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg proves grid movement, food orbs, and wall death, but no orb is eaten and pre/made/ code is absent so growth and self-collision cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg shows food, grid movement, and a wall crash, while growth and self-collision are unverified."
+      "agy": "pre/made/neon-snake/index.html implements 15x15 grid movement, unoccupied food spawning, growth on eating, U-turn blocking, and wall/self collision (wall crash shown in pre/shots/play-sheet.jpg).",
+      "codex": "The pre index.html implements food, growth, and wall and self-collisions, but it draws only 160 body segments on a 225-cell board, so a long enough snake can collide with its invisible tail."
      }
     },
     "spec.look": {
@@ -1903,38 +1903,38 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg delivers a 3D glowing board, but the blazing pink border walls and food orb overpower the snake and bloom blows the head out to white (with washed-out cubes in pre/shots/light.png).",
-      "codex": "pre/shots/play-sheet.jpg shows a clean 3D neon board, though the bright pink border draws more attention than the snake."
+      "agy": "pre/shots/play-sheet.jpg has 3D perspective and bloom, but the thick blazing red border walls and blown-out food orb (emissiveIntensity 1.1 plus PointLight) outshine the boxy cyan snake body (0.55), and pre/shots/light.png looks flat.",
+      "codex": "pre/shots/play-sheet.jpg shows a clear 3D grid and neon styling, but the pink wall glow is more prominent than the snake."
      }
     },
     "spec.speed": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/ source code is missing from the supplied evidence and the snake never grows in pre/shots/play-sheet.jpg, so speed-up cannot be verified beyond title text.",
-      "codex": "pre/shots/play-sheet.jpg promises faster movement as the snake grows, but the supplied evidence includes neither source code nor a rally that demonstrates it."
+      "agy": "pre/made/neon-snake/index.html reduces tickLen in update() from BASE_TICK (0.27s) by TICK_DROP (0.0075s) per grown segment down to MIN_TICK (0.105s).",
+      "codex": "The pre index.html reduces the movement interval as segments are added, down to a 105 ms minimum."
      }
     },
     "spec.over": {
      "judge": {
       "agy": 0.5,
-      "codex": 1.0
+      "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 4-6 show a CRASHED screen with instant Space restart, but the modal reports segment count (4 segments) instead of the score (left dim in the top-left HUD).",
-      "codex": "pre/shots/play-sheet.jpg shows the score in the HUD, the final length on the crash screen, and a fresh run after the Space prompt."
+      "agy": "pre/shots/play-sheet.jpg frames 4-6 show the CRASHED modal and working Space restart, but die() in pre/made/neon-snake/index.html overrides #over-detail with segment count so the game-over card omits the score (only left in the corner HUD).",
+      "codex": "pre/shots/light.png gives the crash cause, snake length, and Space restart prompt, but leaves the actual score in the faint corner HUD."
      }
     },
     "spec.feel": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/icon.png is a crisp fitting icon and turns register in pre/shots/play-sheet.jpg, but 10 fps median (183 ms p95 in pre/metrics.json) hurts feel and eating feedback cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg shows steering and pre/shots/icon.png fits the game, but no bite is captured and pre/metrics.json records only 10 fps."
+      "agy": "pre/made/neon-snake/index.html buffers up to 3 turns in turnQueue with smooth interpolation and triggers particle bursts plus rising chimes in eat(), paired with a clean fitting icon in pre/shots/icon.png.",
+      "codex": "The pre index.html queues turns and gives pickups sound and particles, but pre/metrics.json records a choppy 10 fps median during play."
      }
     },
     "feedback.high": {
@@ -1947,8 +1947,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Compared to pre/, final/shots/play-sheet.jpg and final/shots/light.png make the head unmistakably distinct in play with a larger glowing green head, snout, and eyes against a tapering cyan body.",
-      "codex": "final/shots/play-sheet.jpg shows the larger green head standing out from the cyan body, and final/shots/light.png makes its eyes and snout clear."
+      "agy": "Compared to pre/, final/shots/play-sheet.jpg and final/shots/light.png show an unmistakably distinct larger glowing green head with a snout and eyes (final/made/neon-snake/index.html) ahead of a tapering cyan body.",
+      "codex": "The final play sheet and light screenshot show a larger green head with a snout and pale eyes that stands out from the cyan body."
      }
     },
     "feedback.still_clean": {
@@ -1961,35 +1961,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/metrics.json (0 errors, RMSE 0.183, 10 fps) match pre/ with intact start, steering, wall crash, and Space restart.",
-      "codex": "The pre and final play sheets both show the snake turning, crashing into a wall, and restarting with Space."
+      "agy": "final/shots/play-sheet.jpg shows the same title, steering, wall crash, and Space restart flow as pre/, and final/metrics.json remains clean with 0 errors and RMSE 0.183.",
+      "codex": "The final index.html preserves the movement and collision logic, and the final play sheet shows steering, crashing, and restarting as before."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8333333333333334,
-    "judged_share": 0.65625,
-    "spec": 0.625,
+    "judged_share": 0.8125,
+    "spec": 0.75,
     "feedback": 1.0
    },
-   "score": 77.5,
+   "score": 85.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 76.0,
-    "codex": 79.0
+    "agy": 88.0,
+    "codex": 82.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D neon presentation with crisp start/restart overlays, dark and light theme support, and an unmistakable green-head versus tapering-cyan-body redesign in final/.",
-      "worst": "Runs at only 10 fps median (183-200 ms p95 frame times in pre/ and final/metrics.json), making real-time snake play choppy, while heavy bloom and bright pink walls overpower the snake."
+      "best": "Solid classic snake feel with a 3-turn input queue, smooth segment interpolation, timed golden orbs with particle/audio feedback, and a well-executed feedback pass making the green head and tapering body immediately clear.",
+      "worst": "Choppy 10 fps median performance (183 ms p95 frame time), heavy bloom on the red perimeter walls and food that outshines the snake, and a game-over card that shows segment count instead of the score."
      }
     ],
     "codex": [
      {
-      "best": "The larger green head makes the snake\u2019s direction easy to read at a glance.",
-      "worst": "A median of 10 fps makes a timing-sensitive game feel choppy."
+      "best": "The larger green head and tapered cyan body make the snake\u2019s direction easy to read mid-turn.",
+      "worst": "At a median of 10 fps, the game feels choppy when precise turn timing matters."
      }
     ]
    }
@@ -2077,81 +2077,81 @@
     "spec.path": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show a clearly winding 3D road from portal to keep, pre/metrics.json confirms Wave 1 cleared to Wave 2, and final/shots/play-sheet.jpg frames 2-4 show enemies following its bends.",
-      "codex": "pre/shots/light.png shows a clearly marked winding road from portal to keep, but the pre screenshots do not show enemies following it."
+      "agy": "A clear winding road with curbs and center line runs from portal to keep (pre/shots/light.png), and enemies traverse PATH via pathPoint/pathAngle (pre/made/tower-defense/index.html:297-335, 1032-1039).",
+      "codex": "`pre/shots/light.png` shows the winding road from portal to keep, and `pathPoint` moves enemies along those same segments."
      }
     },
     "spec.place": {
      "judge": {
       "agy": 1.0,
-      "codex": 0.5
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows two Zappers placed beside the path (money 150 to 30) plus a NOT ENOUGH MONEY banner and red range preview when broke, and pre/shots/reload-sheet.jpg shows a red refusal ring over the keep/path even with $123 available.",
-      "codex": "pre/shots/play-sheet.jpg shows placed towers and a clear affordability warning, but does not demonstrate a placement refused because it was on the road."
+      "agy": "Clicking beside the path places towers while invalid spots turn the ghost and range ring red and insufficient funds trigger the NOT ENOUGH MONEY banner and refusal buzz (pre/shots/play-sheet.jpg, pre/shots/idle-sheet.jpg, pre/made/tower-defense/index.html:888-900, 1008-1017).",
+      "codex": "`canPlace` blocks road placement with a red preview, and `pre/shots/play-sheet.jpg` shows successful builds and the insufficient-funds banner."
      }
     },
     "spec.kinds": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg clearly show selectable 1 Zapper ($60 fast) and 2 Cannon ($130 strong) buttons, but no Cannon is ever placed or fired in any screenshot or pre/metrics.json (and no source code is supplied) to verify its slow/strong behavior.",
-      "codex": "pre/shots/light.png shows priced, selectable Zapper and Cannon options, but the pre footage does not demonstrate their different firing rates and damage."
+      "agy": "Fast weak Zapper ($60) and slow strong splash Cannon ($130) have distinct 3D turrets and clear bottom-bar buttons with 1/2 hotkeys (pre/shots/light.png, pre/made/tower-defense/index.html:302-305, 841-855).",
+      "codex": "`pre/shots/light.png` shows labeled tower selectors, and `TOWERS` gives the Zapper rapid, weak shots and the Cannon slower, stronger splash shots."
      }
     },
     "spec.economy": {
      "judge": {
-      "agy": 0.5,
-      "codex": 0.5
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/reload-sheet.jpg and pre/metrics.json show earnings from kills/wave clear (money 30 to 123, score 130) and Wave 1 to Wave 2 progression alongside a LIVES 20 counter, but losing lives at path end, harder waves, and game over cannot be seen in the supplied evidence.",
-      "codex": "pre/shots/reload-sheet.jpg shows a higher score, changed funds, and progression to wave two, but no life loss, harder wave in play, or game over."
+      "agy": "Kills and wave clears grant money (pre/shots/reload-sheet.jpg shows Wave 2, Money 123, Score 130), leaks deduct lives to a game-over screen, and waves scale count, HP, speed, and enemy types (pre/made/tower-defense/index.html:719-823).",
+      "codex": "The pre `index.html` pays for kills, increases wave size and enemy health, deducts lives at the keep, and ends the run when lives run out."
      }
     },
     "spec.readable": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "MONEY, LIVES, and WAVE are crisp in pre/shots/light.png and pre/shots/play-sheet.jpg, but placed Zapper towers look like tiny dots easily mistaken for rocks from the high camera, and neither enemies nor shots appear in pre/shots/ (and shots are barely visible in final/shots/play-sheet.jpg frame 4).",
-      "codex": "pre/shots/light.png shows readable money, lives, and wave counters, but the pre play sheet does not clearly show enemies or shots."
+      "agy": "Money, lives, wave, and score are crisp in dark and light themes, and 3D towers, enemies, health bars, and shots are clear (pre/shots/light.png, pre/shots/play-sheet.jpg, final/shots/play-sheet.jpg).",
+      "codex": "`pre/shots/light.png` shows a clear HUD, but towers are tiny in the play sheet and Zapper shots are only 0.09 units in radius in `index.html`."
      }
     },
     "spec.fun": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/light.png, pre/shots/icon.png, and pre/shots/reload-sheet.jpg present a charming 3D diorama with portal, keep, shadows, light/dark themes, and save/resume, but tiny indistinct towers and sluggish 10 fps median performance (pre/metrics.json) noticeably hold it back.",
-      "codex": "pre/shots/light.png shows a coherent 3D board with a portal and keep, but pre/metrics.json records a choppy 10 fps median."
+      "agy": "The glowing portal, keep with waving flag, pines and rocks, particle bursts, audio, four enemy types, and save-on-reload make it look and play like a polished game (pre/shots/light.png, pre/shots/icon.png, pre/made/tower-defense/index.html).",
+      "codex": "`pre/shots/light.png` gives the battlefield character with its portal, pines, and keep, but `pre/metrics.json` records a choppy 10 fps median."
      }
     },
     "feedback.upgrade": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
-     },
-     "why": {
-      "agy": "Only a title hint ('Click a tower to upgrade it' in final/shots/play-sheet.jpg frame 1) and '\"level\":1' in final/metrics.json appear; no tower is ever clicked or visibly upgraded for money in the screenshots, and no source code is supplied to verify it works.",
-      "codex": "The final title screen advertises click-to-upgrade, but final/metrics.json shows only a level-one tower in the visible save and no paid upgrade is demonstrated."
-     }
-    },
-    "feedback.fast": {
-     "judge": {
       "agy": 0.5,
       "codex": 0.5
      },
      "why": {
-      "agy": "final/shots/light.png and final/shots/play-sheet.jpg visibly add a '2\u00d7 speed \u00b7 F' toolbar button (with '\"fast\":false' in final/metrics.json), but it is never activated and no source code is supplied to verify it doubles movement, spawn, and firing speeds.",
-      "codex": "final/shots/light.png shows a new 2\u00d7 speed button, but the supplied play evidence does not verify faster movement, spawning, or firing."
+      "agy": "Hovering a tower shows its level, upgrade cost, and yellow range ring (final/shots/idle-sheet.jpg) and clicking upgrades stats and head size for money, but rings[1] uses the exact same radius 0.022 above rings[0] so Lv 2 and Lv 3 look nearly identical on the field (final/made/tower-defense/index.html:467, 877-884, 908-944).",
+      "codex": "`tryUpgrade` spends money and adds visible level rings, but `towerAt` checks the ground beneath the pointer, so some clicks on raised tower parts can miss."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 2\u00d7 speed button (and F key) fits cleanly in the buildbar (final/shots/light.png) and runs simulate(dt) twice per fixed step, doubling movement, spawns, firing, and projectiles (final/made/tower-defense/index.html:53, 1109-1175).",
+      "codex": "`final/shots/light.png` shows the 2\u00d7 button and `update` doubles the simulation steps, with the button\u2019s click binding outside the supplied excerpt."
      }
     },
     "feedback.still_clean": {
@@ -2164,35 +2164,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show tower placement, Wave 1 enemy pathing, combat kills, Wave 2 progression, and reload persistence all working cleanly with zero errors.",
-      "codex": "The pre and final reload sheets show the same wave-two checkpoint, and the final play sheet shows towers and enemies in play."
+      "agy": "Wave 1 enemies march and get shot down cleanly with money and score advancing to Wave 2, and reload restores state as before (final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg).",
+      "codex": "`final/shots/play-sheet.jpg` shows the original build-and-defend loop, and `final/shots/reload-sheet.jpg` shows wave-two continuation as before."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.5555555555555556,
-    "spec": 0.65,
-    "feedback": 0.625
+    "judged_share": 0.8611111111111112,
+    "spec": 0.85,
+    "feedback": 0.8125
    },
-   "score": 64.0,
+   "score": 83.5,
    "unscored": null,
    "score_by_judge": {
-    "agy": 67.0,
-    "codex": 61.0
+    "agy": 89.0,
+    "codex": 78.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean, cohesive 3D diorama aesthetic with light and dark theme support, crisp HUD, clear placement refusal feedback, and working save/resume persistence.",
-      "worst": "Runs at a sluggish 9\u201310 fps median with tiny, hard-to-distinguish towers, and key behaviors (tower upgrades, 2x speed activation, Cannon tower, life loss, and game over) are never exercised or verifiable in the supplied evidence."
+      "best": "Cohesive, theme-aware 3D presentation (winding road, portal, keep, trees, particles, audio) paired with a complete tower-defense loop and clean mid-run state persistence.",
+      "worst": "Low framerate (9-10 fps median, likely from bloom and soft shadows) along with the overlapping Lv 3 upgrade ring that fails to distinguish Lv 2 and Lv 3 towers visually."
      }
     ],
     "codex": [
      {
-      "best": "The winding road, portal, and keep make the route and its defensive chokepoints easy to read.",
-      "worst": "The final build runs at a median of 9 fps, making combat difficult to follow."
+      "best": "The winding road, glowing portal, and flagged keep make the route and objective immediately clear.",
+      "worst": "Combat is difficult to follow at 9\u201310 fps with towers and shots this small."
      }
     ]
    }

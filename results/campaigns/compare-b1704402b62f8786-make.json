@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b1704402b62f8786-make",
   "file": "compare-b1704402b62f8786-make.tar.zst",
-  "sha256": "8b29a650545607f9215d6a18d8c40831cfe6e4a516d6f7fb1e74e4f564269046",
-  "bytes": 51752575,
-  "made": "2026-12-17T04:28:23+00:00",
+  "sha256": "daeb96752f6393d1d8ef733e0254a47e40a6495779710422bf0de7dd96cbf4ee",
+  "bytes": 51752759,
+  "made": "2026-12-17T07:38:53+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-8b29a6505456/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-daeb96752f63/",
   "runs": [
    "compare-game-bricks",
    "compare-game-memory",
@@ -431,15 +431,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.40625,
-    "spec": 0.5833333333333334,
+    "judged_share": 0.53125,
+    "spec": 0.6944444444444444,
     "feedback": 0.5
    },
-   "score": 55.0,
+   "score": 61.67,
    "unscored": null,
    "score_by_judge": {
-    "agy": 56.67,
-    "codex": 53.33
+    "agy": 60.0,
+    "codex": 63.33
    }
   },
   {
@@ -758,15 +758,15 @@
    "made": true,
    "parts": {
     "auto_share": 0.8,
-    "judged_share": 0.375,
-    "spec": 0.5555555555555556,
+    "judged_share": 0.59375,
+    "spec": 0.75,
     "feedback": 0.5
    },
-   "score": 53.33,
+   "score": 65.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 53.33,
-    "codex": 53.33
+    "agy": 66.67,
+    "codex": 63.33
    }
   },
   {
@@ -855,18 +855,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frame 1 and pre/shots/reload-sheet.jpg frame 2 show a clear NEON SNAKE start overlay explaining the goal, hazards, arrow/WASD steering, and Space to start.",
-      "codex": "pre/shots/play-sheet.jpg shows the objective, collision hazards, steering controls, and Space to start."
+      "agy": "pre/shots/play-sheet.jpg (frame 1) and pre/made/neon-snake/index.html show a clear NEON SNAKE title screen with the goal, arrow/WASD controls, Space to start, and a ? controls overlay.",
+      "codex": "The title screen in pre/shots/play-sheet.jpg explains the goal, collision rules, steering keys, and how to start."
      }
     },
     "spec.rules": {
      "judge": {
-      "agy": 0.5,
+      "agy": 1.0,
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg shows grid movement, food orbs, and wall-collision game over, but no orb is ever eaten (Ate 0 orbs) and pre/made/ code is missing so growing and self-collision cannot be verified.",
-      "codex": "pre/shots/play-sheet.jpg shows grid movement, food, and a wall crash, but does not demonstrate growth or self-collision."
+      "agy": "pre/made/neon-snake/index.html implements an 18x18 grid with off-snake food spawning, growth on eating, wall and self collision (accounting for the moving tail), and 180-degree turn blocking, with wall death seen in pre/shots/play-sheet.jpg.",
+      "codex": "The pre index.html implements grid movement, growth, and wall and self-collisions, but only renders 160 body segments and loops indefinitely when a full board leaves no room for food."
      }
     },
     "spec.look": {
@@ -875,18 +875,18 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg has a sleek glowing 3D board and vivid green snake, but heavy bloom smears the snake's 3D form into a fuzzy blob and pre/shots/light.png leaves the trailing body cubes nearly invisible on a plain grey floor.",
-      "codex": "pre/shots/play-sheet.jpg shows a 3D board whose cool blue rails frame the vivid lime snake and pink food."
+      "agy": "pre/shots/play-sheet.jpg has a 3D glowing board and pulsing orb, but low-threshold bloom blurs the green snake into a featureless smudge on a bare GridHelper slab and pre/shots/light.png leaves the body segments very faint against the grey board.",
+      "codex": "pre/shots/play-sheet.jpg shows a cohesive 3D arena where the vivid green snake stands out against the cooler blue rim and grid."
      }
     },
     "spec.speed": {
      "judge": {
-      "agy": 0.0,
-      "codex": 0.0
+      "agy": 1.0,
+      "codex": 1.0
      },
      "why": {
-      "agy": "pre/made/ source code is not supplied in the evidence and pre/shots/play-sheet.jpg never shows eating or growth (Ate 0 orbs), so speed-up cannot be verified beyond text claims.",
-      "codex": "pre/shots/play-sheet.jpg describes the speed increase, but the supplied evidence includes neither the source code nor a run that demonstrates it."
+      "agy": "pre/made/neon-snake/index.html starts stepTime at 0.19 in reset() and accelerates on every orb eaten via stepTime = Math.max(0.065, 0.19 - eatCount * 0.0085) in update().",
+      "codex": "The pre index.html shortens the movement interval by 8.5 ms per orb, down to a 65 ms minimum."
      }
     },
     "spec.over": {
@@ -895,8 +895,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "pre/shots/play-sheet.jpg frames 4\u20136 show a crisp GAME OVER card with the score (Ate 0 orbs) and a working Space quick-restart evidenced by the new run and moved orb in frame 6.",
-      "codex": "pre/shots/light.png shows the number of orbs eaten and a one-key restart prompt."
+      "agy": "pre/shots/play-sheet.jpg (frames 4-6) and pre/made/neon-snake/index.html show a GAME OVER screen displaying orbs eaten and restarting immediately on Space, Enter, or click.",
+      "codex": "pre/shots/light.png shows the orb count and Space restart prompt, and the pre index.html resets the round on restart."
      }
     },
     "spec.feel": {
@@ -905,8 +905,8 @@
       "codex": 0.5
      },
      "why": {
-      "agy": "pre/shots/icon.png is a clean fitting snake icon and pre/shots/play-sheet.jpg shows grid turns (plus death sparks in pre/shots/reload-sheet.jpg), but eating feedback is unseen (Ate 0 orbs, no pre/made/ code) and 10 fps / 200 ms p95 frames in pre/metrics.json hurt responsiveness.",
-      "codex": "pre/shots/play-sheet.jpg shows turns and pre/shots/icon.png fits the game, but eating feedback is unverified and pre/metrics.json records a median of 10 fps."
+      "agy": "Eating particles, rising audio chimes, and the snake icon in pre/shots/icon.png are solid, but update() in pre/made/neon-snake/index.html uses a single pendingDir slot that overwrites queued turns (dropping quick U-turns) and draw() fights update() by damping moveFrac.",
+      "codex": "The pre index.html gives pickups sound and particles and pre/shots/icon.png fits the game, but pre/metrics.json records a choppy 10 fps median during play."
      }
     },
     "feedback.high": {
@@ -919,8 +919,8 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "Comparing final/shots/play-sheet.jpg (frames 2, 3, 6) and final/shots/light.png against pre/, the head is now a larger glowing golden-amber block with eyes and a raised cap, clearly distinct from the smaller green body segments.",
-      "codex": "final/shots/play-sheet.jpg shows a large amber head that is easy to distinguish from the smaller green body segments."
+      "agy": "final/shots/play-sheet.jpg and final/shots/light.png show the head is now unmistakably distinct\u2014larger (1.12 vs 0.64), bright glowing yellow with a top crest and dark eyes against smaller green-cyan body segments in final/made/neon-snake/index.html.",
+      "codex": "The final play sheet shows a larger gold head that is easy to distinguish from the smaller green body segments."
      }
     },
     "feedback.still_clean": {
@@ -933,35 +933,35 @@
       "codex": 1.0
      },
      "why": {
-      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json (11 fps, 0 errors, RMSE 0.0996) show the start screen, turns, wall death, Space restart, reload, and light mode all working as in pre/.",
-      "codex": "The pre and final play sheets show the same grid movement, wall crashes, and Space-to-restart flow."
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/made/neon-snake/index.html confirm steering, wall collision, particle bursts, game over, and restart still work just as in pre/.",
+      "codex": "The final index.html retains the original movement and collision logic, and the final play sheet shows steering, crashing, and restarting as before."
      }
     }
    },
    "made": true,
    "parts": {
     "auto_share": 0.8333333333333334,
-    "judged_share": 0.71875,
-    "spec": 0.675,
+    "judged_share": 0.875,
+    "spec": 0.8,
     "feedback": 1.0
    },
-   "score": 80.5,
+   "score": 88.0,
    "unscored": null,
    "score_by_judge": {
-    "agy": 79.0,
-    "codex": 82.0
+    "agy": 88.0,
+    "codex": 88.0
    },
    "notes": {
     "agy": [
      {
-      "best": "Clean 3D neon presentation with light-theme support, clear start/game-over screens, and an unmistakably distinct glowing golden head with eyes contrasting the green body after feedback.",
-      "worst": "Choppy 10\u201311 fps median performance (183\u2013200 ms p95 frame times in pre/metrics.json and final/metrics.json), plus eating feedback, growth, self-collision, and speed-up cannot be verified because 0 orbs are eaten in the screenshots and the made/ source files are absent."
+      "best": "Clean theme-aware 3D presentation with particle bursts, rising eat chimes, and a final yellow crested head that clearly stands out from the smaller green-cyan body in both dark and light themes.",
+      "worst": "Very low frame rate at 10-11 fps median (p95 183-200 ms in metrics.json), paired with single-slot pendingDir input that drops quick two-key turns."
      }
     ],
     "codex": [
      {
-      "best": "The amber head makes the snake\u2019s direction readable at a glance.",
-      "worst": "The final build runs at a median of 11 fps, making turns feel choppy in a game that depends on timing."
+      "best": "The gold head, green body, and magenta food make the important parts of the board easy to distinguish.",
+      "worst": "The 10\u201311 fps median makes turns feel choppy in a game that depends on precise timing."
      }
     ]
    }
