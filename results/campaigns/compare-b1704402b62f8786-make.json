@@ -152,16 +152,17 @@
  "archive": {
   "campaign": "compare-b1704402b62f8786-make",
   "file": "compare-b1704402b62f8786-make.tar.zst",
-  "sha256": "acec23643c69bcf395c3a1fce3a19255560853e8dd8a76173fc091661a36b717",
-  "bytes": 30253520,
-  "made": "2026-12-16T22:14:19+00:00",
+  "sha256": "05d6a47d9cd2c197246c2643b240eec803f11d8c79ca98b3846edb191e57721c",
+  "bytes": 34863217,
+  "made": "2026-12-17T03:45:41+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-acec23643c69/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b1704402b62f8786-make-05d6a47d9cd2/",
   "runs": [
    "compare-game-bricks",
    "compare-game-memory",
    "compare-game-towers",
-   "compare2-game-snake"
+   "compare2-game-snake",
+   "compare2-game-towers"
   ],
   "manifest": {
    "campaign": "compare-b1704402b62f8786-make",
@@ -835,6 +836,209 @@
      {
       "best": "The amber head makes the snake\u2019s direction readable at a glance.",
       "worst": "The final build runs at a median of 11 fps, making turns feel choppy in a game that depends on timing."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-b1704402b62f8786-make/compare2-game-towers",
+   "label": "game-towers-2f379e",
+   "agent": "pi:inkling-2-mini-gufo",
+   "task": "game-towers",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 30.0,
+   "turns": 2,
+   "timed_out": true,
+   "wall_seconds": 1800,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:inkling-2-mini-gufo",
+    "family": "pi",
+    "model": "inkling-2-mini-gufo",
+    "cli": "1.10.0",
+    "recipe": "inkling-2-mini-gufo",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "inkling-2-mini-gufo",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 1317,
+     "tools": 91,
+     "model": 1226,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 340,
+     "tools": 2,
+     "model": 338,
+     "measured": true
+    }
+   },
+   "tool_calls": 79,
+   "failed_calls": 4,
+   "output_tokens": 84803,
+   "input_tokens": 5571668,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 167 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0197301"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.path": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg (frames 2-5) show a clear 4-turn brown S-path with entry/exit gates that enemies follow from start to finish.",
+      "codex": "pre/shots/play-sheet.jpg shows enemies following the winding road through several turns toward the exit."
+     }
+    },
+    "spec.place": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg (frames 1-2) and pre/shots/light.png show placing towers beside the path with a hover preview and gold deduction, but visible refusal on the path or without enough money is not shown in the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows towers placed on green tiles and money spent, but does not show visible refusals for blocked or unaffordable placements."
+     }
+    },
+    "spec.kinds": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show 1/2 selection between DART (fast) 50g and CANNON 130g, but a Cannon is never shown placed or firing in the evidence and a 3D tree overlaps its 130g label.",
+      "codex": "pre/shots/light.png shows priced Dart and Cannon choices, but the pre play evidence does not demonstrate their different damage and firing rates."
+     }
+    },
+    "spec.economy": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg confirm kill gold (+8g/kill), losing lives at the exit (12 to 10), and a harder wave 2 (more enemies and an orange variant), but game over is never shown in the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows gold increasing with kills, lives dropping from 12 to 10, and wave two starting, but does not show game over or establish how difficulty increases."
+     }
+    },
+    "spec.readable": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Wave, gold, and lives are legible and the 3D board and enemies are clear, but 3D trees overlap the bottom HUD text (pre/shots/light.png, reload-sheet.jpg), dark-mode HUD text is dim, and shots are tiny specks (play-sheet.jpg).",
+      "codex": "pre/shots/light.png distinguishes the blue towers from the red enemies, but some HUD text is faint and shots are hard to identify in the play sheet."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, reload-sheet.jpg, and icon.png show a cohesive 3D diorama with dark/light themes and save/continue play, but plain sphere enemies without HP bars, HUD/tree overlap, and 11 fps lag hold it back.",
+      "codex": "pre/shots/play-sheet.jpg shows an active defense on a coherent 3D board, but pre/metrics.json records a choppy 11 fps median."
+     }
+    },
+    "feedback.upgrade": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg updates the title text and adds gold rings to tier-1 towers (final/metrics.json has tier: 1), but no tower is ever clicked or upgraded for money and no code is supplied to verify upgrades work.",
+      "codex": "The final title screen advertises click-to-upgrade, but final/metrics.json records both towers at tier one and no paid upgrade is shown."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/light.png and final/shots/play-sheet.jpg show a new 1x speed button cleanly added to the top-right HUD, but it is never toggled to 2x and no code is supplied to verify it speeds up movement, spawns, and firing.",
+      "codex": "final/shots/light.png shows a new speed button at 1\u00d7, but the supplied play evidence does not verify faster movement, spawning, or firing."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, reload-sheet.jpg, and final/metrics.json reproduce the same tower placement, kills, wave 2 progression (107g, 10 lives, 9 kills), and continue prompt as pre/ with no regressions.",
+      "codex": "The pre and final play sheets show placement, combat, and wave progression, and both reload sheets offer to continue wave two."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.8,
+    "judged_share": 0.5555555555555556,
+    "spec": 0.65,
+    "feedback": 0.625
+   },
+   "score": 64.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 64.0,
+    "codex": 64.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D diorama presentation with a clear winding path, dark and light theme support, custom icon, and working save/continue across reloads.",
+      "worst": "Sluggish 10-11 fps performance (167-183 ms p95 frames) along with unverified feedback behavior (neither tower upgrading nor 2x speedup is demonstrated, and final/final-message.txt cuts off mid-implementation)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The road and its color-coded gates make it easy to track where enemies enter, turn, and escape.",
+      "worst": "The final build runs at a median of 10 fps, making combat and shots difficult to follow."
      }
     ]
    }
