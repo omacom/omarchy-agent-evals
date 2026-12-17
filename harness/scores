@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 # Usage: scores [campaign...]
 # Every campaign record in results/campaigns/ (or the ones named) into the
-# per-model scores out of 100: results/scores.json, results/scores.md and
-# results/report.html. Smoke campaigns (smoke-*) count only when named.
+# per-model scores out of 100, including the README's short score table.
+# Smoke campaigns (smoke-*) count only when named.
 # Records from another benchmark version (Omarchy pin, rubric, checkers or
 # weights; common.benchmark_version) are left out and listed, since their
 # points don't mean the same thing.
@@ -10,7 +10,7 @@ import collections, html, json, os, random, statistics, sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import HARNESS, PINS, RESULTS, load_tasks
+from common import HARNESS, PINS, RESULTS, ROOT, load_tasks
 from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest, wall_seconds
 from leaderboard import leaderboard, scored_tracks
 from local_matrix import local_matrix
@@ -28,6 +28,14 @@ W = PINS["weights"]
 a, b = sorted(PINS["judges"])  # the pair whose gap is reported
 current = CURRENT
 names = sys.argv[1:]
+if not names:
+    readme = Path(ROOT) / "README.md"
+    start, end = "<!-- BEGIN SCORE TABLE -->", "<!-- END SCORE TABLE -->"
+    before, opening, section = readme.read_text(encoding="utf-8").partition(start)
+    _, closing, after = section.partition(end)
+    if not opening or not closing:
+        sys.exit("README.md is missing its score table markers")
+
 rows, used, skipped = [], [], []
 excluded_duration = []
 unbound_archive_runs = []
@@ -208,17 +216,23 @@ if unbound_archive_runs:
     md += [f"{len(unbound_archive_runs)} recovered timings match the run ID and agent-turn duration in campaign records that omit the archive digest.", ""]
 if skipped:
     md += [f"Left out, from another benchmark version (re-measure or re-judge from their archives to include): {', '.join(skipped)}.", ""]
-md += ["| Agent | Overall | Make | Config | Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
-       "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+header = "| Agent | Overall | Make | Config |"
+rule = "|---|---|---|---|"
+md += [header + " Theme | Plugin | App | Game | Make auto % | Make judged % | Config checks % | Config judge /10 | Rep SD (make/config) | Tasks |",
+       rule + "---|---|---|---|---|---|---|---|---|---|"]
+headline = []
 for a in order:
     A = out["agents"][a]
     d, p, s = A["disciplines"], A["parts"], A["stability"]
-    md.append(f"| {a} | {fmt(A['overall'])}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} | {fmt(d['theme'])} | {fmt(d['plugin'])} | {fmt(d['app'])} | {fmt(d['game'])} | "
+    summary = f"| {a} | {fmt(A['overall'])}{'' if A['complete'] else '*'} | {fmt(A['make'])} | {fmt(A['config'])} |"
+    if A["complete"] and len(headline) < 5:
+        headline.append(summary)
+    md.append(summary + f" {fmt(d['theme'])} | {fmt(d['plugin'])} | {fmt(d['app'])} | {fmt(d['game'])} | "
               f"{fmt(p['make_auto_share'])} | {fmt(p['make_judged_share'])} | {fmt(p['config_checks_share'])} | {fmt(p['config_judge_points'])} | "
               f"{fmt(s['make']['rep_sd'])} / {fmt(s['config']['rep_sd'])} | {A['tasks']['make']} + {A['tasks']['config']} |")
 md += ["", "\\* not every task has a scored run, or some runs are unscored (a check failed, or a judge didn't answer), so this score is not comparable with complete ones.", "",
        f"Overall = {W['overall']['make']} × make + {W['overall']['config']} × config. A make run scores 100 × ({W['make']['spec']} × spec items + {W['make']['feedback']} × feedback items), "
-       f"each item measured or judged 0, ½ or 1; a config run 100 × ({W['config']['checks']} × checks passed + {W['config']['judge']} × judge points / 10). README.md explains each part.", "",
+       f"each item measured or judged 0, ½ or 1; a config run 100 × ({W['config']['checks']} × checks passed + {W['config']['judge']} × judge points / 10). [Scoring details](../docs/tracks.md#the-score)", "",
        "## Speed (median minutes per run, per machine)", "", "| Agent | Machine | Make | Config |", "|---|---|---|---|"]
 for a in order:
     for host, v in out["agents"][a]["minutes_median"].items():
@@ -262,4 +276,9 @@ if buf:
     parts.append(table(buf))
 style = "body{font:15px/1.5 system-ui,sans-serif;margin:2em auto;padding:0 1em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px;text-align:right}td:first-child,th:first-child{text-align:left}"
 open(f"{RESULTS}/report.html", "w").write(f"<!DOCTYPE html><html><head><meta charset=utf-8><title>Omarchy agent evals</title><style>{style}</style></head><body>{''.join(parts)}</body></html>\n")
+
+if not names:
+    preview = "\n".join([header, rule, *headline]) if headline else "No complete make and config scores yet."
+    readme.write_text(f"{before}{start}\n\n{preview}\n\n{end}{after}", encoding="utf-8")
+
 print("\n".join(md[:len(order) + 8]))

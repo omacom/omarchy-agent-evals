@@ -2,7 +2,7 @@
 
 You're picking up a benchmark of coding agents and local models on Omarchy's make and config tasks, started on cph-spark1 (DGX Spark, paired with cph-spark2 over QSFP). Read README.md first for what the suite measures and how the harness works. This file is the state of play and what's left.
 
-The owner wants: every agent scored on quality **and speed** ("speed is obviously a big factor in usability"), a big HTML report with the findings, emailed to **david@omarchy.org**, and checkpoints along the way rather than one result at the end.
+The owner wants: every agent scored on quality **and speed** ("speed is obviously a big factor in usability"), a big HTML report with the findings, emailed to **the maintainer**, and checkpoints along the way rather than one result at the end.
 
 ## Why you're on another machine
 
@@ -51,7 +51,7 @@ Judges agree well: Kendall τ 0.76 between the Claude and Gemini judges, 0.82 fo
 7. **Re-test game frame rates on an idle GPU.** Games were play-tested on the GPU that was serving a local model, so fps is understated, worst for local models' own games. Rerun `harness/probe <run> final` and `harness/check-make <run>` for every `*-game-*` run on one machine with nothing else on the GPU, so all games are measured alike.
 8. **Judge everything**, both judges: `harness/judge-prep`, then `harness/judge claude & harness/judge agy & wait` (about 2 hours; sessions are skipped once done, so it can be resumed). Then `harness/tally`, `harness/report results/findings.md`, `harness/gallery judging results/scoreboard.html`.
 9. **Write the findings** in `results/findings.md` (markdown; `report` renders it at the top): the ranking, quality against speed, what each agent gets wrong (the judges' best/worst notes are in `results/runs.json`), the local models against the frontier, the memory finding for pair models, judge agreement and self-preference, and the threats to validity.
-10. **Commit `results/`** (`git add -f results`) and push, then **email the report** to david@omarchy.org with the `hey` CLI: `hey compose --to david@omarchy.org --subject "..." -m "<short summary>" --attach results/report.html --attach results/scoreboard.html`. Read `hey compose --agent --help` first. Never resend a send that failed with `not_delivered`.
+10. **Commit `results/`** (`git add -f results`) and push, then **email the report** to the maintainer with the `hey` CLI: `hey compose --to "<the maintainer’s email>" --subject "..." -m "<short summary>" --attach results/report.html --attach results/scoreboard.html`. Read `hey compose --agent --help` first. Never resend a send that failed with `not_delivered`.
 
 Post a checkpoint (`harness/checkpoint` for automatic scores and stage times; a quick one-judge judging via `JUDGING_DIR=... RUN_FILTER=... harness/judge-prep` and `harness/gallery <dir> <out.html>`) after each model's first repetition: the owner wants to see progress.
 
