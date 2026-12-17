@@ -288,6 +288,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-2f29b8f23a55a656-make/compare2-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 167 ms"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "RMSE played vs idle 0.0033059"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows tiles flipping, non-matches flipping back, and matched purple hexagons staying up, but neither flip animation nor click handling can be confirmed without mid-flip frames or source files.",
+      "codex": "pre/shots/play-sheet.jpg shows tiles turning face up and a matched pair staying up, but does not capture the flip animation or a mismatched pair turning back over."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Cannot be seen to be met from the evidence: pre/shots/play-sheet.jpg never shows two unmatched tiles at once or re-click blocking, and no source code is included.",
+      "codex": "pre/shots/play-sheet.jpg does not demonstrate blocking a third unmatched flip or a click on an already face-up tile."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json line 31 shows a shuffled 8-pair deck (IDs 0-7) and pre/shots/play-sheet.jpg vs pre/shots/reload-sheet.jpg confirm reshuffling with three distinct symbols visible, but the other five symbols cannot be verified.",
+      "codex": "pre/metrics.json records eight paired IDs, while the screenshots reveal only a few symbols."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows moves, timer, and BEST in the HUD and pre/metrics.json line 51 reports saves_best true, but no screenshot or file shows the win screen or play-again control.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and elapsed time, but the supplied evidence does not show a win screen, replay option, or saved best move count."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png look like a stylish 3D game with dark/light themes and glowing matches, but the blue cursor bracket is visibly misaligned up-left in every shot and pre/metrics.json reports 11 fps.",
+      "codex": "pre/shots/light.png shows a distinct 3D board with readable counters, but pre/metrics.json records a choppy 11 fps median during play."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg shows a 4 \u00d7 4 / 6 \u00d7 6 selector on the title screen before starting, but no screenshot or source file verifies a working 6x6 board with eighteen distinct pairs.",
+      "codex": "final/shots/play-sheet.jpg shows a 6\u00d76 option on the title screen, but the captures do not show an eighteen-pair game in play."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Cannot be verified from the evidence: final/metrics.json only shows omarchy-game:memory:state with unchanged saves_best true, and no screenshot shows separate per-mode best results.",
+      "codex": "final/metrics.json records a 4\u00d74 round save without evidence of separately persisted best move counts."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "4x4 still plays in final/shots/play-sheet.jpg, but reloading a 4x4 game in final/shots/reload-sheet.jpg leaks four extra tiles protruding past the bottom border of the board due to saving a 36-element deck for grid 4 in final/metrics.json line 31.",
+      "codex": "The final play sheet shows the familiar 4\u00d74 game, but the final reload screen shows extra tiles below the board that were absent before."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean 3D bevelled board presentation with crisp icon, dark and light theme support, and glowing matched tiles (pre/shots/icon.png, pre/shots/light.png, pre/shots/play-sheet.jpg).",
+      "worst": "Choppy 10-11 fps performance (pre/metrics.json, final/metrics.json), a brokenly offset blue tile cursor in every shot, and a reload bug in final/shots/reload-sheet.jpg where four extra 6x6 tiles hang off the bottom of the 4x4 board."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The patterned tile backs and brightly colored face symbols give the board a clear, cohesive look.",
+      "worst": "The feedback delivery shows a 6\u00d76 selector without demonstrating the hard-mode game or its separate best result."
+     }
+    ]
+   },
+   "label": "game-memory-11f1b7",
+   "timing": {
+    "build": {
+     "seconds": 398,
+     "tools": 111,
+     "model": 287,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 610,
+     "tools": 164,
+     "model": 446,
+     "measured": true
+    }
+   }
   }
  ]
 }
