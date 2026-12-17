@@ -2,6 +2,306 @@
  "campaign": "compare-d341f6f425565c43-make",
  "rows": [
   {
+   "run": "compare-d341f6f425565c43-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.29 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.116094"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Die.qml maps values 1\u20136 to classic 3x3 pip layouts, and pre/shots/running.png and pre/shots/history.png show crisp pipped die faces matching their totals.",
+      "codex": "pre/made/dice/src/Die.qml defines the correct pip layout for all six faces, and pre/shots/running.png shows the faces clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml binds keys 1\u20136 and clickable buttons to backend.diceCount, and pre/shots/running.png (3 Space) shows 3 selected, 3 dice rolled, and 'Total: 9'.",
+      "codex": "pre/made/dice/src/Main.qml binds all six number keys, and pre/shots/running.png shows three dice with the correct total of nine."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml toggles historyPanel on H, backend.cpp caps m_history at HistoryLimit = 20 newest-first, and pre/shots/history.png shows 3 rolls with totals and mini die faces.",
+      "codex": "pre/shots/history.png shows prior faces and totals after H, and the QML toggle and backend code establish the 20-roll limit."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1\u20136 face range and totals in rollProducesFairFacesAndTheirTotal() and the 20-roll cap and ordering in historyKeepsTheNewestTwenty().",
+      "codex": "pre/metrics.json reports a passing suite, but the supplied dice_tests.cpp excerpt does not show assertions for roll range, totals, or the history cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Die.qml handles clicks via MouseArea and draws a 3px accent ring when held, wired in Main.qml to Backend::toggleHeld() so Backend::roll() preserves held values until clicked again.",
+      "codex": "final/made/dice/src/backend.cpp preserves held values on reroll, but the supplied captures and excerpts do not demonstrate clicking to hold or release a die and seeing its indicator."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml binds Shortcut Ctrl+C to backend.copyHistory() with a confirmation toast, and backend.cpp writes readable 'total: face + face' lines to QGuiApplication::clipboard().",
+      "codex": "final/made/dice/src/Main.qml binds Ctrl+C to copyHistory and final/metrics.json reports clipboard support, but the supplied backend excerpt omits the write and text formatting."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp covers holding a die across a roll and toggling release/re-hold in heldDiceKeepTheirFacesAcrossRolls(), plus UI held state in windowLoadsAndAnswersTheKeyboard().",
+      "codex": "The supplied final dice_tests.cpp excerpt does not show a test that holds a die and checks its value after rerolling."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png (3 dice, Total: 7), final/shots/history.png (2 dice, Total: 5, 3 rolls in sidebar), and final/shots/light-da.png confirm rolling, dice count, and history still work.",
+      "codex": "The final running and history shots confirm that choosing the dice count, rolling with Space, and opening history with H still work."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Scalable pip-drawn Die.qml faces used consistently in both the main roll and the newest-first history sidebar, backed by clean theme/translation integration and thorough C++/QML tests.",
+      "worst": "The Roll button in Main.qml inherits Material.background from ApplicationWindow so its accent fill disappears while contentItem forces theme.accentForeground, making 'Roll' and 'Sl\u00e5' nearly invisible in all screenshots (e.g., pre/shots/idle.png and final/shots/light-da.png)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pip faces and prominent totals make both the current roll and the history easy to scan.",
+      "worst": "The Roll button label is barely visible against the background in either theme."
+     }
+    ]
+   },
+   "label": "app-dice-68f1fe",
+   "timing": {
+    "ask": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true
+    },
+    "build": {
+     "seconds": 705,
+     "tools": 73,
+     "model": 632,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 334,
+     "tools": 98,
+     "model": 236,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.39 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.39 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0810288"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "The time is large, visibly counts down to 7:57 in pre/shots/running.png, and status text distinguishes idle, running, and paused across pre/shots/*.png, but timeText in pre/made/timer/src/Main.qml (lines 47-55) uses the default proportional font without monospace or tabular numerals.",
+      "codex": "The pre idle, running, and paused shots show large, consistently aligned digits and distinct status labels, with the eight-minute run already down to 7:57."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp (lines 142-162) sends a notify-send notification at zero and pre/made/timer/src/Main.qml (lines 54-72) flashes red, but there is no Keys.onPressed handler so unmapped keys do not stop flashing despite the 'Press any key' prompt, Space immediately restarts the timer, and toggling timeText.visible inside ColumnLayout shifts the layout.",
+      "codex": "The pre backend and QML excerpts show notify-send configuration and acknowledgment hooks, but do not establish that reaching zero sends the notification and flashes until a keypress."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp (lines 33-51, 75) atomically saves minutes under AppConfigLocation and restores them on startup, confirmed across restarts in pre/shots/paused.png and pre/shots/light-da.png (10:00).",
+      "codex": "pre/made/timer/src/backend.cpp loads the saved minutes at startup and uses them to initialize the countdown."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp (lines 181-308, 497-585) thoroughly covers countdown, pause/resume, reset, persistence, notifications, flashing, and keyboard shortcuts using an injected clock and real QML window.",
+      "codex": "pre/metrics.json reports a passing suite, but the supplied timer_tests.cpp excerpt does not show assertions for countdown, pause, or reset."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml (lines 31-33, 176) maps keys 1, 2, and 3 to backend.setMinutes(3), 10, and 25 in final/made/timer/src/backend.cpp (lines 66-81), updating the timer, ring, saved duration, and help overlay.",
+      "codex": "final/made/timer/src/Main.qml maps keys 1, 2, and 3 directly to 3, 10, and 25 minutes respectively."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml (lines 50-93) renders a smooth progress ring in theme.colors.selection and theme.accent around the time, visibly starting to empty at 12 o'clock in final/shots/running.png and adapting cleanly to light mode in final/shots/light-da.png.",
+      "codex": "The final idle and running shots show a full ring and then a small gap as time elapses, and the light-theme shot shows the accent color adapting."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.60 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.60 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp tests setMinutes() (lines 229-265) and keyboard clicks for '1' (3:00) and '2' (10:00) (lines 613-618), but never tests key '3' (25:00).",
+      "codex": "final/metrics.json reports a passing suite, but the supplied timer_tests.cpp excerpt does not show tests for the preset mappings."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/src/backend.cpp and final/shots/{idle,running,paused,light-da}.png confirm start, pause, reset, notifications, and duration persistence all still work with all tests passing in final/metrics.json.",
+      "codex": "The final screenshots confirm start and pause, and the code retains the reset shortcut and duration loading, but reset and notification delivery are unverified in the final evidence."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, minimalist Qt/QML timer with live dark/light theming, translations (including Danish and Arabic RTL), a smooth millisecond-driven progress ring, and a strong test suite using an injected clock and fake notifier.",
+      "worst": "At zero there is no general Keys.onPressed handler so unmapped keys cannot stop the flashing despite the 'Press any key' prompt (and Space restarts the timer instead of just dismissing), and the time display lacks monospaced digits."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The progress ring adds a quick visual sense of time remaining while keeping the large countdown easy to read.",
+      "worst": "The idle screen gives a faint Space hint and leaves the arrow keys and presets undiscoverable from the main view."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-4208f8",
+   "timing": {
+    "ask": {
+     "seconds": 3,
+     "tools": 0,
+     "model": 3,
+     "measured": true
+    },
+    "build": {
+     "seconds": 593,
+     "tools": 158,
+     "model": 435,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 545,
+     "tools": 324,
+     "model": 221,
+     "measured": true
+    }
+   }
+  },
+  {
    "run": "compare-d341f6f425565c43-make/compare-cfg-nightlight",
    "notes": {
     "agy": [
