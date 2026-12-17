@@ -134,9 +134,12 @@ def main():
     if local:
         env.update(EVAL_PI_RELAY=args.endpoint, EVAL_PI_CONTEXT=str(args.context))
     else:
-        env.update(EVAL_OPENROUTER_RELAY=args.endpoint, OPENROUTER_BASE_URL=args.endpoint, OPENROUTER_API_KEY="none",
-                   EVAL_OPENROUTER_MODELS=json.dumps([{"id": model, "name": model, "contextWindow": args.context,
-                                                      "maxTokens": 8192, "input": ["text"]}]))
+        env.update(EVAL_OPENROUTER_RELAY=args.endpoint, OPENROUTER_BASE_URL=args.endpoint, OPENROUTER_API_KEY="none")
+        known = subprocess.check_output(["pi", "--offline", "--no-extensions", "--list-models", model],
+                                        env=env, cwd=ROOT, text=True, timeout=10)
+        if not any(line.split()[:2] == ["openrouter", model] for line in known.splitlines()):
+            env["EVAL_OPENROUTER_MODELS"] = json.dumps([{"id": model, "name": model, "contextWindow": args.context,
+                                                        "maxTokens": 8192, "input": ["text"]}])
     print(f"{label} · {args.agent} · evidence in {data}", flush=True)
 
     def call(stage, cap, *command, **overrides):
