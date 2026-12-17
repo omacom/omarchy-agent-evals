@@ -13,7 +13,7 @@ import sys
 import time
 from uuid import uuid4
 
-CONFIG = ("cfg-bind", "cfg-keyboard", "cfg-window", "fix-bindings", "fix-bar", "cfg-nightlight")
+CONFIG = ("cfg-bind", "cfg-keyboard", "cfg-window", "cfg-monitor", "fix-bindings", "fix-bar")
 MAKE = {
     "plugin-netspeed": ("valid", "renders", "source"),
     "app-stopwatch": ("builds", "tests", "runs"),
@@ -50,8 +50,9 @@ def memory_sample():
 
 
 def sample_memory():
+    host = socket.gethostname().split(".", 1)[0]
     while True:
-        print(json.dumps(memory_sample()), flush=True)
+        print(json.dumps({"host": host, **memory_sample()}), flush=True)
         time.sleep(2)
 
 
@@ -72,6 +73,8 @@ def main():
     from common import CLONE, DATA, PINS, ROOT
 
     ROOT = Path(ROOT)
+    start = time.monotonic()
+    started = time.time()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("agent", help="pi:RECIPE or openrouter:MODEL")
     parser.add_argument("--endpoint", required=True, help="worker-loopback model relay")
@@ -101,25 +104,22 @@ def main():
             parser.error("run Quick on a credential-free worker and give it a keyless relay")
 
     computer_pin = PINS["computer"]["omarchy"]
-    if (subprocess.check_output(["git", "-C", args.computer_omarchy, "rev-parse", "HEAD"], text=True).strip() != computer_pin
-            or subprocess.check_output(["git", "-C", args.computer_omarchy, "status", "--porcelain"])):
+    if (subprocess.check_output(["git", "-C", args.computer_omarchy, "rev-parse", "HEAD"], text=True, timeout=10).strip() != computer_pin
+            or subprocess.check_output(["git", "-C", args.computer_omarchy, "status", "--porcelain"], timeout=10)):
         parser.error(f"--computer-omarchy needs a clean checkout at {computer_pin}")
     if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
         parser.error("Quick needs a disposable Omarchy QEMU worker for the Computer task")
 
-    started = time.time()
-    start = time.monotonic()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%Sz")
     label = f"quick-v1-{stamp}-{uuid4().hex[:8]}"
     data = Path(DATA) / "quick" / label
     data.mkdir(parents=True)
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     worker = os.environ.get("EVAL_WORKER", socket.gethostname())
-    env = {**os.environ, "CAMPAIGN": label, "CAMPAIGN_DIR": str(data), "EVAL_COMPARE_ROUTE": args.agent,
-           "OMARCHY_CLONE": CLONE, "EVAL_MODEL_IMAGE": args.runtime_id or "", "VOICE_API_KEY": "none",
-           "VOICE_LANGUAGE": "en", "VOICE_COMPARISON_ROUTE": args.agent}
-    for key in ("OMARCHY_WORKTREE", "EVAL_PI_RELAY", "EVAL_OPENROUTER_RELAY"):
-        env.pop(key, None)
+    env = {key: os.environ[key] for key in ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TERM",
+           "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS") if key in os.environ}
+    env.update(CAMPAIGN=label, CAMPAIGN_DIR=str(data), EVAL_DATA=DATA, EVAL_COMPARE_ROUTE=args.agent,
+               OMARCHY_CLONE=CLONE, EVAL_MODEL_IMAGE=args.runtime_id or "", VOICE_API_KEY="none", VOICE_COMPARISON_ROUTE=args.agent)
     if local:
         env.update(EVAL_PI_RELAY=args.endpoint, EVAL_PI_CONTEXT=str(args.context))
     else:
@@ -129,7 +129,7 @@ def main():
     print(f"{label} · {args.agent} · evidence in {data}", flush=True)
 
     def call(stage, cap, *command, **overrides):
-        remaining = min(cap, int(WALL_LIMIT - 5 - (time.monotonic() - start)))
+        remaining = min(cap, int(WALL_LIMIT - 15 - (time.monotonic() - start)))
         if remaining <= 0:
             return 124
         with (data / f"{stage}.log").open("w") as log:
@@ -139,7 +139,7 @@ def main():
     def task(name, make=False):
         run = data / "runs" / name
         status = call(f"{name}-agent", 255 if make else 77, "harness/run", args.agent, name, name,
-                      EVAL_TASK_TIMEOUT="240" if make else "65", EVAL_FIRST_DELIVERY_ONLY="1")
+                      "--first-delivery", 240 if make else 65)
         if status:
             return {"error": "service limit" if status == 3 else f"agent exit {status}"}
         if make:
@@ -167,8 +167,8 @@ def main():
             needle["pass"] = bool(needle.get("ok") and 0.97 * args.context <= (needle.get("prompt_tokens") or 0) <= args.context - 256)
 
             voice_status = call("voice", 60, "voice/run", f"url:{args.endpoint}|{model}", label, "--cases", VOICE,
-                                "--split", "dev", "--reps", "1", "--result-dir", data)
-            voice_rows = read(data / f"{label}.json").get("runs", [])
+                                "--split", "dev", "--reps", "1", "--evidence-dir", data / "voice")
+            voice_rows = read(data / "voice" / f"{label}.json").get("runs", [])
             voice = voice_rows[0] if voice_rows else {}
             voice = {key: voice[key] for key in ("action", "format", "failed", "escapes", "service_error") if key in voice}
             voice["pass"] = voice_status == 0 and voice.get("action") == voice.get("format") == 1 and not (
@@ -202,7 +202,9 @@ def main():
     worker_memory = memory_result(load_samples(telemetry))
     serving_memory = None
     if local:
-        points = [row for row in load_samples(args.memory_log) if started - 5 <= row["at"] <= ended + 5]
+        host = args.model_host.split(".", 1)[0]
+        points = [row for row in load_samples(args.memory_log)
+                  if row.get("host") == host and started - 5 <= row["at"] <= ended + 5]
         if points and points[0]["at"] <= started + 5 and points[-1]["at"] >= ended - 5:
             serving_memory = memory_result(points)
     groups = {"config": config, "make": make, "needle": {"context": needle}, "voice": {VOICE: voice},

@@ -10,11 +10,11 @@ harness/quick openrouter:deepseek/deepseek-v4.1-flash-1017 \
   --computer-omarchy ~/computer-omarchy
 ```
 
-For an already serving local recipe, use `pi:<recipe>` and the worker side of its `/v1` relay. Pass the selected variant's full token window as `--context`, the serving machine as `--model-host`, and the runtime's image digest as `--runtime-id`. Stream `harness/quick --sample-memory` from the serving host to a file on the worker before starting the run and use that path as `--memory-log`. Keep the sample stream running until the table prints. Quick sends requests to the running recipe and leaves lifecycle management to the operator.
+For an already serving local recipe, use `pi:<recipe>` and the worker side of its `/v1` relay. Pass the selected variant's full token window as `--context`, the serving machine’s short hostname as `--model-host`, and the runtime's image digest as `--runtime-id`. Stream `harness/quick --sample-memory` from the serving host to a file on the worker before starting the run and use that path as `--memory-log`. Keep the sample stream running until the table prints and keep the two machines’ clocks synchronized. Quick sends requests to the running recipe and leaves lifecycle management to the operator.
 
 | Group | Quick v1 gate |
 | --- | --- |
-| Config | At least 4 of 6 tasks pass every automatic check. Keybind, keyboard layout, window rule, broken bindings, missing bar and scheduled night light. |
+| Config | At least 4 of 6 tasks pass every automatic check. Keybind, keyboard layout, window rule, external monitor, broken bindings and missing bar. |
 | Make | At least 2 of 3 first deliveries pass. Net speed plugin must validate, render and read network data. Stopwatch must build, pass tests and show the running state. Snake must run without errors and respond to play. Each delivery also needs at least 75% of its automatic checklist points. |
 | Needle | Find the locker code at 10% depth with an input that fills at least 97% of the configured serving context. The context floor is 131,072 tokens. |
 | Voice | Launch Obsidian through the expected recorded tool call and pass the spoken-format checker. |
@@ -22,4 +22,4 @@ For an already serving local recipe, use `pi:<recipe>` and the worker side of it
 | Speed | At least 25 tok/s on the short prompt, a measured decode rate after 32K, and a first token within 90 seconds on that prompt. |
 | Memory | No new swap-outs or kernel OOM kills during the run. For a local recipe the gate uses the serving host. For a hosted model it uses the worker, since provider memory is unavailable. |
 
-The speed probe sizes its prompts using the endpoint's reported token counts. It times from the request to the first streamed content or reasoning token and measures decode from there. The record includes actual prompt sizes, machine-wide peak RAM and VRAM where available, peak swap already in use, changes to the swap and OOM counters, and the duration. Swap-ins can come from pages evicted before the run. A missing Config or Make check fails the completion gate. Logs and checker evidence stay under `data/quick/`, outside the full-suite scores.
+The speed probe sizes its prompts using the endpoint’s reported token counts and varies their prefix to avoid reusing a previous run’s cached prompts. It times from the request to the first streamed content or reasoning token and measures decode from there. The record includes actual prompt sizes, machine-wide peak RAM and VRAM where available, peak swap already in use, changes to the swap and OOM counters, and the duration. Swap-ins can come from pages evicted before the run. A missing Config or Make check fails the completion gate. Logs and checker evidence stay under `data/quick/`, outside the full-suite scores.

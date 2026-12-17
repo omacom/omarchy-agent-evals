@@ -25,7 +25,7 @@ ap.add_argument("--reps", type=int, default=int(os.environ.get("REPS", 3)))
 ap.add_argument("--parallel", type=int, default=int(os.environ.get("PARALLEL", 1)))
 ap.add_argument("--cases", default="")
 ap.add_argument("--split", choices=vb.SPLITS)
-ap.add_argument("--result-dir", type=Path, help="write the automatic result for the selected split here")
+ap.add_argument("--evidence-dir", type=Path, help="write transcripts and automatic results for the selected split here")
 ap.add_argument("--brain-tree", metavar="PATH", help="load Omarchy's voice package from this working tree")
 ap.add_argument("--brain-commit", metavar="SHA", help="load the verified Voice package at this commit")
 ap.add_argument("--router", action="store_true")
@@ -35,8 +35,8 @@ ap.add_argument("--asr-url", help="local speech endpoint ending in /v1")
 ap.add_argument("--asr-key-file", help="file containing the local speech endpoint key")
 ap.add_argument("--rescore", metavar="TAG")
 a = ap.parse_args()
-if a.result_dir and (not a.split or a.router):
-    ap.error("--result-dir requires one conversation split")
+if a.evidence_dir and (not a.split or a.router):
+    ap.error("--evidence-dir requires one conversation split")
 if a.brain_commit and (a.brain_tree or a.rescore or not re.fullmatch(r"[a-f0-9]{40}", a.brain_commit)):
     ap.error("--brain-commit takes a full commit SHA and cannot be combined with --brain-tree or --rescore")
 
@@ -52,7 +52,7 @@ if a.router and vb.TRACK_LANGUAGE != "en":
     ap.error("localized cases bypass the English quick-command router")
 if a.tag and not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", a.tag):
     ap.error("tag is lowercase letters, digits, dots, dashes")
-rundirs = {sp: vb.runs_root(sp) / (a.tag + ("-router" if a.router else "")) for sp in splits} if a.tag else {}
+rundirs = {sp: (a.evidence_dir or vb.runs_root(sp)) / (a.tag + ("-router" if a.router else "")) for sp in splits} if a.tag else {}
 existing = {sp: json.loads((d / "meta.json").read_text()) for sp, d in rundirs.items() if (d / "meta.json").is_file()}
 if a.rescore:
     if not existing:
@@ -259,7 +259,7 @@ for sp, d in rundirs.items():
                      "spoken": [t["spoken"] for t in rec["turns"]], "calls": [[f"{c['tool']}({json.dumps(c['args'], ensure_ascii=False)[:80]})" for c in t["calls"]] for t in rec["turns"]]})
 written = datetime.now(timezone.utc).isoformat(timespec="seconds")
 for sp in splits:
-    out = (a.result_dir or vb.results_root(sp)) / f"{a.tag}.json"
+    out = (a.evidence_dir or vb.results_root(sp)) / f"{a.tag}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"meta": {**metadata[sp], "split": sp, "written": written}, "runs": runs[sp]}, ensure_ascii=False, indent=1))
-    print(f"wrote {out}: {len(runs[sp])} runs" if a.result_dir else f"wrote {out.relative_to(vb.ROOT)}: {len(runs[sp])} runs")
+    print(f"wrote {out if a.evidence_dir else out.relative_to(vb.ROOT)}: {len(runs[sp])} runs")
