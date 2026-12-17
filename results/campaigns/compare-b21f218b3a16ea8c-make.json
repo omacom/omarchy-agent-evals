@@ -152,11 +152,11 @@
  "archive": {
   "campaign": "compare-b21f218b3a16ea8c-make",
   "file": "compare-b21f218b3a16ea8c-make.tar.zst",
-  "sha256": "4e48b75e74fd550126d2d94839c2b0e560071569a1430013b8d86b6e2eb4917e",
-  "bytes": 34091237,
-  "made": "2026-12-16T20:49:07+00:00",
+  "sha256": "40cc2b7006678013755dc9732c5644c97826fa4fc6f894dd15edd13b9ca6b176",
+  "bytes": 45244702,
+  "made": "2026-12-17T02:15:16+00:00",
   "kept_on": "qwen4-default-worker",
-  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-4e48b75e74fd/",
+  "copied_to": "coordinator:qwen4-default.evidence/verified-campaigns/compare-b21f218b3a16ea8c-make-40cc2b700667/",
   "runs": [
    "compare-cfg-bind",
    "compare-cfg-focus",
@@ -174,7 +174,8 @@
    "compare-fix-terminal",
    "compare-game-memory",
    "compare-game-snake",
-   "compare2-game-snake"
+   "compare2-game-snake",
+   "compare2-game-towers"
   ],
   "manifest": {
    "campaign": "compare-b21f218b3a16ea8c-make",
@@ -1863,6 +1864,209 @@
      {
       "best": "The larger green head makes the snake\u2019s direction easy to read at a glance.",
       "worst": "A median of 10 fps makes a timing-sensitive game feel choppy."
+     }
+    ]
+   }
+  },
+  {
+   "run": "compare-b21f218b3a16ea8c-make/compare2-game-towers",
+   "label": "game-towers-4cba1f",
+   "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+   "task": "game-towers",
+   "kind": "make",
+   "discipline": "game",
+   "split": "dev",
+   "rep": 2,
+   "minutes": 27.87,
+   "turns": 2,
+   "timed_out": false,
+   "wall_seconds": 1672,
+   "task_timeout_seconds": 1800,
+   "turn_timeout_seconds": 3600,
+   "omarchy": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40",
+   "provenance": {
+    "agent": "pi:qwen4-35b-a3b-gufo-budget-trial",
+    "family": "pi",
+    "model": "qwen4-35b-a3b-gufo-budget-trial",
+    "cli": "1.10.0",
+    "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+    "image": "sha256:56c59c2a7646a097f25be7cae89e8e41530e382c59b39af008588e31f15a009b",
+    "local": {
+     "recipe": "qwen4-35b-a3b-gufo-budget-trial",
+     "ctx": 262144
+    },
+    "host": "cph-fd-64 via qwen4-default-worker",
+    "machine": {
+     "cpu": "AMD Ryzen 9 9955HX 16-Core Processor",
+     "gpu": "Red Hat, Inc. Virtio 1.0 GPU (rev 01)",
+     "mem_gib": 7
+    },
+    "harness": "efb4b59e75f44390c00f0c2623447d652f878fae",
+    "harness_dirty": false,
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "timing": {
+    "build": {
+     "seconds": 1300,
+     "tools": 154,
+     "model": 1146,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 212,
+     "tools": 35,
+     "model": 177,
+     "measured": true
+    }
+   },
+   "tool_calls": 78,
+   "failed_calls": 1,
+   "output_tokens": 119756,
+   "input_tokens": 7038381,
+   "judges": [
+    "agy",
+    "codex"
+   ],
+   "checks_provenance": {
+    "omarchy_verified_pin": "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   },
+   "checks_version": "ce51b79a5a6e",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0438028"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.path": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg show a clearly winding 3D road from portal to keep, pre/metrics.json confirms Wave 1 cleared to Wave 2, and final/shots/play-sheet.jpg frames 2-4 show enemies following its bends.",
+      "codex": "pre/shots/light.png shows a clearly marked winding road from portal to keep, but the pre screenshots do not show enemies following it."
+     }
+    },
+    "spec.place": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows two Zappers placed beside the path (money 150 to 30) plus a NOT ENOUGH MONEY banner and red range preview when broke, and pre/shots/reload-sheet.jpg shows a red refusal ring over the keep/path even with $123 available.",
+      "codex": "pre/shots/play-sheet.jpg shows placed towers and a clear affordability warning, but does not demonstrate a placement refused because it was on the road."
+     }
+    },
+    "spec.kinds": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png and pre/shots/play-sheet.jpg clearly show selectable 1 Zapper ($60 fast) and 2 Cannon ($130 strong) buttons, but no Cannon is ever placed or fired in any screenshot or pre/metrics.json (and no source code is supplied) to verify its slow/strong behavior.",
+      "codex": "pre/shots/light.png shows priced, selectable Zapper and Cannon options, but the pre footage does not demonstrate their different firing rates and damage."
+     }
+    },
+    "spec.economy": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/reload-sheet.jpg and pre/metrics.json show earnings from kills/wave clear (money 30 to 123, score 130) and Wave 1 to Wave 2 progression alongside a LIVES 20 counter, but losing lives at path end, harder waves, and game over cannot be seen in the supplied evidence.",
+      "codex": "pre/shots/reload-sheet.jpg shows a higher score, changed funds, and progression to wave two, but no life loss, harder wave in play, or game over."
+     }
+    },
+    "spec.readable": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "MONEY, LIVES, and WAVE are crisp in pre/shots/light.png and pre/shots/play-sheet.jpg, but placed Zapper towers look like tiny dots easily mistaken for rocks from the high camera, and neither enemies nor shots appear in pre/shots/ (and shots are barely visible in final/shots/play-sheet.jpg frame 4).",
+      "codex": "pre/shots/light.png shows readable money, lives, and wave counters, but the pre play sheet does not clearly show enemies or shots."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png, pre/shots/icon.png, and pre/shots/reload-sheet.jpg present a charming 3D diorama with portal, keep, shadows, light/dark themes, and save/resume, but tiny indistinct towers and sluggish 10 fps median performance (pre/metrics.json) noticeably hold it back.",
+      "codex": "pre/shots/light.png shows a coherent 3D board with a portal and keep, but pre/metrics.json records a choppy 10 fps median."
+     }
+    },
+    "feedback.upgrade": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Only a title hint ('Click a tower to upgrade it' in final/shots/play-sheet.jpg frame 1) and '\"level\":1' in final/metrics.json appear; no tower is ever clicked or visibly upgraded for money in the screenshots, and no source code is supplied to verify it works.",
+      "codex": "The final title screen advertises click-to-upgrade, but final/metrics.json shows only a level-one tower in the visible save and no paid upgrade is demonstrated."
+     }
+    },
+    "feedback.fast": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/light.png and final/shots/play-sheet.jpg visibly add a '2\u00d7 speed \u00b7 F' toolbar button (with '\"fast\":false' in final/metrics.json), but it is never activated and no source code is supplied to verify it doubles movement, spawn, and firing speeds.",
+      "codex": "final/shots/light.png shows a new 2\u00d7 speed button, but the supplied play evidence does not verify faster movement, spawning, or firing."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json show tower placement, Wave 1 enemy pathing, combat kills, Wave 2 progression, and reload persistence all working cleanly with zero errors.",
+      "codex": "The pre and final reload sheets show the same wave-two checkpoint, and the final play sheet shows towers and enemies in play."
+     }
+    }
+   },
+   "made": true,
+   "parts": {
+    "auto_share": 0.8,
+    "judged_share": 0.5555555555555556,
+    "spec": 0.65,
+    "feedback": 0.625
+   },
+   "score": 64.0,
+   "unscored": null,
+   "score_by_judge": {
+    "agy": 67.0,
+    "codex": 61.0
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D diorama aesthetic with light and dark theme support, crisp HUD, clear placement refusal feedback, and working save/resume persistence.",
+      "worst": "Runs at a sluggish 9\u201310 fps median with tiny, hard-to-distinguish towers, and key behaviors (tower upgrades, 2x speed activation, Cannon tower, life loss, and game over) are never exercised or verifiable in the supplied evidence."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The winding road, portal, and keep make the route and its defensive chokepoints easy to read.",
+      "worst": "The final build runs at a median of 9 fps, making combat difficult to follow."
      }
     ]
    }
