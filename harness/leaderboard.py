@@ -283,17 +283,35 @@ def render_machine_tracks(voice, desktop, smoke_locales):
     return lines
 
 
-def render(models):
-    def number(value):
-        return "" if value is None else f"{value:.1f}"
+def number(value):
+    return "" if value is None else f"{value:.1f}"
 
+
+def row(values):
+    cells = (str(value).replace("|", "&#124;").replace("\n", " ") for value in values)
+    return "| " + " | ".join(cells) + " |"
+
+
+def render_preview(models):
+    leaders = [model for model in models if model["combined_overall"] is not None][:5]
+    if not leaders:
+        return "No six-category adjusted scores yet."
+
+    labels = ["Model", "Route", "Overall quality", "Overall adjusted", *CATEGORIES.values()]
+    lines = [row(labels), row(["---"] * len(labels))]
+    for model in leaders:
+        route = " / ".join(filter(None, (model["route"], model["machine_class"])))
+        lines.append(row([
+            model["name"], route, number(model["quality_overall"]), number(model["combined_overall"]),
+            *(number(model["categories"][key]["quality"]) for key in CATEGORIES),
+        ]))
+    return "\n".join(lines)
+
+
+def render(models):
     def category(result):
         values = [number(result[key]) for key in ("quality", "speed", "combined")]
         return " / ".join(values) if any(values) else ""
-
-    def row(values):
-        cells = (str(value).replace("|", "&#124;").replace("\n", " ") for value in values)
-        return "| " + " | ".join(cells) + " |"
 
     labels = ["Model", "Route", "Local machine class", "Machines", "Overall quality", "Overall adjusted",
               "Categories scored", *CATEGORIES.values(),

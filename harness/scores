@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # Usage: scores [campaign...]
 # Every campaign record in results/campaigns/ (or the ones named) into the
-# per-model scores out of 100, including the README's short score table.
+# per-model scores out of 100, including the README's short score tables.
 # Smoke campaigns (smoke-*) count only when named.
 # Records from another benchmark version (Omarchy pin, rubric, checkers or
 # weights; common.benchmark_version) are left out and listed, since their
@@ -12,8 +12,19 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, ROOT, load_tasks
 from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest, wall_seconds
-from leaderboard import leaderboard, scored_tracks
+from leaderboard import leaderboard, render_preview, scored_tracks
 from local_matrix import local_matrix
+
+
+def readme_table(text, label, preview=None):
+    start, end = f"<!-- BEGIN {label} -->", f"<!-- END {label} -->"
+    before, opening, section = text.partition(start)
+    _, closing, after = section.partition(end)
+    if not opening or not closing:
+        sys.exit(f"README.md is missing its {label.lower()} markers")
+    if preview is not None:
+        return f"{before}{opening}\n\n{preview}\n\n{closing}{after}"
+
 
 mean = lambda xs: sum(xs) / len(xs) if xs else None
 r1 = lambda x: None if x is None else round(x, 1)
@@ -30,11 +41,9 @@ current = CURRENT
 names = sys.argv[1:]
 if not names:
     readme = Path(ROOT) / "README.md"
-    start, end = "<!-- BEGIN SCORE TABLE -->", "<!-- END SCORE TABLE -->"
-    before, opening, section = readme.read_text(encoding="utf-8").partition(start)
-    _, closing, after = section.partition(end)
-    if not opening or not closing:
-        sys.exit("README.md is missing its score table markers")
+    readme_text = readme.read_text(encoding="utf-8")
+    readme_table(readme_text, "SCORE TABLE")
+    readme_table(readme_text, "COMPARISON TABLE")
 
 rows, used, skipped = [], [], []
 excluded_duration = []
@@ -279,6 +288,9 @@ open(f"{RESULTS}/report.html", "w").write(f"<!DOCTYPE html><html><head><meta cha
 
 if not names:
     preview = "\n".join([header, rule, *headline]) if headline else "No complete make and config scores yet."
-    readme.write_text(f"{before}{start}\n\n{preview}\n\n{end}{after}", encoding="utf-8")
+    readme_text = readme_table(readme_text, "SCORE TABLE", preview)
+    preview = render_preview(out["comparison"]["models"])
+    readme_text = readme_table(readme_text, "COMPARISON TABLE", preview)
+    readme.write_text(readme_text, encoding="utf-8")
 
 print("\n".join(md[:len(order) + 8]))

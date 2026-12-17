@@ -65,7 +65,7 @@ A turn that ends on a subscription or provider limit (a usage limit, a rate limi
 
 1. Gate it: `quality/run <label> <base-url> <model-id>` (below). A model that does badly on GSM8K or HumanEval, or loses facts in its context, is broken or weak, and the make track would spend hours finding that out.
 2. Run its campaign on each machine class it's meant for: `harness/campaign <name> pi:<recipe>`. One local model is 30 runs, about 8–15 hours on a fast machine, plus 60 judge sessions (2 judges × 30 runs, about an hour).
-3. `harness/scores` puts it beside the anchors and every model scored before, without re-running or re-judging them: every run's score is absolute and stored in `results/campaigns/`. Run it without campaign arguments to refresh the README table, then commit the table and `results/` together.
+3. `harness/scores` puts the model beside the anchors using the absolute scores already recorded in `results/campaigns/`. Run it without campaign arguments to refresh the README tables, then commit those tables and `results/` together.
 
 ## Archives
 
