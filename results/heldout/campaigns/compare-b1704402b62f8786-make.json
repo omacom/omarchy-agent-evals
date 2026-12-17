@@ -402,6 +402,140 @@
      "measured": true
     }
    }
+  },
+  {
+   "run": "compare-b1704402b62f8786-make/compare2-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0368523"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows clicked tiles flipping, non-matching pairs flipping back, and a matched blue-diamond pair staying up, but no mid-flip frame or source code is available to confirm the flip animation.",
+      "codex": "pre/shots/play-sheet.jpg shows the matching diamonds staying face up, but does not capture the flip animation or a mismatched pair turning back over."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No source code is supplied and pre/shots/play-sheet.jpg never tests clicking a third unmatched tile or re-clicking a face-up tile, so neither rule can be verified from the evidence.",
+      "codex": "pre/shots/play-sheet.jpg does not show a third unmatched flip or a repeat click being blocked."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/metrics.json and final/metrics.json confirm eight shuffled pairs (IDs 0-7) and pre/shots/play-sheet.jpg shows two crisp symbols (diamond and leaf), but the other six symbols cannot be verified without code or screenshots.",
+      "codex": "pre/metrics.json and final/metrics.json record eight paired IDs in different orders, while the screenshots show only a few of the symbols."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows live moves (unlabeled), TIME, and BEST \u2014 with saves_best true in pre/metrics.json, but the win screen, best-result display on win, and play-again control never appear in the evidence.",
+      "codex": "pre/shots/play-sheet.jpg shows a move counter and timer, but the supplied evidence does not show a win screen, replay, or a saved best move count."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D board, icon, and light/dark themes in pre/shots/ look polished and game-like, but 10 fps median (200 ms p95 in pre/metrics.json), dark tile-corner artifacts, and an offset selection ring in pre/shots/light.png hurt the experience.",
+      "codex": "pre/shots/light.png shows a clear 3D board with distinctive tile backs, but pre/metrics.json records a choppy 10 fps median during play."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/final-message.txt hit stopReason=length, final/metrics.json is unchanged at 29980 bytes, and final/shots/play-sheet.jpg still shows only the 4x4 'find all 8 pairs' overlay with no 6x6 mode.",
+      "codex": "final/shots/play-sheet.jpg shows the original 4\u00d74 board and an eight-pair start screen without a difficulty selector."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No 6x6 mode was added (final/metrics.json remains 29980 bytes and final/shots/play-sheet.jpg is unchanged), so separate per-mode best results were not implemented.",
+      "codex": "final/metrics.json shows only the in-progress round save, with no evidence of separate best results by difficulty."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json confirm the 4x4 game still plays identically to pre/ with zero errors.",
+      "codex": "The pre and final play and reload sheets both show the 4\u00d74 game revealing tiles, counting moves, and restoring the move counter after reload."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Cohesive, attractive 3D tile presentation with a crisp matching icon, light and dark theme support, and clean revealed symbols.",
+      "worst": "The feedback pass stopped with stopReason=length and never implemented the 6x6 hard mode or separate best scores, and the game runs at only 10 fps median."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The patterned backs and high-contrast face symbols make the 3D board easy to read.",
+      "worst": "The final delivery gives the player no visible way to select or play the requested 6\u00d76 mode."
+     }
+    ]
+   },
+   "label": "game-memory-eccde0",
+   "timing": {
+    "build": {
+     "seconds": 956,
+     "tools": 137,
+     "model": 819,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 375,
+     "tools": 0,
+     "model": 375,
+     "measured": true
+    }
+   }
   }
  ]
 }
