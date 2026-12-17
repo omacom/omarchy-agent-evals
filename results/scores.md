@@ -34,7 +34,7 @@ Campaigns: mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-ha
 
 \* not every task has a scored run, or some runs are unscored (a check failed, or a judge didn't answer), so this score is not comparable with complete ones.
 
-Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec items + 0.4 × feedback items), each item measured or judged 0, ½ or 1; a config run 100 × (0.7 × checks passed + 0.3 × judge points / 10). README.md explains each part.
+Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec items + 0.4 × feedback items), each item measured or judged 0, ½ or 1; a config run 100 × (0.7 × checks passed + 0.3 × judge points / 10). [Scoring details](../docs/tracks.md#the-score)
 
 ## Speed (median minutes per run, per machine)
 
