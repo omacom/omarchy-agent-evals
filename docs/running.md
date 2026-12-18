@@ -31,7 +31,7 @@ harness/campaign 2026-12-anchors claude:claude-fable-5-2 agy:gemini-4-neon-high 
 harness/campaign 2026-12-rtx5090 pi:qwen4-35b-a3b-llamacpp-cuda-x86 pi:qwen4-35b-a3b-basalt-cuda-x86
 ```
 
-The harness needs bwrap, lua, jq, ImageMagick (`magick`), Google Chrome, Qt 6's qmllint, cmake, node, a running Hyprland session (`hyprctl` and `Hyprland --verify-config` are used), `playwright-cli`, `pi` and `omarchy-models` for local models, and `claude`, `agy` and `codex`, signed in, for cloud agents and judging. `setup` checks all of it and installs nothing.
+The harness needs bwrap, lua, jq, ImageMagick (`magick`), Chromium or Google Chrome, Qt 6's qmllint, cmake, node, a running Hyprland session (`hyprctl` and `Hyprland --verify-config` are used), `playwright-cli`, `pi` and `omarchy-models` for local models, and `claude`, `agy` and `codex`, signed in, for cloud agents and judging. `setup` checks all of it and installs nothing.
 
 Agents are `claude:<model>` (Claude Code), `codex:<model>`, `agy:<model>` (Antigravity) and `pi:<recipe>` (a local model served by omarchy-models, in pi with Omarchy's overlay, as `omarchy agent make --local-model` runs it). A local model runs alone: every model is stopped, it is started as installed, its raw serving speed is measured into the campaign's `speed/`, it does its runs one at a time, and it is stopped again. A cloud agent uses the machine's own sign-in, mounted into each run rather than copied, since a copy refreshes its token on its own and signs the machine out. The campaign refreshes it once before an agent's runs. Run names come from `harness/prefixes.json`, or from the model's name.
 

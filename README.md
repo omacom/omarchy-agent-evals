@@ -140,6 +140,7 @@ The [full comparison](results/leaderboard.md) gives quality, speed and adjusted 
 
 - [Tracks and scoring](docs/tracks.md) · [Held-out tasks](docs/tracks.md#held-out-tasks)
 - [Running the evals](docs/running.md)
+- [Quick mode](docs/quick.md)
 - [Hardware and model routes](docs/hardware.md)
 - [Judging and repeatability](docs/judging.md)
 - [OSWorld 2.1 on Omarchy](docs/osworld.md)

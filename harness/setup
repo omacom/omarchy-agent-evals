@@ -20,7 +20,7 @@ fi
 select_omarchy_source check || exit 1
 
 for c in bwrap lua jq magick cmake node git python3 curl Hyprland hyprctl playwright-cli; do need "$c"; done
-need google-chrome-stable "Google Chrome, for the look tools and play-tests"
+command -v chromium >/dev/null || need google-chrome-stable "Chromium or Google Chrome, for the look tools and play-tests"
 [[ -x /usr/lib/qt6/bin/qmllint ]] || missing+=("/usr/lib/qt6/bin/qmllint (qt6-declarative)")
 ls /run/user/"$(id -u)"/hypr/*/.socket.sock >/dev/null 2>&1 || missing+=("a running Hyprland session (hyprctl and --verify-config are used)")
 

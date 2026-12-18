@@ -4,9 +4,11 @@
 # 600-word story, prefill tokens/s on a ~6,000-word document (the pinned
 # Omarchy's game skill), and time to first token; the median of three each.
 import json, os, sys, time, urllib.request
+from pathlib import Path
+from uuid import uuid4
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from common import CLONE
+from common import CLONE, ROOT
 
 ep, model, key = sys.argv[1:4]
 try:
@@ -15,23 +17,114 @@ except OSError:
     long = " ".join(f"line {i} of a long document about window managers and themes." for i in range(600))
 
 
-def ask(messages, max_tokens):
+def ask(messages, max_tokens, timeout=900, keep_text=False):
     body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0, "stream": True,
                        "stream_options": {"include_usage": True}}).encode()
     req = urllib.request.Request(f"{ep}/chat/completions", body, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    t0, first, usage = time.time(), None, {}
-    with urllib.request.urlopen(req, timeout=900) as r:
+    t0, first, usage = time.monotonic(), None, {}
+    timings, tensorfold = {}, {}
+    content = []
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         for line in r:
             line = line.decode().strip()
             if not line.startswith("data:") or line.endswith("[DONE]"):
                 continue
             e = json.loads(line[5:])
+            if e.get("error"):
+                raise ValueError("model returned an error in its stream")
             d = e["choices"][0].get("delta", {}) if e.get("choices") else {}
             if first is None and (d.get("content") or d.get("reasoning_content") or d.get("reasoning")):
-                first = time.time()
+                first = time.monotonic()
+            if keep_text and d.get("content"):
+                content.append(d["content"])
             usage = e.get("usage") or usage
-    t1 = time.time()
-    return {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
+            timings = e.get("timings") or timings
+            tensorfold = e.get("tensorfold") or tensorfold
+    t1 = time.monotonic()
+    result = {"seconds": round(t1 - t0, 2), "ttft": round((first or t1) - t0, 2), "usage": usage}
+    if keep_text:
+        result.update(content="".join(content), ttft=round(first - t0, 3) if first is not None else None,
+                      timings=timings, tensorfold=tensorfold)
+    return result
+
+
+def quick_timings(run):
+    def positive(value):
+        return value if isinstance(value, (int, float)) and 0 < value < float("inf") else None
+
+    # Basalt sends the same timings fields as llama.cpp.
+    timings, tensorfold = run.get("timings", {}), run.get("tensorfold", {})
+    prompt_ms = positive(timings.get("prompt_ms"))
+    prefill = positive(tensorfold.get("prefill_seconds")) or (prompt_ms / 1000 if prompt_ms else None)
+    first = positive(tensorfold.get("time_to_first_token")) or prefill
+    first_source = "server" if first is not None else "client"
+    decode = positive(tensorfold.get("tokens_per_second")) or positive(timings.get("predicted_per_second"))
+    decode_source = "server" if decode is not None else "client"
+    if decode is None:
+        tokens = run.get("usage", {}).get("completion_tokens")
+        seconds, client_first = run.get("seconds"), run.get("ttft")
+        if isinstance(tokens, int) and tokens > 1 and client_first is not None and seconds > client_first:
+            decode = round((tokens - 1) / (seconds - client_first), 2)
+    return {
+        "decode": round(decode, 2) if decode is not None else None,
+        "decode_source": decode_source if decode is not None else None,
+        "ttft": round(first, 3) if first is not None else run.get("ttft"),
+        "ttft_source": first_source if first is not None or run.get("ttft") is not None else None,
+        "prefill_seconds": prefill,
+    }
+
+
+def quick(context):
+    sys.path.insert(0, str(Path(ROOT) / "quality"))
+    import needle
+
+    corpus = (Path(ROOT) / "quality/data/filler.txt").read_text()[:16384]
+    nonce = uuid4().hex
+
+    def measure(text, cap, timeout):
+        try:
+            return ask([{"role": "user", "content": f"Run {nonce}\n\n{text}"}], cap, timeout=timeout, keep_text=True)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            return {"error": type(error).__name__}
+
+    def filler(target):
+        chars = round(len(corpus) * target / sample_tokens)
+        return (corpus * (chars // len(corpus) + 1))[:chars]
+
+    sample = measure("Reply OK.\n\n" + corpus, 1, 20)
+    short = measure("Write a 600-word short story about a lighthouse keeper who discovers a mechanical bird. Plain prose.", 192, 30)
+    short_timing = quick_timings(short)
+    errors = {}
+    if short_timing["decode"] is None:
+        errors["short"] = short.get("error", "no measurable completion tokens")
+    sample_tokens = sample.get("usage", {}).get("prompt_tokens")
+    result = {"short_tok_s": short_timing["decode"], "short_decode_source": short_timing["decode_source"], "errors": errors}
+    if not isinstance(sample_tokens, int) or sample_tokens <= 0:
+        errors["calibration"] = sample.get("error", "no calibration prompt token count")
+        return result
+    print(json.dumps(result), flush=True)
+    long = measure("Summarize the following document in at least 300 words.\n\n" + filler(min(32768, context - 512)), 192, 100)
+    long_timing = quick_timings(long)
+    long_tokens = long.get("usage", {}).get("prompt_tokens")
+    if long_timing["decode"] is None or not long_tokens:
+        errors["32k"] = long.get("error", "missing token counts or timing")
+    result.update(long_tok_s=long_timing["decode"], long_decode_source=long_timing["decode_source"],
+                  ttft_32k_seconds=long_timing["ttft"], ttft_32k_source=long_timing["ttft_source"],
+                  prefill_32k_seconds=long_timing["prefill_seconds"], long_prompt_tokens=long_tokens)
+    print(json.dumps(result), flush=True)
+    text, depth, expected = needle.prompt(filler(context - 1024), 0)
+    found = measure("Read the document, including the question at its end.\n\n" + text, 256, 280)
+    if "error" in found:
+        outcome = found
+    else:
+        outcome = {**needle.check(found["content"], expected), "depth": depth,
+                   "prompt_tokens": found["usage"].get("prompt_tokens"), "seconds": found["seconds"]}
+    return {**result, "needle": outcome}
+
+
+if sys.argv[4:5] == ["--quick"]:
+    print(json.dumps(quick(int(sys.argv[5]))))
+    sys.exit(0)
 
 
 res = {"model": model, "runs": []}
