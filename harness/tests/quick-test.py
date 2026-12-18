@@ -15,9 +15,10 @@ memory_result = quick["memory_result"]
 
 class SpeedTest(unittest.TestCase):
     def test_server_times_survive_separate_usage_event(self):
-        for metrics, expected in (
-            ({"timings": {"prompt_ms": 57810, "predicted_per_second": 48.33}}, (48.33, 57.81, 57.81)),
-            ({"tensorfold": {"time_to_first_token": 60, "prefill_seconds": 58, "tokens_per_second": 49}}, (49, 60, 58)),
+        for metrics, expected, source in (
+            ({"timings": {"prompt_ms": 57810, "predicted_per_second": 48.33}}, (48.33, 57.81, 57.81), "server"),
+            ({"tensorfold": {"time_to_first_token": 60, "prefill_seconds": 58, "tokens_per_second": 49}}, (49, 60, 58), "server"),
+            ({}, (191.0, 1.0, None), "client"),
         ):
             with self.subTest(metrics=metrics):
                 events = [{"choices": [{"delta": {"content": "ok"}}]}, metrics,
@@ -25,14 +26,15 @@ class SpeedTest(unittest.TestCase):
                 stream = "".join(f"data: {json.dumps(event)}\n\n" for event in events).encode()
                 output = StringIO()
                 with patch("sys.argv", ["speed", "http://127.0.0.1:1/v1", "model", "none", "--quick", "131072"]), \
-                        patch("urllib.request.urlopen", side_effect=lambda *args, **kwargs: BytesIO(stream)), redirect_stdout(output):
+                        patch("urllib.request.urlopen", side_effect=lambda *args, **kwargs: BytesIO(stream)), \
+                        patch("time.monotonic", side_effect=range(12)), redirect_stdout(output):
                     with self.assertRaises(SystemExit) as exit:
                         runpy.run_path(str(HARNESS / "speed"), run_name="__main__")
                 self.assertEqual(exit.exception.code, 0)
                 speed = json.loads(output.getvalue().splitlines()[-1])
-                self.assertEqual((speed["long_tok_s"], speed["ttft_32k_seconds"], speed["prefill_32k_seconds"]), expected)
+                self.assertEqual((speed["long_tok_s"], speed["ttft_32k_seconds"], speed.get("prefill_32k_seconds")), expected)
                 self.assertEqual((speed["short_decode_source"], speed["long_decode_source"], speed["ttft_32k_source"]),
-                                 ("server", "server", "server"))
+                                 (source, source, source))
 
     def test_config_budget_accounts_for_prefill_within_the_run_limit(self):
         cap = quick["config_timeout"]

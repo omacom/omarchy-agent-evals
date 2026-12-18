@@ -168,10 +168,10 @@ def main():
         timed_out = (run / "timed-out").exists()
         if make:
             if status := call(f"{name}-probe", 120, "harness/probe", run, "final", clone):
-                return {"timed_out": timed_out, "error": f"probe exit {status}"}
+                return {"timed_out": timed_out or status == 124, "error": f"probe exit {status}"}
         checker = "make" if make else "config"
         if status := call(f"{name}-check", 25, f"harness/check-{checker}", run, clone):
-            return {"timed_out": timed_out, "error": f"checker exit {status}"}
+            return {"timed_out": timed_out or status == 124, "error": f"checker exit {status}"}
         if make:
             items = {key: item["score"] for key, item in read(run / "auto.json")["spec"].items()}
             passed = all(items[item] == 1 for item in MAKE[name]) and sum(items.values()) / len(items) >= 0.75
@@ -187,7 +187,6 @@ def main():
     with telemetry.open("w") as samples:
         sampler = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--sample-memory"], stdout=samples, env=env, cwd=ROOT)
         try:
-            # Finish every speed and Needle request before starting an agent task.
             speed_status = call("speed", 435, "harness/speed", args.endpoint, model, "none", "--quick", args.context)
             speed = {}
             log = data / "speed.log"
