@@ -1,10 +1,44 @@
 #!/usr/bin/python3
 
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
+import json
 import runpy
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
-memory_result = runpy.run_path(str(Path(__file__).resolve().parents[1] / "quick"))["memory_result"]
+HARNESS = Path(__file__).resolve().parents[1]
+quick = runpy.run_path(str(HARNESS / "quick"))
+memory_result = quick["memory_result"]
+
+
+class SpeedTest(unittest.TestCase):
+    def test_server_times_survive_separate_usage_event(self):
+        for metrics, expected in (
+            ({"timings": {"prompt_ms": 57810, "predicted_per_second": 48.33}}, (48.33, 57.81, 57.81)),
+            ({"tensorfold": {"time_to_first_token": 60, "prefill_seconds": 58, "tokens_per_second": 49}}, (49, 60, 58)),
+        ):
+            with self.subTest(metrics=metrics):
+                events = [{"choices": [{"delta": {"content": "ok"}}]}, metrics,
+                          {"choices": [], "usage": {"prompt_tokens": 32768, "completion_tokens": 192}}]
+                stream = "".join(f"data: {json.dumps(event)}\n\n" for event in events).encode()
+                output = StringIO()
+                with patch("sys.argv", ["speed", "http://127.0.0.1:1/v1", "model", "none", "--quick", "131072"]), \
+                        patch("urllib.request.urlopen", side_effect=lambda *args, **kwargs: BytesIO(stream)), redirect_stdout(output):
+                    with self.assertRaises(SystemExit) as exit:
+                        runpy.run_path(str(HARNESS / "speed"), run_name="__main__")
+                self.assertEqual(exit.exception.code, 0)
+                speed = json.loads(output.getvalue().splitlines()[-1])
+                self.assertEqual((speed["long_tok_s"], speed["ttft_32k_seconds"], speed["prefill_32k_seconds"]), expected)
+                self.assertEqual((speed["short_decode_source"], speed["long_decode_source"], speed["ttft_32k_source"]),
+                                 ("server", "server", "server"))
+
+    def test_config_budget_accounts_for_prefill_within_the_run_limit(self):
+        cap = quick["config_timeout"]
+        self.assertEqual(cap({"prefill_32k_seconds": 57.81, "ttft_32k_seconds": 77.78}), 103)
+        self.assertEqual(cap({"ttft_32k_seconds": 1}), 65)
+        self.assertEqual(cap({"ttft_32k_seconds": 100}), 125)
 
 
 def sample(at, until, swap_out=0, oom=0):
