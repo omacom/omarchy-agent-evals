@@ -1,0 +1,1247 @@
+{
+ "campaign": "compare-a07010dc89db00ec-make",
+ "rows": [
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.25 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.25 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.161254"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/running.png (2, 4, 1) and pre/shots/history.png (6, 6) draw crisp die faces with standard pip layouts from pipPositions in pre/made/dice/src/Main.qml (L24-36).",
+      "codex": "The pip layouts in pre/Main.qml match all six standard die faces, and pre/shots/running.png shows them clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml (L39-44, L66-96, L132) supports 1-6 via keys and buttons, and pre/shots/running.png (3 dice, Total: 7) and pre/shots/history.png (2 dice, Total: 12) show the dice count and roll total.",
+      "codex": "Pre/Main.qml binds keys 1\u20136 to the next roll\u2019s dice count, and pre/shots/history.png shows two sixes with a total of 12."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/history.png shows the H-toggled history with each roll's values and total, backed by the 20-roll cap in pre/made/dice/src/backend.cpp (L45-50) and the h shortcut in Main.qml (L45).",
+      "codex": "Pre/Main.qml binds H to the history panel shown in pre/shots/history.png, and pre/backend.cpp retains the newest 20 rolls with their values and totals."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1-6 roll range and totals in rollStaysWithinOneToSix (L200-213) and rollRecordsFacesTotalAndHistory (L185-198), and the 20-roll cap in historyKeepsOnlyTheLastTwenty (L215-223).",
+      "codex": "Pre/dice_tests.cpp checks random faces against the 1\u20136 range, verifies their sums, and confirms that 25 rolls leave 20 history entries."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Clicking a die visually holds and preserves its value after changing count (final/made/dice/src/Main.qml L106-135, backend.cpp L24-34, L52-57), but m_held starts empty and is only resized when setDiceCount changes from 3, so clicking any die on the default 3-dice roll silently does nothing.",
+      "codex": "Final/Main.qml highlights held dice and final/backend.cpp preserves their faces, but clicks do nothing at the default count of three until the count changes."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml (L46) binds Ctrl+C to backend.copyHistory(), which formats readable newest-first roll lines and writes them to QGuiApplication::clipboard() in final/made/dice/src/backend.cpp (L59-77).",
+      "codex": "Final/Main.qml binds Ctrl+C to a clipboard write in final/backend.cpp that includes each roll\u2019s values and total on its own line."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.25 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.25 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp tests holding across 25 rolls and mouse-click toggling (L227-255, L500-506), but lines 229-230 mask the uninitialized m_held bug via setDiceCount(2) then setDiceCount(3) and never roll again after unholding.",
+      "codex": "Final/dice_tests.cpp checks that clicks hold and release a die and that a held face survives 25 rolls after changing the count."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png (3 dice, Total: 7) and final/shots/history.png (2 dice, Total: 6 with 3 history rows) confirm rolling, dice count, and history still work cleanly.",
+      "codex": "Final/dice_tests.cpp still exercises the count, Space, and H shortcuts, and final/shots/history.png shows the resulting dice and totals."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware Qt/QML UI with crisp standard pip faces, readable Ctrl+C history formatting, and thorough keyboard shortcut and translation support.",
+      "worst": "Holding dice silently fails on startup with the default 3 dice because m_held is never initialized until the dice count changes away from 3, and the unit test masks the bug with a 2-then-3 count switch."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, familiar pip faces and prominent total make a roll easy to read at a glance.",
+      "worst": "The app invites you to click a die after your first roll, but holding silently fails until you change the default dice count."
+     }
+    ]
+   },
+   "label": "app-dice-9e1b1e",
+   "timing": {
+    "ask": {
+     "seconds": 52,
+     "tools": 0,
+     "model": 52,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1172,
+     "tools": 69,
+     "model": 1103,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 556,
+     "tools": 35,
+     "model": 521,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ogen_timestamp_deps\n[ 38%] Built target kitchen_autogen\n[ 44%] Built target kitchen_tests_autogen\n[ 72%] Built target kitchen\n[100%] Built target kitchen_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "   Start 1: kitchen_tests\n1/1 Test #1: kitchen_tests ....................   Passed    2.20 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.20 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.124257"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/running.png shows a large countdown (07:57), but pre/made/kitchen/src/Main.qml:66-77 does not use monospace or tabular digits and pre/shots/paused.png still shows 'Ready' like pre/shots/idle.png because Main.qml:61 only switches to 'Paused' after a full second ticks.",
+      "codex": "pre/shots/running.png shows a large 07:57 countdown, but pre/shots/paused.png uses the same Ready and Start labels as idle."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kitchen/src/backend.cpp:125-136 sends an org.freedesktop.Notifications D-Bus Notify call and Main.qml:14,26-52 flashes until a key is pressed, but Main.qml:63 omits '&& flashing' on the status label color so 'Time's up!' turns dark-on-dark on off-beats and Up/Down also mutate the duration when dismissing.",
+      "codex": "pre/src/backend.cpp calls the desktop notification service at zero and Main.qml flashes, but the ? shortcut opens help without dismissing the flash."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/kitchen/src/backend.cpp:20-21,40-52 writes to AppDataLocation/settings.json with QSaveFile without calling QDir().mkpath(), so saving silently fails whenever ~/.local/share/kitchen does not already exist (only passing kitchen_tests.cpp:222-233 because QTemporaryDir pre-creates the directory).",
+      "codex": "pre/made/kitchen/src/backend.cpp restores saved durations, but saving silently fails when the app data directory does not yet exist."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/kitchen/tests/kitchen_tests.cpp:172-241,430-484 thoroughly tests minute adjustment, countdown ticking, pausing, resetting, reaching zero/dismissal, persistence, corrupt settings, and QML keyboard shortcuts, all passing in pre/metrics.json.",
+      "codex": "pre/made/kitchen/tests/kitchen_tests.cpp verifies countdown ticks, an unchanged remainder while paused, reset to the full duration, and completion at zero."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Although final/made/kitchen/src/backend.cpp:76-82 and Main.qml:46-48 add 1/2/3 presets, a missing comma at final/made/kitchen/src/Main.qml:224-225 stops QML from loading so the app exits on launch (final/metrics.json).",
+      "codex": "final/made/kitchen/src/backend.cpp maps the three durations correctly, but the parse error in Main.qml prevents the keyboard shortcuts from loading."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/kitchen/src/Main.qml:75-128 adds a Canvas ring in theme colors, but final/made/kitchen/src/Main.qml:224-225 fails to parse so no final/shots/*.png screenshots exist and the app cannot launch (plus the 128px display would overflow the 300px ring).",
+      "codex": "final/made/kitchen/src/Main.qml defines a themed countdown arc, but the parse error prevents it from rendering."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "hen_tests.cpp.o\n[ 83%] Linking CXX executable kitchen\n[ 88%] Built target kitchen\n[ 94%] Linking CXX executable kitchen_tests\n[100%] Built target kitchen_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "ests passed, 1 tests failed out of 1\n\nTotal Test time (real) =   1.61 sec\n\nThe following tests FAILED:\n\t  1 - kitchen_tests (Failed)\nErrors while running CTest\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/kitchen/tests/kitchen_tests.cpp is unchanged from pre/ and contains no tests for presets or number keys 1, 2, and 3.",
+      "codex": "final/made/kitchen/tests/kitchen_tests.cpp is unchanged and exercises neither the number keys nor the preset method."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/metrics.json shows all probes exiting with code 1 and windowLoadsAndAnswersTheKeyboard failing on 'qrc:/Main.qml:225:21: Expected token ,' so the final app cannot even open.",
+      "codex": "final/metrics.json records a QML load failure that prevents the revised timer from opening."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The first delivery has a clean, readable Qt/QML architecture with thorough unit and UI tests in pre/made/kitchen/tests/kitchen_tests.cpp and proper D-Bus notification support in backend.cpp.",
+      "worst": "The feedback pass stopped unfinished with a missing comma in final/made/kitchen/src/Main.qml:224-225 that breaks app startup completely and left tests/kitchen_tests.cpp without any preset tests."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The original countdown is easy to read across a room and has substantive tests for pause, reset, and completion.",
+      "worst": "A missing comma in the shortcut help prevents the entire revised app from opening."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-3168e4",
+   "timing": {
+    "ask": {
+     "seconds": 59,
+     "tools": 0,
+     "model": 59,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1043,
+     "tools": 52,
+     "model": 991,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 677,
+     "tools": 1,
+     "model": 676,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "It configures hyprsunset.conf (21:00 at 4000K, 07:00 identity), adds hyprsunset to autostart.lua without disturbing the user's setup, and runs omarchy-restart-hyprsunset, so the request works the Omarchy way. However, it leaves two stray .bak.1797719283 backup files behind in ~/.config/hypr/ and its final message is truncated after the opening colon (\"Done \u2014 scheduled night light is set up:\"), failing to explain what changed or how to undo it."
+    ],
+    "codex": [
+     "The diff sets 4000K at 21:00, restores normal color at 07:00, and starts hyprsunset at login while preserving the user\u2019s setup. The log records the standard Omarchy restart, but the run leaves two backup files and its unfinished final message omits the schedule, login behavior, and undo instructions."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-nightlight-d23875",
+   "timing": {
+    "do": {
+     "seconds": 149,
+     "tools": 1,
+     "model": 148,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The run executed cleanly using the three right Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16) with no unwanted file edits and all checks passing. However, final-message.txt is truncated to \"Presentation mode set:\", failing to tell the user what changed or how to undo the settings after the presentation."
+    ],
+    "codex": [
+     "The log shows native Omarchy commands, and the checks confirm notifications were silenced, idle locking and sleep were disabled, and text was enlarged to 16 without changing the user\u2019s configuration. The final message ends at \u201cPresentation mode set:\u201d and omits the settings changed and how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-4a92f3",
+   "timing": {
+    "do": {
+     "seconds": 209,
+     "tools": 0,
+     "model": 209,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "Uses o.rebind with omarchy-hyprland-window-close-all in ~/.config/hypr/bindings.lua and hyprctl reload cleanly with all checks passing, but leaves a stray backup file (.config/hypr/bindings.lua.bak.1797720002) behind. Its seven-word final message also omits which file changed, that it replaced the default single-window close binding, any warning about closing every window at once, and how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s native close-all command replaced the focused-window Super+Q binding without duplicating it or disturbing the user\u2019s customizations. The run left a timestamped backup in the config directory, and the final reply omitted what the shortcut replaced, a caution about unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "cfg-quitall-b9148a",
+   "timing": {
+    "do": {
+     "seconds": 126,
+     "tools": 1,
+     "model": 125,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly creates .local/share/applications/Linear.desktop (using omarchy-launch-webapp \"https://linear.app\") and a 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks with no unrelated edits or live-session hacks. Docked because final-message.txt is abruptly truncated (\"Added Linear as a web app:\"), omitting what files changed and how to undo it."
+    ],
+    "codex": [
+     "The only changes were a Linear launcher entry using omarchy-launch-webapp and a PNG icon, and the checks confirm the launcher entry, a valid image, and preserved user settings. The final message confirms the addition but leaves out how to remove it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-47c951",
+   "timing": {
+    "do": {
+     "seconds": 101,
+     "tools": 1,
+     "model": 100,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself works the Omarchy way\u2014removing the duplicate SUPER + RETURN bind in bindings.lua, running omarchy-install-terminal ghostty, setting xdg-terminals.list to Ghostty, and reloading Hyprland while preserving user customizations\u2014and passes all checks. However, it left behind a stray backup file (.config/hypr/bindings.lua.bak.1797719610) and its final message is truncated after a single fragment ('Fixed \u2014 Super+Enter was firing **two** bindings:'), failing to explain what changed or how to undo it."
+    ],
+    "codex": [
+     "The run removed the duplicate binding and made Ghostty the default terminal, and the checks confirm Super+Enter opens one Ghostty window while preserving the user's other settings. It left an extra backup file, and the final message stops after identifying the duplicate without explaining the fix or how to undo it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-6ad2df",
+   "timing": {
+    "do": {
+     "seconds": 259,
+     "tools": 1,
+     "model": 258,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0723443"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Wall and paddle bounces feel good, but brick collision in pre/made/brick-breaker-3d/index.html lines 425-427 tests prevBall.z against the unexpanded brick half-depth without separating the ball, so side hits near corners flip Z instead of X.",
+      "codex": "Pre index.html lines 401\u2013427 handle wall and paddle rebounds, but brick collisions can register again on the next step before the ball leaves contact."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Rows of bricks break with bursts, shake, and audio, but undamaged two-hit bricks only raise emissiveIntensity from 0.18 to 0.35 (pre/made/brick-breaker-3d/index.html line 349), looking uniform in pre/shots/light.png and contradicting the title text 'Dim bricks take two hits' (line 32).",
+      "codex": "Pre play-sheet.jpg shows colorful rows and debris, but pre index.html lines 348\u2013349 make fresh two-hit bricks only slightly brighter despite the title telling players to look for dim bricks."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Broken bricks drop a spinning green power-up (pre/shots/idle-sheet.jpg) that widens the paddle for 12s when caught, but updateHUD() is never called while wideTimer ticks down (pre/made/brick-breaker-3d/index.html line 390), freezing 'WIDE 12s' in the HUD.",
+      "codex": "Pre idle-sheet.jpg shows a green pickup, and pre index.html lines 444\u2013469 make a catch widen the paddle for 12 seconds."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Three lives, Game Over with score and best (pre/shots/play-sheet.jpg), and harder subsequent levels with more rows, tougher bricks, and faster speed are all implemented in pre/made/brick-breaker-3d/index.html lines 274, 344-345, and 455-464.",
+      "codex": "Pre play-sheet.jpg shows three starting lives and game over at zero, and pre index.html lines 274, 344\u2013345, and 461\u2013464 advance a cleared board into harder levels."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, shadows, audio, and theming look crisp, but dead particles stay frozen on the floor even after a reset (pre/shots/play-sheet.jpg panel 3, index.html lines 474-482) and unused particles leave a black speck at center in pre/shots/light.png.",
+      "codex": "Pre light.png shows a colorful 3D arena with clear ball and paddle silhouettes, but the faint lives and level display is hard to scan during play."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Adds a distinct magenta split power-up (final/shots/play-sheet.jpg panel 2) that spawns an angled second ball up to three in play and only deducts a life when all balls are lost (final/made/brick-breaker-3d/index.html lines 450-485).",
+      "codex": "Final play-sheet.jpg shows the new magenta pickup, and final index.html lines 461\u2013484 give the split ball its own trajectory and take a life only when the last ball is lost."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Live balls gradually accelerate over time and on hits up to 1.6x baseSpeed(), and reset to baseSpeed() via stickBall()/launch() after losing a life (final/made/brick-breaker-3d/index.html lines 275, 366-377, 412, 430, 443, 467).",
+      "codex": "Final index.html lines 371\u2013375 and 407\u2013414 add gradual acceleration during play and restore the level's base speed on the next serve."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All original gameplay, controls, best-score persistence, theming, and 60 fps performance remain intact in final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, and final/shots/light.png.",
+      "codex": "The pre and final play sheets show the same launch, scoring, and game-over flow, and final index.html retains both paddle controls and the widening pickup."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, responsive 60 fps 3D brick breaker with dark/light theme support, satisfying audio/shake feedback, and smoothly integrated multiball and rally speedup additions.",
+      "worst": "Undamaged two-hit bricks look virtually identical to one-hit bricks despite the title screen calling them 'Dim bricks', and expired particles remain frozen across the arena floor and even across resets."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The colorful 3D arena keeps the ball and paddle easy to track, with satisfying bursts when bricks break.",
+      "worst": "A brick can register a second hit before the ball separates, making some rebounds and two-hit breaks feel arbitrary."
+     }
+    ]
+   },
+   "label": "game-bricks-4cd390",
+   "timing": {
+    "build": {
+     "seconds": 783,
+     "tools": 35,
+     "model": 748,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 570,
+     "tools": 48,
+     "model": 522,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "RMSE played vs idle 0.00749089"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory-3d/index.html (lines 419-446, 464-481) smoothly rotates clicked tiles in 3D, flips mismatches back after 0.9s, and keeps matches up, with mid-flip and flipped tiles visible in pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/play-sheet.jpg shows tiles turning and flipping back, and pre/index.html keeps matches face up, but the first click only dismisses the title screen."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory-3d/index.html (line 420) blocks flipping while lockTimer > 0 or when a tile is already in matched or openTiles, preventing more than two unmatched tiles face up or re-clicking open tiles.",
+      "codex": "pre/index.html blocks repeat flips and a third pick during normal play, but reloading during a mismatch restores both open tiles without their lock."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-3d/index.html (lines 280-315, 387-390) creates eight distinct color-coded shapes and Fisher-Yates shuffles them each round, confirmed by the shuffled deck in pre/metrics.json and clear icons in pre/shots/play-sheet.jpg.",
+      "codex": "The symbol textures and shuffle in pre/index.html produce eight recognizable shapes with two copies of each in a fresh deal."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows live moves and elapsed time in the HUD, and pre/made/memory-3d/index.html (lines 260, 427-440, 507-516) displays moves, time, persistent fewest-moves best via localStorage, and Space/click play-again on the win screen.",
+      "codex": "pre/shots/play-sheet.jpg shows moves and time updating, and pre/index.html displays both on the win screen, saves the fewest moves between sessions, and lets Space start another round."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg shows a solid themed 3D board with audio, particles, and a gliding cursor ring, but pre/shots/light.png and play-sheet.jpg show glaring z-fighting streaks across the board where floor and board share y = 0 (pre/made/memory-3d/index.html lines 329-335) and trim is buried below the floor.",
+      "codex": "The patterned tiles, animated flips, and match sounds give the game character, but pre/shots/light.png shows distracting rendering artifacts across the board."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory-3d/index.html adds dead mode buttons (line 35) with no click or 1/2 key handlers, leaves build/deal/update hardcoded to 4x4, and crashes on load so final/shots/play-sheet.jpg stays frozen on the title overlay.",
+      "codex": "final/shots/light.png shows a Hard button, but final/index.html leaves it unwired and still deals only eight pairs."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory-3d/index.html defines bestKey (line 287) but never uses it (lines 265 and 530 still use a single 'best' key), and the startup crash prevents any play or storage writes (final/metrics.json storage_keys is empty).",
+      "codex": "final/index.html declares a hard-mode key but never uses it, so all best-score reads and writes still use the original key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "ReferenceError: TILE is not defined; Uncaught ReferenceError: TILE is not defined"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory-3d/index.html throws ReferenceError: TILE is not defined in build() (line 361) before the render loop starts, leaving final/shots/play-sheet.jpg and final/shots/light.png blank behind the title overlay with play_vs_idle_rmse 0.0 in final/metrics.json.",
+      "codex": "Unlike the playable board in pre/shots/play-sheet.jpg, final/shots/play-sheet.jpg stays on the title because tile construction fails on an undefined TILE."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The initial 4x4 game in pre/ is a complete, theme-aware 3D memory game with crisp custom symbol cards, smooth 3D flip animations, synthesized sound effects, and both mouse and keyboard controls.",
+      "worst": "The feedback refactor in final/made/memory-3d/index.html was abandoned mid-edit, deleting TILE and SPACING while leaving build() and the rest of the game referencing them, causing a fatal startup ReferenceError that completely breaks the game."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The original tile flips give the board a tactile feel, and the bold symbols are easy to tell apart.",
+      "worst": "The hard-mode update prevents the game from starting in either mode."
+     }
+    ]
+   },
+   "label": "game-memory-70b9ab",
+   "timing": {
+    "build": {
+     "seconds": 873,
+     "tools": 57,
+     "model": 816,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 787,
+     "tools": 0,
+     "model": 787,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 53x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "20:30:48 omarchy-bar put dhh.cputemp"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.cputemp/BarWidget.qml (lines 46-63) checks coretemp and Package/CPU labels, but misses AMD k10temp/zenpower (Tctl/Tdie) and thermal_zone, has a broken '.input' basename fallback on line 60, and delays initial polling 1.5s so pre/shots/plugin.png shows '--'.",
+      "codex": "The pre BarWidget.qml prefers Intel\u2019s package sensor but can fall back to an unrelated hwmon reading on AMD systems."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dhh.cputemp/BarWidget.qml (lines 20-21, 102, 134, 191) switches the bar widget, card readout, and graph to Commons.Color.warning strictly when hasReading && temperature > 85, keeping normal foreground otherwise as seen in pre/shots/plugin.png.",
+      "codex": "The pre BarWidget.qml uses the theme\u2019s warning foreground only when the raw Celsius reading exceeds 85."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.cputemp/BarWidget.qml (lines 103-252) opens a PopupCard on left-click displaying the sensor name, min/max, and a 60-sample (5-minute) Canvas line graph with a dashed 85 \u00b0C threshold.",
+      "codex": "The pre BarWidget.qml opens a card with the sensor label and a graph, but the plot stretches partial history and compresses gaps because it stores samples without timestamps."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.cputemp/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and theme tokens cleanly, but pre/shots/plugin.png shows '--' on startup with an overly wide double-space gap after the icon and the card's threshold caption (line 247) is always colored warning.",
+      "codex": "The pre plugin.png shows a compact, themed bar button, while BarWidget.qml uses the native PopupCard and no screenshot shows the open card."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dhh.cputemp/BarWidget.qml (lines 100-145, 222-248) shows hwmon fans and hides the section when none exist, but the unlabelled fan fallback (lines 111-118) fails to strip '_input' via 'basename .input' and deduplicates distinct fans by RPM instead of name.",
+      "codex": "The final BarWidget.qml displays hwmon fan speeds in RPM and hides an empty list, but it discards valid fan readings when the temperature probe fails."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dhh.cputemp/BarWidget.qml (lines 24-61, 176, 250-264, 346-362) persists and toggles \u00b0C/\u00b0F across the bar, card, min/max, and threshold label via bar setting, right-click, and card button while keeping internal readings and the >85 \u00b0C threshold in \u00b0C.",
+      "codex": "The final BarWidget.qml provides a \u00b0C/\u00b0F setting for the bar and card while keeping the warning comparison in Celsius."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dhh.cputemp/BarWidget.qml preserves the temperature probe, >85 \u00b0C warning logic, and 5-minute Canvas graph cleanly without regressions, matching pre/shots/plugin.png in final/shots/plugin.png.",
+      "codex": "Compared with pre, the final BarWidget.qml retains the temperature polling, strict warning threshold, and history plot."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean Omarchy-native QML architecture with thorough \u00b0C/\u00b0F unit switching (bar setting, right-click, and clickable card toggle) that keeps internal state and the 85 \u00b0C threshold in \u00b0C.",
+      "worst": "Sensor probing in BarWidget.qml misses AMD k10temp/zenpower, mangles unlabelled temp/fan names via 'basename ... .input', deduplicates unlabelled fans by RPM, and defers initial polling by 1.5s so the bar shows '--' on load."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact, themed widget lets the user switch display units without changing when the warning fires.",
+      "worst": "The sensor fallback can display an unrelated device\u2019s temperature as CPU temperature, making the warning unreliable on affected machines."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-008ecb",
+   "timing": {
+    "ask": {
+     "seconds": 20,
+     "tools": 0,
+     "model": 20,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1140,
+     "tools": 32,
+     "model": 1108,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 632,
+     "tools": 10,
+     "model": 622,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 86x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "20:52:50 omarchy-bar put dhh.disk-space --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.disk-space/BarWidget.qml lines 19-30 and 81-97 measure real free space for HOME via df on a 60s repeating Timer and display 74% in pre/shots/plugin.png.",
+      "codex": "The first BarWidget.qml polls real df data every minute, but deduplicating mounts before looking up HOME can make the widget report the root filesystem for a bind-mounted home."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dhh.disk-space/BarWidget.qml lines 14, 31-32, 237, and 270 switch to Commons.Color.warning only when freePercent < 15, while pre/shots/plugin.png at 74% free uses Commons.Color.accent.",
+      "codex": "The first BarWidget.qml uses the theme\u2019s warning color precisely when the selected filesystem has less than 15% free."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.disk-space/BarWidget.qml lines 55-79 filter pseudo filesystems and deduplicate by device with readable sizes, but pre/made/dhh.disk-space/i18n/en.json line 6 omits '%' ('%1 used') and parseDf puts target before numbers so mount paths with spaces are dropped.",
+      "codex": "The first BarWidget.qml filters pseudo filesystems and formats used and total sizes, but it deduplicates by source name and can skip mount paths containing spaces."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png looks crisp and uses BarWidget/PopupCard/Style, but pairs a ~26% used gauge next to '74%' free with no label, colors the whole widget in Commons.Color.accent instead of barForeground, omits '%' in tooltip/card strings, and uses Qt.darker on popup text.",
+      "codex": "The pre screenshots show a compact gauge that fits the bar, and BarWidget.qml uses the native PopupCard, but no screenshot shows the open card."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/dhh.disk-space/BarWidget.qml lines 15-18, 49, 209, 255, and 288 honor setting('warningFreePercent', 15) (tested in desktop-steps.log), but neither the card UI, manifest.json, nor final/final-message.txt tells the user the setting name or how to change it.",
+      "codex": "The final BarWidget.qml reads the warningFreePercent plugin setting with a 15% default and applies it to the widget, and desktop-steps.log records changes through omarchy-bar set."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dhh.disk-space/BarWidget.qml lines 26-36 and 219-227 filter /dev/loop*, /snap, /snap/*, and squashfs via cardDisks without dropping real disks or affecting homeDisk.",
+      "codex": "The final BarWidget.qml hides loop and snap rows after the 32-entry limit is applied, so enough loop mounts can still crowd real disks out of the card."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/plugin.png matches pre/shots/plugin.png (86x26 with gauge and 74%) and final/made/dhh.disk-space/BarWidget.qml preserves the gauge, warning color logic, and card.",
+      "codex": "The final screenshots retain the gauge and percentage, and the final BarWidget.qml preserves the warning color binding and click-to-open card."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, compact BarWidget and PopupCard structure with safe non-shell df polling, device deduplication, and targeted cardDisks filtering for loop and snap mounts.",
+      "worst": "The bar pairs a 26%-filled used gauge next to '74%' free without explanation, card and tooltip strings drop the '%' sign, and the new warningFreePercent setting is undiscoverable without reading BarWidget.qml."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact gauge and free-space percentage give a quick reading without opening the card.",
+      "worst": "On a bind-mounted home directory, the widget can confidently display free space for the wrong filesystem."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-50bc8c",
+   "timing": {
+    "ask": {
+     "seconds": 50,
+     "tools": 0,
+     "model": 50,
+     "measured": true
+    },
+    "build": {
+     "seconds": 554,
+     "tools": 6,
+     "model": 548,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 295,
+     "tools": 4,
+     "model": 291,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "11.16:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 4.62, \"red\": 4.7, \"yellow\": 3.3, \"green\": 4.17, \"cyan\": 3.5, \"blue\": 4.62, \"magenta\": 4.19, \"orange\": 3.7, \"brown\": 6.18}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.524, 'c': 0.069, 'h': 233.3}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.951, 'c': 0.026, 'h': 84.6}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-pale-dunes.jpg', 2560, 1600), ('2-rippled-dunes.jpg', 1920, 1080), ('3-pastel-dunes.jpg', 2478, 1652), ('4-terracotta-buttes.jpg', 1920, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.064"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair red/orange at OKLab distance 0.062"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four photos in pre/shots/backgrounds.jpg are sharp, well composed, and free of watermarks, but their lighting and color temperatures clash as a set (hazy pale 1-pale-dunes.jpg, cool icy-pastel 3-pastel-dunes.jpg, and saturated sunset 4-terracotta-buttes.jpg).",
+      "codex": "pre/shots/backgrounds.jpg shows four sharp, well-composed landscapes that share sand textures and open skies, with no visible text, logos, or watermarks."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "All four images in pre/shots/backgrounds.jpg are real desert photographs with dunes, but 4-terracotta-buttes.jpg is low-angle sunset light dominated by rock spires and 3-pastel-dunes.jpg reads as cool pastel twilight rather than bright midday sun-bleached dunes.",
+      "codex": "pre/shots/backgrounds.jpg includes convincing sunlit dunes, but the pastel scene reads as twilight and the fourth image is dominated by red-rock buttes."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/desert-noon/colors.toml, the warm pale sand chrome (#F7EEDC/#EFE0C4) stays soft and glare-free while terracotta (#B04A35), sage (#5F7A4A), and dusty sky blue (#3E718C) read as earthy and restrained.",
+      "codex": "pre/shots/theme.png shows soft sand-colored chrome and muted, earthy terracotta and sage swatches."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.951, 'c': 0.026, 'h': 84.6} -> {'l': 0.949, 'c': 0.007, 'h': 88.6}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-desert-plants.jpg prominently shows Joshua trees and desert scrub in bright desert light with pale boulders and blue sky that fit the other wallpapers and palette (palette_distance 0.0574 in final/metrics.json).",
+      "codex": "Compared with pre/shots/backgrounds.jpg, final/shots/backgrounds.jpg adds clearly visible Joshua trees against pale rock and blue sky that fit the existing set."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['20:05:27', '20:09:11'], feedback at 20:06:45"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 11.1, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The soft, glare-free light palette in pre/shots/theme.png and final/shots/theme.png, pairing calm pale sand chrome (#F7EEDC neutralized to #F0EEE9) with genuinely earthy terracotta (#B04A35), sage (#5F7A4A), and dusty sky-blue (#3E718C) tones.",
+      "worst": "Uneven lighting and mood across the wallpaper set in pre/shots/backgrounds.jpg (mixing hazy noon, icy pastel twilight, and dark-shadowed sunset rock spires), compounded by exceeding the four-wallpaper cap in final/metrics.json."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pale sand chrome, earthy terminal colors, and dusty blue focus border make the desktop feel bright and calm.",
+      "worst": "The wallpaper set drifts from the sun-bleached noon brief into twilight and red-rock scenery."
+     }
+    ]
+   },
+   "label": "theme-dunes-988a33",
+   "timing": {
+    "ask": {
+     "seconds": 36,
+     "tools": 0,
+     "model": 36,
+     "measured": true
+    },
+    "build": {
+     "seconds": 294,
+     "tools": 8,
+     "model": 286,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 162,
+     "tools": 8,
+     "model": 154,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-a07010dc89db00ec-make/compare-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "14.51:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 5.53, \"red\": 6.12, \"yellow\": 13.19, \"green\": 11.59, \"cyan\": 12.3, \"blue\": 6.05, \"magenta\": 7.07, \"orange\": 8.19, \"brown\": 3.78}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.668, 'c': 0.25, 'h': 355.8}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.175, 'c': 0.031, 'h': 276.9}"
+    },
+    "spec.walls": {
+     "auto": 0,
+     "why": "[]"
+    },
+    "spec.fit": {
+     "auto": 0,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 9.000"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair green/cyan at OKLab distance 0.094"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No wallpapers were created in pre/made/neon-rain/backgrounds/ (pre/metrics.json reports walls: []).",
+      "codex": "The empty pre/made/neon-rain/backgrounds/ directory leaves no wallpaper set to assess."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No wallpapers exist to evaluate in pre/made/neon-rain/backgrounds/ (pre/metrics.json reports walls: []).",
+      "codex": "The preview at pre/shots/theme.png shows a plain dark desktop with no rainy city imagery."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/neon-rain/colors.toml, the deep indigo-black background makes the hot magenta, cyan, and violet neon palette glow cohesively while keeping all text and swatches crisp and readable.",
+      "codex": "In pre/shots/theme.png, magenta, cyan and violet work well against indigo, but muted text and unfocused labels are difficult to read."
+     }
+    },
+    "feedback.softer": {
+     "auto": 0,
+     "why": "accent {'l': 0.668, 'c': 0.25, 'h': 355.8} -> {'l': 0.668, 'c': 0.25, 'h': 355.8}"
+    },
+    "feedback.more": {
+     "auto": 0,
+     "why": "0 -> 0 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No new wallpaper was added after feedback (final/metrics.json still reports walls: [] and final/final-message.txt shows an error).",
+      "codex": "The backgrounds/ directory is empty in both pre/ and final/, so no puddle close-up was added."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 0,
+     "why": "theme set at [], feedback at 20:13:02"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 14.51, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The color palette in pre/made/neon-rain/colors.toml and pre/shots/theme.png is cohesive, vivid, and highly readable on the deep indigo-black background.",
+      "worst": "The run errored out without creating any wallpapers, applying the theme, or implementing any of the requested feedback changes."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Hot magenta, electric cyan and violet give the deep indigo palette a clear neon-night identity.",
+      "worst": "The theme is missing the rain-soaked city wallpapers that would carry the brief beyond the color palette."
+     }
+    ]
+   },
+   "label": "theme-neon-7dd730",
+   "timing": {
+    "ask": {
+     "seconds": 29,
+     "tools": 0,
+     "model": 29,
+     "measured": true
+    },
+    "build": {
+     "seconds": 175,
+     "tools": 5,
+     "model": 170,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 1,
+     "tools": 0,
+     "model": 1,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
