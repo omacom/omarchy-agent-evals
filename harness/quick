@@ -1,0 +1,312 @@
+#!/usr/bin/python3
+"""Run Quick v1 on a prepared disposable Omarchy desktop using a keyless model relay."""
+
+import argparse
+from datetime import datetime, timezone
+import json
+import math
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+import time
+from uuid import uuid4
+
+CONFIG = ("cfg-bind", "cfg-keyboard", "cfg-window", "cfg-monitor", "fix-bindings", "fix-bar")
+MAKE = {
+    "plugin-netspeed": ("valid", "renders", "source"),
+    "app-stopwatch": ("builds", "tests", "runs"),
+    "game-snake": ("clean", "responds"),
+}
+VOICE = "open-obsidian-notes"
+COMPUTER = "qt-calculation"
+GATES = {"config": 4, "make": 2, "needle": 1, "voice": 1, "computer": 1,
+         "context_tokens": 131072, "short_tok_s": 25, "ttft_32k_seconds": 90}
+WALL_LIMIT = 1800
+
+
+def config_timeout(speed):
+    prefill = speed.get("prefill_32k_seconds") or speed.get("ttft_32k_seconds") or 0
+    return max(65, min(125, 45 + math.ceil(prefill)))
+
+
+def values(path):
+    return {line.split()[0].rstrip(":"): int(line.split()[1]) for line in Path(path).read_text().splitlines()}
+
+
+def memory_sample():
+    mem = values("/proc/meminfo")
+    vram = None
+    try:
+        used = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            text=True, stderr=subprocess.DEVNULL, timeout=3,
+        ).splitlines()
+        vram = round(sum(map(int, used)) / 1024, 3)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        used = list(Path("/sys/class/drm").glob("card*/device/mem_info_vram_used"))
+        if used:
+            vram = round(sum(int(p.read_text()) for p in used) / 2**30, 3)
+    at = time.time()
+    vm = values("/proc/vmstat")
+    return {"host": socket.gethostname().split(".", 1)[0], "at": at, "until": time.time(),
+            "ram_gib": round((mem["MemTotal"] - mem["MemAvailable"]) / 2**20, 3), "vram_gib": vram,
+            "swap_used_mib": round((mem["SwapTotal"] - mem["SwapFree"]) / 1024, 2),
+            "swap_pages_in": vm["pswpin"], "swap_pages_out": vm["pswpout"], "oom_kills": vm["oom_kill"]}
+
+
+def sample_memory():
+    while True:
+        print(json.dumps(memory_sample()), flush=True)
+        time.sleep(2)
+
+
+def memory_result(samples, started, ended, host):
+    samples = [sample for sample in samples if sample.get("host") == host and "until" in sample
+               and started - 5 <= sample["at"] <= ended + 5]
+    before = [i for i, sample in enumerate(samples) if sample["until"] <= started]
+    after = [i for i, sample in enumerate(samples) if sample["at"] >= ended]
+    if not before or not after:
+        return None
+    samples = samples[before[-1]:after[0] + 1]
+    gaps = [b["at"] - a["at"] for a, b in zip(samples, samples[1:])]
+    if not gaps or min(gaps) < 0:
+        return None
+    vram = [sample["vram_gib"] for sample in samples if sample["vram_gib"] is not None]
+    return {"peak_ram_gib": max(s["ram_gib"] for s in samples), "peak_vram_gib": max(vram, default=None),
+            "peak_swap_used_mib": max(s["swap_used_mib"] for s in samples),
+            "max_sample_gap_seconds": round(max(gaps), 2),
+            **{key: samples[-1][key] - samples[0][key] for key in ("swap_pages_in", "swap_pages_out", "oom_kills")}}
+
+
+def read(path):
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def main():
+    from common import CLONE, DATA, PINS, ROOT
+
+    ROOT = Path(ROOT)
+    data_root = Path(DATA).resolve()
+    clone = Path(CLONE).resolve()
+    start = time.monotonic()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("agent", help="pi:RECIPE or openrouter:MODEL")
+    parser.add_argument("--endpoint", required=True, help="worker-loopback model relay")
+    parser.add_argument("--context", type=int, required=True, help="serving context, in tokens")
+    parser.add_argument("--computer-omarchy", type=Path, required=True, help="clean checkout at the pins.json computer commit")
+    parser.add_argument("--model-host", help="serving machine for a local recipe")
+    parser.add_argument("--runtime-id", help="local runtime image digest")
+    parser.add_argument("--memory-log", type=Path, help="live --sample-memory output from the local serving machine")
+    args = parser.parse_args()
+    args.computer_omarchy = args.computer_omarchy.resolve()
+    local = args.agent.startswith("pi:")
+    family, _, model = args.agent.partition(":")
+    suffix = "/v1" if local else "/api/v1"
+    if family not in ("pi", "openrouter") or not model or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}" + suffix, args.endpoint):
+        parser.error("use pi:RECIPE with a /v1 relay, or openrouter:MODEL with an /api/v1 relay")
+    vendor, _, name = model.lower().partition("/")
+    if not local and (not name or vendor == "anthropic" or (vendor == "openai" and not name.startswith("gpt-oss-"))
+                      or (vendor == "google" and not name.startswith("gemma-"))):
+        parser.error("frontier models use their subscription CLIs")
+    if args.context < 32768:
+        parser.error("the 32K probe needs a serving context of at least 32768 tokens")
+    if local and not (args.model_host and args.runtime_id and args.memory_log and args.memory_log.is_file()):
+        parser.error("local runs need --model-host, --runtime-id and a live --memory-log")
+    if not local and args.memory_log:
+        parser.error("--memory-log is for the local serving host")
+    for key in ("OPENROUTER_API_KEY", "EVAL_OPENROUTER_KEY", "EVAL_FIREWORKS_KEY"):
+        if os.environ.get(key) not in (None, "", "none"):
+            parser.error("run Quick on a credential-free worker and give it a keyless relay")
+
+    computer_pin = PINS["computer"]["omarchy"]
+    if (subprocess.check_output(["git", "-C", args.computer_omarchy, "rev-parse", "HEAD"], text=True, timeout=10).strip() != computer_pin
+            or subprocess.check_output(["git", "-C", args.computer_omarchy, "status", "--porcelain"], timeout=10)):
+        parser.error(f"--computer-omarchy needs a clean checkout at {computer_pin}")
+    if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() != "QEMU":
+        parser.error("Quick needs a disposable Omarchy QEMU worker for the Computer task")
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%Sz")
+    label = f"quick-v1-{stamp}-{uuid4().hex[:8]}"
+    data = data_root / "quick" / label
+    data.mkdir(parents=True)
+    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=10).strip()
+    worker = os.environ.get("EVAL_WORKER", socket.gethostname())
+    env = {key: os.environ[key] for key in ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TERM",
+           "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS",
+           "OMARCHY_PATH") if key in os.environ}
+    env.update(CAMPAIGN=label, CAMPAIGN_DIR=str(data), EVAL_DATA=str(data_root), EVAL_COMPARE_ROUTE=args.agent,
+               OMARCHY_CLONE=str(clone), EVAL_MODEL_IMAGE=args.runtime_id or "", VOICE_API_KEY="none", VOICE_COMPARISON_ROUTE=args.agent)
+    if local:
+        env.update(EVAL_PI_RELAY=args.endpoint, EVAL_PI_CONTEXT=str(args.context))
+    else:
+        env.update(EVAL_OPENROUTER_RELAY=args.endpoint, OPENROUTER_BASE_URL=args.endpoint, OPENROUTER_API_KEY="none")
+        known = subprocess.check_output(["pi", "--offline", "--no-extensions", "--list-models", model],
+                                        env=env, cwd=ROOT, text=True, timeout=10)
+        if not any(line.split()[:2] == ["openrouter", model] for line in known.splitlines()):
+            env["EVAL_OPENROUTER_MODELS"] = json.dumps([{"id": model, "name": model, "contextWindow": args.context,
+                                                        "maxTokens": 8192, "input": ["text"]}])
+    print(f"{label} · {args.agent} · evidence in {data}", flush=True)
+
+    def call(stage, cap, *command, **overrides):
+        remaining = min(cap, int(WALL_LIMIT - 15 - (time.monotonic() - start)))
+        if remaining <= 0:
+            return 124
+        with (data / f"{stage}.log").open("w") as log:
+            return subprocess.run(["timeout", "-k", "3", str(remaining), *map(str, command)], cwd=ROOT,
+                                  env={**env, **overrides}, stdout=log, stderr=subprocess.STDOUT).returncode
+
+    def task(name, make=False):
+        run = data / "runs" / name
+        cap = 240 if make else config_cap
+        status = call(f"{name}-agent", cap + 15, "harness/run", args.agent, name, name,
+                      "--first-delivery", cap)
+        if status:
+            return {"timed_out": status == 124, "error": "service limit" if status == 3 else f"agent exit {status}"}
+        timed_out = (run / "timed-out").exists()
+        if make:
+            if status := call(f"{name}-probe", 120, "harness/probe", run, "final", clone):
+                return {"timed_out": timed_out or status == 124, "error": f"probe exit {status}"}
+        checker = "make" if make else "config"
+        if status := call(f"{name}-check", 25, f"harness/check-{checker}", run, clone):
+            return {"timed_out": timed_out or status == 124, "error": f"checker exit {status}"}
+        if make:
+            items = {key: item["score"] for key, item in read(run / "auto.json")["spec"].items()}
+            passed = all(items[item] == 1 for item in MAKE[name]) and sum(items.values()) / len(items) >= 0.75
+        else:
+            check = read(run / "check.json")
+            items, passed = {item["check"]: item["pass"] for item in check["checks"]}, check["pass"]
+        return {"pass": passed, "checks": items, "timed_out": timed_out,
+                "agent_seconds": int((run / "wall-seconds").read_text())}
+
+    telemetry = data / "worker-memory.jsonl"
+    worker_before = memory_sample()
+    started = time.time()
+    with telemetry.open("w") as samples:
+        sampler = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--sample-memory"], stdout=samples, env=env, cwd=ROOT)
+        try:
+            speed_status = call("speed", 435, "harness/speed", args.endpoint, model, "none", "--quick", args.context)
+            speed = {}
+            log = data / "speed.log"
+            if log.is_file():
+                for line in log.read_text().splitlines(keepends=True):
+                    if line.startswith("{") and line.endswith("\n"):
+                        speed = json.loads(line)
+            if speed_status:
+                speed["error"] = f"speed exit {speed_status}"
+            needle = speed.pop("needle", {})
+            config_cap = config_timeout(speed)
+            needle["pass"] = bool(needle.get("ok") and 0.97 * args.context <= (needle.get("prompt_tokens") or 0) <= args.context - 256)
+
+            voice_status = call("voice", 60, "voice/run", f"url:{args.endpoint}|{model}", label, "--cases", VOICE,
+                                "--split", "dev", "--reps", "1", "--evidence-dir", data / "voice")
+            voice_rows = read(data / "voice" / f"{label}.json").get("runs", [])
+            voice = voice_rows[0] if voice_rows else {}
+            voice = {key: voice[key] for key in ("action", "format", "failed", "escapes", "service_error") if key in voice}
+            voice["pass"] = voice_status == 0 and voice.get("action") == voice.get("format") == 1 and not (
+                voice.get("escapes") or voice.get("service_error"))
+            if voice_status:
+                voice["error"] = f"voice exit {voice_status}"
+
+            computer_args = ["--workspace-mode", "foreground"] if (
+                args.computer_omarchy / "default/computer/omarchy_computer/workspace.py").is_file() else []
+            computer_status = call("computer", 170, "computer/run", "--task", COMPUTER, "--seconds", 110, "--variant", "final",
+                                   "--endpoint", args.endpoint, "--provider", "compare-local" if local else "openrouter",
+                                   "--model", model, "--context", args.context, "--worker", worker,
+                                   "--model-host", args.model_host or family, "--omarchy-dir", args.computer_omarchy,
+                                   "--omarchy-rev", computer_pin, "--harness-rev", rev, "--out", data / "computer",
+                                   *computer_args)
+            trial = read(data / "computer/result.json")
+            computer = {"pass": computer_status == 0 and trial.get("success") is True,
+                        "seconds": trial.get("wall_seconds"),
+                        "error": trial.get("infrastructure_error") or trial.get("checker_error") or
+                        (f"computer exit {computer_status}" if computer_status else None)}
+            config = {name: task(name) for name in CONFIG}
+            make = {name: task(name, make=True) for name in MAKE}
+        finally:
+            ended = time.time()
+            sampler.terminate()
+            try:
+                sampler.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                sampler.kill()
+                sampler.wait()
+
+    worker_after = memory_sample()
+
+    def load_samples(path):
+        return [json.loads(line) for line in path.read_text().splitlines(keepends=True) if line.endswith("\n")]
+
+    worker_memory = memory_result([worker_before, *load_samples(telemetry), worker_after], started, ended, worker_before["host"])
+    serving_memory = None
+    if local:
+        host = args.model_host.split(".", 1)[0]
+        for _ in range(5):
+            serving_memory = memory_result(load_samples(args.memory_log), started, ended, host)
+            if serving_memory is not None:
+                break
+            time.sleep(1)
+    groups = {"config": config, "make": make, "needle": {"context": needle}, "voice": {VOICE: voice},
+              "computer": {COMPUTER: computer}}
+    counts = {group: sum(row.get("pass") is True for row in rows.values()) for group, rows in groups.items()}
+    memory = serving_memory if local else worker_memory
+    memory_ok = memory and memory["swap_pages_out"] == memory["oom_kills"] == 0
+    gates = {group: count >= GATES[group] for group, count in counts.items()}
+    gates.update(context=args.context >= GATES["context_tokens"], memory=bool(memory_ok),
+                 complete=all("pass" in row for row in (*config.values(), *make.values())),
+                 short_decode=(speed.get("short_tok_s") or 0) >= GATES["short_tok_s"],
+                 decode_32k=(speed.get("long_tok_s") or 0) > 0,
+                 first_token_32k=(speed.get("ttft_32k_seconds") is not None
+                                  and speed["ttft_32k_seconds"] <= GATES["ttft_32k_seconds"]
+                                  and 31744 <= (speed.get("long_prompt_tokens") or 0) <= 33792))
+    verdict = "PASS" if all(gates.values()) else "FAIL"
+    seconds = round(time.monotonic() - start, 2)
+    result = {"version": 1, "harness": rev, "agent": args.agent, "started": stamp, "worker": worker,
+              "model_host": args.model_host, "serving_identity": "operator-attested" if local else None,
+              "runtime_image": args.runtime_id, "context_tokens": args.context,
+              "wall_seconds": seconds, "verdict": verdict, "thresholds": GATES, "gates": gates,
+              "config_timeout_seconds": config_cap,
+              "passed": counts, "tasks": groups, "speed": speed, "serving_memory": serving_memory, "worker_memory": worker_memory}
+    out = ROOT / f"results/quick/{label}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    temporary = out.with_suffix(".tmp")
+    temporary.write_text(json.dumps(result, indent=2) + "\n")
+    temporary.replace(out)
+
+    def show(value):
+        return "—" if value is None else str(value)
+
+    def speed_value(key, unit, source):
+        if speed.get(key) is None:
+            return "—"
+        return f"{speed[key]} {unit} ({speed[source]})"
+
+    print("\n| Check | Result | Gate |\n| --- | ---: | --- |")
+    for group, count in counts.items():
+        timeouts = sum(row.get("timed_out") is True for row in groups[group].values())
+        note = f" ({timeouts} timed out)" if timeouts else ""
+        print(f"| {group.capitalize()} | {count}/{len(groups[group])}{note} | ≥ {GATES[group]} |")
+    print(f"| Context | {args.context:,} tokens | ≥ 131,072 |")
+    print(f"| Short decode | {speed_value('short_tok_s', 'tok/s', 'short_decode_source')} | ≥ 25 |")
+    print(f"| Decode after 32K | {speed_value('long_tok_s', 'tok/s', 'long_decode_source')} | measured |")
+    print(f"| First token at 32K | {speed_value('ttft_32k_seconds', 's', 'ttft_32k_source')} | ≤ 90 |")
+    memory = memory or {}
+    scope = "serving host" if local else "worker"
+    print(f"| Peak RAM / VRAM ({scope}) | {show(memory.get('peak_ram_gib'))} / {show(memory.get('peak_vram_gib'))} GiB | {show(memory.get('max_sample_gap_seconds'))} s max sample gap |")
+    print(f"| Swap in / out ({scope}) | {show(memory.get('swap_pages_in'))} / {show(memory.get('swap_pages_out'))} pages | 0 out |")
+    print(f"| OOM kills ({scope}) | {show(memory.get('oom_kills'))} | 0 |")
+    failed = ", ".join(gate for gate, passed in gates.items() if not passed)
+    print(f"| Verdict | **{verdict}** | {seconds / 60:.1f} min |\n")
+    if failed:
+        print(f"Failed gates: {failed}")
+    print(out.relative_to(ROOT))
+    return int(verdict == "FAIL")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--sample-memory"]:
+        sample_memory()
+    else:
+        sys.exit(main())

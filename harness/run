@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: run <agent> <task-id> <run-id>
+# Usage: run <agent> <task-id> <run-id> [--first-delivery <seconds>]
 #
 # Runs one benchmark task (tasks.json) the way a user would ask it of an agent
 # on their Omarchy desktop, inside ./sandbox: a scratch home with a fresh
@@ -36,6 +36,15 @@ fi
 CLONE=$OMARCHY_CLONE
 TURN_TIMEOUT=${TURN_TIMEOUT:-$(jq -r .turn_timeout "$EVAL_PINS")}
 task_timeout=$(jq -r .task_timeout "$EVAL_PINS")
+first_delivery=false
+if (( $# > 3 )); then
+  if (( $# != 5 )) || [[ $4 != --first-delivery ]]; then
+    echo "Usage: run <agent> <task-id> <run-id> [--first-delivery <seconds>]" >&2
+    exit 2
+  fi
+  first_delivery=true
+  task_timeout=$5
+fi
 if [[ ! $TURN_TIMEOUT =~ ^[1-9][0-9]*$ || ! $task_timeout =~ ^[1-9][0-9]*$ ]]; then
   echo "Turn and task timeouts must be positive whole seconds" >&2
   exit 2
@@ -266,7 +275,7 @@ if [[ $kind == make ]]; then
   fi
   # What it built before the feedback, kept and looked at, then one round of
   # the user's feedback on it.
-  if time_left && made; then
+  if ! $first_delivery && time_left && made; then
     if probe_before_feedback && time_left; then
       turn "$((n + 1))" "$(jq -r .feedback <<<"$spec")" "$n"
     else

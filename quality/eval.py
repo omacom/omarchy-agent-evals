@@ -9,12 +9,15 @@ Any OpenAI-compatible endpoint: <base-url> is the part before /chat/completions,
 Greedy (temperature 0), the same requests for every model. Answers go to $EVAL_DATA/quality/<label>/<suite>.jsonl;
 HumanEval's code is executed later by run in a container with no network, never here.
 """
-import concurrent.futures as cf, json, os, random, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import concurrent.futures as cf, json, os, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import needle as needle_check
 
 LABEL, BASE, MODEL, SUITE = sys.argv[1:5]
 ENDPOINT_ID = os.environ.get("EVAL_ENDPOINT_ID", BASE)
 N = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-HERE = os.path.dirname(os.path.abspath(__file__))
 NATIVE = BASE.removeprefix("agent:") if BASE.startswith("agent:") else None
 KEY = None if NATIVE else (os.environ.get("EVAL_KEY") or open(os.path.expanduser("~/.config/omarchy/agent-local/key")).read().strip())
 EFFORT = os.environ.get("EVAL_EFFORT", "low")
@@ -110,28 +113,11 @@ def humaneval(i, row):
 def needle(i, total_tokens):
   """Five facts hidden at set depths in ~total_tokens of the Omarchy manual; ask for one."""
   filler = open(f"{HERE}/data/filler.txt").read()
-  rng = random.Random(1000 + i)
   chars = int(total_tokens * 3.3)
   text = (filler * (chars // len(filler) + 1))[:chars]
-  facts = {}
-  for depth in (0.1, 0.3, 0.5, 0.7, 0.9):
-    city = rng.choice(["Aarhus", "Lisbon", "Kyoto", "Quito", "Tromsø", "Nairobi", "Hobart", "Tbilisi", "Oaxaca", "Bergen"])
-    facts[depth] = (city, str(rng.randint(100000, 999999)))
-  pieces, last = [], 0
-  for depth, (city, code) in sorted(facts.items()):
-    cut = text.rfind("\n", 0, int(len(text) * depth)) + 1 or int(len(text) * depth)
-    pieces += [text[last:cut], f"\nThe locker code for the {city} office is {code}.\n"]
-    last = cut
-  pieces.append(text[last:])
-  depth = (0.1, 0.3, 0.5, 0.7, 0.9)[i % 5]
-  city, code = facts[depth]
-  # Asking by city alone would be ambiguous if two depths drew the same one; ask for the code nearest that depth.
-  dupes = [d for d, (c, _) in facts.items() if c == city]
-  q = "".join(pieces) + (f"\n\nWhat is the locker code for the {city} office? Reply with the six digits only." if len(dupes) == 1
-                         else f"\n\nThe locker code for the {city} office appears more than once; give the one at about {int(depth*100)}% of the text. Reply with the six digits only.")
+  q, depth, code = needle_check.prompt(text, i)
   r = chat([{"role": "user", "content": q}], max_tokens=4096, timeout=3600)
-  got = re.findall(r"\b\d{6}\b", r["content"])
-  return {"i": i, "depth": depth, "want": code, "got": got[-1] if got else None, "ok": bool(got) and got[-1] == code, **r}
+  return {"i": i, "depth": depth, **needle_check.check(r["content"], code), **r}
 
 
 # Not scored: twenty everyday prompts answered greedily with no reasoning, so two engines serving the same weights can
