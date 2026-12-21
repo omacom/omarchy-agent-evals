@@ -301,8 +301,9 @@ def make_config_route(record):
 
     host = serving_host(record["machine"])
     machine = ROSTER["machine_classes"].get(host, "unlisted hardware")
-    runtime_names = {"basalt-cuda-x86": "Basalt", "gufo": "Gufo", "llamacpp-cuda": "llama.cpp",
-                     "llamacpp-cuda-x86": "llama.cpp", "tensorfold": "TensorFold"}
+    runtime_names = {"basalt-cuda": "Basalt", "basalt-cuda-x86": "Basalt", "gufo": "Gufo", "llamacpp": "llama.cpp",
+                     "llamacpp-cuda": "llama.cpp", "llamacpp-cuda-x86": "llama.cpp", "llamacpp-inkling2": "llama.cpp",
+                     "tensorfold": "TensorFold", "tensorfold-inkling2": "TensorFold"}
     images = [image.rsplit("/", 1)[-1].split("@", 1)[0] for image in record["provenance"]["image"]]
     runtimes = " / ".join(dict.fromkeys(runtime_names.get(image, image) for image in images)) or "unrecorded runtime"
     return f"**Local** · {runtimes} on {machine}"

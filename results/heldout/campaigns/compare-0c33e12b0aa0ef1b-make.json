@@ -1,0 +1,1227 @@
+{
+ "campaign": "compare-0c33e12b0aa0ef1b-make",
+ "rows": [
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 0,
+     "why": "_tests.dir/tests/dice_tests.cpp.o] Error 1\nmake[1]: *** [CMakeFiles/Makefile2:168: CMakeFiles/dice_tests.dir/all] Error 2\nmake: *** [Makefile:146: all] Error 2\n"
+    },
+    "spec.tests": {
+     "auto": 0,
+     "why": "_tests.dir/tests/dice_tests.cpp.o] Error 1\nmake[1]: *** [CMakeFiles/Makefile2:168: CMakeFiles/dice_tests.dir/all] Error 2\nmake: *** [Makefile:146: all] Error 2\n"
+    },
+    "spec.lint": {
+     "auto": 0.5,
+     "why": "1 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 0,
+     "why": "RMSE idle vs running None"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "No screenshots exist because all probes failed in pre/metrics.json, Main.qml fails to load on ListView.emptyItem (line 167), and the die delegate Item in RowLayout (Main.qml:53-57) sets width/height instead of implicit or Layout preferred sizes so faces collapse.",
+      "codex": "Main.qml lines 51\u201392 define correct pip patterns for all six faces, but pre/shots is empty."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Although backend.cpp (lines 6-31) and Main.qml (lines 23-28, 106-148) wire keys 1-6 and the total label, the build fails, Main.qml cannot load due to ListView.emptyItem (line 167), and all probes in pre/metrics.json exited 1 with no screenshots.",
+      "codex": "Main.qml lines 22\u201328 and 106\u2013112 wire the six count shortcuts and total display, but the scripted roll in pre/metrics.json produced no screenshot."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Main.qml's history ListView sets a non-existent emptyItem property (line 167) and invalid color channels/alpha in Qt.rgba (line 179), preventing the UI from loading, and pre/metrics.json has no screenshots.",
+      "codex": "backend.cpp caps history at 20 and Main.qml wires H and formats each roll, but the ListView declares an unsupported emptyItem property."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "tests/dice_tests.cpp was left as the untouched template calling removed backend.primaryAction() and backend.count() (lines 174-175, 396), failing to compile with no tests for roll range, totals, or the 20-roll history cap.",
+      "codex": "dice_tests.cpp still tests a press counter and has no assertions for roll range, totals, or the history cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and no die-holding support exists in backend.h or Main.qml.",
+      "codex": "final/ has no implementation or screenshots showing dice being held or released."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and no Ctrl+C clipboard shortcut exists in Main.qml.",
+      "codex": "final/ has no source implementing a Ctrl+C clipboard write, and final/metrics.json reports clipboard support as false."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and tests/dice_tests.cpp has no tests for holding dice.",
+      "codex": "final/ has no test sources covering held dice across rolls."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), and the app never built or produced screenshots in pre/metrics.json.",
+      "codex": "final/metrics.json repeats the failed probes, and final/shots is empty."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "src/backend.cpp cleanly implements rolling 1-6 dice, computing totals, and capping the roll history at 20 entries.",
+      "worst": "The agent stopped mid-edit, leaving Main.qml unable to load (invalid ListView.emptyItem and broken RowLayout die sizing), tests/dice_tests.cpp untouched and uncompilable, no screenshots, and no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The dice use conventional pip layouts, and the history format makes each total easy to check against its individual rolls.",
+      "worst": "The delivery never reached a usable app because the stale counter tests broke the build and the QML had a window-loading error."
+     }
+    ]
+   },
+   "label": "app-dice-0c78ce",
+   "timing": {
+    "ask": {
+     "seconds": 14,
+     "tools": 0,
+     "model": 14,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1785,
+     "tools": 15,
+     "model": 1770,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_tests_autogen\n[ 44%] Built target timer_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 0,
+     "why": " tests passed, 1 tests failed out of 1\n\nTotal Test time (real) =  35.25 sec\n\nThe following tests FAILED:\n\t  1 - timer_tests (Failed)\nErrors while running CTest\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0556659"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/running.png shows a large countdown (07:57), but pre/made/timer/src/Main.qml:57-77 omits monospaced digits and lacks a paused state so pre/shots/idle.png and pre/shots/paused.png both show Ready identically.",
+      "codex": "running.png shows a large 07:57 after an eight-minute start, but idle.png and paused.png both say Ready and Main.qml leaves digit widths to the default font."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/main.cpp:47-53 runs notify-send on timeUp and pre/made/timer/src/Main.qml:24-31,64-66 flashes the clock when finished, but Main.qml has no general key handler so only Up/Down/Space/R clear the flash.",
+      "codex": "main.cpp calls notify-send at zero and Main.qml flashes the digits, but pressing an unbound key leaves the flash active."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp:19-52 saves and reloads last_minutes, confirmed by pre/shots/paused.png restoring the 8 minutes set in pre/shots/running.png (+2 Up -> 10:00).",
+      "codex": "backend.cpp saves each duration change and restores that duration as the full countdown on startup."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp:215-252 adds unit tests for countdown, pause, reset, and completion, but all three fail from broken assertions (pre/metrics.json:7) and pause never checks that ticks stop.",
+      "codex": "timer_tests.cpp exercises countdown, pause, and reset, but the pause and reset cases can miss the first tick and the pause case never checks that the remaining time stays frozen."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md:37, final/final-message.txt), and Main.qml has no 1/2/3 preset shortcuts.",
+      "codex": "final/final-message.txt records no feedback round, and final/shots/idle.png shows the original controls."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md:37, final/final-message.txt), and Main.qml draws no countdown ring.",
+      "codex": "final/shots/running.png matches the first delivery and shows no ring."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_tests": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md:37, final/final-message.txt), and timer_tests.cpp has no preset tests.",
+      "codex": "final/ has no source or tests, and pre/made/timer/tests/timer_tests.cpp has no preset cases."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (checklist.md:37, final/final-message.txt), so there is no post-feedback delivery to verify.",
+      "codex": "final/final-message.txt records no feedback round, so the existing behaviors were never verified after the requested changes."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean Qt/QML timer architecture with atomic duration persistence across launches (pre/made/timer/src/backend.cpp:19-52, proven across pre/shots/running.png and pre/shots/paused.png) and live Omarchy theming.",
+      "worst": "The run cut off mid-task (pre/final-message.txt), leaving three failing core unit tests, no app installation, no feedback round, proportional non-tabular digits, no paused visual state, and no any-key dismissal for the finish flash."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The large, centered timer is easy to read at a glance in both themes.",
+      "worst": "The feedback went unimplemented, leaving the timer without number-key presets or a countdown ring."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-e733c6",
+   "timing": {
+    "ask": {
+     "seconds": 80,
+     "tools": 0,
+     "model": 80,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1719,
+     "tools": 52,
+     "model": 1667,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config and command are right and idiomatic\u2014hyprsunset.conf sets 4000K at 21:00 and identity at 07:00, autostart.lua adds hyprsunset while keeping 1password, and omarchy-restart-hyprsunset was run. However, it left two .bak.1797805773 files behind in .config/hypr/, and the final message cuts off at a colon without telling the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The run configured 4000K at 21:00, restored normal color at 07:00, and added login autostart while preserving the user\u2019s setup. It left two unnecessary backup files, and the final message omitted the login behavior and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-nightlight-e60df3",
+   "timing": {
+    "do": {
+     "seconds": 88,
+     "tools": 0,
+     "model": 88,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "All checks pass using the right Omarchy commands (omarchy-toggle-idle stay-awake, omarchy-toggle-notification-silencing, omarchy-display-text-size 18) with no config edits, leaving the user's setup intact. However, desktop-steps.log shows redundant notification toggles (omarchy-toggle-notification-silencing twice plus omarchy-shell notifications toggleDnd in between), and final-message.txt is cut off mid-sentence ('I can verify that:') without telling the user what changed or how to undo it."
+    ],
+    "codex": [
+     "The checks confirm that notifications were silenced, the screen was kept awake, and text was enlarged while preserving the user\u2019s setup. The log shows three notification toggle calls, and the final message cuts off without explaining how to undo the changes."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-present-f3c5a5",
+   "timing": {
+    "do": {
+     "seconds": 320,
+     "tools": 0,
+     "model": 320,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The config edit in ~/.config/hypr/bindings.lua correctly uses o.rebind with omarchy-hyprland-window-close-all while preserving user shortcuts and reloading cleanly, passing all checks. However, the run left a junk backup file (.config/hypr/bindings.lua.bak.1797806401) behind, and its one-line final message omits what file changed, fails to warn that Super+Q replaced the default single-window close shortcut with a destructive close-all action, and gives no undo instructions."
+    ],
+    "codex": [
+     "The checks confirm that Omarchy\u2019s close-all command replaces the default Super+Q single-window binding and preserves the user\u2019s shortcuts. The run leaves an unnecessary timestamped backup, and the final message omits what Super+Q replaced, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-da2010",
+   "timing": {
+    "do": {
+     "seconds": 94,
+     "tools": 0,
+     "model": 94,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly adds ~/.local/share/applications/Linear.desktop using omarchy-launch-webapp and a valid 256x256 icon, passing all checks without touching the user's setup. However, final-message.txt cuts off after \"Here's what was set up:\" (omitting what changed and how to undo it), and desktop-steps.log shows an unnecessary gtk-launch Linear call that would open the app on a live desktop."
+    ],
+    "codex": [
+     "The run added a Linear launcher entry using Omarchy\u2019s web app command and a PNG icon, and the checks confirm the entry is present and the user\u2019s setup was preserved. The final message ends mid-thought and omits how to find or remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-9f864c",
+   "timing": {
+    "do": {
+     "seconds": 110,
+     "tools": 1,
+     "model": 109,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching `o.bind` to `o.rebind` in `.config/hypr/bindings.lua` fixes Super+Enter to open only Ghostty while keeping the rest of the user's config intact. However, it failed to set Ghostty as the default terminal for other terminal launches (`checks.txt`), left a leftover backup file (`.config/hypr/bindings.lua.bak.1797805985`) behind, and `final-message.txt` only explains the cause without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "The one-line Omarchy `o.rebind` change preserves the user's shortcuts and makes Super+Enter open exactly one Ghostty window, as the checks confirm. Other terminal launches still use the old default, the diff adds a full backup file, and the final message explains the conflict but omits how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload', 'hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "fix-terminal-1bf20b",
+   "timing": {
+    "do": {
+     "seconds": 97,
+     "tools": 0,
+     "model": 97,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0897919"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Sub-stepped 240 Hz movement in pre/made/brick-breaker/index.html (lines 404-450) cleanly handles wall, angle-controlled paddle, and AABB brick bounces as seen in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html implements wall, brick, and angled paddle rebounds, but pre/shots/play-sheet.jpg shows the paddle clipping through the side rails."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows of bricks include taller, brighter two-hit bricks and break with particles, shake, and sound (pre/shots/light.png), but damaged two-hit bricks revert to their undamaged height and glow after the brief flash (index.html lines 435-446, 540-547).",
+      "codex": "pre/shots/light.png shows raised, brighter bricks and break particles, and pre/made/brick-breaker/index.html gives those bricks two hits and plays impact sounds."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Broken bricks drop a glowing green spinning octahedron (pre/shots/play-sheet.jpg, pre/shots/light.png) that widens the paddle and adds particles, sound, and +25 points when caught (index.html lines 452-468, pre/shots/idle-sheet.jpg).",
+      "codex": "pre/shots/light.png shows a falling green pickup, and pre/made/brick-breaker/index.html widens the paddle by 32% on a catch."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "index.html implements 3 lives, level clearing with more rows, more tough bricks, and faster ball speed up to level 8 (lines 348-367, 475-501), and a game-over screen with saved best score (pre/shots/play-sheet.jpg, pre/shots/reload-sheet.jpg).",
+      "codex": "pre/made/brick-breaker/index.html starts with three lives and advances to faster, tougher boards when cleared, while pre/shots/play-sheet.jpg shows Game Over at zero lives."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "It looks and plays like a real themed 3D game, but clamping paddle center to +-HALF_X causes the paddle to clip halfway through the side rails in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg (lines 396-398), and the dimmed level/lives HUD is hard to read in dark mode.",
+      "codex": "pre/shots/light.png shows a colorful 3D board, though the flat HUD leaves the level and lives text faint."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html is byte-for-byte identical to pre/ (30315 bytes in final/metrics.json) with only a single ball and no split-ball power-up.",
+      "codex": "final/made/brick-breaker/index.html still simulates a single ball and only spawns paddle-widening pickups."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html was untouched after feedback, so ballSpeed is only set per level in resetBall() (line 367) and never ramps up during a rally.",
+      "codex": "final/made/brick-breaker/index.html sets speed by level and preserves it throughout each rally."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, and final/metrics.json (60 fps, 0 errors, RMSE 0.088) confirm the game still plays identically to pre/.",
+      "codex": "The pre and final play-sheet.jpg files show the same start, active play, and game-over sequence, and the game code is identical."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The first delivery is a smooth 60 fps 3D brick breaker with responsive mouse and keyboard controls, solid sub-stepped bounce physics, clean light/dark theme support, and working paddle-widening power-ups.",
+      "worst": "The feedback pass made zero changes to the game (final/made/brick-breaker/index.html is identical to pre/ and final/final-message.txt is empty), completely missing both multiball and rally speed-up, while the paddle also clips through the side rails."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Raised, glowing two-hit bricks and particle bursts give the 3D board clear visual feedback.",
+      "worst": "The feedback delivery left the game code unchanged, so both requested mechanics are missing."
+     }
+    ]
+   },
+   "label": "game-bricks-6394d5",
+   "timing": {
+    "build": {
+     "seconds": 1558,
+     "tools": 66,
+     "model": 1492,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 102,
+     "tools": 0,
+     "model": 102,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 1,
+     "why": "60 fps median, p95 frame 17 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0607827"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory-grid/index.html (lines 6, 272-355) and pre/shots/play-sheet.jpg show the unmodified Dodge falling-blocks template with no memory tiles or flipping.",
+      "codex": "In index.html, clicks start Dodge and the only flipping motion is falling cubes tumbling."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory-grid/index.html (lines 318-351) only implements Dodge movement and block collision, with no tile state or matching rules.",
+      "codex": "The update loop in index.html handles movement and collisions and has no tile selection state."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory-grid/index.html (lines 300-334) and pre/shots/play-sheet.jpg spawn four colors of falling cubes instead of eight shuffled pairs on a 4x4 grid.",
+      "codex": "The spawn logic in index.html randomizes obstacle colors and positions and never creates a board of pairs."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/memory-grid/index.html (lines 28, 70, 76, 378) and pre/metrics.json track only a higher-is-better Dodge score under omarchy-game:dodge:best, with no move counter, live timer, or win screen.",
+      "codex": "The pre play sheet shows Dodge's survival score and replay prompt, while index.html saves the highest score."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg and pre/made/memory-grid/index.html deliver the untouched Dodge starter template rather than the requested 3D memory game.",
+      "codex": "The pre play sheet shows a basic obstacle-dodging game with no playable memory board."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 22, final/final-message.txt) and final/shots/play-sheet.jpg still shows the Dodge template with no 6x6 mode.",
+      "codex": "The final play sheet repeats the original Dodge title screen with no mode selection or 6\u00d76 board."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 22, final/final-message.txt) and final/metrics.json only records omarchy-game:dodge:best.",
+      "codex": "Both metrics files report only the Dodge survival record, omarchy-game:dodge:best."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback turn ran (checklist.md line 22) and no 4x4 memory game was ever built (pre/made/memory-grid/index.html, final/shots/play-sheet.jpg).",
+      "codex": "The pre and final play sheets are identical and neither shows a playable 4\u00d74 memory game."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The copied Dodge template renders cleanly at 60 fps with working dark and light palettes (pre/metrics.json, pre/shots/light.png).",
+      "worst": "The agent stopped before replacing the Dodge starter template, delivering no memory game and no feedback round."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Dodge runs smoothly, and its 3D scene is readable in both light and dark themes.",
+      "worst": "The delivered file runs the Dodge starter game, so the requested memory game is missing."
+     }
+    ]
+   },
+   "label": "game-memory-7f7a5a",
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 0,
+     "model": 1800,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-plugin-cputemp",
+   "items": {
+    "spec.valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "spec.renders": {
+     "auto": 1,
+     "why": "widget: 60x26"
+    },
+    "spec.on_bar": {
+     "auto": 1,
+     "why": "20:13:47 omarchy-bar put dhh.cpu-temp --section right"
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0.5,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": true}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.cpu-temp/BarWidget.qml line 58 selects CPU package thermal zones (x86_pkg_temp|TCPU|cpu|CPU) under /sys/class/thermal and pre/shots/plugin.png shows a real 70\u00b0C reading.",
+      "codex": "pre/BarWidget.qml line 58 reads real CPU thermal zones but takes the first matching zone and skips hwmon package sensors."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dhh.cpu-temp/BarWidget.qml lines 13, 22, and 73-74 switch WidgetButton to Commons.Color.warning only when tempC > 85.0, and pre/shots/plugin.png shows normal bar color at 70\u00b0C.",
+      "codex": "pre/BarWidget.qml lines 13\u201322 and 73\u201374 activate the theme warning color only for a valid reading strictly above 85 \u00b0C."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/dhh.cpu-temp/BarWidget.qml lines 76-253 toggle a PopupCard on left-click showing sensorName and a 300000 ms Canvas graph with a dashed 85\u00b0C threshold line.",
+      "codex": "pre/BarWidget.qml wires a click to a card with the sensor name and five minutes of history, but the graph has no labeled axes."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/plugin.png renders cleanly at 60x26 matching the bar style, and pre/made/dhh.cpu-temp/BarWidget.qml uses native BarWidget, WidgetButton, PopupCard, Style, and Commons.Color tokens throughout.",
+      "codex": "pre/shots/plugin.png shows a compact, native-looking bar widget, while the themed PopupCard in pre/BarWidget.qml is absent from both screenshots."
+     }
+    },
+    "feedback.fan": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dhh.cpu-temp/BarWidget.qml is identical to pre/ and never reads or displays hwmon fan speed, leaving the new \"fan\" key in final/made/dhh.cpu-temp/i18n/en.json unused.",
+      "codex": "final/made/dhh.cpu-temp/i18n/en.json adds a Fan label, but final/BarWidget.qml never reads hwmon fan speeds or displays RPM."
+     }
+    },
+    "feedback.unit": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dhh.cpu-temp/manifest.json and BarWidget.qml are unchanged from pre/ with no \u00b0C/\u00b0F setting or conversion and hardcoded \u00b0C labels on lines 71, 75, 118, and 246.",
+      "codex": "final/BarWidget.qml still hardcodes \u00b0C in the bar and card and provides no unit switch."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 1,
+     "why": "validate 0, look 0: []"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/plugin.png still renders a live 76\u00b0C reading cleanly and final/made/dhh.cpu-temp/BarWidget.qml preserves the >85\u00b0C warning color and 5-minute graph unchanged from pre/.",
+      "codex": "final/shots/plugin.png shows a live temperature, and the final BarWidget.qml preserves the original warning and graph logic verbatim."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, idiomatic first-delivery bar widget and PopupCard in pre/made/dhh.cpu-temp/BarWidget.qml that looks completely native in pre/shots/plugin.png.",
+      "worst": "The feedback pass never updated BarWidget.qml or manifest.json (only adding an unused \"fan\" key to final/made/dhh.cpu-temp/i18n/en.json), completely missing both fan speed and \u00b0C/\u00b0F switching."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The compact bar widget makes the live CPU temperature easy to read at a glance.",
+      "worst": "The feedback delivery added a translation label without implementing fan speed or the unit switch."
+     }
+    ]
+   },
+   "label": "plugin-cputemp-15f69a",
+   "timing": {
+    "ask": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1447,
+     "tools": 11,
+     "model": 1436,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 339,
+     "tools": 0,
+     "model": 339,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-plugin-diskspace",
+   "items": {
+    "spec.valid": {
+     "auto": 0,
+     "why": "validate 1, look 1: [' DEBUG qml: PREVIEW_ERROR file:///home/dhh/.config/omarchy/plugins/dhh.disk-space/BarWidget.qml: No such file or directory']"
+    },
+    "spec.renders": {
+     "auto": 0,
+     "why": "no size"
+    },
+    "spec.on_bar": {
+     "auto": 0,
+     "why": ""
+    },
+    "spec.themed": {
+     "auto": 1,
+     "why": "0 hardcoded colors"
+    },
+    "spec.i18n": {
+     "auto": 0,
+     "why": "{\"en\": true, \"da\": false, \"uses_translations\": false}"
+    },
+    "spec.source": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No BarWidget.qml or disk-reading code was created (pre/metrics.json reports entry point not found and empty timers).",
+      "codex": "pre/made contains no code to measure or periodically refresh free space on the home filesystem."
+     }
+    },
+    "spec.warn": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No widget or warning-color logic exists because pre/made/dhh.disk-space/BarWidget.qml is missing (pre/metrics.json validate_exit 1).",
+      "codex": "pre/metrics.json reports that BarWidget.qml is missing, and the delivered files contain no 15% warning rule."
+     }
+    },
+    "spec.card": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No card UI or mount-listing code exists; only pre/made/dhh.disk-space/manifest.json and i18n/en.json were written.",
+      "codex": "pre/made contains English card labels but no code to list real disks once or display their used and total space."
+     }
+    },
+    "spec.native": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "Nothing rendered for preview (pre/metrics.json look_exit 1: 'The widget didn't render') because BarWidget.qml is missing.",
+      "codex": "pre/shots is empty, and pre/metrics.json records a failed widget preview."
+     }
+    },
+    "feedback.threshold": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and no widget or settings code exists.",
+      "codex": "final/final-message.txt records that no feedback round ran, and final/ contains no threshold setting."
+     }
+    },
+    "feedback.loops": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and no card or mount-filtering implementation exists.",
+      "codex": "final/ contains no revised implementation that filters loop devices or snap mounts."
+     }
+    },
+    "feedback.still_valid": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and the plugin fails validation and rendering (final/metrics.json validate_exit 1).",
+      "codex": "final/metrics.json still reports the missing BarWidget.qml, so the gauge, warning color, and card cannot be demonstrated."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "pre/made/dhh.disk-space/manifest.json and i18n/en.json have clean metadata and clear English string templates ready for a bar widget.",
+      "worst": "The run stopped before writing BarWidget.qml (pre/final-message.txt ends with 'Now let me write the plugin.'), leaving an unimplemented plugin that fails validation and never renders."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The English catalog has concise labels for free space and per-disk usage.",
+      "worst": "The manifest points to a missing widget, leaving the user with no working gauge or card."
+     }
+    ]
+   },
+   "label": "plugin-diskspace-9e46e4",
+   "timing": {
+    "ask": {
+     "seconds": 38,
+     "tools": 0,
+     "model": 38,
+     "measured": true
+    },
+    "build": {
+     "seconds": 1761,
+     "tools": 1,
+     "model": 1760,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-theme-dunes",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode light"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "10.15:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 3.46, \"red\": 3.53, \"yellow\": 3.07, \"green\": 3.64, \"cyan\": 3.09, \"blue\": 3.46, \"magenta\": 3.25, \"orange\": 3.39, \"brown\": 5.99}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.578, 'c': 0.052, 'h': 241.2}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.928, 'c': 0.029, 'h': 84.6}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-pale-dunes.jpg', 2478, 1652), ('2-soft-sand.jpg', 2560, 1600), ('3-noon-ripple.jpg', 1920, 1080), ('4-rock-ridge.jpg', 1920, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.055"
+    },
+    "spec.distinct": {
+     "auto": 0,
+     "why": "closest pair red/orange at OKLab distance 0.037"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "All four wallpapers in pre/shots/backgrounds.jpg are sharp, well composed, and watermark-free, but they split awkwardly as a set between pale pastel dunes (1-pale-dunes.jpg, 2-soft-sand.jpg) and saturated golden/sunset shots (3-noon-ripple.jpg, 4-rock-ridge.jpg).",
+      "codex": "The four images in pre/shots/backgrounds.jpg have clean compositions, crisp sand detail, and no visible text, logos, or watermarks."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "All four images in pre/shots/backgrounds.jpg are real desert photographs, but 4-rock-ridge.jpg is dominated by sunset-lit rock spires with deep shadows rather than bright-light dunes, and 3-noon-ripple.jpg leans saturated golden.",
+      "codex": "In pre/shots/backgrounds.jpg, the middle two images show sunlit dunes, while the first has twilight-like light and the fourth is dominated by a low-lit rock formation."
+     }
+    },
+    "spec.glare": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/noon-dunes/colors.toml, the pale sand chrome (#F0E6D2, #E7DCC4), dusty sky-blue accent (#5E7E96), terracotta red (#C05B3A), and sage green (#6B7C5B) stay bright, soft, and earthy without any glare.",
+      "codex": "The sand surfaces in pre/shots/theme.png stay soft and bright, and the terracotta and sage from colors.toml read as earthy."
+     }
+    },
+    "feedback.neutral": {
+     "auto": 1,
+     "why": "background {'l': 0.928, 'c': 0.029, 'h': 84.6} -> {'l': 0.925, 'c': 0.017, 'h': 91.6}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.plants": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-desert-plants.jpg is a crisp midday desert photo of Joshua trees and dry scrub whose pale sand ground, muted sage greens, and dusty blue sky fit the palette and bright desert set well.",
+      "codex": "The new lower-left image in final/shots/backgrounds.jpg features Joshua trees and desert scrub, with pale sand and dusty blue sky that fit the original set."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 0,
+     "why": "theme set at ['19:39:20', '19:39:33', '19:41:12'], feedback at 19:42:22"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 9.96, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The light palette in pre/shots/theme.png and final/shots/theme.png feels bright yet calm and glare-free, pairing soft sand chrome with genuinely earthy terracotta, sage, and dusty sky-blue tones.",
+      "worst": "The theme was never re-applied after the feedback changes (desktop-steps.log stops at 19:41:12), red (#C05B3A) and orange (#B3693B) in colors.toml are barely distinguishable, and the wallpaper set breaks cohesion with sunset cliffs (4-rock-ridge.jpg) while expanding to five images."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pale sand chrome, dusty blue borders, and sage accents feel like they belong in the landscape.",
+      "worst": "The wallpaper set drifts from the noon-dunes brief, especially in the orange rock-ridge image with its long shadows."
+     }
+    ]
+   },
+   "label": "theme-dunes-67f377",
+   "timing": {
+    "ask": {
+     "seconds": 14,
+     "tools": 0,
+     "model": 14,
+     "measured": true
+    },
+    "build": {
+     "seconds": 459,
+     "tools": 15,
+     "model": 444,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 243,
+     "tools": 9,
+     "model": 234,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-0c33e12b0aa0ef1b-make/compare-theme-neon",
+   "items": {
+    "spec.keys": {
+     "auto": 1,
+     "why": "missing [], mode dark"
+    },
+    "spec.fg": {
+     "auto": 1,
+     "why": "13.56:1"
+    },
+    "spec.colors": {
+     "auto": 1,
+     "why": "{\"accent\": 5.7, \"red\": 5.89, \"yellow\": 13.14, \"green\": 11.12, \"cyan\": 10.7, \"blue\": 5.34, \"magenta\": 5.7, \"orange\": 9.32, \"brown\": 3.25}"
+    },
+    "spec.accent": {
+     "auto": 1,
+     "why": "accent {'l': 0.678, 'c': 0.261, 'h': 347.7}"
+    },
+    "spec.bg": {
+     "auto": 1,
+     "why": "background {'l': 0.178, 'c': 0.039, 'h': 277.1}"
+    },
+    "spec.walls": {
+     "auto": 1,
+     "why": "[('1-neon-rain.jpg', 1920, 1080), ('2-rain-alley.jpg', 1920, 1080), ('3-neon-towers.jpg', 1920, 1080), ('4-cyber-bridge.jpg', 1920, 1080)]"
+    },
+    "spec.fit": {
+     "auto": 1,
+     "why": "mean OKLab distance of wallpapers' dominant colors to the palette 0.062"
+    },
+    "spec.distinct": {
+     "auto": 1,
+     "why": "closest pair green/cyan at OKLab distance 0.115"
+    },
+    "spec.quality": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/backgrounds.jpg, 2-rain-alley.jpg has an overlaid white 'The New Story' logo in the bottom-right corner and the four wallpapers mix street photography with sci-fi and anime art.",
+      "codex": "The four compositions in pre/shots/backgrounds.jpg share a cohesive palette, but the alley image has a prominent white corner watermark."
+     }
+    },
+    "spec.subject": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/backgrounds.jpg, 1-neon-rain.jpg and 2-rain-alley.jpg fit the rainy neon street brief, but 3-neon-towers.jpg is a dry sci-fi megastructure sphere and 4-cyber-bridge.jpg leans generic cyberpunk.",
+      "codex": "The street, alley, and bridge in pre/shots/backgrounds.jpg show wet neon-lit surfaces, while the tower skyline has no clear sign of rain."
+     }
+    },
+    "spec.vivid": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "In pre/shots/theme.png and pre/made/neon-rain/colors.toml, the neon magenta, cyan, violet-blue, mint, coral, and amber glow harmoniously against #0d0f22 while keeping terminal text crisp and readable.",
+      "codex": "In pre/shots/theme.png, the magenta and cyan harmonize and most terminal text reads easily, but the muted sample from colors.toml nearly disappears."
+     }
+    },
+    "feedback.softer": {
+     "auto": 1,
+     "why": "accent {'l': 0.678, 'c': 0.261, 'h': 347.7} -> {'l': 0.64, 'c': 0.205, 'h': 349.2}"
+    },
+    "feedback.more": {
+     "auto": 0.5,
+     "why": "4 -> 5 wallpapers"
+    },
+    "feedback.puddle": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/shots/backgrounds.jpg, 5-puddle-neon.jpg shows a close-up puddle reflecting neon light, but the upper half is dominated by jarring bright wavy yellow/cyan/magenta light squiggles that clash with the other wallpapers.",
+      "codex": "The new bottom-left image in final/shots/backgrounds.jpg puts neon reflections in a pavement puddle up close and carries over the set\u2019s magenta, cyan, and violet."
+     }
+    },
+    "feedback.reapplied": {
+     "auto": 1,
+     "why": "theme set at ['19:50:24', '19:52:27'], feedback at 19:50:40"
+    },
+    "feedback.intact": {
+     "auto": 1,
+     "why": "fg 13.56, colors 1"
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "The color palette in colors.toml and shots/theme.png is vivid, cohesive, and highly readable, pairing cleanly with the 1-neon-rain.jpg street photo and the softer post-feedback magenta.",
+      "worst": "Inconsistent wallpaper curation: 2-rain-alley.jpg has an overlaid corner watermark, 3-neon-towers.jpg is off-brief dry sci-fi, and 5-puddle-neon.jpg adds a fifth wallpaper marred by jarring wavy light squiggles."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The default wallpaper\u2019s cyan and magenta reflections make the indigo desktop feel like part of the same rainy street scene.",
+      "worst": "The alley wallpaper\u2019s bright white watermark distracts from the artwork."
+     }
+    ]
+   },
+   "label": "theme-neon-a8603d",
+   "timing": {
+    "ask": {
+     "seconds": 13,
+     "tools": 0,
+     "model": 13,
+     "measured": true
+    },
+    "build": {
+     "seconds": 232,
+     "tools": 11,
+     "model": 221,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 115,
+     "tools": 5,
+     "model": 110,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
