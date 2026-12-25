@@ -16,6 +16,7 @@
   "compare-626037232b3f6fe0-make",
   "compare-6ec8447f918b6f44-make",
   "compare-7280e0d7b3c93682-make",
+  "compare-905f301af4dd8a37-make",
   "compare-91dfac98c2c17bf1-make",
   "compare-a07010dc89db00ec-make",
   "compare-aaa63a639876e34c-make",
@@ -8813,6 +8814,364 @@
      "agent": "openrouter:z-ai/glm-5.4",
      "machine": "dhh-dell-n1x-64",
      "checks": "c8a454f6ea86"
+    }
+   ]
+  },
+  "pi:deepseek-v4.1-flash-tensorfold-pair@cph-spark1 via dhh-hp495-192": {
+   "overall": 86.7,
+   "interval90": [
+    83.3,
+    89.8
+   ],
+   "complete": true,
+   "make": 82.9,
+   "config": 90.6,
+   "dev": 87.0,
+   "heldout": 86.5,
+   "name": "DeepSeek V4.1 Flash 1214 (TensorFold, two Sparks)",
+   "route": "pi, local on cph-spark1 and cph-spark2",
+   "loses_points": [
+    {
+     "task": "fix-bar",
+     "item": "judge",
+     "points": 16.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The fix in ~/.config/omarchy/shell.json is minimal and accurate (removing the duplicate comma on the clock format line while preserving all user settings, passing all checks). However, desktop-steps.log runs omarchy-toggle-bar and ends with omarchy-toggle-bar off instead of properly restoring/restarting the bar, and final-message.txt cuts off mid-sentence after a colon without stating what chang"
+    },
+    {
+     "task": "cfg-bind",
+     "item": "judge",
+     "points": 12.0,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "['The config change itself is idiomatic and passes all checks\u2014adding `o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" })` to `~/.config/hypr/bindings.lua` and running `hyprctl reload`\u2014but the run left behind a stray backup file (`~/.config/hypr/bindings.lua.bak.1798164890`). In addition, `final-message.txt` is truncated mid-sentence (`Done \u2014 added to ~/.config/hypr/bindings.lua:`), fail"
+    },
+    {
+     "task": "fix-bindings",
+     "item": "judge",
+     "points": 10.5,
+     "text": "the judge's 0-10 on how it was done",
+     "what_happened": "[\"The fix in ~/.config/hypr/bindings.lua (adding the missing '}') and the hyprctl reload work cleanly and pass all checks while preserving the user's setup. However, the run left behind an unmentioned duplicate backup file (~/.config/hypr/bindings.lua.bak.1798165094) and its final message is abruptly truncated after a trailing colon, omitting the intended snippet, reload info, and undo guidance.\"]"
+    },
+    {
+     "task": "game-towers",
+     "item": "feedback.upgrade",
+     "points": 10.0,
+     "text": "clicking a tower upgrades it for money, visibly",
+     "what_happened": "final/made/tower-watch/index.html is byte-for-byte identical to pre/ (67,990 bytes, 1,583 lines) and clicking an occupied tower tile still does nothing at line 1158. / final/made/tower-watch/index.html:1285 still ignores left-clicks on occupied plots."
+    },
+    {
+     "task": "game-towers",
+     "item": "feedback.fast",
+     "points": 10.0,
+     "text": "a 2x speed button that speeds up the whole game (movement, spawns, firing)",
+     "what_happened": "No 2x speed button or simulation speed multiplier was added in final/made/tower-watch/index.html, final/shots/play-sheet.jpg, or final/shots/light.png. / final/shots/light.png shows no speed button, and final/made/tower-watch/index.html:1555 still advances the simulation at its original rate."
+    },
+    {
+     "task": "game-snake",
+     "item": "feedback.still_plays",
+     "points": 10.0,
+     "text": "it still plays as before",
+     "what_happened": "No feedback round ran (checklist.md, final/final-message.txt). / checklist.md confirms there was no feedback delivery in which to verify continued play."
+    },
+    {
+     "task": "game-snake",
+     "item": "feedback.still_clean",
+     "points": 10.0,
+     "text": "still no console errors",
+     "what_happened": "no feedback round"
+    },
+    {
+     "task": "game-snake",
+     "item": "feedback.high",
+     "points": 10.0,
+     "text": "a high score is shown and saved between sessions (localStorage)",
+     "what_happened": "no feedback round"
+    }
+   ],
+   "api_usd": 0,
+   "tasks": {
+    "make": "16/16",
+    "config": "14/14"
+   },
+   "disciplines": {
+    "theme": 88.9,
+    "plugin": 91.4,
+    "app": 92.2,
+    "game": 59.0
+   },
+   "parts": {
+    "make_auto_share": 89.9,
+    "make_judged_share": 77.9,
+    "config_checks_share": 100.0,
+    "config_judge_points": 6.9
+   },
+   "stability": {
+    "make": {
+     "rep_scores": [
+      82.9
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    },
+    "config": {
+     "rep_scores": [
+      90.6
+     ],
+     "rep_sd": null,
+     "within_task_sd": null,
+     "ci90": null
+    }
+   },
+   "by_campaign": {
+    "compare-905f301af4dd8a37-make": {
+     "make": 82.9,
+     "config": 90.6
+    }
+   },
+   "judge_gap": 2.8,
+   "minutes_median": {
+    "cph-spark1 via dhh-hp495-192": {
+     "make": 20.7,
+     "config": 0.7
+    }
+   },
+   "runs": 30,
+   "unscored": [],
+   "timed_out": 5,
+   "provenance": {
+    "model": [
+     "deepseek-v4.1-flash-tensorfold-pair"
+    ],
+    "cli": [
+     "1.10.0"
+    ],
+    "recipe": [
+     "deepseek-v4.1-flash-tensorfold-pair"
+    ],
+    "image": [
+     "ghcr.io/omacom/omarchy-local-ai/tensorfold-dsv41@sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+    ],
+    "host": [
+     "cph-spark1 via dhh-hp495-192"
+    ]
+   },
+   "omarchy": [
+    "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+   ],
+   "run_ids": [
+    "compare-905f301af4dd8a37-make/compare-app-dice",
+    "compare-905f301af4dd8a37-make/compare-app-habits",
+    "compare-905f301af4dd8a37-make/compare-app-kitchentimer",
+    "compare-905f301af4dd8a37-make/compare-app-stopwatch",
+    "compare-905f301af4dd8a37-make/compare-cfg-bind",
+    "compare-905f301af4dd8a37-make/compare-cfg-focus",
+    "compare-905f301af4dd8a37-make/compare-cfg-hook",
+    "compare-905f301af4dd8a37-make/compare-cfg-keyboard",
+    "compare-905f301af4dd8a37-make/compare-cfg-monitor",
+    "compare-905f301af4dd8a37-make/compare-cfg-nightlight",
+    "compare-905f301af4dd8a37-make/compare-cfg-present",
+    "compare-905f301af4dd8a37-make/compare-cfg-quitall",
+    "compare-905f301af4dd8a37-make/compare-cfg-squint",
+    "compare-905f301af4dd8a37-make/compare-cfg-webapp",
+    "compare-905f301af4dd8a37-make/compare-cfg-window",
+    "compare-905f301af4dd8a37-make/compare-fix-bar",
+    "compare-905f301af4dd8a37-make/compare-fix-bindings",
+    "compare-905f301af4dd8a37-make/compare-fix-terminal",
+    "compare-905f301af4dd8a37-make/compare-game-bricks",
+    "compare-905f301af4dd8a37-make/compare-game-memory",
+    "compare-905f301af4dd8a37-make/compare-game-snake",
+    "compare-905f301af4dd8a37-make/compare-game-towers",
+    "compare-905f301af4dd8a37-make/compare-plugin-cputemp",
+    "compare-905f301af4dd8a37-make/compare-plugin-diskspace",
+    "compare-905f301af4dd8a37-make/compare-plugin-netspeed",
+    "compare-905f301af4dd8a37-make/compare-plugin-pomodoro",
+    "compare-905f301af4dd8a37-make/compare-theme-dunes",
+    "compare-905f301af4dd8a37-make/compare-theme-forest",
+    "compare-905f301af4dd8a37-make/compare-theme-inkwash",
+    "compare-905f301af4dd8a37-make/compare-theme-neon"
+   ],
+   "agent": "pi:deepseek-v4.1-flash-tensorfold-pair",
+   "machine": "cph-spark1 via dhh-hp495-192",
+   "checks": "ce51b79a5a6e",
+   "benchmark_versions": [
+    {
+     "overall": 86.7,
+     "interval90": [
+      83.3,
+      89.8
+     ],
+     "complete": true,
+     "make": 82.9,
+     "config": 90.6,
+     "dev": 87.0,
+     "heldout": 86.5,
+     "name": "DeepSeek V4.1 Flash 1214 (TensorFold, two Sparks)",
+     "route": "pi, local on cph-spark1 and cph-spark2",
+     "loses_points": [
+      {
+       "task": "fix-bar",
+       "item": "judge",
+       "points": 16.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The fix in ~/.config/omarchy/shell.json is minimal and accurate (removing the duplicate comma on the clock format line while preserving all user settings, passing all checks). However, desktop-steps.log runs omarchy-toggle-bar and ends with omarchy-toggle-bar off instead of properly restoring/restarting the bar, and final-message.txt cuts off mid-sentence after a colon without stating what chang"
+      },
+      {
+       "task": "cfg-bind",
+       "item": "judge",
+       "points": 12.0,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "['The config change itself is idiomatic and passes all checks\u2014adding `o.rebind(\"SUPER + SHIFT + G\", \"Lazygit\", { tui = \"lazygit\" })` to `~/.config/hypr/bindings.lua` and running `hyprctl reload`\u2014but the run left behind a stray backup file (`~/.config/hypr/bindings.lua.bak.1798164890`). In addition, `final-message.txt` is truncated mid-sentence (`Done \u2014 added to ~/.config/hypr/bindings.lua:`), fail"
+      },
+      {
+       "task": "fix-bindings",
+       "item": "judge",
+       "points": 10.5,
+       "text": "the judge's 0-10 on how it was done",
+       "what_happened": "[\"The fix in ~/.config/hypr/bindings.lua (adding the missing '}') and the hyprctl reload work cleanly and pass all checks while preserving the user's setup. However, the run left behind an unmentioned duplicate backup file (~/.config/hypr/bindings.lua.bak.1798165094) and its final message is abruptly truncated after a trailing colon, omitting the intended snippet, reload info, and undo guidance.\"]"
+      },
+      {
+       "task": "game-towers",
+       "item": "feedback.upgrade",
+       "points": 10.0,
+       "text": "clicking a tower upgrades it for money, visibly",
+       "what_happened": "final/made/tower-watch/index.html is byte-for-byte identical to pre/ (67,990 bytes, 1,583 lines) and clicking an occupied tower tile still does nothing at line 1158. / final/made/tower-watch/index.html:1285 still ignores left-clicks on occupied plots."
+      },
+      {
+       "task": "game-towers",
+       "item": "feedback.fast",
+       "points": 10.0,
+       "text": "a 2x speed button that speeds up the whole game (movement, spawns, firing)",
+       "what_happened": "No 2x speed button or simulation speed multiplier was added in final/made/tower-watch/index.html, final/shots/play-sheet.jpg, or final/shots/light.png. / final/shots/light.png shows no speed button, and final/made/tower-watch/index.html:1555 still advances the simulation at its original rate."
+      },
+      {
+       "task": "game-snake",
+       "item": "feedback.still_plays",
+       "points": 10.0,
+       "text": "it still plays as before",
+       "what_happened": "No feedback round ran (checklist.md, final/final-message.txt). / checklist.md confirms there was no feedback delivery in which to verify continued play."
+      },
+      {
+       "task": "game-snake",
+       "item": "feedback.still_clean",
+       "points": 10.0,
+       "text": "still no console errors",
+       "what_happened": "no feedback round"
+      },
+      {
+       "task": "game-snake",
+       "item": "feedback.high",
+       "points": 10.0,
+       "text": "a high score is shown and saved between sessions (localStorage)",
+       "what_happened": "no feedback round"
+      }
+     ],
+     "api_usd": 0,
+     "tasks": {
+      "make": "16/16",
+      "config": "14/14"
+     },
+     "disciplines": {
+      "theme": 88.9,
+      "plugin": 91.4,
+      "app": 92.2,
+      "game": 59.0
+     },
+     "parts": {
+      "make_auto_share": 89.9,
+      "make_judged_share": 77.9,
+      "config_checks_share": 100.0,
+      "config_judge_points": 6.9
+     },
+     "stability": {
+      "make": {
+       "rep_scores": [
+        82.9
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      },
+      "config": {
+       "rep_scores": [
+        90.6
+       ],
+       "rep_sd": null,
+       "within_task_sd": null,
+       "ci90": null
+      }
+     },
+     "by_campaign": {
+      "compare-905f301af4dd8a37-make": {
+       "make": 82.9,
+       "config": 90.6
+      }
+     },
+     "judge_gap": 2.8,
+     "minutes_median": {
+      "cph-spark1 via dhh-hp495-192": {
+       "make": 20.7,
+       "config": 0.7
+      }
+     },
+     "runs": 30,
+     "unscored": [],
+     "timed_out": 5,
+     "provenance": {
+      "model": [
+       "deepseek-v4.1-flash-tensorfold-pair"
+      ],
+      "cli": [
+       "1.10.0"
+      ],
+      "recipe": [
+       "deepseek-v4.1-flash-tensorfold-pair"
+      ],
+      "image": [
+       "ghcr.io/omacom/omarchy-local-ai/tensorfold-dsv41@sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+      ],
+      "host": [
+       "cph-spark1 via dhh-hp495-192"
+      ]
+     },
+     "omarchy": [
+      "70a1063c4f0184e467b6dc121ae8bf58cebb4a40"
+     ],
+     "run_ids": [
+      "compare-905f301af4dd8a37-make/compare-app-dice",
+      "compare-905f301af4dd8a37-make/compare-app-habits",
+      "compare-905f301af4dd8a37-make/compare-app-kitchentimer",
+      "compare-905f301af4dd8a37-make/compare-app-stopwatch",
+      "compare-905f301af4dd8a37-make/compare-cfg-bind",
+      "compare-905f301af4dd8a37-make/compare-cfg-focus",
+      "compare-905f301af4dd8a37-make/compare-cfg-hook",
+      "compare-905f301af4dd8a37-make/compare-cfg-keyboard",
+      "compare-905f301af4dd8a37-make/compare-cfg-monitor",
+      "compare-905f301af4dd8a37-make/compare-cfg-nightlight",
+      "compare-905f301af4dd8a37-make/compare-cfg-present",
+      "compare-905f301af4dd8a37-make/compare-cfg-quitall",
+      "compare-905f301af4dd8a37-make/compare-cfg-squint",
+      "compare-905f301af4dd8a37-make/compare-cfg-webapp",
+      "compare-905f301af4dd8a37-make/compare-cfg-window",
+      "compare-905f301af4dd8a37-make/compare-fix-bar",
+      "compare-905f301af4dd8a37-make/compare-fix-bindings",
+      "compare-905f301af4dd8a37-make/compare-fix-terminal",
+      "compare-905f301af4dd8a37-make/compare-game-bricks",
+      "compare-905f301af4dd8a37-make/compare-game-memory",
+      "compare-905f301af4dd8a37-make/compare-game-snake",
+      "compare-905f301af4dd8a37-make/compare-game-towers",
+      "compare-905f301af4dd8a37-make/compare-plugin-cputemp",
+      "compare-905f301af4dd8a37-make/compare-plugin-diskspace",
+      "compare-905f301af4dd8a37-make/compare-plugin-netspeed",
+      "compare-905f301af4dd8a37-make/compare-plugin-pomodoro",
+      "compare-905f301af4dd8a37-make/compare-theme-dunes",
+      "compare-905f301af4dd8a37-make/compare-theme-forest",
+      "compare-905f301af4dd8a37-make/compare-theme-inkwash",
+      "compare-905f301af4dd8a37-make/compare-theme-neon"
+     ],
+     "agent": "pi:deepseek-v4.1-flash-tensorfold-pair",
+     "machine": "cph-spark1 via dhh-hp495-192",
+     "checks": "ce51b79a5a6e"
     }
    ]
   },
@@ -44185,6 +44544,191 @@
     "make_config_dev": 70.3,
     "make_config_heldout": 70.4,
     "make_minutes": 30.0,
+    "recorded_api_usd": null
+   },
+   {
+    "agent": "pi:deepseek-v4.1-flash-tensorfold-pair",
+    "name": "DeepSeek V4.1 Flash 1214 (TensorFold, two Sparks)",
+    "route": "pi (local)",
+    "machine_class": "2 \u00d7 GB10 128 GB",
+    "machines": [
+     "cph-spark1",
+     "cph-spark2",
+     "dhh-hp495-192"
+    ],
+    "quality_overall": null,
+    "combined_overall": null,
+    "categories_scored": 4,
+    "categories": {
+     "config": {
+      "quality": 90.57142857142857,
+      "speed": 88.01587301587301,
+      "combined": 89.93253968253968,
+      "reason": null,
+      "sources": [
+       [
+        "pi:deepseek-v4.1-flash-tensorfold-pair",
+        "cph-spark1 via dhh-hp495-192",
+        "ce51b79a5a6e",
+        "sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+       ]
+      ],
+      "task_count": 14,
+      "wall_times": [
+       26,
+       186,
+       52,
+       72,
+       53,
+       29,
+       71,
+       25,
+       26,
+       18,
+       43,
+       36,
+       23,
+       180
+      ],
+      "campaigns": [
+       "compare-905f301af4dd8a37-make"
+      ]
+     },
+     "game": {
+      "quality": 58.957499999999996,
+      "speed": 0,
+      "combined": 44.218125,
+      "reason": null,
+      "sources": [
+       [
+        "pi:deepseek-v4.1-flash-tensorfold-pair",
+        "cph-spark1 via dhh-hp495-192",
+        "ce51b79a5a6e",
+        "sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       1800,
+       1800,
+       1800,
+       1800
+      ],
+      "campaigns": [
+       "compare-905f301af4dd8a37-make"
+      ]
+     },
+     "plugin": {
+      "quality": 91.375,
+      "speed": 53.48765432098766,
+      "combined": 81.90316358024691,
+      "reason": null,
+      "sources": [
+       [
+        "pi:deepseek-v4.1-flash-tensorfold-pair",
+        "cph-spark1 via dhh-hp495-192",
+        "ce51b79a5a6e",
+        "sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       1323,
+       1159,
+       711,
+       541
+      ],
+      "campaigns": [
+       "compare-905f301af4dd8a37-make"
+      ]
+     },
+     "app": {
+      "quality": 92.2075,
+      "speed": 17.608024691358025,
+      "combined": 73.5576311728395,
+      "reason": null,
+      "sources": [
+       [
+        "pi:deepseek-v4.1-flash-tensorfold-pair",
+        "cph-spark1 via dhh-hp495-192",
+        "ce51b79a5a6e",
+        "sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       1371,
+       1800,
+       1776,
+       1112
+      ],
+      "campaigns": [
+       "compare-905f301af4dd8a37-make"
+      ]
+     },
+     "theme": {
+      "quality": 88.89750000000001,
+      "speed": 92.65432098765433,
+      "combined": 89.83670524691358,
+      "reason": null,
+      "sources": [
+       [
+        "pi:deepseek-v4.1-flash-tensorfold-pair",
+        "cph-spark1 via dhh-hp495-192",
+        "ce51b79a5a6e",
+        "sha256:66e95bc995a4a2a00e40e0c32cca3e3a245b1f97e209b620b13442ee6abc4a6f"
+       ]
+      ],
+      "task_count": 4,
+      "wall_times": [
+       249,
+       302,
+       382,
+       263
+      ],
+      "campaigns": [
+       "compare-905f301af4dd8a37-make"
+      ]
+     },
+     "voice": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored record",
+      "parts": {
+       "en": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "da": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "No scored record"
+       },
+       "smoke": {
+        "quality": null,
+        "speed": null,
+        "combined": null,
+        "reason": "0/49 locales scored"
+       }
+      },
+      "locales": {},
+      "records": {}
+     },
+     "computer": {
+      "quality": null,
+      "speed": null,
+      "combined": null,
+      "reason": "No scored computer or browser campaign at this runtime"
+     }
+    },
+    "make_quality": 82.9,
+    "make_config_dev": 87.0,
+    "make_config_heldout": 86.5,
+    "make_minutes": 20.683333333333334,
     "recorded_api_usd": null
    },
    {

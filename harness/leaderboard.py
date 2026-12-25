@@ -17,6 +17,8 @@ TASKS = load_tasks()
 ROSTER = read(Path(HARNESS) / "roster.json")
 ALIASES = {alias: card["agent"] for card in ROSTER["models"] for alias in card.get("aliases", ())
            if alias.split(":", 1)[0] == card["agent"].split(":", 1)[0]}
+# Recipes that span more than the one machine serving them.
+HARDWARE = {card["agent"]: card["hardware"] for card in ROSTER["models"] if "hardware" in card}
 MAKE_TRACKS = ("config", "game", "plugin", "app", "theme")
 
 
@@ -147,7 +149,7 @@ def serving_host(machine):
 def row_key(agent, machine):
     if agent.startswith("pi:"):
         host = serving_host(machine)
-        return agent, ROSTER["machine_classes"].get(host, host)
+        return agent, HARDWARE.get(agent) or ROSTER["machine_classes"].get(host, host)
     return ALIASES.get(agent, agent), ""
 
 
@@ -249,7 +251,7 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
         models.append({
             "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
             "route": route_name(agent), "machine_class": machine_class,
-            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)}),
+            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)} | set(card.get("peers", ()))),
             "quality_overall": quality, "combined_overall": combined, "categories_scored": coverage,
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
@@ -300,10 +302,10 @@ def make_config_route(record):
         return providers.get(agent.split(":", 1)[0], record["route"] or route_name(agent))
 
     host = serving_host(record["machine"])
-    machine = ROSTER["machine_classes"].get(host, "unlisted hardware")
+    machine = HARDWARE.get(agent) or ROSTER["machine_classes"].get(host, "unlisted hardware")
     runtime_names = {"basalt-cuda": "Basalt", "basalt-cuda-x86": "Basalt", "gufo": "Gufo", "llamacpp": "llama.cpp",
                      "llamacpp-cuda": "llama.cpp", "llamacpp-cuda-x86": "llama.cpp", "llamacpp-inkling2": "llama.cpp",
-                     "tensorfold": "TensorFold", "tensorfold-inkling2": "TensorFold"}
+                     "tensorfold": "TensorFold", "tensorfold-dsv41": "TensorFold", "tensorfold-inkling2": "TensorFold"}
     images = [image.rsplit("/", 1)[-1].split("@", 1)[0] for image in record["provenance"]["image"]]
     runtimes = " / ".join(dict.fromkeys(runtime_names.get(image, image) for image in images)) or "unrecorded runtime"
     return f"**Local** · {runtimes} on {machine}"
