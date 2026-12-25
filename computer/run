@@ -17,6 +17,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 import browser_tasks
+from latency import summarize as action_latency
 from subscription_driver import relay_request, relay_sources
 
 HERE = Path(__file__).resolve().parent
@@ -587,7 +588,7 @@ def main(args):
             cmd = sandbox + pi_command + ["--provider", args.provider, "--model", args.model, "--", request]
         stream = run / "turn.jsonl"
         err = run / "turn.err"
-        started = time.monotonic()
+        started = time.monotonic_ns()
         with stream.open("wb") as out, err.open("wb") as errors:
             process = subprocess.Popen(cmd, env=fixture_env, stdin=subprocess.DEVNULL, stdout=out, stderr=errors)
             timed_out = False
@@ -597,7 +598,7 @@ def main(args):
                 timed_out = True
                 stop(process)
                 status = 124
-        wall = time.monotonic() - started
+        wall = (time.monotonic_ns() - started) / 1e9
         workspace_after = None
         workspace_changes = []
         monitoring_error = None
@@ -638,6 +639,7 @@ def main(args):
             "infrastructure_error": infrastructure_error,
             "success": success,
             "turns": turns, "tokens": tokens, "wall_seconds": round(wall, 3), "answer": answer,
+            "latency": action_latency(calls, started),
             "interaction": interaction,
             "step_budget": steps, "time_budget_seconds": args.seconds,
             "worker_packages_sha256": packages_sha256,
@@ -645,7 +647,7 @@ def main(args):
             "skill_sha256": hashlib.sha256(guide.encode()).hexdigest(),
             "omarchy_computer_sha256": digest([clone / "bin/omarchy", clone / "bin" / "-".join(computer_command(env)),
                 *sorted((clone / "default/computer/omarchy_computer").glob("*.py"))]),
-            "runner_sha256": digest([Path(__file__), HARNESS / "sandbox", taskfile, HERE / "desktop.ts", HERE / "gate.py",
+            "runner_sha256": digest([Path(__file__), HARNESS / "sandbox", taskfile, HERE / "desktop.ts", HERE / "gate.py", HERE / "latency.py",
                 *sorted((HERE / "fixtures").iterdir())]),
             "overlay_sha256": digest([driver / "model.ts"]) if args.overlay else None,
         }
