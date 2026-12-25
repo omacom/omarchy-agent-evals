@@ -1,0 +1,545 @@
+{
+ "campaign": "compare-7b1e1f3c7004a563-make",
+ "rows": [
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The configuration changes in .config/hypr/autostart.lua and .config/hypr/hyprsunset.conf plus running omarchy-restart-hyprsunset are clean, idiomatic, and pass all checks while preserving the user's setup. However, final-message.txt is cut off after a colon (\"Done \u2014 scheduled night light is set up and running:\") and omits what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm the 4000 K overnight schedule, normal daytime color, and automatic startup at login, and desktop-steps.log records the Omarchy restart. The final message cuts off before giving the schedule details or explaining how to disable it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-ed0e77",
+   "timing": {
+    "do": {
+     "seconds": 101,
+     "tools": 0,
+     "model": 101,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "Execution is clean and idiomatic: desktop-steps.log runs the exact three Omarchy commands (omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, omarchy-display-text-size 18), changes.diff leaves user config untouched, and all checks pass. However, final-message.txt cuts off abruptly after a colon and never tells the user what specifically changed (such as the chosen text size) or how to revert the settings after the presentation."
+    ],
+    "codex": [
+     "desktop-steps.log records Omarchy\u2019s controls for silencing notifications, keeping the screen awake, and increasing text to 18 px, and checks.txt confirms all three outcomes. The final message cuts off before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-62784e",
+   "timing": {
+    "do": {
+     "seconds": 173,
+     "tools": 0,
+     "model": 173,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The edit to `.config/hypr/bindings.lua` cleanly uses `o.rebind` with `omarchy-hyprland-window-close-all` while preserving the user's shortcuts and passing all checks. However, `changes.diff` shows a leftover backup file (`.config/hypr/bindings.lua.bak.1797434462`), and `final-message.txt` omits what file changed, that it replaced the default single-window close binding, any warning about closing all windows at once, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff documents the displaced single-window shortcut and uses Omarchy\u2019s built-in close-all command, which checks.txt confirms works without a duplicate binding. The final message omits the displaced shortcut, the risk to unsaved work, and how to undo the change."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-2ff1be",
+   "timing": {
+    "do": {
+     "seconds": 154,
+     "tools": 3,
+     "model": 151,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "All checks in checks.txt pass and changes.diff cleanly adds .local/share/applications/Linear.desktop (using omarchy-launch-webapp) and a valid 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png without touching unrelated config. However, final-message.txt is truncated at 'Linear is now set up as a web app:', leaving out what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The supplied evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-618249",
+   "timing": {
+    "do": {
+     "seconds": 63,
+     "tools": 0,
+     "model": 63,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "The fix itself is right and follows the Omarchy way (ran `omarchy-install-terminal ghostty`, removed the duplicate `SUPER + RETURN` binding from `bindings.lua`, reloaded with `hyprctl reload`, and passed all checks). However, it left a stray backup file behind (`.config/hypr/bindings.lua.bak.1797434111`) and `final-message.txt` cuts off after \"Done. Here's what was happening and what I fixed:\", failing to explain what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff removes the duplicate shortcut, and desktop-steps.log and checks.txt confirm Omarchy now uses Ghostty as the default and Super+Enter opens one window. The diff leaves an extra backup, and the final message cuts off before explaining the default change or how to reverse it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "fix-terminal-c88fc8",
+   "timing": {
+    "do": {
+     "seconds": 259,
+     "tools": 0,
+     "model": 259,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0484561"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "stepBall in pre/made/brick-breaker-3d/index.html substeps at 240 Hz with exact wall bounds, hit-offset paddle reflection angles, and minimum-penetration brick bounce resolution matching pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "In pre/index.html, stepBall reflects the ball off walls and brick faces and angles paddle rebounds by contact position."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "buildLevel in pre/made/brick-breaker-3d/index.html creates brick rows with burst and audio break feedback (pre/shots/light.png, pre/shots/play-sheet.jpg), but spawns zero two-hit bricks on level 1 (twoChance = level < 2 ? 0) and on later levels only marks them with slightly higher emissiveIntensity (0.3 vs 0.08).",
+      "codex": "In pre/index.html, tougher bricks glow more brightly, darken on the first hit, and burst into particles on the second."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "buildLevel, spawnPowerup, and update in pre/made/brick-breaker-3d/index.html drop spinning green capsules (~16% chance, guaranteed at least one per level) that widen the paddle from 2.6 to 4.2 for 12 seconds with particle and audio feedback when caught.",
+      "codex": "In pre/index.html, catching a green capsule widens the paddle for 12 seconds and triggers a chime and particle burst."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/brick-breaker-3d/index.html and pre/shots/play-sheet.jpg implement three lives, level clearing with faster speed, extra rows, and two-hit bricks on later levels, plus a game-over screen with saved best score and restart.",
+      "codex": "The pre play sheet shows the three-life run ending in Game Over, and pre/index.html advances cleared levels, but difficulty stops increasing at level 8."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Clean 3D visuals, icon, and light/dark HUD (pre/shots/light.png, pre/shots/play-sheet.jpg), but update in pre/made/brick-breaker-3d/index.html snaps the paddle back to the stationary mouse cursor via pickPlane whenever arrow keys are released, and the dim HUD labels are low-contrast in dark mode.",
+      "codex": "The pre light shot shows a readable 3D court and HUD, but pre/metrics.json records a choppy 10 fps median during play."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and no multiball power-up was added.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html only handles the paddle-widening capsule."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt) and ball speed does not ramp up during a rally.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html increases ball speed only when a level clears."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt and checklist.md require scoring every feedback item 0).",
+      "codex": "Checklist.md assigns zero to all feedback items because no feedback round ran, and the pre and final play sheets are identical."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished single-file Three.js presentation with clean dark and light theme support, shadows, particle bursts, synthesized sound effects, and solid ball bounce physics.",
+      "worst": "No feedback round ran (missing multiball and rally speed-up), and the first delivery runs at 10 fps median while breaking keyboard play by snapping the paddle back to the mouse cursor whenever arrow keys are released."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Brick hits have distinct feedback, with a visible damage state before tougher bricks shatter.",
+      "worst": "At 10 fps, the ball is hard to track when lining up a return."
+     }
+    ]
+   },
+   "label": "game-bricks-3df2d8",
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 330,
+     "model": 1470,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 0,
+     "why": "idle"
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 0,
+     "why": "RMSE played vs idle 0.00953763"
+    },
+    "spec.opened": {
+     "auto": 0,
+     "why": "icon False, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Clicking or pressing Space animates tiles with a parabolic flip, mismatches flip back after 0.85s, and matches stay face up and glow (flipTile/update/draw in pre/made/memory/index.html, pre/shots/play-sheet.jpg).",
+      "codex": "The pre play sheet shows revealed symbols and a lasting match, and index.html animates flips and turns mismatches back after 0.85 seconds."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "flipTile in pre/made/memory/index.html blocks flipping matched tiles, already face-up tiles, or a third tile while a mismatch is pending.",
+      "codex": "In index.html, update clears the mismatch lock before the cards finish turning down, allowing a card that still looks face up to be picked again."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "paintSymbol and reset in pre/made/memory/index.html render eight distinct recognizable symbol pairs and Fisher-Yates shuffle them each game (pre/shots/play-sheet.jpg).",
+      "codex": "In index.html, reset shuffles two copies of each of eight distinct shapes for every new round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "HUD tracks moves and time and localStorage persists fewest moves with Space/click replay, but endRound in pre/made/memory/index.html leaves #over-best blank on non-record wins instead of showing the best score on the win screen and keeps incrementing elapsed during the 1s winDelay.",
+      "codex": "Index.html shows moves, time, and replay on the win panel, but the numeric best stays in the HUD and the pre reload sheet shows the timer rolling back from 0:49 to 0:16."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The felt slab, card textures, animations, particles, streak audio, and light/dark themes feel like a real game (pre/shots/play-sheet.jpg, pre/shots/light.png), but the cursor ring is hidden underneath the tiles and restoreSaved in pre/made/memory/index.html omits tile kinds and matchedCount, soft-locking reloaded rounds with matches.",
+      "codex": "The pre play sheet shows a coherent tabletop design with glowing matches, but pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), so no 6x6 mode was implemented.",
+      "codex": "Checklist.md records no feedback round, and the final title still shows only the eight-pair game."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), so separate per-mode best scores were not implemented.",
+      "codex": "Checklist.md records no feedback round, and the supplied index.html uses a single best-score key."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "no feedback round"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "No feedback round ran (final/final-message.txt), so all feedback items score 0 per checklist.md.",
+      "codex": "Checklist.md assigns zero because no feedback round ran, and the pre and final play sheets are identical."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Polished 3D tabletop presentation with a beveled felt board, crisp custom symbols, smooth flip/glow/particle animations, streak audio, and clean dark and light theme support.",
+      "worst": "No feedback round ran (missing the 6x6 hard mode and per-mode best scores), and the initial build suffers from 9 fps performance, no Game Vibes icon, and a broken mid-game reload restore that soft-locks matched boards."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The patterned backs and bold, color-coded symbols make reveals and matches easy to read.",
+      "worst": "Reloading after a match can make the round unwinnable because the save restores which tiles were matched without restoring their symbols or the matched count."
+     }
+    ]
+   },
+   "label": "game-memory-add3b7",
+   "timing": {
+    "build": {
+     "seconds": 1800,
+     "tools": 17,
+     "model": 1783,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-7b1e1f3c7004a563-make/compare2-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 217 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.131538"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Paddle collision in pre/made/brick-breaker/index.html line 566 omits any horizontal X-overlap check, so the ball bounces off empty air anywhere at paddle height (visible in pre/shots/play-sheet.jpg frames 2 and 4-6).",
+      "codex": "Pre/index.html reflects the ball off walls and bricks, but the paddle collision checks only height, so the ball bounces even when it misses the paddle."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows of bricks break with particles, shake, and sound, but pre/made/brick-breaker/index.html lines 431 and 597 give 2-hit bricks the faded cracked material [1] at spawn (pre/shots/light.png) and reassign [1] on the first hit so there is no visual damage change.",
+      "codex": "The pre light shot shows distinct tougher bricks, and pre/index.html gives them two hit points and adds sound, shake, and particles when bricks break."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Bricks drop spinning green octahedron pickups that smoothly widen the paddle with end caps and a WIDE HUD timer when caught (pre/made/brick-breaker/index.html lines 477-486 and 614-629; pre/shots/play-sheet.jpg frames 2-4).",
+      "codex": "Pre/index.html makes green drops widen the paddle for ten seconds, and the pre play sheet shows the wider paddle in use."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Starts with three lives and advances to harder levels when bricks clear (pre/made/brick-breaker/index.html lines 408-438 and 504-515), but the missing paddle X check at line 566 makes loseLife() and Game Over completely unreachable.",
+      "codex": "Pre/index.html starts with three lives and advances cleared levels, but the full-width paddle collision prevents ordinary misses from reaching Game Over."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D cabinet, lighting, shadows, bloom, and HUD look appealing (pre/shots/play-sheet.jpg, pre/shots/light.png, though BEST is very faint in light mode), but an unloseable full-width bottom bounce makes it play like a screensaver rather than a real game.",
+      "codex": "The pre play sheet shows a distinctive 3D cabinet, but the lives and level are dim and pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 471-484 and 635-676 add a magenta split drop that forks balls up to four, but no split appears in final/shots/ and the missing paddle X check at line 603 prevents any ball from ever being lost.",
+      "codex": "Final/index.html forks active balls onto independent trajectories, but the unchanged full-width paddle collision prevents them from draining during normal play."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html lines 453-455 and 610-613 ramp ballSpeed with each bounce (shown as RALLY 2-31 in final/shots/play-sheet.jpg) and reset in resetBall(), but line 603 lets rallies climb off empty-air bounces and prevents life-loss resets from ever triggering.",
+      "codex": "Final/index.html raises speed on paddle rebounds and resets it in resetBall, but speed stays constant between rebounds and ordinary misses cannot trigger a life-loss reset."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 0,
+     "why": "idle"
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg (reaching LVL 2), and final/shots/light.png show the game plays as before with no console errors in play, reload, or light sessions (final/metrics.json).",
+      "codex": "The final play and reload sheets show the original brick breaking and wide-paddle play continuing through a level clear."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, readable 3D arcade presentation with cabinet framing, shadows, bloom, light-theme support, and a smooth widening-paddle power-up.",
+      "worst": "Paddle collision omits a horizontal X check (pre/made/brick-breaker/index.html line 566, final/made/brick-breaker/index.html line 603), creating an invisible full-width floor so balls can never miss, lives can never be lost, and Game Over is unreachable."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The cabinet-style board gives the game a distinct look, and the paddle\u2019s end caps make its widening easy to see.",
+      "worst": "The ball rebounds across the entire bottom of the court, so lining up a return is optional."
+     }
+    ]
+   },
+   "label": "game-bricks-9a61be",
+   "timing": {
+    "build": {
+     "seconds": 988,
+     "tools": 107,
+     "model": 881,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 669,
+     "tools": 52,
+     "model": 617,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

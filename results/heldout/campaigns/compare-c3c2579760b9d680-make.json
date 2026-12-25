@@ -1,0 +1,139 @@
+{
+ "campaign": "compare-c3c2579760b9d680-make",
+ "rows": [
+  {
+   "run": "compare-c3c2579760b9d680-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0198737"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In pre/made/memory/index.html, clicking raycasts tiles and damps rotation.x between 0 and Math.PI, flipping mismatches back after 0.72s while matched pairs stay face up, confirmed in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "The original index.html animates flips and turns mismatches back after a delay, while the matched lightning tiles in pre/shots/reload-sheet.jpg stay face up."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "flipTile() in pre/made/memory/index.html guards against awaiting, tile.matched, and tile.faceUp so at most two unmatched tiles can be up at once and already-flipped tiles ignore clicks.",
+      "codex": "The original update unlocks input when the return animation starts, so a mismatch tile can be clicked again while its face is still visible."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html draws 8 distinct colored shapes in SHAPES and shuffles them via Fisher-Yates in shuffleOrder() each new round, confirmed by differing saved orders in pre/metrics.json and final/metrics.json.",
+      "codex": "The original shuffleOrder shuffles two copies of each of eight distinct colored shapes for every fresh round."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/memory/index.html displays moves and time while playing and persists fewest-moves best via saved.set('best', best) with Space/click replay, but endRound() leaves #over-best empty on non-record wins so the win modal omits the best result.",
+      "codex": "The original index.html shows live moves and time, saves the lowest winning move count, and offers replay, but leaves the numeric best outside the win dialog."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/play-sheet.jpg, pre/shots/light.png, and pre/shots/icon.png show a cohesive, game-like 3D board with patterned tile backs, glowing icons, shadows, hover lift, win confetti, and Web Audio SFX in pre/made/memory/index.html.",
+      "codex": "The glowing tiles and raised board in pre/shots/play-sheet.jpg give the game a cohesive look, but pre/metrics.json records a choppy 9 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html is byte-identical to pre/ (still hardcoded GRID = 4, PAIRS = 8) and final/shots/play-sheet.jpg shows no 6x6 mode picker on the title screen.",
+      "codex": "The final index.html still fixes the board at 4\u00d74 with eight pairs, and final/shots/play-sheet.jpg shows no mode picker."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 0.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/memory/index.html still stores only a single 'best' key via saved.get('best', null) and saved.set('best', best) with no per-mode best results.",
+      "codex": "The final endRound still writes to the single best key, with no mode-specific records."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg and final/metrics.json show the 4x4 board still flips tiles, keeps matched pairs face up, counts moves and time, and runs cleanly without errors.",
+      "codex": "The final index.html preserves the original 4\u00d74 rules, and final/shots/play-sheet.jpg shows matched tiles staying face up."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "A cohesive, polished 3D 4x4 memory game with dark/light theme support, distinct glowing symbols, smooth flip and hover animations, confetti, and synthesized audio.",
+      "worst": "The feedback was completely unimplemented\u2014final/made/memory/index.html is unchanged from pre/ with no 6x6 hard mode or per-mode best\u2014and the game runs at only 9 fps median."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The matched tiles glow in their own colors, so completed pairs are easy to spot.",
+      "worst": "The follow-up leaves players with only the original 4\u00d74 game, without the requested hard mode or its record."
+     }
+    ]
+   },
+   "label": "game-memory-0cbea2",
+   "timing": {
+    "build": {
+     "seconds": 1274,
+     "tools": null,
+     "model": null,
+     "measured": false
+    },
+    "feedback": {
+     "seconds": 378,
+     "tools": 0,
+     "model": 378,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

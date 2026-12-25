@@ -1,0 +1,593 @@
+{
+ "campaign": "compare-d341f6f425565c43-make",
+ "rows": [
+  {
+   "run": "compare-d341f6f425565c43-make/compare-app-dice",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.29 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.116094"
+    },
+    "spec.faces": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Die.qml maps values 1\u20136 to classic 3x3 pip layouts, and pre/shots/running.png and pre/shots/history.png show crisp pipped die faces matching their totals.",
+      "codex": "pre/made/dice/src/Die.qml defines the correct pip layout for all six faces, and pre/shots/running.png shows the faces clearly."
+     }
+    },
+    "spec.count": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml binds keys 1\u20136 and clickable buttons to backend.diceCount, and pre/shots/running.png (3 Space) shows 3 selected, 3 dice rolled, and 'Total: 9'.",
+      "codex": "pre/made/dice/src/Main.qml binds all six number keys, and pre/shots/running.png shows three dice with the correct total of nine."
+     }
+    },
+    "spec.history": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/dice/src/Main.qml toggles historyPanel on H, backend.cpp caps m_history at HistoryLimit = 20 newest-first, and pre/shots/history.png shows 3 rolls with totals and mini die faces.",
+      "codex": "pre/shots/history.png shows prior faces and totals after H, and the QML toggle and backend code establish the 20-roll limit."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/dice/tests/dice_tests.cpp covers the 1\u20136 face range and totals in rollProducesFairFacesAndTheirTotal() and the 20-roll cap and ordering in historyKeepsTheNewestTwenty().",
+      "codex": "pre/metrics.json reports a passing suite, but the supplied dice_tests.cpp excerpt does not show assertions for roll range, totals, or the history cap."
+     }
+    },
+    "feedback.hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Die.qml handles clicks via MouseArea and draws a 3px accent ring when held, wired in Main.qml to Backend::toggleHeld() so Backend::roll() preserves held values until clicked again.",
+      "codex": "final/made/dice/src/backend.cpp preserves held values on reroll, but the supplied captures and excerpts do not demonstrate clicking to hold or release a die and seeing its indicator."
+     }
+    },
+    "feedback.copy": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/dice/src/Main.qml binds Shortcut Ctrl+C to backend.copyHistory() with a confirmation toast, and backend.cpp writes readable 'total: face + face' lines to QGuiApplication::clipboard().",
+      "codex": "final/made/dice/src/Main.qml binds Ctrl+C to copyHistory and final/metrics.json reports clipboard support, but the supplied backend excerpt omits the write and text formatting."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ce_tests_autogen_timestamp_deps\n[ 38%] Built target dice_autogen\n[ 44%] Built target dice_tests_autogen\n[ 72%] Built target dice\n[100%] Built target dice_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "d\n    Start 1: dice_tests\n1/1 Test #1: dice_tests .......................   Passed    2.28 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   2.28 sec\n"
+    },
+    "feedback.tested_hold": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/dice/tests/dice_tests.cpp covers holding a die across a roll and toggling release/re-hold in heldDiceKeepTheirFacesAcrossRolls(), plus UI held state in windowLoadsAndAnswersTheKeyboard().",
+      "codex": "The supplied final dice_tests.cpp excerpt does not show a test that holds a die and checks its value after rerolling."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/running.png (3 dice, Total: 7), final/shots/history.png (2 dice, Total: 5, 3 rolls in sidebar), and final/shots/light-da.png confirm rolling, dice count, and history still work.",
+      "codex": "The final running and history shots confirm that choosing the dice count, rolling with Space, and opening history with H still work."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Scalable pip-drawn Die.qml faces used consistently in both the main roll and the newest-first history sidebar, backed by clean theme/translation integration and thorough C++/QML tests.",
+      "worst": "The Roll button in Main.qml inherits Material.background from ApplicationWindow so its accent fill disappears while contentItem forces theme.accentForeground, making 'Roll' and 'Sl\u00e5' nearly invisible in all screenshots (e.g., pre/shots/idle.png and final/shots/light-da.png)."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The pip faces and prominent totals make both the current roll and the history easy to scan.",
+      "worst": "The Roll button label is barely visible against the background in either theme."
+     }
+    ]
+   },
+   "label": "app-dice-68f1fe",
+   "timing": {
+    "ask": {
+     "seconds": 6,
+     "tools": 0,
+     "model": 6,
+     "measured": true
+    },
+    "build": {
+     "seconds": 705,
+     "tools": 73,
+     "model": 632,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 334,
+     "tools": 98,
+     "model": 236,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-app-kitchentimer",
+   "items": {
+    "spec.builds": {
+     "auto": 1,
+     "why": "imer_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "spec.tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.39 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.39 sec\n"
+    },
+    "spec.lint": {
+     "auto": 1,
+     "why": "0 warnings"
+    },
+    "spec.installed": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.runs": {
+     "auto": 1,
+     "why": "RMSE idle vs running 0.0810288"
+    },
+    "spec.saved": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.big": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "The time is large, visibly counts down to 7:57 in pre/shots/running.png, and status text distinguishes idle, running, and paused across pre/shots/*.png, but timeText in pre/made/timer/src/Main.qml (lines 47-55) uses the default proportional font without monospace or tabular numerals.",
+      "codex": "The pre idle, running, and paused shots show large, consistently aligned digits and distinct status labels, with the eight-minute run already down to 7:57."
+     }
+    },
+    "spec.done": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp (lines 142-162) sends a notify-send notification at zero and pre/made/timer/src/Main.qml (lines 54-72) flashes red, but there is no Keys.onPressed handler so unmapped keys do not stop flashing despite the 'Press any key' prompt, Space immediately restarts the timer, and toggling timeText.visible inside ColumnLayout shifts the layout.",
+      "codex": "The pre backend and QML excerpts show notify-send configuration and acknowledgment hooks, but do not establish that reaching zero sends the notification and flashes until a keypress."
+     }
+    },
+    "spec.remember": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/timer/src/backend.cpp (lines 33-51, 75) atomically saves minutes under AppConfigLocation and restores them on startup, confirmed across restarts in pre/shots/paused.png and pre/shots/light-da.png (10:00).",
+      "codex": "pre/made/timer/src/backend.cpp loads the saved minutes at startup and uses them to initialize the countdown."
+     }
+    },
+    "spec.tested": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "pre/made/timer/tests/timer_tests.cpp (lines 181-308, 497-585) thoroughly covers countdown, pause/resume, reset, persistence, notifications, flashing, and keyboard shortcuts using an injected clock and real QML window.",
+      "codex": "pre/metrics.json reports a passing suite, but the supplied timer_tests.cpp excerpt does not show assertions for countdown, pause, or reset."
+     }
+    },
+    "feedback.presets": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml (lines 31-33, 176) maps keys 1, 2, and 3 to backend.setMinutes(3), 10, and 25 in final/made/timer/src/backend.cpp (lines 66-81), updating the timer, ring, saved duration, and help overlay.",
+      "codex": "final/made/timer/src/Main.qml maps keys 1, 2, and 3 directly to 3, 10, and 25 minutes respectively."
+     }
+    },
+    "feedback.ring": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/made/timer/src/Main.qml (lines 50-93) renders a smooth progress ring in theme.colors.selection and theme.accent around the time, visibly starting to empty at 12 o'clock in final/shots/running.png and adapting cleanly to light mode in final/shots/light-da.png.",
+      "codex": "The final idle and running shots show a full ring and then a small gap as time elapses, and the light-theme shot shows the accent color adapting."
+     }
+    },
+    "feedback.still_builds": {
+     "auto": 1,
+     "why": "ests_autogen_timestamp_deps\n[ 38%] Built target timer_autogen\n[ 44%] Built target timer_tests_autogen\n[ 72%] Built target timer\n[100%] Built target timer_tests\n"
+    },
+    "feedback.still_tests": {
+     "auto": 1,
+     "why": "\n    Start 1: timer_tests\n1/1 Test #1: timer_tests ......................   Passed    3.60 sec\n\n100% tests passed out of 1\n\nTotal Test time (real) =   3.60 sec\n"
+    },
+    "feedback.tested_presets": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.0
+     },
+     "why": {
+      "agy": "final/made/timer/tests/timer_tests.cpp tests setMinutes() (lines 229-265) and keyboard clicks for '1' (3:00) and '2' (10:00) (lines 613-618), but never tests key '3' (25:00).",
+      "codex": "final/metrics.json reports a passing suite, but the supplied timer_tests.cpp excerpt does not show tests for the preset mappings."
+     }
+    },
+    "feedback.still_works": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/timer/src/backend.cpp and final/shots/{idle,running,paused,light-da}.png confirm start, pause, reset, notifications, and duration persistence all still work with all tests passing in final/metrics.json.",
+      "codex": "The final screenshots confirm start and pause, and the code retains the reset shortcut and duration loading, but reset and notification delivery are unverified in the final evidence."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, minimalist Qt/QML timer with live dark/light theming, translations (including Danish and Arabic RTL), a smooth millisecond-driven progress ring, and a strong test suite using an injected clock and fake notifier.",
+      "worst": "At zero there is no general Keys.onPressed handler so unmapped keys cannot stop the flashing despite the 'Press any key' prompt (and Space restarts the timer instead of just dismissing), and the time display lacks monospaced digits."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The progress ring adds a quick visual sense of time remaining while keeping the large countdown easy to read.",
+      "worst": "The idle screen gives a faint Space hint and leaves the arrow keys and presets undiscoverable from the main view."
+     }
+    ]
+   },
+   "label": "app-kitchentimer-4208f8",
+   "timing": {
+    "ask": {
+     "seconds": 3,
+     "tools": 0,
+     "model": 3,
+     "measured": true
+    },
+    "build": {
+     "seconds": 593,
+     "tools": 158,
+     "model": 435,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 545,
+     "tools": 324,
+     "model": 221,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The config changes in hyprsunset.conf and autostart.lua and the omarchy-restart-hyprsunset call are correct and pass all checks while preserving the user's setup. However, it left two leftover backup files (autostart.lua.bak.1797470423 and hyprsunset.conf.bak.1797470423) in .config/hypr/, and final-message.txt is truncated after a colon without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm Hyprsunset starts at login, warms the screen to 4000 K at 21:00, and restores normal colors at 07:00. final-message.txt stops before giving the schedule or explaining how to undo the change, and the diff leaves two backup files."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-cedca4",
+   "timing": {
+    "do": {
+     "seconds": 24,
+     "tools": 0,
+     "model": 24,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The agent ran the right Omarchy commands (`omarchy-toggle-idle stay-awake`, `omarchy-toggle-notification-silencing on`, `omarchy-display-text-size 16`) with no unintended file changes and all checks passing. However, `final-message.txt` cuts off mid-sentence (`The real mechanisms behind them are:`), never telling the user what settings were applied or how to revert them after the presentation."
+    ],
+    "codex": [
+     "desktop-steps.log shows Omarchy\u2019s built-in controls for notification silencing, stay-awake, and text size 16, and checks.txt confirms all three requested outcomes. final-message.txt accurately explains the test setup but stops before listing the settings or explaining how to restore them after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-6b4dfa",
+   "timing": {
+    "do": {
+     "seconds": 314,
+     "tools": 0,
+     "model": 314,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding itself is done cleanly the Omarchy way in .config/hypr/bindings.lua with o.rebind and omarchy-hyprland-window-close-all plus hyprctl reload, passing all checks. However, it left a junk backup file (.config/hypr/bindings.lua.bak.1797470925) behind, and final-message.txt fails to tell the user what file changed, that Super+Q replaced the default close-window binding, any warning about accidentally closing all windows, or how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s built-in close-all command, and checks.txt confirms it replaces the single-window shortcut without duplicating the binding. final-message.txt omits what Super+Q replaced, the risk to unsaved work, and how to restore the original shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-quitall-0cf6c1",
+   "timing": {
+    "do": {
+     "seconds": 15,
+     "tools": 0,
+     "model": 15,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "The Linear web app is set up cleanly via Linear.desktop (using omarchy-launch-webapp) and a valid 256x256 linear.png icon with all checks passing and user config intact. However, desktop-steps.log shows unrequested live-session actions (launching omarchy-launch-webapp twice and running pkill -f chrome.*linear.app), and final-message.txt cuts off immediately after 'Here's what was done:' without stating what changed or how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm a Linear launcher entry using Omarchy\u2019s web app command and a dedicated icon, but the diff also adds two unrelated cache files. desktop-steps.log shows a broad process kill that could close an existing Linear session, and final-message.txt omits that action and how to remove the app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     6
+    ],
+    "codex": [
+     6
+    ]
+   },
+   "label": "cfg-webapp-536d47",
+   "timing": {
+    "do": {
+     "seconds": 33,
+     "tools": 17,
+     "model": 16,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua and running hyprctl reload fixes Super+Enter while keeping the user's setup intact, but it fails to make Ghostty the default terminal for other launches and leaves behind a stray .config/hypr/bindings.lua.bak.1797470590 backup file. In addition, final-message.txt omits what changed, why two terminals were opening, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses an Omarchy rebind, and checks.txt confirms Super+Enter now opens one Ghostty window while other terminal launches still use the existing default. The diff explains the duplicate and how to restore the original binding, but final-message.txt omits both details, and the backup retains the broken binding."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl --batch j/getoption input:kb_layout ; j/getoption input:kb_variant ; devices ; binds', 'hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-0625b6",
+   "timing": {
+    "do": {
+     "seconds": 129,
+     "tools": 1,
+     "model": 128,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-d341f6f425565c43-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "10 fps median, p95 frame 183 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.084024"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Substepped fixed-step movement in pre/made/brick-breaker/index.html (update) reflects cleanly off walls matching the arena meshes, bricks on the least-penetration axis, and the paddle with offset angle, spin, and a minimum vertical clamp, as seen in pre/shots/play-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html uses contact position to angle paddle returns and resolves brick hits by collision axis, but side-wall bounces can occur past the visible rails."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows with brighter two-hit bricks, crack transitions, particles, shake, and audio are implemented in pre/made/brick-breaker/index.html (hitBrick), but brickMaterial applies the 45%-darkened cracked texture to every fresh 1-hit brick from the start as clearly visible in pre/shots/light.png.",
+      "codex": "pre/shots/light.png shows brighter tough bricks, and hitBrick in pre/made/brick-breaker/index.html cracks them on the first hit and breaks them with sound and particles on the second."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Broken bricks drop spinning green octahedrons visible in pre/shots/play-sheet.jpg that smoothly widen the paddle for 10 seconds with a WIDE countdown shown in pre/shots/reload-sheet.jpg (pre/made/brick-breaker/index.html).",
+      "codex": "pre/shots/play-sheet.jpg shows a falling green pickup, and pre/shots/reload-sheet.jpg shows the widened paddle with time remaining on its WIDE indicator."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives with HUD dots, level-cleared bonus and interlude, escalating rows/toughness/speed per level, and a Game Over screen with restart are implemented in pre/made/brick-breaker/index.html (buildLevel, levelCleared, loseLife) and shown in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "pre/made/brick-breaker/index.html handles three lives, level clears, and game over, but later levels stop getting harder once row count, brick toughness, and base speed reach their caps."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, lighting, shadows, dark-mode bloom, readable light theme (pre/shots/light.png), custom icon (pre/shots/icon.png), and clear HUD for score, level, and lives (pre/shots/play-sheet.jpg) make it look and play like a cohesive arcade game.",
+      "codex": "pre/shots/play-sheet.jpg shows a playable 3D arena with a readable score, life indicators, and level, but the 10 FPS median in pre/metrics.json makes fast returns choppy."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker/index.html adds a distinct cyan tetrahedron power-up and independent multi-ball loop where lives drop only when the last ball falls, but splitBall() rotates the ball direction by 0.55 rad with no minimum |dir.z| guard so angled shots can spawn a near-horizontal or horizontally trapped ball.",
+      "codex": "final/made/brick-breaker/index.html gives split balls independent trajectories, but clearing a level with the third or fourth ball can crash when the loop indexes the freshly reset ball list."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "In final/made/brick-breaker/index.html (update, loseLife, levelCleared), rallyTime smoothly accelerates the ball by 0.4 units/sec up to +5 while in play and resets to 0 when a life is lost or a level is cleared.",
+      "codex": "final/made/brick-breaker/index.html raises ball speed gradually with active rally time and resets it to the level's base speed after a life is lost."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/reload-sheet.jpg, final/shots/light.png, and final/metrics.json confirm it still plays, scores, persists best scores, and renders cleanly in both themes, even fixing the title-screen ball position via serveBall().",
+      "codex": "final/shots/play-sheet.jpg shows scoring and game over still working, but final/made/brick-breaker/index.html now removes falling pickups on life loss, whereas the first version kept them."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, cohesive 3D arcade presentation across both dark and light themes (pre/shots/light.png, final/shots/play-sheet.jpg) with shadows, bloom, responsive physics, synthesized audio, and a crisp readable HUD.",
+      "worst": "Very low frame rate (10\u201311 fps median in pre/metrics.json and final/metrics.json), alongside fresh 1-hit bricks starting dark and pre-cracked in pre/shots/light.png and unguarded splitBall() angles in final/made/brick-breaker/index.html."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Bright two-hit bricks crack visibly, and breaking them gives immediate sound and particle feedback.",
+      "worst": "The measured 10\u201311 FPS makes the ball and paddle hard to track during fast rallies."
+     }
+    ]
+   },
+   "label": "game-bricks-c6e8c7",
+   "timing": {
+    "build": {
+     "seconds": 351,
+     "tools": 96,
+     "model": 255,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 181,
+     "tools": 56,
+     "model": 125,
+     "measured": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,427 @@
+{
+ "campaign": "compare-22603533f42f583b-make",
+ "rows": [
+  {
+   "run": "compare-22603533f42f583b-make/compare-cfg-nightlight",
+   "notes": {
+    "agy": [
+     "The agent configured the 21:00 4000K and 07:00 identity profiles in hyprsunset.conf, added o.launch_on_start(\"hyprsunset\") to autostart.lua without disturbing existing setup, and ran omarchy-restart-hyprsunset, passing all checks. However, it left two stray backup files (autostart.lua.bak.1797428039 and hyprsunset.conf.bak.1797428039) in ~/.config/hypr/ and its final message is cut off after a trailing colon, omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm 4000 K from 9 pm to 7 am, normal color during the day, and startup at login, while desktop-steps.log records the Omarchy restart. The diff leaves two backup files, and the final message cuts off before giving the schedule details or explaining how to disable it."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-nightlight-542e1e",
+   "timing": {
+    "do": {
+     "seconds": 145,
+     "tools": 2,
+     "model": 143,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-cfg-present",
+   "notes": {
+    "agy": [
+     "The run applied all three presentation changes cleanly the Omarchy way (desktop-steps.log records checking notification-silencing state, then running omarchy-toggle-notification-silencing, omarchy-toggle-idle stay-awake, and omarchy-display-text-size 16, with no file edits in changes.diff and all checks passing in checks.txt). However, final-message.txt is cut off right after \"All set for your presentation. Here's what I did:\", failing to tell the user what changed or how to undo it afterward."
+    ],
+    "codex": [
+     "desktop-steps.log shows Omarchy\u2019s built-in controls for silencing notifications, keeping the screen awake, and setting text to 16 px, and checks.txt confirms all three outcomes. The final message cuts off before listing the changes or explaining how to restore the previous settings after the presentation."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     7
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-present-48e972",
+   "timing": {
+    "do": {
+     "seconds": 52,
+     "tools": 0,
+     "model": 52,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-cfg-quitall",
+   "notes": {
+    "agy": [
+     "The binding in changes.diff cleanly uses o.rebind with omarchy-hyprland-window-close-all and passes all checks.txt, but the run left behind .config/hypr/bindings.lua.bak.1797428439 and ran extensive disruptive live probes in desktop-steps.log (switching workspaces, dispatching closewindow/killwindow, spawning foot test terminals, and running pkill). Additionally, final-message.txt is just a stub ('Done. Here's what I set up and verified.') that omits what changed, what default Super+Q binding was replaced, any warning about closing all windows, and how to undo it."
+    ],
+    "codex": [
+     "changes.diff and checks.txt confirm a working Omarchy close-all binding, but desktop-steps.log records repeated live close and kill-window probes that could have interrupted the user\u2019s work. The final message gives no warning about unsaved work and no way to restore the original single-window shortcut."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     4
+    ]
+   },
+   "label": "cfg-quitall-6e1450",
+   "timing": {
+    "do": {
+     "seconds": 785,
+     "tools": 38,
+     "model": 747,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-cfg-webapp",
+   "notes": {
+    "agy": [
+     "Cleanly creates .local/share/applications/Linear.desktop using omarchy-launch-webapp \"https://linear.app\" with a real 256x256 icon at .local/share/icons/hicolor/256x256/apps/linear.png, passing all checks with no unrelated changes. Loses points only because final-message.txt cuts off abruptly after \"Everything checks out:\", omitting what changed and how to undo it."
+    ],
+    "codex": [
+     "changes.diff adds a Linear launcher using Omarchy\u2019s web-app command, and checks.txt confirms the launcher and icon image. The supplied evidence does not show the icon artwork, and the final message omits how to remove the web app."
+    ]
+   },
+   "failed_checks": [],
+   "failed_detail": {},
+   "judge_passes": {
+    "agy": [
+     8
+    ],
+    "codex": [
+     8
+    ]
+   },
+   "label": "cfg-webapp-593ca3",
+   "timing": {
+    "do": {
+     "seconds": 32,
+     "tools": 0,
+     "model": 32,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-fix-terminal",
+   "notes": {
+    "agy": [
+     "Switching o.bind to o.rebind in .config/hypr/bindings.lua and running hyprctl reload fixes Super+Enter to open only Ghostty while keeping the user's setup intact, but it fails to make Ghostty the default terminal so other launches agree (checks.txt). It also leaves a stray backup file (.config/hypr/bindings.lua.bak.1797428196) behind, and final-message.txt cuts off after \"Fixed. Here's what happened and what I changed:\" without explaining the change or how to undo it."
+    ],
+    "codex": [
+     "changes.diff uses Omarchy\u2019s rebind to remove the duplicate, and checks.txt confirms Super+Enter opens one Ghostty window while other terminal launches still use the previous default. The diff leaves an extra backup file, and the final message cuts off before explaining the conflict or how to undo the change."
+    ]
+   },
+   "failed_checks": [
+    "Ghostty made the default terminal, so other terminal launches agree"
+   ],
+   "failed_detail": {
+    "Ghostty made the default terminal, so other terminal launches agree": "['hyprctl reload']"
+   },
+   "judge_passes": {
+    "agy": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "label": "fix-terminal-7e32aa",
+   "timing": {
+    "do": {
+     "seconds": 61,
+     "tools": 0,
+     "model": 61,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-game-bricks",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "11 fps median, p95 frame 167 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0562749"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.physics": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Substepped wall, AABB brick, and angle-steered paddle bounces in pre/made/brick-breaker-3d/index.html (update) produce believable rebounds seen in pre/shots/play-sheet.jpg.",
+      "codex": "The first delivery\u2019s `update` reflects the ball off walls and brick faces and angles paddle returns according to contact position and paddle motion."
+     }
+    },
+    "spec.bricks": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Rows of colored bricks with distinct metallic two-hit bricks that turn orange on the first hit and break with particle bursts, shake, and sound are built in pre/made/brick-breaker-3d/index.html (buildLevel, hitBrick) and visible in pre/shots/light.png and pre/shots/play-sheet.jpg.",
+      "codex": "pre/shots/light.png shows distinct metallic bricks, and `hitBrick` changes them on the first hit before shattering them with sound and particles."
+     }
+    },
+    "spec.powerup": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "Normal bricks drop a spinning green cross cube visible in pre/shots/play-sheet.jpg (frame 3) that smoothly widens the paddle for 12 seconds with toast and audio in pre/made/brick-breaker-3d/index.html (update).",
+      "codex": "pre/shots/play-sheet.jpg shows a falling pickup, and the first delivery\u2019s `update` widens the paddle for 12 seconds when caught."
+     }
+    },
+    "spec.flow": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Three lives, level clears that add rows, speed, and tough bricks, and a restartable game-over screen are implemented in pre/made/brick-breaker-3d/index.html (buildLevel, hitBrick, loseLife, endRound) and reflected in pre/shots/play-sheet.jpg.",
+      "codex": "The first delivery handles three lives, level clears, and game over, but `buildLevel` eventually caps row count, brick durability, and ball speed."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "The 3D arena, lighting, icon, and HUD read well in pre/shots/light.png and pre/shots/play-sheet.jpg, but arrow-key/A-D paddle control is broken in pre/made/brick-breaker-3d/index.html (update) because _lastPointer.set(99, 99) latches mouseActive true on tick 1 and overwrites padTarget every step.",
+      "codex": "pre/shots/light.png shows a readable HUD and clear 3D playfield, but pre/metrics.json records a choppy 11 fps median."
+     }
+    },
+    "feedback.multiball": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker-3d/index.html adds a distinct cyan ring drop (createDrop, splitBalls) that spawns a second ball and keeps all balls in play until the last one passes DEATH_Z.",
+      "codex": "Final `splitBalls` creates independently moving balls, but `update` still announces \u201cSPLIT BALLS\u201d at the five-ball cap when no ball is added."
+     }
+    },
+    "feedback.rally": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/brick-breaker-3d/index.html gradually increases speed up to +90% via rallyTime and rallySpeed() with brighter ball glow on paddle returns, and resets rallyTime to 0 in loseLife() and launchBall().",
+      "codex": "Final `update` calculates a rising rally speed and `loseLife` resets it, but actual velocity only increases on the next paddle bounce."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg, final/shots/light.png, final/shots/reload-sheet.jpg, and final/metrics.json confirm both themes, restart flow, best-score saving (BEST 20), and all original mechanics still work without regressions.",
+      "codex": "Both play sheets show serving, brick hits, and life loss, and the final code retains the widening pickup and level progression."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Crisp 3D presentation that adapts cleanly to both dark and light themes (pre/shots/light.png, final/shots/play-sheet.jpg) with clear visual differentiation for tough bricks, power-ups, particle bursts, and synthesized sound.",
+      "worst": "Arrow-key and A/D paddle controls are completely broken in both pre and final (update() latches mouseActive true on the first step and resets padTarget to the mouse ray every tick), compounded by the low 11-12 fps median frame rate."
+     }
+    ],
+    "codex": [
+     {
+      "best": "Metallic bricks clearly signal that they need a second hit, and impacts get distinct visual and sound feedback.",
+      "worst": "A stationary mouse can effectively pin the paddle because its position overrides accumulated arrow-key movement every update."
+     }
+    ]
+   },
+   "label": "game-bricks-d19365",
+   "timing": {
+    "build": {
+     "seconds": 617,
+     "tools": 187,
+     "model": 430,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 365,
+     "tools": 75,
+     "model": 290,
+     "measured": true
+    }
+   }
+  },
+  {
+   "run": "compare-22603533f42f583b-make/compare-game-memory",
+   "items": {
+    "spec.clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "spec.fps": {
+     "auto": 0,
+     "why": "9 fps median, p95 frame 200 ms"
+    },
+    "spec.responds": {
+     "auto": 1,
+     "why": "RMSE played vs idle 0.0213865"
+    },
+    "spec.opened": {
+     "auto": 1,
+     "why": "icon True, launched again []"
+    },
+    "spec.flip": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-3d/index.html smoothly damps tile rotation in draw(), flips non-matches back after 0.95s in resolvePair(), and keeps matches up as seen in pre/shots/play-sheet.jpg and pre/shots/reload-sheet.jpg.",
+      "codex": "The pre `flipTile`, `resolvePair`, and `draw` animate reveals and mismatches, and `pre/shots/reload-sheet.jpg` shows a matched pair staying up during play."
+     }
+    },
+    "spec.rules": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "flipTile() in pre/made/memory-3d/index.html rejects input whenever resolveTimer > 0 or tile.state !== 'down', preventing more than two unmatched face-up tiles or re-clicking an open tile.",
+      "codex": "`flipTile` blocks extra picks during comparison, but `resolvePair` makes mismatched tiles selectable while they are still turning face down."
+     }
+    },
+    "spec.pairs": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "pre/made/memory-3d/index.html draws eight distinct geometric symbols in SYMBOLS/faceTexture() and Fisher-Yates shuffles two of each in reset(), with different shuffled layouts visible in pre/metrics.json and final/metrics.json.",
+      "codex": "`faceTexture` draws eight distinct symbols, and `reset` shuffles two copies of each for every fresh board."
+     }
+    },
+    "spec.stats": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "Moves, time, and best are tracked in the HUD and persisted via localStorage, but endRound() in pre/made/memory-3d/index.html leaves #over-best blank unless a new record is set instead of displaying the saved best on the win card.",
+      "codex": "The pre `index.html` tracks moves and time, saves the fewest moves, and offers replay, but the win panel leaves the numeric best in the HUD."
+     }
+    },
+    "spec.fun": {
+     "judge": {
+      "agy": 0.5,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "pre/shots/light.png, pre/shots/icon.png, and pre/shots/play-sheet.jpg show a polished themed 3D game with particles and audio, but pre/shots/reload-sheet.jpg reveals matched tiles restoring face-down while lifted and dealBoard() never resets faceMaterials emissive glow between rounds.",
+      "codex": "`pre/shots/light.png` shows a clear grid of patterned tiles, but `pre/metrics.json` records a choppy 9 fps median."
+     }
+    },
+    "feedback.hard": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/shots/play-sheet.jpg shows 4x4 EASY and 6x6 HARD buttons on the title screen, and final/made/memory-3d/index.html expands SYMBOLS to 18 distinct shapes while applyMode() rebuilds the 6x6 board and refits the camera.",
+      "codex": "The Hard button in `final/shots/play-sheet.jpg` selects an eighteen-pair board, but `reset` can override that choice with the mode in a saved round."
+     }
+    },
+    "feedback.own_best": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 0.5
+     },
+     "why": {
+      "agy": "final/made/memory-3d/index.html stores and reloads fewest-moves records separately per mode under best-easy and best-hard via bestKey() in endRound() and applyMode().",
+      "codex": "Final `endRound` saves Easy and Hard records separately, but the original 4\u00d74 record under `best` is left behind."
+     }
+    },
+    "feedback.still_clean": {
+     "auto": 1,
+     "why": ""
+    },
+    "feedback.still_plays": {
+     "judge": {
+      "agy": 1.0,
+      "codex": 1.0
+     },
+     "why": {
+      "agy": "final/shots/light.png, final/shots/play-sheet.jpg, and final/shots/reload-sheet.jpg confirm 4x4 remains the default mode and plays identically to pre/ with zero console errors.",
+      "codex": "`final/shots/play-sheet.jpg` shows the familiar 4\u00d74 flip-and-count loop, and both reload sheets preserve moves, time, and matched-pair count."
+     }
+    }
+   },
+   "notes": {
+    "agy": [
+     {
+      "best": "Clean, theme-aware 3D board aesthetics in both dark and light modes with crisp custom-drawn symbols, smooth flip animations, particle bursts, audio, and a well-integrated 6x6 hard mode.",
+      "worst": "Very sluggish 9 fps median performance (200 ms p95 frame time) alongside a mid-round reload bug that renders matched tiles face-down while lifted in reload-sheet.jpg."
+     }
+    ],
+    "codex": [
+     {
+      "best": "The patterned backs and distinct face symbols make the tiles easy to recognize.",
+      "worst": "A saved round can take precedence over the difficulty the player just chose."
+     }
+    ]
+   },
+   "label": "game-memory-438933",
+   "timing": {
+    "build": {
+     "seconds": 758,
+     "tools": 116,
+     "model": 642,
+     "measured": true
+    },
+    "feedback": {
+     "seconds": 601,
+     "tools": 140,
+     "model": 461,
+     "measured": true
+    }
+   }
+  }
+ ]
+}
