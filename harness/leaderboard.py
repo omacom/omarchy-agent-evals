@@ -251,7 +251,7 @@ def leaderboard(out, roster, groups, voice, desktop, smoke_locales):
         models.append({
             "agent": agent, "name": card.get("name", ROSTER["historical_names"].get(agent, agent.split(":", 1)[-1])),
             "route": route_name(agent), "machine_class": machine_class,
-            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)}),
+            "machines": sorted({host for _, machine in members for host in machine.split(" via ", 1)} | set(card.get("peers", ()))),
             "quality_overall": quality, "combined_overall": combined, "categories_scored": coverage,
             "categories": scores, "make_quality": record["make"] if record else None,
             "make_config_dev": record["dev"] if record else None,
