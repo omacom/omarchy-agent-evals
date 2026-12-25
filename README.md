@@ -34,6 +34,7 @@ How well do local and hosted AI models do real [Omarchy](https://omarchy.org/) w
 | Qwen4 35B-A3B (Basalt) | **Local** · Basalt on RTX 5090 Laptop 24 GB | 87.2 | 85.9 | 88.5 |
 | Muse Glimmer 1.5 (Basalt, N1x) | **Local** · Basalt on N1x 64 GB | 87.1 | 86.3 | 88 |
 | Muse Glimmer 1.5 (llama.cpp) | **Local** · llama.cpp on RTX 5090 Laptop 24 GB | 86.9 | 83.4 | 90.4 |
+| DeepSeek V4.1 Flash 1214 (TensorFold, two Sparks) | **Local** · TensorFold on 2 × GB10 128 GB | 86.7 | 82.9 | 90.6 |
 | Qwen4 35B-A3B (Basalt, N1x) | **Local** · Basalt on N1x 64 GB | 86.6 | 83.7 | 89.6 |
 | Mistral 5 Nano (llama.cpp offload, RTX 4090) | **Local** · llama.cpp on RTX 4090 24 GB | 86.4 | 83.7 | 89.2 |
 | Mistral 5 Nano (compact, llama.cpp, Strix Halo) | **Local** · llama.cpp on Strix Halo 64 GB | 86.3 | 83.1 | 89.5 |
@@ -55,6 +56,8 @@ How well do local and hosted AI models do real [Omarchy](https://omarchy.org/) w
 | Qwen4 35B-A3B IQ3_S (llama.cpp, Arc, 64K) | **Local** · llama.cpp on Panther Lake 32 GB | 70.2 | 51.9 | 88.6 |
 
 <!-- END SCORE TABLE -->
+
+DeepSeek V4.1 Flash 1214 on two Sparks ran each task once. Its four games were run again after the reply limit went from 32K to 64K tokens, because the first pass cut replies off. The first pass scored 29.5 on games and 83.0 overall, and its game scores stay in the [campaign record](results/campaigns/compare-905f301af4dd8a37-make.json) under `rerun`.
 
 [Full make and config scores](results/scores.md) · [Six-category leaderboard](results/leaderboard.md)
 

@@ -1,6 +1,6 @@
 # Omarchy agent evals: scores
 
-Campaigns: compare-01bc65465ecd395c-make, compare-02762cffc06fb8bc-make, compare-03a5ab93b84e84d4-make, compare-03ea096a63ccdbff-make, compare-07e3eab684ad2445-make, compare-0816653f23a605dd-make, compare-0c33e12b0aa0ef1b-make, compare-20279b653c23d207-make, compare-4220e45dd5dcdd5d-make, compare-43b41d8a68958190-make, compare-45a66bc4ac6fb4df-make, compare-5f67adda07e0c1b1-make, compare-61f17ecb06a064b1-make, compare-626037232b3f6fe0-make, compare-6ec8447f918b6f44-make, compare-7280e0d7b3c93682-make, compare-91dfac98c2c17bf1-make, compare-a07010dc89db00ec-make, compare-aaa63a639876e34c-make, compare-aebbd13a27ca6fd2-make, compare-b4df3100f49ad885-make, compare-b55dd0243af8c00c-make, compare-cddf48c8cce3b408-make, compare-db4f804dde2519f1-make, compare-fa0b5fe7adf519f0-make, mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-haiku, mk-n1x, mk-opus, mk-rm5090, mk-sol, mk-sonnet. Omarchy 70a1063c4f01, rubric make f966c3f05852, config 148dac9c660a, checks ce51b79a5a6e (verified) and c8a454f6ea86 (December). Judged blind by agy (gemini-4-neon-high) and codex (gpt-6.2-sol), each run scored alone.
+Campaigns: compare-01bc65465ecd395c-make, compare-02762cffc06fb8bc-make, compare-03a5ab93b84e84d4-make, compare-03ea096a63ccdbff-make, compare-07e3eab684ad2445-make, compare-0816653f23a605dd-make, compare-0c33e12b0aa0ef1b-make, compare-20279b653c23d207-make, compare-4220e45dd5dcdd5d-make, compare-43b41d8a68958190-make, compare-45a66bc4ac6fb4df-make, compare-5f67adda07e0c1b1-make, compare-61f17ecb06a064b1-make, compare-626037232b3f6fe0-make, compare-6ec8447f918b6f44-make, compare-7280e0d7b3c93682-make, compare-905f301af4dd8a37-make, compare-91dfac98c2c17bf1-make, compare-a07010dc89db00ec-make, compare-aaa63a639876e34c-make, compare-aebbd13a27ca6fd2-make, compare-b4df3100f49ad885-make, compare-b55dd0243af8c00c-make, compare-cddf48c8cce3b408-make, compare-db4f804dde2519f1-make, compare-fa0b5fe7adf519f0-make, mk-api-a, mk-api-b, mk-api-closed, mk-codex, mk-fable, mk-fd64, mk-haiku, mk-n1x, mk-opus, mk-rm5090, mk-sol, mk-sonnet. Omarchy 70a1063c4f01, rubric make f966c3f05852, config 148dac9c660a, checks ce51b79a5a6e (verified) and c8a454f6ea86 (December). Judged blind by agy (gemini-4-neon-high) and codex (gpt-6.2-sol), each run scored alone.
 
 Total task limit: 30 minutes. 44 runs with incomparable durations remain in their original campaign records.
 
@@ -35,6 +35,7 @@ Total task limit: 30 minutes. 44 runs with incomparable durations remain in thei
 | pi:muse-glimmer-1.5-30b-basalt-cuda@dhh-dell-n1x-64 | 87.1 | 86.3 | 88 | 89.9 | 84 | 89.9 | 81.4 | 96.4 | 75.5 | 97.8 | 6.5 | – / – | 16/16 + 14/14 |
 | pi:inkling-2-mini-gufo@cph-fd-64 | 86.9* | 84.8 | 89 | 88.7 | 70.4 | 89 | 94 | 90.6 | 73.3 | 98.8 | 6.6 | – / – | 8/16 + 14/14 |
 | pi:muse-glimmer-1.5-30b-llamacpp-cuda-x86@dhh-rm5090-128 | 86.9 | 83.4 | 90.4 | 89.7 | 82.9 | 90.5 | 70.4 | 91 | 72.8 | 100 | 6.8 | – / – | 16/16 + 14/14 |
+| pi:deepseek-v4.1-flash-tensorfold-pair@cph-spark1 via dhh-hp495-192 | 86.7 | 82.9 | 90.6 | 88.9 | 91.4 | 92.2 | 59 | 89.9 | 77.9 | 100 | 6.9 | – / – | 16/16 + 14/14 |
 | pi:qwen4-35b-a3b-gufo@cph-fd-64 | 86.7* | 82.1 | 91.2 | 90 | 84.5 | 91.4 | 65 | 89.5 | 74 | 98.8 | 7.4 | – / – | 15/16 + 14/14 |
 | pi:qwen4-35b-a3b-basalt-cuda@dhh-dell-n1x-64 | 86.6 | 83.7 | 89.6 | 90.8 | 83.4 | 79.6 | 81 | 93.8 | 74.8 | 97.8 | 7 | – / – | 16/16 + 14/14 |
 | pi:mistral-5-nano-llamacpp-cuda-offload@cph-4090 | 86.4 | 83.7 | 89.2 | 86.9 | 82.6 | 80.6 | 84.6 | 92.8 | 77 | 98.8 | 6.7 | – / – | 16/16 + 14/14 |
@@ -95,6 +96,7 @@ Overall = 0.5 × make + 0.5 × config. A make run scores 100 × (0.6 × spec ite
 | pi:muse-glimmer-1.5-30b-basalt-cuda@dhh-dell-n1x-64 | dhh-dell-n1x-64 | 6.5 | 0.6 |
 | pi:inkling-2-mini-gufo@cph-fd-64 | cph-fd-64 | 12.5 | 1.1 |
 | pi:muse-glimmer-1.5-30b-llamacpp-cuda-x86@dhh-rm5090-128 | dhh-rm5090-128 | 4.6 | 0.4 |
+| pi:deepseek-v4.1-flash-tensorfold-pair@cph-spark1 via dhh-hp495-192 | cph-spark1 via dhh-hp495-192 | 20.7 | 0.7 |
 | pi:qwen4-35b-a3b-gufo@cph-fd-64 | cph-fd-64 | 8.9 | 0.4 |
 | pi:qwen4-35b-a3b-basalt-cuda@dhh-dell-n1x-64 | dhh-dell-n1x-64 | 7.3 | 0.3 |
 | pi:mistral-5-nano-llamacpp-cuda-offload@cph-4090 | cph-4090 | 30 | 0.9 |

@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import HARNESS, PINS, RESULTS, ROOT, load_tasks
 from compare_records import COMPARABLE, CURRENT, DECEMBER, VERIFIED_PRE_CAP, campaign_version, campaigns, comparable_duration, runtime_digest, wall_seconds
-from leaderboard import leaderboard, make_config_route, render_preview, row as markdown_row, scored_tracks
+from leaderboard import leaderboard, make_config_route, render_preview, row as markdown_row, scored_tracks, serving_host
 from local_matrix import local_matrix
 
 
@@ -190,6 +190,7 @@ for row in rows:
 cohorts = collections.defaultdict(list)
 for (identifier, host, checker, image), rs in sorted(groups.items()):
     agent = who(identifier, host)
+    card = ROSTER.get(who(identifier, serving_host(host)), {})
     make, mper = track(rs, "make")
     config, cper = track(rs, "config")
     mk = [r for r in rs if r["kind"] == "make" and r["score"] is not None]
@@ -200,7 +201,7 @@ for (identifier, host, checker, image), rs in sorted(groups.items()):
          "complete": complete, "make": r1(make), "config": r1(config),
          "dev": r1(combine(track(rs, "make", "dev")[0], track(rs, "config", "dev")[0])),
          "heldout": r1(combine(track(rs, "make", "heldout")[0], track(rs, "config", "heldout")[0])),
-         "name": ROSTER.get(agent, {}).get("name", agent), "route": ROSTER.get(agent, {}).get("route"),
+         "name": card.get("name", agent), "route": card.get("route"),
          "loses_points": losses(rs), "api_usd": r1(sum((r.get("cost_usd") or 0) + (r.get("discarded_usd") or 0) for r in rs) + UNFINISHED.get((identifier, host, checker), 0)),
          "tasks": {"make": f"{len(mper)}/{len(TASKS['make'])}", "config": f"{len(cper)}/{len(TASKS['config'])}"},
          "disciplines": {d: r1(mean([mean(list(v.values())) for t, v in mper.items() if t.startswith(d + "-")])) for d in ("theme", "plugin", "app", "game")},
